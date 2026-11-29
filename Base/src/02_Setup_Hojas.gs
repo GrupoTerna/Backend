@@ -1378,6 +1378,7 @@ function _definicionNotasColumnas_() {
   _notasColumnasRegistros_(defs);
   _notasColumnasDerivadasDirectorio_(defs);
   _notasColumnasAdminLinksPlayers_(defs);
+  _notasColumnasClanExtra_(defs);
   return defs;
 }
 
@@ -1601,6 +1602,69 @@ function _notasColumnasAdminLinksPlayers_(defs) {
     { enc: 'Mazo2', texto: 'Igual que Mazo, pero solo excluye las cartas (evoluciones y héroes incluidos) que la cuenta no tiene, sin exigir las que sí tiene. Si no hay datos de cartas de la cuenta, se conserva el enlace anterior.' },
     { enc: 'CWStats', texto: 'Enlace al perfil de la cuenta en cwstats.com, armado con su Tag.' },
     { enc: 'Render', texto: 'Enlace a la consulta de ese jugador en la API que usa el proyecto (la dirección base configurada en CFG.API_BASE), armado con su Tag.' }
+  ];
+}
+
+// ----- Notas de columna: Clan y Extra -----
+
+/**
+ * _notasColumnasClanExtra_(defs) [→ Contexto_Base_Web.md §PF591]
+ * Agrega las notas de Clan (updateClanSheet(), 10_ClanSheet.gs) y Extra (updateExtraSheet(), 22_ControlCalendario.gs; sus lectores están en 18_CorreccionGuerra.gs, 26_Torneos_Core.gs, 30_Mensajes.gs, 37_Web_API.gs y 43_Menu_Dinamico.gs). Contrastado con ese código el 29-nov-2026.
+ */
+function _notasColumnasClanExtra_(defs) {
+  var clApi = ' Lo escribe updateClanSheet() desde los datos del clan que entrega la API; si la API falla para ese clan, se conserva el valor anterior.';
+  defs[CFG.SHEETS.CLAN] = [
+    { enc: 'Orden', texto: 'Número de orden del clan. Se escribe a mano. El orden que usan otras hojas (por ejemplo Administradores) es la posición de la fila en esta hoja, de arriba hacia abajo.' },
+    { enc: 'ClanTag', texto: 'Tag del clan, con #. Se escribe a mano y es la clave de la fila: updateClanSheet() busca con él los datos del clan. Los clanes se identifican siempre por este Tag y no por el nombre.' },
+    { enc: 'Nombre', texto: 'Nombre actual del clan.' + clApi + ' Si Supercell cambia el nombre, el sistema lo actualiza también en las demás hojas por ClanTag.' },
+    { enc: 'Líder', texto: 'Nombre del miembro con rango de líder en la lista de miembros del clan.' + clApi },
+    { enc: 'Miembros', texto: 'Cantidad de miembros del clan.' + clApi },
+    { enc: 'Trofeos', texto: 'Trofeos de guerra del clan (clanWarTrophies de la API).' + clApi },
+    { enc: 'Liga', texto: 'Liga de guerra del clan, calculada con los Trofeos y la tabla de ligas del script (de Bronce I a Legendaria III). No la edites.' },
+    { enc: 'Requerimiento', texto: 'Trofeos mínimos que pide el clan para entrar (requiredTrophies de la API).' + clApi },
+    { enc: 'Copas', texto: 'Puntaje del clan (clanScore de la API).' + clApi },
+    { enc: 'Donaciones', texto: 'Donaciones por semana del clan (donationsPerWeek de la API).' + clApi },
+    { enc: 'Tipo', texto: 'Tipo de ingreso al clan que informa la API (abierto, solo por invitación o cerrado).' + clApi },
+    { enc: 'País', texto: 'País o región del clan.' + clApi },
+    { enc: 'Descripción', texto: 'Descripción del clan.' + clApi },
+    { enc: 'Badge_Id', texto: 'Número del emblema del clan (badgeId de la API); sirve para mostrar su imagen.' + clApi },
+    { enc: 'RoyaleApi', texto: 'Enlace al clan en royaleapi.com, armado con el ClanTag.' },
+    { enc: 'Analytics', texto: 'Enlace al análisis de guerras del clan en royaleapi.com, armado con el ClanTag.' },
+    { enc: 'CSV', texto: 'Enlace al CSV del análisis de guerras del clan en royaleapi.com, armado con el ClanTag.' },
+    { enc: 'CWStats', texto: 'Enlace al clan en cwstats.com, armado con el ClanTag.' },
+    { enc: 'App', texto: 'Enlace para abrir el clan en la app de Clash Royale, armado con el ClanTag.' },
+    { enc: 'Render (clans)', texto: 'Enlace a la consulta de los datos del clan en la API que usa el proyecto (CFG.API_BASE).' },
+    { enc: 'Render (members)', texto: 'Enlace a la consulta de los miembros del clan en la API que usa el proyecto.' },
+    { enc: 'Render (riverrace)', texto: 'Enlace a la consulta de la guerra de clanes en curso (currentriverrace) en la API que usa el proyecto.' },
+    { enc: 'Render (players)', texto: 'Enlace a la consulta del líder del clan en la API que usa el proyecto; el texto del enlace es el nombre del líder.' },
+    { enc: 'Condición', texto: 'Terna si el ClanTag figura en la lista de clanes Terna del script (CFG.TERNA_TAGS); Vetado en los demás. La escribe updateClanSheet(); no se edita aquí.' }
+  ];
+
+  var exFija = ' Lista fija del script: updateExtraSheet() la reescribe, así que un cambio a mano aquí se pierde.';
+  defs[CFG.SHEETS.EXTRA] = [
+    { enc: 'Temporada', texto: 'Temporada en curso (fila 2). La escribe updateExtraSheet().' },
+    { enc: 'Semana', texto: 'Semana de la temporada en curso: el índice de sección de la guerra más 1 (fila 2). La escribe updateExtraSheet().' },
+    { enc: 'Día', texto: 'Letra del día de la semana en curso, como en el Calendario (L, M, X, J, V, S, D) (fila 2). La escribe updateExtraSheet().' },
+    { enc: 'Ref', texto: 'Fecha de referencia desde la que se numeran las temporadas (CFG.REF_DEFAULT). La escribe updateExtraSheet().' },
+    { enc: 'Primer lunes', texto: 'Primer lunes del mes efectivo de la temporada en curso. La escribe updateExtraSheet().' },
+    { enc: '# Sem', texto: 'Cantidad de lunes del mes efectivo de la temporada en curso. La escribe updateExtraSheet().' },
+    { enc: 'Mostrar_T', texto: 'Temporada que muestra la hoja Control. Para ver otra temporada, escribe aquí su número y corre mostrarTemporadaEnControl(); updateExtraSheet() la devuelve a la temporada actual en su siguiente corrida. Las funciones de reparto de guerra también la usan.' },
+    { enc: 'Mostrar_S', texto: 'Reservada para mostrar una semana concreta. Hoy el sistema no la escribe ni la lee.' },
+    { enc: 'Mostrar_D', texto: 'Reservada para mostrar un día concreto. Hoy el sistema no la escribe ni la lee.' },
+    { enc: 'Trofeos', texto: 'Trofeos de guerra mínimos de cada liga (de Bronce I a Legendaria III), en la fila de la liga de la columna siguiente.' + exFija },
+    { enc: 'Liga', texto: 'Nombre de la liga que corresponde a los Trofeos de su fila.' + exFija },
+    { enc: 'Rangos', texto: 'Rangos de clan válidos (Líder, Colíder, Veterano, Miembro); sirve de referencia para las listas desplegables.' + exFija },
+    { enc: 'Alerta', texto: 'Alertas posibles de un jugador (Vetado, Reactivado, Pendiente, Candidato a expulsión); sirve de referencia para las listas desplegables.' + exFija },
+    { enc: 'Categoría', texto: 'Categorías del contenido, en el orden en que se muestran. El Índice y los menús las ordenan con esta columna; el sistema agrega aquí las categorías nuevas que aparecen en la hoja Mensajes.' },
+    { enc: 'Subcategoría', texto: 'Subcategorías del contenido, en el orden en que se muestran. El Índice y los menús las ordenan con esta columna.' },
+    { enc: 'Vigente', texto: 'Opciones (Sí, No) de la lista desplegable de la columna Vigente de la hoja Índice.' + exFija },
+    { enc: 'Visibilidad', texto: 'Opciones (Sí, No) de la lista desplegable de la columna Visibilidad de la hoja Índice.' + exFija },
+    { enc: 'Tipo', texto: 'Opciones (Raíz, Secundario, Respaldo) de la lista desplegable de la columna Tipo de la hoja Índice.' + exFija },
+    { enc: 'Edición', texto: 'Opciones (Editable, Solo Lectura) de la lista desplegable de la columna Edición de la hoja Índice.' + exFija },
+    { enc: 'Torneo_Vigente_ID', texto: 'ID del torneo vigente (fila 2). Se guarda desde el panel web (o a mano); cuando tiene valor, los informes y la web usan ese torneo en lugar del de fecha más reciente. Vacío = se usa el más reciente.' },
+    { enc: 'Sorteo_Vigente_ID', texto: 'ID del sorteo vigente (fila 2). Se guarda desde el panel web (o a mano); cuando tiene valor, los informes y la web usan ese sorteo en lugar del de fecha más reciente. Vacío = se usa el más reciente.' },
+    { enc: 'Ascenso_Vigente_ID', texto: 'ID del ascenso vigente (fila 2). Lo escribe la generación automática de las filas de ascenso y descenso en CR_Lista; los informes lo leen para saber cuál es el vigente.' },
+    { enc: 'Descenso_Vigente_ID', texto: 'ID del descenso vigente (fila 2). Lo escribe la generación automática de las filas de ascenso y descenso en CR_Lista; los informes lo leen para saber cuál es el vigente.' }
   ];
 }
 
