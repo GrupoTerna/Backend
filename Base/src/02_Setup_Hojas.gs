@@ -1376,6 +1376,7 @@ function _definicionNotasColumnas_() {
 
   // 29-nov-2026 (PF591 A.2): el resto de las hojas, una función por tema; las notas sin `col` buscan su columna por el encabezado.
   _notasColumnasRegistros_(defs);
+  _notasColumnasDerivadasDirectorio_(defs);
   return defs;
 }
 
@@ -1430,6 +1431,85 @@ function _notasColumnasRegistros_(defs) {
     { enc: 'Semana', texto: 'Semana de la temporada (1 a 5) de la fila de tareas del Calendario donde está la nota.' },
     { enc: 'Día', texto: 'Día de la semana de la nota, como letra: L lunes, M martes, X miércoles, J jueves, V viernes, S sábado, D domingo.' },
     { enc: 'Nota', texto: 'Texto de la nota escrito en la fila de tareas de esa semana del Calendario. Cuando el texto cambia en el Calendario, el sistema lo actualiza aquí en la siguiente sincronización; las notas vacías no se copian.' }
+  ];
+}
+
+// ----- Notas de columna: hojas que se arman a partir del Directorio (Inactivos, Vetados, Multicuentas) -----
+
+/**
+ * _notasColumnasDerivadasDirectorio_(defs) [→ Contexto_Base_Web.md §PF591]
+ * Agrega las notas de Inactivos (_updateInactivos() y _construirFilaInactiva(), 13_Inactivos_Vetados.gs), Vetados (_updateVetados(), _upsertVetadoDesdeWeb() y sincronizarRazonHaciaDirectorio(), mismo archivo) y Multicuentas (_updateMulticuentas(), mismo archivo). Contrastado con ese código el 29-nov-2026.
+ */
+function _notasColumnasDerivadasDirectorio_(defs) {
+  var inaCopia = ' Se proyecta desde el Directorio cada vez que se actualiza la hoja.';
+  var inaManual = ' Se puede escribir aquí a mano: el sistema lo conserva mientras el Directorio y el respaldo no traigan ese dato.';
+  defs[CFG.SHEETS.INACTIVOS] = [
+    { enc: 'N°', texto: 'Número de fila. Lo reasigna el sistema (1, 2, 3…) en cada actualización, con la hoja ordenada por Jugador y luego por Nombre. No lo edites.' },
+    { enc: 'Tag', texto: 'Tag de la cuenta. Aquí van las cuentas inactivas que no son administradoras ni están vetadas, y las no administradoras que están activas en el clan de vetados.' },
+    { enc: 'Nombre', texto: 'Nombre de la cuenta.' + inaCopia },
+    { enc: 'Jugador', texto: 'Nom_Multi con el nombre de la cuenta entre paréntesis, o solo el nombre si no hay Nom_Multi. Lo calcula el Directorio.' + inaCopia },
+    { enc: 'Nom_Multi', texto: 'Nombre de la persona dueña de varias cuentas.' + inaCopia + inaManual },
+    { enc: 'Préstamo', texto: 'A quién se prestó la cuenta.' + inaCopia + inaManual },
+    { enc: 'Multicuenta', texto: 'Sí si otra cuenta comparte el mismo celular; No en los demás casos. La calcula el sistema.' + inaCopia },
+    { enc: 'Clan', texto: 'Último clan registrado de la cuenta.' + inaCopia },
+    { enc: 'ClanTag', texto: 'Tag del clan de la columna Clan. Con este Tag, y no con el nombre, se identifica al clan.' + inaCopia },
+    { enc: 'Rango', texto: 'Último rango registrado de la cuenta en ese clan.' + inaCopia },
+    { enc: 'Líder', texto: 'Líder del clan de la columna Clan.' + inaCopia },
+    { enc: 'Prefijo', texto: 'Prefijo telefónico del país del celular, solo dígitos.' + inaCopia + inaManual },
+    { enc: 'Celular', texto: 'Celular de la cuenta, solo dígitos (mínimo 7).' + inaCopia + inaManual },
+    { enc: 'WSP(G)', texto: 'Sí si el jugador está en el grupo de WhatsApp de su clan; No si no está.' + inaCopia },
+    { enc: 'Etiqueta', texto: 'Sí si la cuenta puso su nombre de Clash Royale como etiqueta de miembro en el grupo de WhatsApp.' + inaCopia },
+    { enc: 'Permiso', texto: 'Sí o No (lista desplegable).' + inaCopia },
+    { enc: 'Iniciales', texto: 'Sí si el nombre de la cuenta empieza con el prefijo de los clanes Terna; No en los demás casos.' + inaCopia },
+    { enc: 'Estado', texto: 'Inactivo en casi todas las filas; Activo solo en las cuentas que están activas en el clan de vetados.' + inaCopia },
+    { enc: 'Admin', texto: 'Los administradores nunca se muestran en esta hoja (siempre permanecen en el Directorio), así que aquí queda vacía o en No.' + inaCopia },
+    { enc: 'Vetado', texto: 'Sí si la cuenta está vetada.' + inaCopia + inaManual },
+    { enc: 'Razón', texto: 'Razón del veto o de la salida, de la lista de razones válidas.' + inaCopia + inaManual },
+    { enc: 'Fecha_ing', texto: 'Fecha de ingreso de la cuenta, tal como la tenía el Directorio.' + inaCopia },
+    { enc: 'Fecha_lim', texto: 'Plazo para ponerse las iniciales del clan (7 días después de la Fecha_ing), tal como lo tenía el Directorio.' + inaCopia },
+    { enc: 'Vigencia', texto: 'Fecha y hora de la última conexión de la cuenta según la API, tal como la tenía el Directorio.' + inaCopia },
+    { enc: 'Inactividad(d)', texto: 'Días desde la última conexión, calculados por el Directorio con la Vigencia (999 si la API no la entrega).' + inaCopia },
+    { enc: 'Alerta', texto: 'Alerta calculada por el Directorio (por ejemplo «Candidato a expulsión» o «Pendiente»).' + inaCopia },
+    { enc: 'Ranking', texto: 'Puesto de la cuenta dentro de su clan la última vez que se vio, según la API.' + inaCopia },
+    { enc: 'Ranking_p', texto: 'Puesto anterior de la cuenta dentro de su clan (campo previousClanRank de la API).' + inaCopia },
+    { enc: 'Comentario', texto: 'Comentario de la cuenta, tal como lo tenía el Directorio.' + inaCopia }
+  ];
+
+  var vetCopia = ' Se copia del Directorio cada vez que se actualiza la hoja (o de Inactivos si la cuenta está allí).';
+  defs[CFG.SHEETS.VETADOS] = [
+    { enc: 'N°', texto: 'Número de fila. Lo reasigna el sistema en cada actualización, con la hoja ordenada por Razón, luego por Clan y luego por Nombre. No lo edites.' },
+    { enc: 'Tag', texto: 'Tag de la cuenta vetada. Aquí salen las cuentas con Vetado = Sí en el Directorio o en Inactivos. Con el Tag el sistema reconoce la fila: no lo edites.' },
+    { enc: 'Nombre', texto: 'Nombre de la cuenta.' + vetCopia },
+    { enc: 'Nom_Multi', texto: 'Nombre de multicuenta.' + vetCopia },
+    { enc: 'Clan', texto: 'Clan de la cuenta.' + vetCopia },
+    { enc: 'Rango', texto: 'Rango de la cuenta.' + vetCopia },
+    { enc: 'Iniciales', texto: 'Sí si el nombre de la cuenta empieza con el prefijo de los clanes Terna.' + vetCopia },
+    { enc: 'Permiso', texto: 'Sí o No.' + vetCopia },
+    { enc: 'Estado', texto: 'Estado de la cuenta (Activo o Inactivo).' + vetCopia },
+    { enc: 'Razón', texto: 'Razón del veto. Lo que escribas aquí tiene prioridad: el sistema lo conserva y lo copia a la columna Razón del Directorio. Si la dejas vacía, se usa la razón del Directorio.' },
+    { enc: 'Autor', texto: 'Quién registró el veto. Lo escribe la web al vetar (en los demás casos, a mano); la lista desplegable ofrece los administradores, pero acepta otro valor (un veto antiguo puede tener un autor que ya no es admin). El sistema conserva el último valor no vacío.' },
+    { enc: 'Vía', texto: 'Por dónde se registró el veto: Web, Bot o Sheet (lista desplegable). El sistema conserva el último valor no vacío.' },
+    { enc: 'Fecha', texto: 'Fecha y hora en que se registró el veto (la web la escribe al vetar). El sistema conserva el último valor no vacío; puede estar vacía en vetos anteriores a esta columna.' },
+    { enc: 'Clan_Tag', texto: 'Tag del clan de la cuenta. El clan se identifica por este Tag, no por el nombre.' + vetCopia }
+  ];
+
+  var mulCopia = ' Se copia del Directorio cada vez que se actualiza la hoja, que se borra y se reescribe entera: un cambio a mano se pierde.';
+  defs[CFG.SHEETS.MULTICUENTAS] = [
+    { enc: 'N°', texto: 'Número de fila (1, 2, 3…). Lo reasigna el sistema en cada actualización. No lo edites.' },
+    { enc: 'Tag', texto: 'Tag de la cuenta. Solo salen las cuentas con Multicuenta = Sí (comparten celular con otra cuenta); una cuenta inactiva solo se muestra si ese celular tiene al menos una cuenta activa en un clan Terna.' },
+    { enc: 'Nombre', texto: 'Nombre de la cuenta.' + mulCopia },
+    { enc: 'Nom_Multi', texto: 'Nombre de la persona dueña de varias cuentas.' + mulCopia },
+    { enc: 'Préstamo', texto: 'A quién se prestó la cuenta.' + mulCopia },
+    { enc: 'Clan', texto: 'Clan de la cuenta.' + mulCopia },
+    { enc: 'Rango', texto: 'Rango de la cuenta en el clan.' + mulCopia },
+    { enc: 'Nivel', texto: 'Nivel de la cuenta.' + mulCopia },
+    { enc: 'Copas', texto: 'Copas (trofeos) de la cuenta.' + mulCopia },
+    { enc: 'V_Guerra', texto: 'Victorias de guerra de clanes de la cuenta.' + mulCopia },
+    { enc: 'Iniciales', texto: 'Sí si el nombre de la cuenta empieza con el prefijo de los clanes Terna.' + mulCopia },
+    { enc: 'Permiso', texto: 'Sí o No.' + mulCopia },
+    { enc: 'Inactividad(d)', texto: 'Días desde la última conexión de la cuenta.' + mulCopia },
+    { enc: 'Alerta', texto: 'Alerta que calculó el Directorio para la cuenta.' + mulCopia },
+    { enc: 'Estado', texto: 'Estado de la cuenta (Activo o Inactivo).' + mulCopia }
   ];
 }
 
