@@ -38,9 +38,9 @@ Ninguno abierto: se decidieron el 21-nov-2026 (`§PF550`). Lo que queda es de pr
 
 ### A4. Programar lo que pediste
 
-- [ ] `PF591` — **A.1 (Backend y frontend): un README de cada hoja y de cada página.** Lista antigua de la usuaria (28-nov-2026): primero ver qué hay, porque puede que ya se haya avanzado (hoy cada repo tiene solo su `README.md` de la raíz; no se revisó si cubre cada hoja o página). Sin programar.
+- [ ] `PF591` — **A.1 (Backend y frontend): un README de cada hoja y de cada página.** Hecho como catálogo generado: `Hojas.md` (`Backend`) y `Paginas.md` (`Web`), con sus generadores (`§PF591` punto 6). Falta decidir con la usuaria si basta un catálogo o quiere un README por cada hoja y página. Sin programar.
 
-- [ ] `PF591` — **A.2 (Backend): poner notas en cada columna.** Ya hay notas de celda en algunas hojas (11 llamadas a `setNote` o `setNotes` en `02_Setup_Hojas.gs`, `07_Battlelogs_Hoja.gs` y `17_GuerraSheet.gs`); falta inventariar qué hojas y columnas no tienen y confirmar con la usuaria que «notas» son las notas de celda del encabezado (interpretación de Claude, sin confirmar). Sin programar.
+- [ ] `PF591` — **A.2 (Backend): poner notas en cada columna.** Inventario hecho (`§PF591` punto 6): 11 hojas tienen notas de columna (completas en `Directorio`, `Historial_A/D`, `Pendientes` y `Mensajes`) y 19 no tienen. Falta confirmar con la usuaria que «notas» son las notas de celda del encabezado y de qué hojas las quiere. Sin programar.
 
 - [ ] `PF591` — **B.I.1 y B.I.2 (frontend, general): todas las consultas de la web deben poder hacerse al CSV si Sheets no tiene la información, para que no dé error si se borran las hojas y se corre `runAll`; y si faltan las claves en Sheets, se verifica el CSV.** Ya hay mucho hecho (`_obtenerFilasConFallbackCSV()` con 74 usos en `Base/src` y el barrido web a CSV del 15-sep-2026). Falta inventariar qué consultas de la web todavía leen solo de Sheets, probar borrando las hojas, y **confirmar con la usuaria que «las claves» del ítem 2 son las de los administradores** (lo más probable; ver la fila siguiente). Sin programar.
 
