@@ -36,7 +36,7 @@ AVISO PARA CUALQUIER IA O PERSONA QUE EDITE ESTE PROYECTO:
    y es más difícil de manejar en archivos largos.
 */
 
-/* CÓDIGO CONSOLIDADO GENERADO EL 28/11/2026 19:58:37 */
+/* CÓDIGO CONSOLIDADO GENERADO EL 29/11/2026 01:23:37 */
 
 
 
@@ -4187,6 +4187,9 @@ function setupAllSheets() {
   // NUEVO (14-sep-2026, pedido del usuario): "Marcar visto en el grupo" [→ Contexto_Base_Web.md §02B010]
   _setupGrupoVerificado(ss);
 
+  // 29-nov-2026 (PF591 A.2): notas de columna de todas las hojas que figuran en _definicionNotasColumnas_() (no pisa las puestas a mano).
+  aplicarNotasColumnas();
+
   // NOTA: aplicarFormatoGlobal NO se llama aquí — _runAllImpl la llama después
   // de todas las cargas de datos para evitar hacerlo dos veces (timeout).
   Logger.log('[Setup] setupAllSheets completado.');
@@ -4208,7 +4211,7 @@ function repararBordesSAsistencia() {
 
 /**
  * aplicarNotasColumnas() — proyecto Base, archivo 02_Setup_Hojas.gs. [→ Contexto_Base_Web.md §PF286]
- * Escribe, en el encabezado de cada columna de las hojas que figuran en _definicionNotasColumnas_(), una nota que dice qué es la columna, quién la escribe y si se puede editar. Hoy cubre Directorio (29 columnas), Historial_A/D, Pendientes, Mensajes, Nuevos y Control (estas dos últimas con los encabezados en la fila 3; una hoja ya existente recibe sus notas al correr esta función). Calendario no tiene notas porque es una cuadrícula sin encabezados por columna.
+ * Escribe, en el encabezado de cada columna de las hojas que figuran en _definicionNotasColumnas_(), una nota que dice qué es la columna, quién la escribe y si se puede editar. Cubre las hojas que figuran en _definicionNotasColumnas_() (desde el 29-nov-2026, PF591 A.2, todas las que tienen columnas de datos; la lista exacta la da `node \"Consolidados de cambios/verificar_notas_columnas.js\"`). Nuevos, Control, CR_Lista y T_Control tienen los encabezados en la fila 3 y T_Lista y S_Lista en la 2 (ver _filaEncabezadoNotas_()); una hoja ya existente recibe sus notas al correr esta función. Calendario no tiene notas porque es una cuadrícula sin encabezados por columna.
  * Es idempotente y no toca datos. Una nota que ya tenga el encabezado y NO empiece con «[Sistema] » se considera puesta a mano y se conserva; las del sistema se actualizan si cambió el texto. Si el encabezado de una columna no es el esperado, esa columna se omite y queda en el registro.
  * También la llama setupAllSheets() (por _setupAscensosSheet), así que las notas vuelven solas si se recrea la hoja. Se puede correr aparte, sin ejecutar todo el setup.
  */
@@ -5445,7 +5448,64 @@ function _definicionNotasColumnas_() {
     { col: IC.RANKING_P, enc: 'Ranking_p', texto: 'Puesto anterior de la cuenta dentro de su clan (campo previousClanRank de la API).' + dirBorra },
     { col: IC.COMENTARIO, enc: 'Comentario', texto: 'Escribe aquí un comentario sobre la cuenta. Al guardar la celda, el sistema lo copia a la hoja Comentarios (con fecha, Tag, nombre, clan, rango y líder) y deja esta celda vacía.' }
   ];
+
+  // 29-nov-2026 (PF591 A.2): el resto de las hojas, una función por tema; las notas sin `col` buscan su columna por el encabezado.
+  _notasColumnasRegistros_(defs);
   return defs;
+}
+
+/**
+ * _notasTSD_(fuente) [→ Contexto_Base_Web.md §PF591]
+ * Las 5 notas de las columnas Temporada, Temporada RoyaleAPI, Temporada Supercell, Semana y Día que _completarTSDEnHoja_() (24_Historial_Ascensos.gs) calcula desde la Fecha de la fila. `fuente` es el nombre de la columna de la que salen (siempre «Fecha» en las hojas que la usan).
+ */
+function _notasTSD_(fuente) {
+  return [
+    { enc: TSD_ENCABEZADOS[0], texto: 'Número de temporada de la ' + fuente + '. Se calcula sola desde la ' + fuente + ' (se recalcula entera al reordenar la hoja); no la edites.' },
+    { enc: TSD_ENCABEZADOS[1], texto: 'Temporada según el calendario de RoyaleAPI, calculada desde la ' + fuente + '. No la edites.' },
+    { enc: TSD_ENCABEZADOS[2], texto: 'Temporada según el calendario de Supercell (año y mes, como 2026-05), calculada desde la ' + fuente + '. No la edites.' },
+    { enc: TSD_ENCABEZADOS[3], texto: 'Semana de guerra de la temporada en que cae la ' + fuente + ', calculada desde ella. No la edites.' },
+    { enc: TSD_ENCABEZADOS[4], texto: 'Día de la semana de la ' + fuente + ' (de Domingo a Sábado), calculado desde ella. No lo edites.' }
+  ];
+}
+
+// ----- Notas de columna: hojas de registro (Historial_I/S, Comentarios, Calendario_2) -----
+
+/**
+ * _notasColumnasRegistros_(defs) [→ Contexto_Base_Web.md §PF591]
+ * Agrega a `defs` las notas de Historial_I/S (la escribe _updateHistorial(), 24_Historial_Ascensos.gs), Comentarios (moverComentarioFila(), 11_DirectorioSheet.gs; _webAgregarComentarioVeto(), 13_Inactivos_Vetados.gs; _copiarComentarioAscensoAComentarios(), 24_Historial_Ascensos.gs) y Calendario_2 (updateCalendario2(), 22_ControlCalendario.gs). Contrastado con ese código el 29-nov-2026.
+ */
+function _notasColumnasRegistros_(defs) {
+  defs[CFG.SHEETS.HISTORIAL] = [
+    { enc: 'N°', texto: 'Número de fila. Lo reasigna el sistema (1, 2, 3…) cada vez que reordena la hoja (por clan, fecha, Tag y movimiento). No lo edites.' },
+    { enc: 'Fecha', texto: 'Momento de la corrida en que el sistema detectó el movimiento, no la hora exacta del cambio en el juego. De ella se calculan Temporada, Semana y Día.' },
+    { enc: 'Tag', texto: 'Tag de la cuenta (con #).' },
+    { enc: 'Nombre', texto: 'Nombre de la cuenta en el momento del movimiento: en un ingreso sale del Directorio y en una salida, del último Backup_Directorio.csv. No cambia después.' },
+    { enc: 'Movimiento', texto: 'Lo escribe el sistema: Ingreso (primera vez que la cuenta figura en ese clan), Reingreso (vuelve a un clan donde ya había estado) o Salida (dejó de estar activa en ese clan, por irse o por pasar a otro). «Expulsión» tiene color propio y se trata como salida, pero la detección automática no la escribe. Solo se registran movimientos de los clanes Terna.' },
+    { enc: 'Clan', texto: 'Clan donde ocurrió el movimiento. En una salida, el clan del que salió la cuenta. Las filas se ordenan por este clan, en el orden de la hoja Clan.' },
+    { enc: 'ClanTag', texto: 'Tag del clan de la columna Clan. Con este Tag, y no con el nombre, el sistema evita repetir un ingreso o una salida del mismo clan.' }
+  ].concat(_notasTSD_('Fecha'));
+
+  defs[CFG.SHEETS.COMENTARIOS] = [
+    { enc: 'N°', texto: 'Número correlativo: el sistema lo escribe al agregar la fila (el número de la última fila ocupada en ese momento). No lo edites.' },
+    { enc: 'Fecha', texto: 'Momento en que se registró el comentario. De ella se calculan Temporada, Semana y Día.' },
+    { enc: 'Tag', texto: 'Tag de la cuenta a la que se refiere el comentario, copiado del Directorio (o de Historial_A/D si el comentario nació de un ascenso o una degradación).' },
+    { enc: 'Nombre', texto: 'Nombre de la cuenta en el momento de guardar el comentario. No se actualiza después.' },
+    { enc: 'Nom_Multi', texto: 'Nombre de multicuenta de la cuenta al guardar el comentario (en los comentarios de Historial_A/D, el Nom_Multi o, si no tiene, el nombre). No se actualiza después.' },
+    { enc: 'ClanTag', texto: 'Tag del clan de la cuenta al guardar el comentario.' },
+    { enc: 'Clan', texto: 'Clan de la cuenta al guardar el comentario. No se actualiza después.' },
+    { enc: 'Rango', texto: 'Rango de la cuenta al guardar el comentario; en los comentarios de ascensos y degradaciones, el rango nuevo.' },
+    { enc: 'Líder', texto: 'Líder del clan de la cuenta al guardar el comentario.' },
+    { enc: 'Comentario', texto: 'Texto del comentario. Lo que alguien escribe en la columna Comentario del Directorio se copia aquí y esa celda queda vacía; el sistema también agrega aquí el comentario de cada cambio de rango detectado y el aviso de cada veto hecho desde la web.' }
+  ].concat(_notasTSD_('Fecha'));
+
+  defs[CFG.SHEETS.CALENDARIO2] = [
+    { enc: 'N°', texto: 'Número correlativo de la fila. Lo escribe el sistema al crearla.' },
+    { enc: 'Fecha', texto: 'Día en que la nota se copió por primera vez a esta hoja. No cambia cuando la nota se actualiza.' },
+    { enc: 'Temporada', texto: 'Temporada en curso cuando se copió la nota. Con la Semana y el Día identifica la fila: updateCalendario2() actualiza la fila que ya existe para esa combinación en vez de crear otra.' },
+    { enc: 'Semana', texto: 'Semana de la temporada (1 a 5) de la fila de tareas del Calendario donde está la nota.' },
+    { enc: 'Día', texto: 'Día de la semana de la nota, como letra: L lunes, M martes, X miércoles, J jueves, V viernes, S sábado, D domingo.' },
+    { enc: 'Nota', texto: 'Texto de la nota escrito en la fila de tareas de esa semana del Calendario. Cuando el texto cambia en el Calendario, el sistema lo actualiza aquí en la siguiente sincronización; las notas vacías no se copian.' }
+  ];
 }
 
 /**
@@ -5453,7 +5513,9 @@ function _definicionNotasColumnas_() {
  * Fila donde están los encabezados de la hoja, que es donde van las notas de columna: 3 en Nuevos y en Control (las filas 1 y 2 son el título combinado), 1 en las demás.
  */
 function _filaEncabezadoNotas_(nombreHoja) {
-  return (nombreHoja === CFG.SHEETS.NUEVOS || nombreHoja === CFG.SHEETS.CONTROL) ? 3 : 1;
+  if (nombreHoja === CFG.SHEETS.NUEVOS || nombreHoja === CFG.SHEETS.CONTROL || nombreHoja === CFG.SHEETS.CR_LISTA || nombreHoja === CFG.SHEETS.T_CONTROL) return 3;
+  if (nombreHoja === CFG.SHEETS.T_LISTA || nombreHoja === CFG.SHEETS.S_LISTA) return 2; // 29-nov-2026 (PF591 A.2): la fila 1 es el título y los grupos
+  return 1;
 }
 
 /**
@@ -5468,7 +5530,9 @@ function _aplicarNotasColumnasHoja_(sh, notas, fila) {
   if (!sh || !notas || !notas.length) return res;
 
   var ancho = 0;
-  notas.forEach(function (n) { if (n.col > ancho) ancho = n.col; });
+  var hayPorNombre = false;
+  notas.forEach(function (n) { if (n.col > ancho) ancho = n.col; if (!n.col) hayPorNombre = true; });
+  if (hayPorNombre) ancho = Math.max(ancho, sh.getLastColumn()); // 29-nov-2026 (PF591 A.2): las notas sin `col` buscan su columna por el encabezado
   ancho = Math.min(ancho, sh.getMaxColumns());
   if (ancho < 1) return res;
 
@@ -5477,19 +5541,33 @@ function _aplicarNotasColumnasHoja_(sh, notas, fila) {
   var actuales = rango.getNotes()[0];
   var nuevas = actuales.slice();
 
+  var ultimaPorNombre = {}; // encabezado repetido (C1 a C4, J/V/S/D): cada nota sin `col` toma la siguiente columna con ese nombre
   notas.forEach(function (n) {
-    if (n.col > ancho) { res.omitidas++; return; }
-    var encReal = String(encabezados[n.col - 1] || '').trim();
+    var col = n.col;
+    if (!col) {
+      var desde = ultimaPorNombre[n.enc] || 0;
+      for (var k = desde; k < encabezados.length; k++) {
+        if (String(encabezados[k] || '').trim() === n.enc) { col = k + 1; break; }
+      }
+      if (!col) {
+        res.omitidas++;
+        Logger.log('[Notas] ' + sh.getName() + ': no hay una columna con el encabezado «' + n.enc + '»; no se escribe la nota.');
+        return;
+      }
+      ultimaPorNombre[n.enc] = col; // la siguiente nota con el mismo encabezado busca desde la columna siguiente
+    }
+    if (col > ancho) { res.omitidas++; return; }
+    var encReal = String(encabezados[col - 1] || '').trim();
     if (encReal !== n.enc) {
       res.omitidas++;
-      Logger.log('[Notas] ' + sh.getName() + ' col ' + n.col + ': el encabezado es «' + encReal + '» y se esperaba «' + n.enc + '»; no se escribe la nota.');
+      Logger.log('[Notas] ' + sh.getName() + ' col ' + col + ': el encabezado es «' + encReal + '» y se esperaba «' + n.enc + '»; no se escribe la nota.');
       return;
     }
-    var previa = String(actuales[n.col - 1] || '');
+    var previa = String(actuales[col - 1] || '');
     var nueva = NOTA_COLUMNA_PREFIJO_ + n.texto;
     if (previa === nueva) { res.iguales++; return; }
     if (previa === '' || previa.indexOf(NOTA_COLUMNA_PREFIJO_) === 0) {
-      nuevas[n.col - 1] = nueva;
+      nuevas[col - 1] = nueva;
       res.escritas++;
     } else {
       res.conservadas++;
