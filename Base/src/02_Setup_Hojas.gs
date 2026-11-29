@@ -1377,6 +1377,7 @@ function _definicionNotasColumnas_() {
   // 29-nov-2026 (PF591 A.2): el resto de las hojas, una función por tema; las notas sin `col` buscan su columna por el encabezado.
   _notasColumnasRegistros_(defs);
   _notasColumnasDerivadasDirectorio_(defs);
+  _notasColumnasAdminLinksPlayers_(defs);
   return defs;
 }
 
@@ -1510,6 +1511,96 @@ function _notasColumnasDerivadasDirectorio_(defs) {
     { enc: 'Inactividad(d)', texto: 'Días desde la última conexión de la cuenta.' + mulCopia },
     { enc: 'Alerta', texto: 'Alerta que calculó el Directorio para la cuenta.' + mulCopia },
     { enc: 'Estado', texto: 'Estado de la cuenta (Activo o Inactivo).' + mulCopia }
+  ];
+}
+
+// ----- Notas de columna: Administradores, Links y Players -----
+
+/**
+ * _notasColumnasAdminLinksPlayers_(defs) [→ Contexto_Base_Web.md §PF591]
+ * Agrega las notas de Administradores (sincronizarAdministradores(), 11_DirectorioSheet.gs), Players y Links (_escribirPlayers() y _escribirLinks(), 12_Players_Links.gs; los datos del jugador salen de _construirFilaDirectorio() y de la API de Clash Royale). Contrastado con ese código el 29-nov-2026.
+ */
+function _notasColumnasAdminLinksPlayers_(defs) {
+  var adCopia = ' Se copia del Directorio cada vez que corre sincronizarAdministradores(); la hoja se borra y se reescribe, así que un cambio a mano aquí se pierde.';
+  defs[CFG.SHEETS.ADMINISTRADORES] = [
+    { enc: 'N°', texto: 'Número de fila. Lo reasigna el sistema en cada sincronización. La hoja se ordena por Nom_Multi (o por Celular si no lo hay), luego por Clan en el orden de la hoja Clan y luego por Copas de mayor a menor. No lo edites.' },
+    { enc: 'Tag', texto: 'Tag de la cuenta. Aquí salen todas las cuentas cuyo Celular coincide con el de un administrador (Admin = Sí en el Directorio), no solo la cuenta del admin. Con el Tag el sistema recupera Cat_disp, Funciones y Clanes_Admin al reescribir la hoja: no lo cambies.' },
+    { enc: 'Nombre', texto: 'Nombre de la cuenta.' + adCopia },
+    { enc: 'Nom_Multi', texto: 'Nombre de la persona dueña de varias cuentas; agrupa las cuentas de un mismo celular.' + adCopia },
+    { enc: 'Préstamo', texto: 'A quién se prestó la cuenta.' + adCopia },
+    { enc: 'Clan', texto: 'Clan de la cuenta.' + adCopia },
+    { enc: 'ClanTag', texto: 'Tag del clan de la columna Clan.' + adCopia },
+    { enc: 'Rango', texto: 'Rango de la cuenta en el clan.' + adCopia },
+    { enc: 'Líder', texto: 'Líder del clan de la cuenta.' + adCopia },
+    { enc: 'Prefijo', texto: 'Prefijo telefónico del país del celular.' + adCopia },
+    { enc: 'Celular', texto: 'Celular de la cuenta. Es el dato que agrupa las cuentas de una misma persona y, junto con la Clave, el que se usa para entrar al panel web.' + adCopia },
+    { enc: 'WSP(G)', texto: 'Sí si el jugador está en el grupo de WhatsApp de su clan; No si no está (lista desplegable).' + adCopia },
+    { enc: 'Estado', texto: 'Estado de la cuenta (Activo o Inactivo).' + adCopia },
+    { enc: 'Admin', texto: 'Sí si la cuenta es de un administrador (lista desplegable). Se define en el Directorio.' + adCopia },
+    { enc: 'Vetado', texto: 'Sí si la cuenta está vetada (lista desplegable).' + adCopia },
+    { enc: 'Razón', texto: 'Razón del veto o de la salida de la cuenta.' + adCopia },
+    { enc: 'Vigencia', texto: 'Fecha y hora de la última conexión de la cuenta según la API.' + adCopia },
+    { enc: 'Inactividad(d)', texto: 'Días desde la última conexión de la cuenta.' + adCopia },
+    { enc: 'Alerta', texto: 'Alerta que calculó el Directorio para la cuenta.' + adCopia },
+    { enc: 'Cat_disp', texto: 'Se edita a mano. Categorías del contenido (las del índice de contenido) que este administrador puede usar en el panel web; se eligen de una lista de selección múltiple. El sistema lo conserva por Tag al reescribir la hoja.' },
+    { enc: 'Funciones', texto: 'Se edita a mano. Funciones del panel web que este administrador puede usar (por ejemplo Vetar o Registrar miembro nuevo), elegidas de una lista de selección múltiple. El sistema lo conserva por Tag al reescribir la hoja.' },
+    { enc: 'Clanes_Admin', texto: 'Clanes que este administrador gestiona en el panel web. Solo se llena en las filas de cuentas administradoras. Se puede editar a mano: el sistema lo conserva por Tag y solo lo calcula cuando la celda llega vacía.' },
+    { enc: 'Clave', texto: 'Clave en texto plano con la que el administrador entra al panel web junto con su Celular. La genera el sistema una sola vez por Celular, y todas las cuentas de ese celular comparten la misma. No se vuelve a generar sola. Es secreta: no la compartas.' },
+    { enc: 'Clave_Hash', texto: 'Huella de la Clave. No la escribe esta sincronización: el inicio de sesión web la completa en el primer ingreso correcto de ese Celular, y el sistema la conserva después. No la edites.' }
+  ];
+
+  var plCopia = ' Se copia del Directorio cada vez que se actualiza; la hoja se borra y se reescribe, así que un cambio a mano aquí se pierde.';
+  var plApi = ' Viene de la consulta del jugador a la API; si esa consulta no trae el dato, se conserva el valor anterior.';
+  defs[CFG.SHEETS.PLAYERS] = [
+    { enc: 'N°', texto: 'Número de fila, igual al N° de la misma cuenta en el Directorio. No lo edites.' },
+    { enc: 'Tag', texto: 'Tag de la cuenta. Hay una fila por cada cuenta que el Directorio escribe en su última actualización.' },
+    { enc: 'Nombre', texto: 'Nombre de la cuenta.' + plCopia },
+    { enc: 'Nom_Multi', texto: 'Nombre de la persona dueña de varias cuentas.' + plCopia },
+    { enc: 'Préstamo', texto: 'A quién se prestó la cuenta.' + plCopia },
+    { enc: 'Clan', texto: 'Clan de la cuenta.' + plCopia },
+    { enc: 'ClanTag', texto: 'Tag del clan de la columna Clan.' + plCopia },
+    { enc: 'Rango', texto: 'Rango de la cuenta en el clan. De él depende el color de la fila.' + plCopia },
+    { enc: 'Antigüedad', texto: 'Años jugados, según la insignia YearsPlayed de la API (su nivel).' + plApi },
+    { enc: 'Nivel', texto: 'Nivel de experiencia de la cuenta (expLevel de la API).' + plApi },
+    { enc: 'Nivel2', texto: 'Nivel de colección, según el avance de la insignia CollectionLevel de la API.' + plApi },
+    { enc: 'Copas', texto: 'Copas (trofeos) actuales de la cuenta, tomadas de la lista de miembros del clan.' + plCopia },
+    { enc: 'Copas_max', texto: 'Máximo de copas que alcanzó la cuenta (bestTrophies de la API).' + plApi },
+    { enc: 'Arena', texto: 'Arena actual de la cuenta (nombre que entrega la API).' + plApi },
+    { enc: 'V_Guerra', texto: 'Victorias de guerra de clanes, según el avance de la insignia ClanWarWins de la API.' + plApi },
+    { enc: 'Victorias', texto: 'Total de victorias en batallas (wins de la API).' + plApi },
+    { enc: 'Derrotas', texto: 'Total de derrotas en batallas (losses de la API).' + plApi },
+    { enc: 'Batallas', texto: 'Total de batallas jugadas (battleCount de la API).' + plApi },
+    { enc: 'Racha', texto: 'Racha actual de victorias o derrotas seguidas (currentWinLoseStreak de la API).' + plApi },
+    { enc: 'Camino de leyendas_Liga', texto: 'Número de liga del Camino de leyendas en la temporada actual.' + plApi },
+    { enc: 'Camino de leyendas_Trofeos', texto: 'Trofeos del Camino de leyendas en la temporada actual.' + plApi },
+    { enc: 'Camino de leyendas_Rango', texto: 'Posición en el ranking del Camino de leyendas en la temporada actual (campo rank de la API).' + plApi },
+    { enc: 'Victorias de tres coronas', texto: 'Total de victorias por tres coronas (threeCrownWins de la API).' + plApi },
+    { enc: 'Max_victorias_desafíos', texto: 'Máximo de victorias que la cuenta logró en un desafío (challengeMaxWins de la API).' + plApi },
+    { enc: 'Torneos', texto: 'Cantidad de batallas jugadas en torneos (tournamentBattleCount de la API).' + plApi },
+    { enc: 'Emotes', texto: 'Avance de la insignia de colección de emotes (EmoteCollection de la API).' + plApi },
+    { enc: 'Banners', texto: 'Avance de la insignia de colección de banners (BannerCollection de la API).' + plApi },
+    { enc: 'Cartas_desafíos', texto: 'Cartas ganadas en desafíos (challengeCardsWon de la API).' + plApi },
+    { enc: 'Cartas_torneos', texto: 'Cartas ganadas en torneos (tournamentCardsWon de la API).' + plApi },
+    { enc: 'Donaciones_r', texto: 'Donaciones recibidas, según la lista de miembros del clan.' + plCopia },
+    { enc: 'Donaciones_d', texto: 'Donaciones hechas, según la lista de miembros del clan.' + plCopia }
+  ];
+
+  var lkCopia = ' Se copia del Directorio cada vez que se actualiza; la hoja se borra y se reescribe, así que un cambio a mano aquí se pierde.';
+  defs[CFG.SHEETS.LINKS] = [
+    { enc: 'N°', texto: 'Número de fila, igual al N° de la misma cuenta en el Directorio. No lo edites.' },
+    { enc: 'Tag', texto: 'Tag de la cuenta. Hay una fila por cada cuenta que el Directorio escribe en su última actualización.' },
+    { enc: 'Nombre', texto: 'Nombre de la cuenta.' + lkCopia },
+    { enc: 'Nom_Multi', texto: 'Nombre de la persona dueña de varias cuentas.' + lkCopia },
+    { enc: 'Préstamo', texto: 'A quién se prestó la cuenta.' + lkCopia },
+    { enc: 'Clan', texto: 'Clan de la cuenta.' + lkCopia },
+    { enc: 'ClanTag', texto: 'Tag del clan de la columna Clan.' + lkCopia },
+    { enc: 'Rango', texto: 'Rango de la cuenta en el clan. De él depende el color de la fila.' + lkCopia },
+    { enc: 'WSP', texto: 'Enlace para abrir un chat de WhatsApp con el celular de la cuenta (wa.me con el prefijo y el celular del Directorio). Queda vacío si la cuenta no tiene celular.' },
+    { enc: 'RoyaleAPI', texto: 'Enlace al perfil de la cuenta en royaleapi.com, armado con su Tag.' },
+    { enc: 'Mazo', texto: 'Enlace a la búsqueda de mazos populares de RoyaleAPI (últimos 7 días, ordenados por victorias), filtrada con las cartas de la cuenta según la hoja Cards_2: exige las cartas que tiene y excluye las que no tiene, con sus evoluciones y héroes. Si no hay datos de cartas de la cuenta, se conserva el enlace anterior.' },
+    { enc: 'Mazo2', texto: 'Igual que Mazo, pero solo excluye las cartas (evoluciones y héroes incluidos) que la cuenta no tiene, sin exigir las que sí tiene. Si no hay datos de cartas de la cuenta, se conserva el enlace anterior.' },
+    { enc: 'CWStats', texto: 'Enlace al perfil de la cuenta en cwstats.com, armado con su Tag.' },
+    { enc: 'Render', texto: 'Enlace a la consulta de ese jugador en la API que usa el proyecto (la dirección base configurada en CFG.API_BASE), armado con su Tag.' }
   ];
 }
 
