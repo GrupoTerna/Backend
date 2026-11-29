@@ -1382,6 +1382,7 @@ function _definicionNotasColumnas_() {
   _notasColumnasGuerra_(defs);
   _notasColumnasAlertasIndice_(defs);
   _notasColumnasTorneosSorteos_(defs);
+  _notasColumnasTLista_(defs);
   return defs;
 }
 
@@ -1841,6 +1842,62 @@ function _notasColumnasTorneosSorteos_(defs) {
     { enc: 'Fecha_Registro', texto: 'Momento en que se confirmó la cuenta en el grupo. Lo escribe el sistema al agregar la fila y no se actualiza después.' },
     { enc: 'Registrado_Por', texto: 'Quién confirmó la cuenta. Lo escribe el sistema; queda vacío si no se indicó.' }
   ];
+}
+
+// ----- Notas de columna: T_Lista -----
+
+/**
+ * _notasColumnasTLista_(defs) [→ Contexto_Base_Web.md §PF591]
+ * Agrega las notas de T_Lista (encabezados en la fila 2). La hoja la llenan procesarTListaNuevasFilas() y sus reparaciones (datos de la API de Clash Royale), _registrarTorneoDesdeBot(), _planificarTorneoDesdeBot() y _modificarFechaHoraTorneo(), todas en 26_Torneos_Core.gs, y _getConfigMasRecienteCategoria() la lee para los requisitos. Contrastado con ese código el 29-nov-2026. El ID ya tenía su nota. Los encabezados C1 a C4 aparecen dos veces: las cuatro primeras notas son las de Min_T y las cuatro siguientes las de Ataques (el aplicador asigna las notas repetidas en orden).
+ */
+function _notasColumnasTLista_(defs) {
+  var clanN = ['el primero de CFG.TERNA_TAGS (el clan principal)', 'el segundo de CFG.TERNA_TAGS', 'el tercero de CFG.TERNA_TAGS', 'el cuarto de CFG.TERNA_TAGS'];
+  var minT = [], ataques = [];
+  for (var i = 0; i < 4; i++) {
+    minT.push({ enc: 'C' + (i + 1), texto: 'Mínimo de medallas de guerra que el torneo exige a los jugadores del clan C' + (i + 1) + ' (' + clanN[i] + ', el mismo orden de la hoja Clan). Vacío o 0 = no hay requisito para ese clan. Los requisitos vigentes se leen de la fila más reciente.' });
+  }
+  for (var j = 0; j < 4; j++) {
+    ataques.push({ enc: 'C' + (j + 1), texto: 'Ataques semanales mínimos que el torneo exige a los jugadores del clan C' + (j + 1) + ' (' + clanN[j] + ', el mismo orden de la hoja Clan). Vacío o 0 = no hay requisito para ese clan. Los requisitos vigentes se leen de la fila más reciente.' });
+  }
+  var lista = [
+    { enc: 'N°', texto: 'Número de fila. Lo reasigna el sistema cada vez que ordena la hoja por fecha (más reciente primero), así que cambia con el tiempo. No lo edites.' },
+    { enc: 'Temporada', texto: 'Número de temporada de la Fecha del torneo. Lo calcula el sistema al procesar la fila; no lo edites.' },
+    { enc: 'Fecha', texto: 'Día del torneo (solo la fecha). Con ella se ordena la hoja, se calcula la Temporada y T_Asistencia la copia a las filas de ese torneo.' },
+    { enc: 'Hora', texto: 'Hora del torneo (solo la hora; la fecha está en la columna Fecha).' },
+    { enc: 'Creación', texto: 'Momento en que se creó el torneo en el juego, según la API (createdTime). Si el torneo se registró desde la web, queda provisionalmente con el momento del registro hasta que el sistema lo reemplaza por el de la API. No lo edites.' },
+    { enc: 'Semanas', texto: 'Semanas de guerra que se evalúan para este torneo, escritas como T<temporada>_S<semana> separadas por comas (por ejemplo T27_S1,T27_S2). Se llena al registrar o planificar el torneo desde la web o el bot.' },
+    { enc: 'Tag_Tor', texto: 'Tag del torneo (con #). Lo escribe el sistema al procesar una fila nueva, tomándolo del Link_app. No lo edites.' },
+    { enc: 'Tag_Tor_2', texto: 'Solo en un torneo de continuación: Tag_Tor del torneo al que continúa. Sus participantes se fusionan con los del torneo principal y no abre columna propia en T_Control. En un torneo principal queda vacía.' },
+    { enc: 'Nombre_Org', texto: 'Nombre del organizador del torneo. Si la API informa quién lo creó (creatorTag), el sistema lo busca en el Directorio o en Inactivos; si no, se deduce de la lista de participantes, o se respeta lo que escribas a mano. Mira Organizador_Fuente.' },
+    { enc: 'Nom_Multi_Org', texto: 'Nombre de multicuenta del organizador, tomado del Directorio cuando el organizador se resuelve por el creatorTag de la API o al registrar el torneo desde la web. Puede quedar vacío.' },
+    { enc: 'Tag_org', texto: 'Tag del organizador (con #). Si la API informa quién creó el torneo, este valor siempre se reemplaza por el del creador. Si no, un Tag_org escrito a mano se respeta y el sistema solo completa lo que falta.' },
+    { enc: 'Clan', texto: 'Clan del organizador. Se completa solo a partir del Tag_org cuando la celda está vacía; si ya tiene un valor escrito a mano, se respeta.' },
+    { enc: 'ClanTag', texto: 'Tag del clan del organizador. Se completa solo a partir del Tag_org cuando la celda está vacía; si ya tiene un valor escrito a mano, se respeta.' },
+    { enc: 'Organizador_Fuente', texto: 'De dónde salió el organizador: API (el creador que informa la API), Web (el torneo se registró desde la web y aún no hay creador de la API) o Manual (escrito a mano o deducido de los participantes). Lo escribe el sistema; no lo edites.' },
+    { enc: 'Nombre', texto: 'Nombre del torneo, según la API de Clash Royale.' },
+    { enc: 'Tipo', texto: 'Abierto o Cerrado (con contraseña), según la API. Queda vacío si la API entrega un tipo que el sistema no conoce.' },
+    { enc: 'Contraseña', texto: 'Contraseña del torneo, tomada del Link_app (el valor que sigue a pass=). En un torneo abierto queda vacía.' },
+    { enc: 'Nivel_tope', texto: 'Nivel máximo de cartas que permite el torneo (levelCap de la API).' },
+    { enc: 'Participantes', texto: 'Cantidad de participantes del torneo según la API (capacity). Si la API no la entrega, la cantidad de miembros de la lista descargada.' },
+    { enc: 'Capacidad', texto: 'Máximo de participantes que admite el torneo (maxCapacity de la API).' },
+    { enc: 'Modo_ID', texto: 'Identificador del modo de juego del torneo (gameMode.id de la API).' },
+    { enc: 'Modo', texto: 'Nombre del modo de juego, que el sistema busca en su catálogo a partir del Modo_ID.' },
+    { enc: 'Preparación', texto: 'Minutos de preparación del torneo. La API los da en segundos y el sistema los guarda en minutos.' },
+    { enc: 'Duración', texto: 'Minutos de duración del torneo. La API los da en segundos y el sistema los guarda en minutos.' },
+    { enc: 'Premios', texto: 'Premios del torneo en texto libre, separados por comas (por ejemplo «Pass Royale, S/ 20»). Se escriben al planificar o registrar el torneo desde la web o el bot, o a mano.' },
+    { enc: 'Estado', texto: 'Planificado, En progreso o Realizado (lista desplegable que no admite otros valores). Con la API se completa según el estado del torneo: en preparación = Planificado, en curso = En progreso y terminado = Realizado.' }
+  ].concat(minT, ataques, [
+    { enc: 'Barcos', texto: 'Tope máximo del promedio semanal de ataques a barcos que permite el torneo. Vacío = sin tope; 0 = no se permite ningún ataque a barcos. Es una sola celda para los cuatro clanes.' },
+    { enc: 'Miembro activo', texto: 'Sí = el requisito aplica: los jugadores expulsados o sancionados no participan (lista Sí/No). Cualquier otro valor lo deja sin aplicar.' },
+    { enc: 'Reacción', texto: 'Sí = el requisito aplica: hay que reaccionar a la publicación del comunicado en redes sociales (lista Sí/No). Cualquier otro valor lo deja sin aplicar.' },
+    { enc: 'WhatsApp', texto: 'Sí = el requisito aplica: hay que formar parte del grupo de WhatsApp del clan (lista Sí/No). Cualquier otro valor lo deja sin aplicar.' },
+    { enc: 'Descripción', texto: 'Descripción del torneo, tal como la entrega la API. Puede quedar vacía.' },
+    { enc: 'Comentario', texto: 'Texto libre. Se llena con el comentario que se escribe al registrar, planificar o modificar el torneo desde la web o el bot, o a mano.' },
+    { enc: 'Link_app', texto: 'Enlace para abrir el torneo en el juego. De él saca el sistema el Tag_Tor y la Contraseña (los valores que siguen a id= y pass=): la fila se procesa a partir de este enlace, así que no lo cambies si no quieres que la fila apunte a otro torneo.' },
+    { enc: 'Link_json', texto: 'Enlace a la lista de miembros del torneo en RoyaleAPI, armado con el Tag_Tor. Lo escribe el sistema al procesar una fila nueva; no lo edites.' },
+    { enc: 'Link_json_2', texto: 'Enlace a los datos del torneo en la API de Clash Royale, armado con el Tag_Tor. Lo escribe el sistema; no lo edites.' }
+  ]);
+  defs[CFG.SHEETS.T_LISTA] = lista;
 }
 
 /**
