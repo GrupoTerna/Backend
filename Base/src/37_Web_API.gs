@@ -1259,7 +1259,7 @@ function _webIngresosRecientes(opciones) {
 
 function _webIngresosRecientesCalcular() {
   var lista = _construirIngresosRecientesUnificado();
-  _adjuntarHistorialGuerraAIngresos_(lista); // §PF589 (28-nov-2026): historial diario de Guerra de cada ingreso, para el promedio general de directorio.html
+  _adjuntarHistorialGuerraAIngresos_(lista); // §PF590 (28-nov-2026): historial diario de Guerra de cada ingreso, para el promedio general de directorio.html
   return { ingresos: lista, semanasGuerra: lista.semanasGuerra || [], guerraCongelada: !!lista.guerraCongelada };
 }
 
@@ -2888,7 +2888,7 @@ function _leerFilasGuerraDeTag_(ss, tagLimpio) {
   return { filas: orden.map(function (k) { return porClave[k]; }), origen: origen.join('+') || 'vacio' };
 }
 
-// _leerFilasGuerraDeTags_(ss, mapaTags) — §PF589 (28-nov-2026, pedido de la usuaria, opción A). Versión POR LOTES de _leerFilasGuerraDeTag_(): lee Backup_Guerra.csv y la hoja Guerra UNA sola vez para todos los Tags de mapaTags ({ TagLimpio: true }), con el mismo origen, la misma clave (temporada|periodIndex|Tag|clan) y el mismo criterio (el CSV primero y la hoja, más fresca, pisa lo repetido). Devuelve { TagLimpio: [filas en formato de la hoja] } solo para los Tags que tienen alguna fila. Existe porque llamar a _leerFilasGuerraDeTag_() por ingreso parsearía el CSV (≈4 MB) una vez por tarjeta. No cambia _leerFilasGuerraDeTag_() ni webPerfil. [→ Contexto_Base_Web.md §PF589]
+// _leerFilasGuerraDeTags_(ss, mapaTags) — §PF590 (28-nov-2026, pedido de la usuaria, opción A). Versión POR LOTES de _leerFilasGuerraDeTag_(): lee Backup_Guerra.csv y la hoja Guerra UNA sola vez para todos los Tags de mapaTags ({ TagLimpio: true }), con el mismo origen, la misma clave (temporada|periodIndex|Tag|clan) y el mismo criterio (el CSV primero y la hoja, más fresca, pisa lo repetido). Devuelve { TagLimpio: [filas en formato de la hoja] } solo para los Tags que tienen alguna fila. Existe porque llamar a _leerFilasGuerraDeTag_() por ingreso parsearía el CSV (≈4 MB) una vez por tarjeta. No cambia _leerFilasGuerraDeTag_() ni webPerfil. [→ Contexto_Base_Web.md §PF590]
 function _leerFilasGuerraDeTags_(ss, mapaTags) {
   var porTag = {};
   function _agregar(f) {
@@ -2932,7 +2932,7 @@ function _leerFilasGuerraDeTags_(ss, mapaTags) {
   return res;
 }
 
-// _historialGuerraDeFilas_(filas, tagLimpio, tz) — §PF589. Registros diarios de Guerra de UN Tag en el formato que usa perfil.html para promediar: { semana: 'dd/MM/yyyy', periodIndex, ataques, puntaje, barcos } con ataques/puntaje/barcos = contadores ACUMULADOS de la semana en esa foto (GC.ATAQUES_SEM, GC.FAME, GC.BARCOS), tal como los manda webPerfil en historialRanking. Mismo criterio de qué filas pasan que webPerfil (§PF159): una fila con Ranking > 0 pasa; una sin Ranking pasa solo si es de un día de guerra y ese día (temporada + periodIndex) no tiene otra fila con Ranking. DUPLICA a propósito ese bucle de _webPerfilJugador(), que mezcla este armado con otros cálculos de la misma pasada: si cambia el criterio allí, cambiarlo aquí. No manda ranking, copas, clan ni etiquetas de temporada: el promedio no los usa. [→ Contexto_Base_Web.md §PF589]
+// _historialGuerraDeFilas_(filas, tagLimpio, tz) — §PF590. Registros diarios de Guerra de UN Tag en el formato que usa perfil.html para promediar: { semana: 'dd/MM/yyyy', periodIndex, ataques, puntaje, barcos } con ataques/puntaje/barcos = contadores ACUMULADOS de la semana en esa foto (GC.ATAQUES_SEM, GC.FAME, GC.BARCOS), tal como los manda webPerfil en historialRanking. Mismo criterio de qué filas pasan que webPerfil (§PF159): una fila con Ranking > 0 pasa; una sin Ranking pasa solo si es de un día de guerra y ese día (temporada + periodIndex) no tiene otra fila con Ranking. DUPLICA a propósito ese bucle de _webPerfilJugador(), que mezcla este armado con otros cálculos de la misma pasada: si cambia el criterio allí, cambiarlo aquí. No manda ranking, copas, clan ni etiquetas de temporada: el promedio no los usa. [→ Contexto_Base_Web.md §PF590]
 function _historialGuerraDeFilas_(filas, tagLimpio, tz) {
   var out = [];
   var diasConRanking = {};
@@ -2966,7 +2966,7 @@ function _historialGuerraDeFilas_(filas, tagLimpio, tz) {
   return out;
 }
 
-// _adjuntarHistorialGuerraAIngresos_(lista) — §PF589. Agrega a cada ingreso de «Ingresos recientes» su historial diario de Guerra (todas las temporadas, igual que el perfil) en `historialGuerra`; lo usa directorio.html para los cuadritos «Ataques / Medallas / Barcos» de «Promedio general», con la misma lógica de perfil.html. Un ingreso sin ninguna fila queda sin la propiedad. Si algo falla se anota en el registro y la lista sale como estaba (los cuadritos dicen «—»). Lo llama _webIngresosRecientesCalcular() (el resultado va a la caché de 60 s), no _construirIngresosRecientesUnificado(), para no cargar con esto a Inicio ni a Guerra. [→ Contexto_Base_Web.md §PF589]
+// _adjuntarHistorialGuerraAIngresos_(lista) — §PF590. Agrega a cada ingreso de «Ingresos recientes» su historial diario de Guerra (todas las temporadas, igual que el perfil) en `historialGuerra`; lo usa directorio.html para los cuadritos «Ataques / Medallas / Barcos» de «Promedio general», con la misma lógica de perfil.html. Un ingreso sin ninguna fila queda sin la propiedad. Si algo falla se anota en el registro y la lista sale como estaba (los cuadritos dicen «—»). Lo llama _webIngresosRecientesCalcular() (el resultado va a la caché de 60 s), no _construirIngresosRecientesUnificado(), para no cargar con esto a Inicio ni a Guerra. [→ Contexto_Base_Web.md §PF590]
 function _adjuntarHistorialGuerraAIngresos_(lista) {
   try {
     if (!lista || !lista.length) return;
