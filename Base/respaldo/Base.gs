@@ -36,7 +36,7 @@ AVISO PARA CUALQUIER IA O PERSONA QUE EDITE ESTE PROYECTO:
    y es más difícil de manejar en archivos largos.
 */
 
-/* CÓDIGO CONSOLIDADO GENERADO EL 29/11/2026 01:23:37 */
+/* CÓDIGO CONSOLIDADO GENERADO EL 29/11/2026 12:21:39 */
 
 
 
@@ -5451,6 +5451,11 @@ function _definicionNotasColumnas_() {
 
   // 29-nov-2026 (PF591 A.2): el resto de las hojas, una función por tema; las notas sin `col` buscan su columna por el encabezado.
   _notasColumnasRegistros_(defs);
+  _notasColumnasDerivadasDirectorio_(defs);
+  _notasColumnasAdminLinksPlayers_(defs);
+  _notasColumnasClanExtra_(defs);
+  _notasColumnasGuerra_(defs);
+  _notasColumnasAlertasIndice_(defs);
   return defs;
 }
 
@@ -5505,6 +5510,336 @@ function _notasColumnasRegistros_(defs) {
     { enc: 'Semana', texto: 'Semana de la temporada (1 a 5) de la fila de tareas del Calendario donde está la nota.' },
     { enc: 'Día', texto: 'Día de la semana de la nota, como letra: L lunes, M martes, X miércoles, J jueves, V viernes, S sábado, D domingo.' },
     { enc: 'Nota', texto: 'Texto de la nota escrito en la fila de tareas de esa semana del Calendario. Cuando el texto cambia en el Calendario, el sistema lo actualiza aquí en la siguiente sincronización; las notas vacías no se copian.' }
+  ];
+}
+
+// ----- Notas de columna: hojas que se arman a partir del Directorio (Inactivos, Vetados, Multicuentas) -----
+
+/**
+ * _notasColumnasDerivadasDirectorio_(defs) [→ Contexto_Base_Web.md §PF591]
+ * Agrega las notas de Inactivos (_updateInactivos() y _construirFilaInactiva(), 13_Inactivos_Vetados.gs), Vetados (_updateVetados(), _upsertVetadoDesdeWeb() y sincronizarRazonHaciaDirectorio(), mismo archivo) y Multicuentas (_updateMulticuentas(), mismo archivo). Contrastado con ese código el 29-nov-2026.
+ */
+function _notasColumnasDerivadasDirectorio_(defs) {
+  var inaCopia = ' Se proyecta desde el Directorio cada vez que se actualiza la hoja.';
+  var inaManual = ' Se puede escribir aquí a mano: el sistema lo conserva mientras el Directorio y el respaldo no traigan ese dato.';
+  defs[CFG.SHEETS.INACTIVOS] = [
+    { enc: 'N°', texto: 'Número de fila. Lo reasigna el sistema (1, 2, 3…) en cada actualización, con la hoja ordenada por Jugador y luego por Nombre. No lo edites.' },
+    { enc: 'Tag', texto: 'Tag de la cuenta. Aquí van las cuentas inactivas que no son administradoras ni están vetadas, y las no administradoras que están activas en el clan de vetados.' },
+    { enc: 'Nombre', texto: 'Nombre de la cuenta.' + inaCopia },
+    { enc: 'Jugador', texto: 'Nom_Multi con el nombre de la cuenta entre paréntesis, o solo el nombre si no hay Nom_Multi. Lo calcula el Directorio.' + inaCopia },
+    { enc: 'Nom_Multi', texto: 'Nombre de la persona dueña de varias cuentas.' + inaCopia + inaManual },
+    { enc: 'Préstamo', texto: 'A quién se prestó la cuenta.' + inaCopia + inaManual },
+    { enc: 'Multicuenta', texto: 'Sí si otra cuenta comparte el mismo celular; No en los demás casos. La calcula el sistema.' + inaCopia },
+    { enc: 'Clan', texto: 'Último clan registrado de la cuenta.' + inaCopia },
+    { enc: 'ClanTag', texto: 'Tag del clan de la columna Clan. Con este Tag, y no con el nombre, se identifica al clan.' + inaCopia },
+    { enc: 'Rango', texto: 'Último rango registrado de la cuenta en ese clan.' + inaCopia },
+    { enc: 'Líder', texto: 'Líder del clan de la columna Clan.' + inaCopia },
+    { enc: 'Prefijo', texto: 'Prefijo telefónico del país del celular, solo dígitos.' + inaCopia + inaManual },
+    { enc: 'Celular', texto: 'Celular de la cuenta, solo dígitos (mínimo 7).' + inaCopia + inaManual },
+    { enc: 'WSP(G)', texto: 'Sí si el jugador está en el grupo de WhatsApp de su clan; No si no está.' + inaCopia },
+    { enc: 'Etiqueta', texto: 'Sí si la cuenta puso su nombre de Clash Royale como etiqueta de miembro en el grupo de WhatsApp.' + inaCopia },
+    { enc: 'Permiso', texto: 'Sí o No (lista desplegable).' + inaCopia },
+    { enc: 'Iniciales', texto: 'Sí si el nombre de la cuenta empieza con el prefijo de los clanes Terna; No en los demás casos.' + inaCopia },
+    { enc: 'Estado', texto: 'Inactivo en casi todas las filas; Activo solo en las cuentas que están activas en el clan de vetados.' + inaCopia },
+    { enc: 'Admin', texto: 'Los administradores nunca se muestran en esta hoja (siempre permanecen en el Directorio), así que aquí queda vacía o en No.' + inaCopia },
+    { enc: 'Vetado', texto: 'Sí si la cuenta está vetada.' + inaCopia + inaManual },
+    { enc: 'Razón', texto: 'Razón del veto o de la salida, de la lista de razones válidas.' + inaCopia + inaManual },
+    { enc: 'Fecha_ing', texto: 'Fecha de ingreso de la cuenta, tal como la tenía el Directorio.' + inaCopia },
+    { enc: 'Fecha_lim', texto: 'Plazo para ponerse las iniciales del clan (7 días después de la Fecha_ing), tal como lo tenía el Directorio.' + inaCopia },
+    { enc: 'Vigencia', texto: 'Fecha y hora de la última conexión de la cuenta según la API, tal como la tenía el Directorio.' + inaCopia },
+    { enc: 'Inactividad(d)', texto: 'Días desde la última conexión, calculados por el Directorio con la Vigencia (999 si la API no la entrega).' + inaCopia },
+    { enc: 'Alerta', texto: 'Alerta calculada por el Directorio (por ejemplo «Candidato a expulsión» o «Pendiente»).' + inaCopia },
+    { enc: 'Ranking', texto: 'Puesto de la cuenta dentro de su clan la última vez que se vio, según la API.' + inaCopia },
+    { enc: 'Ranking_p', texto: 'Puesto anterior de la cuenta dentro de su clan (campo previousClanRank de la API).' + inaCopia },
+    { enc: 'Comentario', texto: 'Comentario de la cuenta, tal como lo tenía el Directorio.' + inaCopia }
+  ];
+
+  var vetCopia = ' Se copia del Directorio cada vez que se actualiza la hoja (o de Inactivos si la cuenta está allí).';
+  defs[CFG.SHEETS.VETADOS] = [
+    { enc: 'N°', texto: 'Número de fila. Lo reasigna el sistema en cada actualización, con la hoja ordenada por Razón, luego por Clan y luego por Nombre. No lo edites.' },
+    { enc: 'Tag', texto: 'Tag de la cuenta vetada. Aquí salen las cuentas con Vetado = Sí en el Directorio o en Inactivos. Con el Tag el sistema reconoce la fila: no lo edites.' },
+    { enc: 'Nombre', texto: 'Nombre de la cuenta.' + vetCopia },
+    { enc: 'Nom_Multi', texto: 'Nombre de multicuenta.' + vetCopia },
+    { enc: 'Clan', texto: 'Clan de la cuenta.' + vetCopia },
+    { enc: 'Rango', texto: 'Rango de la cuenta.' + vetCopia },
+    { enc: 'Iniciales', texto: 'Sí si el nombre de la cuenta empieza con el prefijo de los clanes Terna.' + vetCopia },
+    { enc: 'Permiso', texto: 'Sí o No.' + vetCopia },
+    { enc: 'Estado', texto: 'Estado de la cuenta (Activo o Inactivo).' + vetCopia },
+    { enc: 'Razón', texto: 'Razón del veto. Lo que escribas aquí tiene prioridad: el sistema lo conserva y lo copia a la columna Razón del Directorio. Si la dejas vacía, se usa la razón del Directorio.' },
+    { enc: 'Autor', texto: 'Quién registró el veto. Lo escribe la web al vetar (en los demás casos, a mano); la lista desplegable ofrece los administradores, pero acepta otro valor (un veto antiguo puede tener un autor que ya no es admin). El sistema conserva el último valor no vacío.' },
+    { enc: 'Vía', texto: 'Por dónde se registró el veto: Web, Bot o Sheet (lista desplegable). El sistema conserva el último valor no vacío.' },
+    { enc: 'Fecha', texto: 'Fecha y hora en que se registró el veto (la web la escribe al vetar). El sistema conserva el último valor no vacío; puede estar vacía en vetos anteriores a esta columna.' },
+    { enc: 'Clan_Tag', texto: 'Tag del clan de la cuenta. El clan se identifica por este Tag, no por el nombre.' + vetCopia }
+  ];
+
+  var mulCopia = ' Se copia del Directorio cada vez que se actualiza la hoja, que se borra y se reescribe entera: un cambio a mano se pierde.';
+  defs[CFG.SHEETS.MULTICUENTAS] = [
+    { enc: 'N°', texto: 'Número de fila (1, 2, 3…). Lo reasigna el sistema en cada actualización. No lo edites.' },
+    { enc: 'Tag', texto: 'Tag de la cuenta. Solo salen las cuentas con Multicuenta = Sí (comparten celular con otra cuenta); una cuenta inactiva solo se muestra si ese celular tiene al menos una cuenta activa en un clan Terna.' },
+    { enc: 'Nombre', texto: 'Nombre de la cuenta.' + mulCopia },
+    { enc: 'Nom_Multi', texto: 'Nombre de la persona dueña de varias cuentas.' + mulCopia },
+    { enc: 'Préstamo', texto: 'A quién se prestó la cuenta.' + mulCopia },
+    { enc: 'Clan', texto: 'Clan de la cuenta.' + mulCopia },
+    { enc: 'Rango', texto: 'Rango de la cuenta en el clan.' + mulCopia },
+    { enc: 'Nivel', texto: 'Nivel de la cuenta.' + mulCopia },
+    { enc: 'Copas', texto: 'Copas (trofeos) de la cuenta.' + mulCopia },
+    { enc: 'V_Guerra', texto: 'Victorias de guerra de clanes de la cuenta.' + mulCopia },
+    { enc: 'Iniciales', texto: 'Sí si el nombre de la cuenta empieza con el prefijo de los clanes Terna.' + mulCopia },
+    { enc: 'Permiso', texto: 'Sí o No.' + mulCopia },
+    { enc: 'Inactividad(d)', texto: 'Días desde la última conexión de la cuenta.' + mulCopia },
+    { enc: 'Alerta', texto: 'Alerta que calculó el Directorio para la cuenta.' + mulCopia },
+    { enc: 'Estado', texto: 'Estado de la cuenta (Activo o Inactivo).' + mulCopia }
+  ];
+}
+
+// ----- Notas de columna: Administradores, Links y Players -----
+
+/**
+ * _notasColumnasAdminLinksPlayers_(defs) [→ Contexto_Base_Web.md §PF591]
+ * Agrega las notas de Administradores (sincronizarAdministradores(), 11_DirectorioSheet.gs), Players y Links (_escribirPlayers() y _escribirLinks(), 12_Players_Links.gs; los datos del jugador salen de _construirFilaDirectorio() y de la API de Clash Royale). Contrastado con ese código el 29-nov-2026.
+ */
+function _notasColumnasAdminLinksPlayers_(defs) {
+  var adCopia = ' Se copia del Directorio cada vez que corre sincronizarAdministradores(); la hoja se borra y se reescribe, así que un cambio a mano aquí se pierde.';
+  defs[CFG.SHEETS.ADMINISTRADORES] = [
+    { enc: 'N°', texto: 'Número de fila. Lo reasigna el sistema en cada sincronización. La hoja se ordena por Nom_Multi (o por Celular si no lo hay), luego por Clan en el orden de la hoja Clan y luego por Copas de mayor a menor. No lo edites.' },
+    { enc: 'Tag', texto: 'Tag de la cuenta. Aquí salen todas las cuentas cuyo Celular coincide con el de un administrador (Admin = Sí en el Directorio), no solo la cuenta del admin. Con el Tag el sistema recupera Cat_disp, Funciones y Clanes_Admin al reescribir la hoja: no lo cambies.' },
+    { enc: 'Nombre', texto: 'Nombre de la cuenta.' + adCopia },
+    { enc: 'Nom_Multi', texto: 'Nombre de la persona dueña de varias cuentas; agrupa las cuentas de un mismo celular.' + adCopia },
+    { enc: 'Préstamo', texto: 'A quién se prestó la cuenta.' + adCopia },
+    { enc: 'Clan', texto: 'Clan de la cuenta.' + adCopia },
+    { enc: 'ClanTag', texto: 'Tag del clan de la columna Clan.' + adCopia },
+    { enc: 'Rango', texto: 'Rango de la cuenta en el clan.' + adCopia },
+    { enc: 'Líder', texto: 'Líder del clan de la cuenta.' + adCopia },
+    { enc: 'Prefijo', texto: 'Prefijo telefónico del país del celular.' + adCopia },
+    { enc: 'Celular', texto: 'Celular de la cuenta. Es el dato que agrupa las cuentas de una misma persona y, junto con la Clave, el que se usa para entrar al panel web.' + adCopia },
+    { enc: 'WSP(G)', texto: 'Sí si el jugador está en el grupo de WhatsApp de su clan; No si no está (lista desplegable).' + adCopia },
+    { enc: 'Estado', texto: 'Estado de la cuenta (Activo o Inactivo).' + adCopia },
+    { enc: 'Admin', texto: 'Sí si la cuenta es de un administrador (lista desplegable). Se define en el Directorio.' + adCopia },
+    { enc: 'Vetado', texto: 'Sí si la cuenta está vetada (lista desplegable).' + adCopia },
+    { enc: 'Razón', texto: 'Razón del veto o de la salida de la cuenta.' + adCopia },
+    { enc: 'Vigencia', texto: 'Fecha y hora de la última conexión de la cuenta según la API.' + adCopia },
+    { enc: 'Inactividad(d)', texto: 'Días desde la última conexión de la cuenta.' + adCopia },
+    { enc: 'Alerta', texto: 'Alerta que calculó el Directorio para la cuenta.' + adCopia },
+    { enc: 'Cat_disp', texto: 'Se edita a mano. Categorías del contenido (las del índice de contenido) que este administrador puede usar en el panel web; se eligen de una lista de selección múltiple. El sistema lo conserva por Tag al reescribir la hoja.' },
+    { enc: 'Funciones', texto: 'Se edita a mano. Funciones del panel web que este administrador puede usar (por ejemplo Vetar o Registrar miembro nuevo), elegidas de una lista de selección múltiple. El sistema lo conserva por Tag al reescribir la hoja.' },
+    { enc: 'Clanes_Admin', texto: 'Clanes que este administrador gestiona en el panel web. Solo se llena en las filas de cuentas administradoras. Se puede editar a mano: el sistema lo conserva por Tag y solo lo calcula cuando la celda llega vacía.' },
+    { enc: 'Clave', texto: 'Clave en texto plano con la que el administrador entra al panel web junto con su Celular. La genera el sistema una sola vez por Celular, y todas las cuentas de ese celular comparten la misma. No se vuelve a generar sola. Es secreta: no la compartas.' },
+    { enc: 'Clave_Hash', texto: 'Huella de la Clave. No la escribe esta sincronización: el inicio de sesión web la completa en el primer ingreso correcto de ese Celular, y el sistema la conserva después. No la edites.' }
+  ];
+
+  var plCopia = ' Se copia del Directorio cada vez que se actualiza; la hoja se borra y se reescribe, así que un cambio a mano aquí se pierde.';
+  var plApi = ' Viene de la consulta del jugador a la API; si esa consulta no trae el dato, se conserva el valor anterior.';
+  defs[CFG.SHEETS.PLAYERS] = [
+    { enc: 'N°', texto: 'Número de fila, igual al N° de la misma cuenta en el Directorio. No lo edites.' },
+    { enc: 'Tag', texto: 'Tag de la cuenta. Hay una fila por cada cuenta que el Directorio escribe en su última actualización.' },
+    { enc: 'Nombre', texto: 'Nombre de la cuenta.' + plCopia },
+    { enc: 'Nom_Multi', texto: 'Nombre de la persona dueña de varias cuentas.' + plCopia },
+    { enc: 'Préstamo', texto: 'A quién se prestó la cuenta.' + plCopia },
+    { enc: 'Clan', texto: 'Clan de la cuenta.' + plCopia },
+    { enc: 'ClanTag', texto: 'Tag del clan de la columna Clan.' + plCopia },
+    { enc: 'Rango', texto: 'Rango de la cuenta en el clan. De él depende el color de la fila.' + plCopia },
+    { enc: 'Antigüedad', texto: 'Años jugados, según la insignia YearsPlayed de la API (su nivel).' + plApi },
+    { enc: 'Nivel', texto: 'Nivel de experiencia de la cuenta (expLevel de la API).' + plApi },
+    { enc: 'Nivel2', texto: 'Nivel de colección, según el avance de la insignia CollectionLevel de la API.' + plApi },
+    { enc: 'Copas', texto: 'Copas (trofeos) actuales de la cuenta, tomadas de la lista de miembros del clan.' + plCopia },
+    { enc: 'Copas_max', texto: 'Máximo de copas que alcanzó la cuenta (bestTrophies de la API).' + plApi },
+    { enc: 'Arena', texto: 'Arena actual de la cuenta (nombre que entrega la API).' + plApi },
+    { enc: 'V_Guerra', texto: 'Victorias de guerra de clanes, según el avance de la insignia ClanWarWins de la API.' + plApi },
+    { enc: 'Victorias', texto: 'Total de victorias en batallas (wins de la API).' + plApi },
+    { enc: 'Derrotas', texto: 'Total de derrotas en batallas (losses de la API).' + plApi },
+    { enc: 'Batallas', texto: 'Total de batallas jugadas (battleCount de la API).' + plApi },
+    { enc: 'Racha', texto: 'Racha actual de victorias o derrotas seguidas (currentWinLoseStreak de la API).' + plApi },
+    { enc: 'Camino de leyendas_Liga', texto: 'Número de liga del Camino de leyendas en la temporada actual.' + plApi },
+    { enc: 'Camino de leyendas_Trofeos', texto: 'Trofeos del Camino de leyendas en la temporada actual.' + plApi },
+    { enc: 'Camino de leyendas_Rango', texto: 'Posición en el ranking del Camino de leyendas en la temporada actual (campo rank de la API).' + plApi },
+    { enc: 'Victorias de tres coronas', texto: 'Total de victorias por tres coronas (threeCrownWins de la API).' + plApi },
+    { enc: 'Max_victorias_desafíos', texto: 'Máximo de victorias que la cuenta logró en un desafío (challengeMaxWins de la API).' + plApi },
+    { enc: 'Torneos', texto: 'Cantidad de batallas jugadas en torneos (tournamentBattleCount de la API).' + plApi },
+    { enc: 'Emotes', texto: 'Avance de la insignia de colección de emotes (EmoteCollection de la API).' + plApi },
+    { enc: 'Banners', texto: 'Avance de la insignia de colección de banners (BannerCollection de la API).' + plApi },
+    { enc: 'Cartas_desafíos', texto: 'Cartas ganadas en desafíos (challengeCardsWon de la API).' + plApi },
+    { enc: 'Cartas_torneos', texto: 'Cartas ganadas en torneos (tournamentCardsWon de la API).' + plApi },
+    { enc: 'Donaciones_r', texto: 'Donaciones recibidas, según la lista de miembros del clan.' + plCopia },
+    { enc: 'Donaciones_d', texto: 'Donaciones hechas, según la lista de miembros del clan.' + plCopia }
+  ];
+
+  var lkCopia = ' Se copia del Directorio cada vez que se actualiza; la hoja se borra y se reescribe, así que un cambio a mano aquí se pierde.';
+  defs[CFG.SHEETS.LINKS] = [
+    { enc: 'N°', texto: 'Número de fila, igual al N° de la misma cuenta en el Directorio. No lo edites.' },
+    { enc: 'Tag', texto: 'Tag de la cuenta. Hay una fila por cada cuenta que el Directorio escribe en su última actualización.' },
+    { enc: 'Nombre', texto: 'Nombre de la cuenta.' + lkCopia },
+    { enc: 'Nom_Multi', texto: 'Nombre de la persona dueña de varias cuentas.' + lkCopia },
+    { enc: 'Préstamo', texto: 'A quién se prestó la cuenta.' + lkCopia },
+    { enc: 'Clan', texto: 'Clan de la cuenta.' + lkCopia },
+    { enc: 'ClanTag', texto: 'Tag del clan de la columna Clan.' + lkCopia },
+    { enc: 'Rango', texto: 'Rango de la cuenta en el clan. De él depende el color de la fila.' + lkCopia },
+    { enc: 'WSP', texto: 'Enlace para abrir un chat de WhatsApp con el celular de la cuenta (wa.me con el prefijo y el celular del Directorio). Queda vacío si la cuenta no tiene celular.' },
+    { enc: 'RoyaleAPI', texto: 'Enlace al perfil de la cuenta en royaleapi.com, armado con su Tag.' },
+    { enc: 'Mazo', texto: 'Enlace a la búsqueda de mazos populares de RoyaleAPI (últimos 7 días, ordenados por victorias), filtrada con las cartas de la cuenta según la hoja Cards_2: exige las cartas que tiene y excluye las que no tiene, con sus evoluciones y héroes. Si no hay datos de cartas de la cuenta, se conserva el enlace anterior.' },
+    { enc: 'Mazo2', texto: 'Igual que Mazo, pero solo excluye las cartas (evoluciones y héroes incluidos) que la cuenta no tiene, sin exigir las que sí tiene. Si no hay datos de cartas de la cuenta, se conserva el enlace anterior.' },
+    { enc: 'CWStats', texto: 'Enlace al perfil de la cuenta en cwstats.com, armado con su Tag.' },
+    { enc: 'Render', texto: 'Enlace a la consulta de ese jugador en la API que usa el proyecto (la dirección base configurada en CFG.API_BASE), armado con su Tag.' }
+  ];
+}
+
+// ----- Notas de columna: Clan y Extra -----
+
+/**
+ * _notasColumnasClanExtra_(defs) [→ Contexto_Base_Web.md §PF591]
+ * Agrega las notas de Clan (updateClanSheet(), 10_ClanSheet.gs) y Extra (updateExtraSheet(), 22_ControlCalendario.gs; sus lectores están en 18_CorreccionGuerra.gs, 26_Torneos_Core.gs, 30_Mensajes.gs, 37_Web_API.gs y 43_Menu_Dinamico.gs). Contrastado con ese código el 29-nov-2026.
+ */
+function _notasColumnasClanExtra_(defs) {
+  var clApi = ' Lo escribe updateClanSheet() desde los datos del clan que entrega la API; si la API falla para ese clan, se conserva el valor anterior.';
+  defs[CFG.SHEETS.CLAN] = [
+    { enc: 'Orden', texto: 'Número de orden del clan. Se escribe a mano. El orden que usan otras hojas (por ejemplo Administradores) es la posición de la fila en esta hoja, de arriba hacia abajo.' },
+    { enc: 'ClanTag', texto: 'Tag del clan, con #. Se escribe a mano y es la clave de la fila: updateClanSheet() busca con él los datos del clan. Los clanes se identifican siempre por este Tag y no por el nombre.' },
+    { enc: 'Nombre', texto: 'Nombre actual del clan.' + clApi + ' Si Supercell cambia el nombre, el sistema lo actualiza también en las demás hojas por ClanTag.' },
+    { enc: 'Líder', texto: 'Nombre del miembro con rango de líder en la lista de miembros del clan.' + clApi },
+    { enc: 'Miembros', texto: 'Cantidad de miembros del clan.' + clApi },
+    { enc: 'Trofeos', texto: 'Trofeos de guerra del clan (clanWarTrophies de la API).' + clApi },
+    { enc: 'Liga', texto: 'Liga de guerra del clan, calculada con los Trofeos y la tabla de ligas del script (de Bronce I a Legendaria III). No la edites.' },
+    { enc: 'Requerimiento', texto: 'Trofeos mínimos que pide el clan para entrar (requiredTrophies de la API).' + clApi },
+    { enc: 'Copas', texto: 'Puntaje del clan (clanScore de la API).' + clApi },
+    { enc: 'Donaciones', texto: 'Donaciones por semana del clan (donationsPerWeek de la API).' + clApi },
+    { enc: 'Tipo', texto: 'Tipo de ingreso al clan que informa la API (abierto, solo por invitación o cerrado).' + clApi },
+    { enc: 'País', texto: 'País o región del clan.' + clApi },
+    { enc: 'Descripción', texto: 'Descripción del clan.' + clApi },
+    { enc: 'Badge_Id', texto: 'Número del emblema del clan (badgeId de la API); sirve para mostrar su imagen.' + clApi },
+    { enc: 'RoyaleApi', texto: 'Enlace al clan en royaleapi.com, armado con el ClanTag.' },
+    { enc: 'Analytics', texto: 'Enlace al análisis de guerras del clan en royaleapi.com, armado con el ClanTag.' },
+    { enc: 'CSV', texto: 'Enlace al CSV del análisis de guerras del clan en royaleapi.com, armado con el ClanTag.' },
+    { enc: 'CWStats', texto: 'Enlace al clan en cwstats.com, armado con el ClanTag.' },
+    { enc: 'App', texto: 'Enlace para abrir el clan en la app de Clash Royale, armado con el ClanTag.' },
+    { enc: 'Render (clans)', texto: 'Enlace a la consulta de los datos del clan en la API que usa el proyecto (CFG.API_BASE).' },
+    { enc: 'Render (members)', texto: 'Enlace a la consulta de los miembros del clan en la API que usa el proyecto.' },
+    { enc: 'Render (riverrace)', texto: 'Enlace a la consulta de la guerra de clanes en curso (currentriverrace) en la API que usa el proyecto.' },
+    { enc: 'Render (players)', texto: 'Enlace a la consulta del líder del clan en la API que usa el proyecto; el texto del enlace es el nombre del líder.' },
+    { enc: 'Condición', texto: 'Terna si el ClanTag figura en la lista de clanes Terna del script (CFG.TERNA_TAGS); Vetado en los demás. La escribe updateClanSheet(); no se edita aquí.' }
+  ];
+
+  var exFija = ' Lista fija del script: updateExtraSheet() la reescribe, así que un cambio a mano aquí se pierde.';
+  defs[CFG.SHEETS.EXTRA] = [
+    { enc: 'Temporada', texto: 'Temporada en curso (fila 2). La escribe updateExtraSheet().' },
+    { enc: 'Semana', texto: 'Semana de la temporada en curso: el índice de sección de la guerra más 1 (fila 2). La escribe updateExtraSheet().' },
+    { enc: 'Día', texto: 'Letra del día de la semana en curso, como en el Calendario (L, M, X, J, V, S, D) (fila 2). La escribe updateExtraSheet().' },
+    { enc: 'Ref', texto: 'Fecha de referencia desde la que se numeran las temporadas (CFG.REF_DEFAULT). La escribe updateExtraSheet().' },
+    { enc: 'Primer lunes', texto: 'Primer lunes del mes efectivo de la temporada en curso. La escribe updateExtraSheet().' },
+    { enc: '# Sem', texto: 'Cantidad de lunes del mes efectivo de la temporada en curso. La escribe updateExtraSheet().' },
+    { enc: 'Mostrar_T', texto: 'Temporada que muestra la hoja Control. Para ver otra temporada, escribe aquí su número y corre mostrarTemporadaEnControl(); updateExtraSheet() la devuelve a la temporada actual en su siguiente corrida. Las funciones de reparto de guerra también la usan.' },
+    { enc: 'Mostrar_S', texto: 'Reservada para mostrar una semana concreta. Hoy el sistema no la escribe ni la lee.' },
+    { enc: 'Mostrar_D', texto: 'Reservada para mostrar un día concreto. Hoy el sistema no la escribe ni la lee.' },
+    { enc: 'Trofeos', texto: 'Trofeos de guerra mínimos de cada liga (de Bronce I a Legendaria III), en la fila de la liga de la columna siguiente.' + exFija },
+    { enc: 'Liga', texto: 'Nombre de la liga que corresponde a los Trofeos de su fila.' + exFija },
+    { enc: 'Rangos', texto: 'Rangos de clan válidos (Líder, Colíder, Veterano, Miembro); sirve de referencia para las listas desplegables.' + exFija },
+    { enc: 'Alerta', texto: 'Alertas posibles de un jugador (Vetado, Reactivado, Pendiente, Candidato a expulsión); sirve de referencia para las listas desplegables.' + exFija },
+    { enc: 'Categoría', texto: 'Categorías del contenido, en el orden en que se muestran. El Índice y los menús las ordenan con esta columna; el sistema agrega aquí las categorías nuevas que aparecen en la hoja Mensajes.' },
+    { enc: 'Subcategoría', texto: 'Subcategorías del contenido, en el orden en que se muestran. El Índice y los menús las ordenan con esta columna.' },
+    { enc: 'Vigente', texto: 'Opciones (Sí, No) de la lista desplegable de la columna Vigente de la hoja Índice.' + exFija },
+    { enc: 'Visibilidad', texto: 'Opciones (Sí, No) de la lista desplegable de la columna Visibilidad de la hoja Índice.' + exFija },
+    { enc: 'Tipo', texto: 'Opciones (Raíz, Secundario, Respaldo) de la lista desplegable de la columna Tipo de la hoja Índice.' + exFija },
+    { enc: 'Edición', texto: 'Opciones (Editable, Solo Lectura) de la lista desplegable de la columna Edición de la hoja Índice.' + exFija },
+    { enc: 'Torneo_Vigente_ID', texto: 'ID del torneo vigente (fila 2). Se guarda desde el panel web (o a mano); cuando tiene valor, los informes y la web usan ese torneo en lugar del de fecha más reciente. Vacío = se usa el más reciente.' },
+    { enc: 'Sorteo_Vigente_ID', texto: 'ID del sorteo vigente (fila 2). Se guarda desde el panel web (o a mano); cuando tiene valor, los informes y la web usan ese sorteo en lugar del de fecha más reciente. Vacío = se usa el más reciente.' },
+    { enc: 'Ascenso_Vigente_ID', texto: 'ID del ascenso vigente (fila 2). Lo escribe la generación automática de las filas de ascenso y descenso en CR_Lista; los informes lo leen para saber cuál es el vigente.' },
+    { enc: 'Descenso_Vigente_ID', texto: 'ID del descenso vigente (fila 2). Lo escribe la generación automática de las filas de ascenso y descenso en CR_Lista; los informes lo leen para saber cuál es el vigente.' }
+  ];
+}
+
+// ----- Notas de columna: Guerra y Guerra_Logs -----
+
+/**
+ * _notasColumnasGuerra_(defs) [→ Contexto_Base_Web.md §PF591]
+ * Agrega las notas de Guerra (updateGuerraSheet(), 17_GuerraSheet.gs) y las de Guerra_Logs que no tienen nota propia (updateGuerraLogsSheet(), mismo archivo; las notas de PointsEarned, ProgressStartOfDay, ProgressEndOfDay, EndOfDayRank, ProgressEarned, NumOfDefensesRemaining, ProgressEarnedFromDefenses, Tipo y Estado ya las pone ese archivo y no se tocan). Contrastado con ese código el 29-nov-2026.
+ */
+function _notasColumnasGuerra_(defs) {
+  defs[CFG.SHEETS.GUERRA] = [
+    { enc: 'N°', texto: 'Número de fila. Lo asigna el sistema al agregar la fila. No lo edites.' },
+    { enc: 'Fecha', texto: 'Momento de la PRIMERA consulta a la API de ese día de guerra (periodIndex) para ese clan; no cambia al actualizar la fila.' },
+    { enc: 'DiaGuerra', texto: 'Fecha del calendario del día de guerra: el primer lunes de la temporada más el PeriodIndex.' },
+    { enc: 'Etapa', texto: 'Entrenamiento o Guerra, según el tipo de periodo (periodType) que entrega la API para ese clan.' },
+    { enc: 'Temporada', texto: 'Número de temporada del clan en ese día. Se calcula por clan, porque un clan puede cambiar de temporada antes que otro.' },
+    { enc: 'Temporada_2', texto: 'La Temporada más el desfase con la numeración de RoyaleAPI, para poder comparar con esa página.' },
+    { enc: 'Semana', texto: 'Semana de la temporada (el índice de sección de la API más 1).' },
+    { enc: 'Día', texto: 'Letra del día de la semana de guerra (L, M, X, J, V, S, D), según el PeriodIndex. Los días de guerra son jueves a domingo.' },
+    { enc: 'PeriodIndex', texto: 'Número de periodo (día) de la API (periodIndex). El resto de dividir entre 7 da el día de la semana y el cociente da la sección o semana.' },
+    { enc: 'Clan', texto: 'Nombre del clan de la fila. Para identificar el clan usa Clan_Tag, no este nombre.' },
+    { enc: 'Tag', texto: 'Tag del JUGADOR (con #). Es el Tag del clan en la columna Clan_Tag.' },
+    { enc: 'Nombre', texto: 'Nombre del jugador: se prefiere el que trae la lista de miembros del clan; si no hay, el de la guerra.' },
+    { enc: 'AtaquesHoy', texto: 'Ataques (mazos) que el jugador usó ese día (decksUsedToday de la API). Una fila existente solo sube; si la API reinicia el contador del día, se conserva el valor ya guardado.' },
+    { enc: 'AtaquesSemana', texto: 'Ataques (mazos) que el jugador usó en la semana hasta ese día (decksUsed de la API).' },
+    { enc: 'Merma_AtaquesHoy', texto: 'Ataques desperdiciados ese día: 4 (los mazos por día) menos AtaquesHoy, nunca negativa. Solo se calcula en días de Guerra con AtaquesHoy; la calcula el sistema.' },
+    { enc: 'Merma_AtaquesSemana', texto: 'Suma de la Merma_AtaquesHoy de los días de la semana hasta ese día, por jugador y clan. Si faltan filas de algún día, solo suma los días que existen; la calcula el sistema.' },
+    { enc: 'Barcos', texto: 'Ataques del jugador a barcos en la semana, hasta ese día (boatAttacks de la API).' },
+    { enc: 'Fame', texto: 'Medallas (fama) del jugador en la semana, hasta ese día, tal como las entrega la API; se acumulan durante la semana. Si la API manda 0 y la fila ya tenía fama, se conserva la de la hoja. Se muestra con coma de miles, pero la celda guarda el número.' },
+    { enc: 'Copas', texto: 'Copas (trofeos) del jugador ese día, tomadas de la lista de miembros del clan. Si la API no las manda, no se pisa el valor ya guardado. Se muestra con coma de miles.' },
+    { enc: 'Ranking', texto: 'Puesto del jugador dentro de su clan ese día (clanRank de la lista de miembros).' },
+    { enc: 'Donaciones_r', texto: 'Donaciones recibidas por el jugador, según la lista de miembros del clan ese día.' },
+    { enc: 'Donaciones_d', texto: 'Donaciones hechas por el jugador, según la lista de miembros del clan ese día.' },
+    { enc: 'Origen', texto: 'Cómo nació el dato de la fila: Original (tal cual lo entregó la API), Corregido (el sistema lo corrigió con una captura posterior o con otro dato) o Reconstruido (se armó de nuevo); puede llevar un sufijo, como «Corregido - CurrentRiverRace».' },
+    { enc: 'Clan_Tag', texto: 'Tag del clan de la fila (por ejemplo #GCRG8L00). Es la clave de identidad del clan; la columna Clan es solo el nombre.' },
+    { enc: 'Comprobada', texto: 'Vacía = sin comprobar. «Valores» = la semana del jugador coincide con el total de RoyaleAPI y todos sus días tienen desglose; «Valores + Battlelog» = además se comprobó con el battlelog. La escribe generarGuerraDesglose(); updateGuerraSheet() la vacía si cambia AtaquesHoy, AtaquesSemana, Fame o Barcos.' }
+  ];
+
+  defs[CFG.SHEETS.GUERRA_LOGS] = [
+    { enc: 'N°', texto: 'Número de fila. Lo asigna el sistema al agregar la fila. No lo edites.' },
+    { enc: 'Fecha', texto: 'Momento de la PRIMERA consulta a la API de ese día (periodIndex) para ese clan; no cambia al actualizar la fila.' },
+    { enc: 'Temporada', texto: 'Número de temporada del clan en ese día.' },
+    { enc: 'Semana', texto: 'Semana de la temporada (el índice de sección de la API más 1).' },
+    { enc: 'Día', texto: 'Letra del día de la semana de guerra (L, M, X, J, V, S, D), según el PeriodIndex.' },
+    { enc: 'DiaGuerra', texto: 'Fecha del calendario del día de guerra: el primer lunes de la temporada más el PeriodIndex.' },
+    { enc: 'Clan', texto: 'Nombre del clan de la fila: un clan Terna o un rival de la misma carrera (ver la columna Tipo).' },
+    { enc: 'Tag', texto: 'Tag del CLAN de la fila (con #), no de un jugador. El Tag del líder está en Tag(L).' },
+    { enc: 'PeriodIndex', texto: 'Número de periodo (día) de la API (periodIndex). El resto de dividir entre 7 da el día de la semana y el cociente da la sección o semana.' },
+    { enc: 'Líder', texto: 'Nombre del líder del clan. Queda vacío en las filas de rivales.' },
+    { enc: 'Tag(L)', texto: 'Tag del líder del clan. Queda vacío en las filas de rivales.' },
+    { enc: 'Donaciones', texto: 'Donaciones por semana del clan (donationsPerWeek de la API). Solo sube al actualizar la fila. Vacía en las filas de rivales.' },
+    { enc: 'Trofeos', texto: 'Trofeos de guerra del clan (clanWarTrophies de la API). Vacía en las filas de rivales.' },
+    { enc: 'Copas', texto: 'Puntaje del clan (clanScore de la API). También se guarda en las filas de rivales.' },
+    { enc: 'Miembros', texto: 'Cantidad de miembros del clan. Vacía en las filas de rivales.' },
+    { enc: 'RepairPoints', texto: 'Puntos de reparación del clan (repairPoints del JSON de currentriverrace). Solo sube al actualizar la fila.' },
+    { enc: 'PeriodPoints', texto: 'Puntos del periodo del clan (periodPoints del JSON de currentriverrace). Solo sube al actualizar la fila.' },
+    { enc: 'Min_G', texto: 'Mínimo de medallas por guerra (Min_G) vigente para el clan, tomado de CR_Lista (Descensos, Miembro); si no hay, el valor por defecto del script. Solo se actualiza en la fila de la semana actual. Vacía en las filas de rivales.' }
+  ];
+}
+
+// ----- Notas de columna: Alertas_HistorialGuerra e Índice -----
+
+/**
+ * _notasColumnasAlertasIndice_(defs) [→ Contexto_Base_Web.md §PF591]
+ * Agrega las notas de Alertas_HistorialGuerra (_registrarAlertaHistorialGuerra() y resolverAlertasHistorialGuerra(), 20_HistorialGuerraJugador.gs) e Índice (actualizarIndiceSheet() y _reordenarYOcultarHojasSegunIndice(), 03_Indice_Sheet.gs). Contrastado con ese código el 29-nov-2026.
+ */
+function _notasColumnasAlertasIndice_(defs) {
+  defs[CFG.SHEETS.ALERTAS_HISTORIAL_GUERRA] = [
+    { enc: 'Tag', texto: 'Tag del jugador (con #) al que se refiere la alerta.' },
+    { enc: 'Nombre', texto: 'Nombre del jugador cuando se detectó la discrepancia.' },
+    { enc: 'TemporadaInterna', texto: 'Temporada con la numeración interna del proyecto.' },
+    { enc: 'TemporadaRoyaleAPI', texto: 'La misma temporada con la numeración de RoyaleAPI. Puede quedar vacía si el registro no la trae.' },
+    { enc: 'Semana', texto: 'Semana de la temporada a la que se refiere la alerta.' },
+    { enc: 'Clan', texto: 'Nombre del clan donde el jugador tiene esa semana. Para identificar el clan se usa Clan_Tag.' },
+    { enc: 'FuenteNueva', texto: 'Fuente del dato nuevo que chocó con el guardado: perfil, analytics o log.' },
+    { enc: 'Ataques_RiverRace', texto: 'Ataques que ya estaban guardados en el historial del jugador para esa semana (el valor de RiverRace).' },
+    { enc: 'Ataques_Nuevo', texto: 'Ataques que trae la fuente nueva (columna FuenteNueva) para esa semana.' },
+    { enc: 'Fame_RiverRace', texto: 'Fama (medallas) que ya estaba guardada en el historial del jugador para esa semana (el valor de RiverRace).' },
+    { enc: 'Fame_Nuevo', texto: 'Fama (medallas) que trae la fuente nueva para esa semana.' },
+    { enc: 'Barcos_RiverRace', texto: 'Ataques a barcos que ya estaban guardados en el historial del jugador para esa semana (el valor de RiverRace).' },
+    { enc: 'Barcos_Nuevo', texto: 'Ataques a barcos que trae la fuente nueva para esa semana.' },
+    { enc: 'FechaDetectado', texto: 'Momento en que el sistema detectó la discrepancia y creó la alerta.' },
+    { enc: 'Estado', texto: 'Pendiente al crearse. Cuando decidas el valor correcto, cámbiala a Resuelto (lista desplegable) y corre resolverAlertasHistorialGuerra(): guarda el registro corregido y quita la fila de esta hoja.' },
+    { enc: 'ValorCorrecto_Ataques', texto: 'Se escribe a mano al resolver. Si la dejas vacía, se guarda el valor de Ataques_Nuevo; si escribes un número, se guarda ese.' },
+    { enc: 'ValorCorrecto_Fame', texto: 'Se escribe a mano al resolver. Si la dejas vacía, se guarda el valor de Fame_Nuevo; si escribes un número, se guarda ese.' },
+    { enc: 'ValorCorrecto_Barcos', texto: 'Se escribe a mano al resolver. Si la dejas vacía, se guarda el valor de Barcos_Nuevo; si escribes un número, se guarda ese.' },
+    { enc: 'Notas', texto: 'Espacio libre para tus apuntes sobre la alerta. Nace vacía y el sistema no la usa.' },
+    { enc: 'Clan_Tag', texto: 'Tag del clan de la alerta. Queda vacío si el clan es externo y no se pudo identificar.' }
+  ];
+
+  defs[CFG.SHEETS.INDICE] = [
+    { enc: 'N°', texto: 'Número de fila. Lo reasigna el sistema cada vez que actualiza el Índice. No lo edites.' },
+    { enc: 'Nombre', texto: 'Nombre actual de la hoja. Si renombras la hoja, el Índice lo actualiza solo, porque reconoce la fila por su ID.' },
+    { enc: 'ID', texto: 'Identificador interno de la hoja (sheetId), que no cambia al renombrarla. El sistema lo usa para reconocer cada fila. No lo edites.' },
+    { enc: 'Vigente', texto: 'Sí si la hoja existe; No si la fila quedó huérfana (la hoja ya no existe). La calcula el sistema en cada actualización, aunque tenga lista desplegable; las filas No se ordenan al final y se ocultan.' },
+    { enc: 'Visibilidad', texto: 'Sí = la pestaña se muestra; No = se oculta (nunca se oculta la última pestaña visible). Se elige de la lista y se aplica al correr el reordenamiento de pestañas. Las hojas nuevas entran con el valor por defecto de CFG.INDICE_DEFAULTS, o con No si no figuran ahí.' },
+    { enc: 'Tipo', texto: 'Raíz, Secundario o Respaldo (lista desplegable). Ordena las filas del Índice y las pestañas, después de Vigente y Visibilidad: primero Raíz, luego Secundario y Respaldo.' },
+    { enc: 'Edición', texto: 'Editable o Solo Lectura (lista desplegable). Solo Lectura pone en la hoja una protección que solo advierte al editar; Editable la quita. Se aplica al correr el reordenamiento de pestañas.' }
   ];
 }
 
