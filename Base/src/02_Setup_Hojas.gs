@@ -1379,6 +1379,7 @@ function _definicionNotasColumnas_() {
   _notasColumnasDerivadasDirectorio_(defs);
   _notasColumnasAdminLinksPlayers_(defs);
   _notasColumnasClanExtra_(defs);
+  _notasColumnasGuerra_(defs);
   return defs;
 }
 
@@ -1665,6 +1666,63 @@ function _notasColumnasClanExtra_(defs) {
     { enc: 'Sorteo_Vigente_ID', texto: 'ID del sorteo vigente (fila 2). Se guarda desde el panel web (o a mano); cuando tiene valor, los informes y la web usan ese sorteo en lugar del de fecha más reciente. Vacío = se usa el más reciente.' },
     { enc: 'Ascenso_Vigente_ID', texto: 'ID del ascenso vigente (fila 2). Lo escribe la generación automática de las filas de ascenso y descenso en CR_Lista; los informes lo leen para saber cuál es el vigente.' },
     { enc: 'Descenso_Vigente_ID', texto: 'ID del descenso vigente (fila 2). Lo escribe la generación automática de las filas de ascenso y descenso en CR_Lista; los informes lo leen para saber cuál es el vigente.' }
+  ];
+}
+
+// ----- Notas de columna: Guerra y Guerra_Logs -----
+
+/**
+ * _notasColumnasGuerra_(defs) [→ Contexto_Base_Web.md §PF591]
+ * Agrega las notas de Guerra (updateGuerraSheet(), 17_GuerraSheet.gs) y las de Guerra_Logs que no tienen nota propia (updateGuerraLogsSheet(), mismo archivo; las notas de PointsEarned, ProgressStartOfDay, ProgressEndOfDay, EndOfDayRank, ProgressEarned, NumOfDefensesRemaining, ProgressEarnedFromDefenses, Tipo y Estado ya las pone ese archivo y no se tocan). Contrastado con ese código el 29-nov-2026.
+ */
+function _notasColumnasGuerra_(defs) {
+  defs[CFG.SHEETS.GUERRA] = [
+    { enc: 'N°', texto: 'Número de fila. Lo asigna el sistema al agregar la fila. No lo edites.' },
+    { enc: 'Fecha', texto: 'Momento de la PRIMERA consulta a la API de ese día de guerra (periodIndex) para ese clan; no cambia al actualizar la fila.' },
+    { enc: 'DiaGuerra', texto: 'Fecha del calendario del día de guerra: el primer lunes de la temporada más el PeriodIndex.' },
+    { enc: 'Etapa', texto: 'Entrenamiento o Guerra, según el tipo de periodo (periodType) que entrega la API para ese clan.' },
+    { enc: 'Temporada', texto: 'Número de temporada del clan en ese día. Se calcula por clan, porque un clan puede cambiar de temporada antes que otro.' },
+    { enc: 'Temporada_2', texto: 'La Temporada más el desfase con la numeración de RoyaleAPI, para poder comparar con esa página.' },
+    { enc: 'Semana', texto: 'Semana de la temporada (el índice de sección de la API más 1).' },
+    { enc: 'Día', texto: 'Letra del día de la semana de guerra (L, M, X, J, V, S, D), según el PeriodIndex. Los días de guerra son jueves a domingo.' },
+    { enc: 'PeriodIndex', texto: 'Número de periodo (día) de la API (periodIndex). El resto de dividir entre 7 da el día de la semana y el cociente da la sección o semana.' },
+    { enc: 'Clan', texto: 'Nombre del clan de la fila. Para identificar el clan usa Clan_Tag, no este nombre.' },
+    { enc: 'Tag', texto: 'Tag del JUGADOR (con #). Es el Tag del clan en la columna Clan_Tag.' },
+    { enc: 'Nombre', texto: 'Nombre del jugador: se prefiere el que trae la lista de miembros del clan; si no hay, el de la guerra.' },
+    { enc: 'AtaquesHoy', texto: 'Ataques (mazos) que el jugador usó ese día (decksUsedToday de la API). Una fila existente solo sube; si la API reinicia el contador del día, se conserva el valor ya guardado.' },
+    { enc: 'AtaquesSemana', texto: 'Ataques (mazos) que el jugador usó en la semana hasta ese día (decksUsed de la API).' },
+    { enc: 'Merma_AtaquesHoy', texto: 'Ataques desperdiciados ese día: 4 (los mazos por día) menos AtaquesHoy, nunca negativa. Solo se calcula en días de Guerra con AtaquesHoy; la calcula el sistema.' },
+    { enc: 'Merma_AtaquesSemana', texto: 'Suma de la Merma_AtaquesHoy de los días de la semana hasta ese día, por jugador y clan. Si faltan filas de algún día, solo suma los días que existen; la calcula el sistema.' },
+    { enc: 'Barcos', texto: 'Ataques del jugador a barcos en la semana, hasta ese día (boatAttacks de la API).' },
+    { enc: 'Fame', texto: 'Medallas (fama) del jugador en la semana, hasta ese día, tal como las entrega la API; se acumulan durante la semana. Si la API manda 0 y la fila ya tenía fama, se conserva la de la hoja. Se muestra con coma de miles, pero la celda guarda el número.' },
+    { enc: 'Copas', texto: 'Copas (trofeos) del jugador ese día, tomadas de la lista de miembros del clan. Si la API no las manda, no se pisa el valor ya guardado. Se muestra con coma de miles.' },
+    { enc: 'Ranking', texto: 'Puesto del jugador dentro de su clan ese día (clanRank de la lista de miembros).' },
+    { enc: 'Donaciones_r', texto: 'Donaciones recibidas por el jugador, según la lista de miembros del clan ese día.' },
+    { enc: 'Donaciones_d', texto: 'Donaciones hechas por el jugador, según la lista de miembros del clan ese día.' },
+    { enc: 'Origen', texto: 'Cómo nació el dato de la fila: Original (tal cual lo entregó la API), Corregido (el sistema lo corrigió con una captura posterior o con otro dato) o Reconstruido (se armó de nuevo); puede llevar un sufijo, como «Corregido - CurrentRiverRace».' },
+    { enc: 'Clan_Tag', texto: 'Tag del clan de la fila (por ejemplo #GCRG8L00). Es la clave de identidad del clan; la columna Clan es solo el nombre.' },
+    { enc: 'Comprobada', texto: 'Vacía = sin comprobar. «Valores» = la semana del jugador coincide con el total de RoyaleAPI y todos sus días tienen desglose; «Valores + Battlelog» = además se comprobó con el battlelog. La escribe generarGuerraDesglose(); updateGuerraSheet() la vacía si cambia AtaquesHoy, AtaquesSemana, Fame o Barcos.' }
+  ];
+
+  defs[CFG.SHEETS.GUERRA_LOGS] = [
+    { enc: 'N°', texto: 'Número de fila. Lo asigna el sistema al agregar la fila. No lo edites.' },
+    { enc: 'Fecha', texto: 'Momento de la PRIMERA consulta a la API de ese día (periodIndex) para ese clan; no cambia al actualizar la fila.' },
+    { enc: 'Temporada', texto: 'Número de temporada del clan en ese día.' },
+    { enc: 'Semana', texto: 'Semana de la temporada (el índice de sección de la API más 1).' },
+    { enc: 'Día', texto: 'Letra del día de la semana de guerra (L, M, X, J, V, S, D), según el PeriodIndex.' },
+    { enc: 'DiaGuerra', texto: 'Fecha del calendario del día de guerra: el primer lunes de la temporada más el PeriodIndex.' },
+    { enc: 'Clan', texto: 'Nombre del clan de la fila: un clan Terna o un rival de la misma carrera (ver la columna Tipo).' },
+    { enc: 'Tag', texto: 'Tag del CLAN de la fila (con #), no de un jugador. El Tag del líder está en Tag(L).' },
+    { enc: 'PeriodIndex', texto: 'Número de periodo (día) de la API (periodIndex). El resto de dividir entre 7 da el día de la semana y el cociente da la sección o semana.' },
+    { enc: 'Líder', texto: 'Nombre del líder del clan. Queda vacío en las filas de rivales.' },
+    { enc: 'Tag(L)', texto: 'Tag del líder del clan. Queda vacío en las filas de rivales.' },
+    { enc: 'Donaciones', texto: 'Donaciones por semana del clan (donationsPerWeek de la API). Solo sube al actualizar la fila. Vacía en las filas de rivales.' },
+    { enc: 'Trofeos', texto: 'Trofeos de guerra del clan (clanWarTrophies de la API). Vacía en las filas de rivales.' },
+    { enc: 'Copas', texto: 'Puntaje del clan (clanScore de la API). También se guarda en las filas de rivales.' },
+    { enc: 'Miembros', texto: 'Cantidad de miembros del clan. Vacía en las filas de rivales.' },
+    { enc: 'RepairPoints', texto: 'Puntos de reparación del clan (repairPoints del JSON de currentriverrace). Solo sube al actualizar la fila.' },
+    { enc: 'PeriodPoints', texto: 'Puntos del periodo del clan (periodPoints del JSON de currentriverrace). Solo sube al actualizar la fila.' },
+    { enc: 'Min_G', texto: 'Mínimo de medallas por guerra (Min_G) vigente para el clan, tomado de CR_Lista (Descensos, Miembro); si no hay, el valor por defecto del script. Solo se actualiza en la fila de la semana actual. Vacía en las filas de rivales.' }
   ];
 }
 
