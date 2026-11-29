@@ -1,0 +1,22 @@
+{
+  "tag": "#YUL9UGPQ0",
+  "backfillPerfilHecho": false,
+  "ultimaTemporadaCubierta": null,
+  "ultimaSemanaCubierta": null,
+  "fechaUltimaConsulta": "29/11/2026",
+  "registros": [
+    {
+      "temporadaInterna": 39,
+      "temporadaRoyaleAPI": 138,
+      "semana": 4,
+      "clan": "GrupoXTerna™2",
+      "ataques": 3,
+      "fame": 375,
+      "barcos": 3,
+      "fuente": "riverrace",
+      "cerrada": false,
+      "clanTag": "#GYCU9YRG",
+      "comentario": ""
+    }
+  ]
+}
