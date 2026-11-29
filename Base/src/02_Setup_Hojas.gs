@@ -1381,6 +1381,7 @@ function _definicionNotasColumnas_() {
   _notasColumnasClanExtra_(defs);
   _notasColumnasGuerra_(defs);
   _notasColumnasAlertasIndice_(defs);
+  _notasColumnasTorneosSorteos_(defs);
   return defs;
 }
 
@@ -1765,6 +1766,80 @@ function _notasColumnasAlertasIndice_(defs) {
     { enc: 'Visibilidad', texto: 'Sí = la pestaña se muestra; No = se oculta (nunca se oculta la última pestaña visible). Se elige de la lista y se aplica al correr el reordenamiento de pestañas. Las hojas nuevas entran con el valor por defecto de CFG.INDICE_DEFAULTS, o con No si no figuran ahí.' },
     { enc: 'Tipo', texto: 'Raíz, Secundario o Respaldo (lista desplegable). Ordena las filas del Índice y las pestañas, después de Vigente y Visibilidad: primero Raíz, luego Secundario y Respaldo.' },
     { enc: 'Edición', texto: 'Editable o Solo Lectura (lista desplegable). Solo Lectura pone en la hoja una protección que solo advierte al editar; Editable la quita. Se aplica al correr el reordenamiento de pestañas.' }
+  ];
+}
+
+// ----- Notas de columna: asistencias, resoluciones y listas de torneos y sorteos -----
+
+/**
+ * _notasColumnasTorneosSorteos_(defs) [→ Contexto_Base_Web.md §PF591]
+ * Agrega las notas de T_Asistencia (_generarAsistenciaParaTorneo()), S_Asistencia (_registrarResolucionSorteo() y _sincronizarParticipantesSorteoSA()), T_Control (regenerarTControlSheet()), T_Resoluciones (_registrarResolucionTorneo()), Conflictos (vetarClan de la web de admin, 15_DeteccionInfiltrados.gs) y Grupo_Verificado (_marcarVistoEnGrupoVerificado()), todo en 26_Torneos_Core.gs salvo Conflictos. Contrastado con ese código el 29-nov-2026. Las notas que esas hojas ya traen puestas a mano (Nombre y Puesto_Original en T_Resoluciones, Nombre y Motivo en Conflictos, Nombre y Tag en Grupo_Verificado) no se repiten ni se tocan.
+ */
+function _notasColumnasTorneosSorteos_(defs) {
+  var taCopia = ' Se copia del Directorio (por Tag) al escribir las filas del torneo. Queda vacío si la cuenta no estaba en el Directorio.';
+  var saCopia = ' Se copia del Directorio (por Tag) al guardar la fila. Queda vacío si la fila no tiene Tag o la cuenta no está en el Directorio.';
+
+  defs[CFG.SHEETS.T_ASISTENCIA] = [
+    { enc: 'N°', texto: 'Número de fila. Lo asigna el sistema al agregar las filas de un torneo y lo reasigna cuando la hoja se ordena por fecha (más reciente primero). No lo edites.' },
+    { enc: 'Fecha', texto: 'Fecha del torneo, tomada de la fila de T_Lista con ese ID. Con ella se ordena la hoja, de la más reciente a la más antigua.' },
+    { enc: 'ID', texto: 'ID del torneo (el mismo de T_Lista). Todas las filas de un torneo llevan el mismo ID y el mismo color. Al registrar o refrescar el torneo, el sistema borra todas sus filas y las vuelve a escribir, así que lo que cambies a mano en ellas se pierde.' },
+    { enc: 'Temporada', texto: 'Número de temporada del torneo, tomado de T_Lista.' },
+    { enc: 'Tag', texto: 'Tag del jugador (con #), tal como lo da la API de Clash Royale en la lista de participantes del torneo.' },
+    { enc: 'Nombre', texto: 'Nombre del jugador en el torneo, según la API de Clash Royale.' },
+    { enc: 'Nom_Multi', texto: 'Nombre de la persona dueña de varias cuentas.' + taCopia },
+    { enc: 'Préstamo', texto: 'A quién se prestó la cuenta.' + taCopia },
+    { enc: 'ClanTag', texto: 'Tag del clan que la API muestra para el jugador en ese torneo. Queda vacío si no trae clan.' },
+    { enc: 'Clan', texto: 'Nombre del clan del jugador en ese torneo, según la API. Para identificar el clan se usa ClanTag.' },
+    { enc: 'Puesto', texto: 'Puesto del jugador en el torneo, tal como lo da la API (rank). Queda vacío si la API no lo trae.' },
+    { enc: 'Victorias', texto: 'Victorias del jugador en el torneo: el valor «score» que entrega la API. Queda vacío si la API no lo trae.' }
+  ];
+
+  defs[CFG.SHEETS.S_ASISTENCIA] = [
+    { enc: 'N°', texto: 'Número de fila. Lo asigna el sistema al agregar la fila y lo reasigna cuando la hoja se ordena por fecha (más reciente primero). Al actualizar una fila ya existente se conserva. No lo edites.' },
+    { enc: 'Fecha', texto: 'Fecha del sorteo, copiada de la fila de S_Lista con ese ID. Con ella se ordena la hoja, de la más reciente a la más antigua.' },
+    { enc: 'ID', texto: 'ID del sorteo (el mismo de S_Lista). Con el Tag identifica la fila: guardar otra resolución del mismo sorteo y el mismo Tag actualiza esa fila en vez de agregar otra. Todas las filas de un sorteo comparten color.' },
+    { enc: 'Temporada', texto: 'Número de temporada del sorteo, copiado de S_Lista.' },
+    { enc: 'Tag', texto: 'Tag de la cuenta que participó o ganó (con #). Queda vacío si la cuenta es externa a los clanes y se guardó sin Tag.' },
+    { enc: 'Nombre', texto: 'Nombre de la persona que participó o ganó, como se escribió al guardar la resolución o como vino de la lista de calificados del sorteo.' },
+    { enc: 'Nom_Multi', texto: 'Nombre de la persona dueña de varias cuentas.' + saCopia },
+    { enc: 'Préstamo', texto: 'A quién se prestó la cuenta.' + saCopia },
+    { enc: 'ClanTag', texto: 'Tag del clan de la cuenta según el Directorio al guardar la fila. Queda vacío si la fila no tiene Tag o la cuenta no está en el Directorio.' },
+    { enc: 'Clan', texto: 'Nombre del clan de la cuenta según el Directorio al guardar la fila; en quienes vienen de la lista de calificados y no están en el Directorio, el nombre del clan de esa lista. Para identificar el clan se usa ClanTag.' },
+    { enc: 'Tickets', texto: 'Tickets que tenía la persona en el sorteo. Es opcional: queda vacío si no se indicó, y si se indica tiene que ser un número igual o mayor que 0.' },
+    { enc: 'Premio', texto: 'Premio que ganó. Lo escribe el sistema al guardar la resolución del ganador; queda vacío en quienes participaron y no ganaron.' },
+    { enc: 'Resultado', texto: 'Califica o No califica (lista desplegable que no admite otros valores). Lo escribe el sistema al guardar la resolución del ganador; queda vacío en quienes participaron y no ganaron.' },
+    { enc: 'Razón', texto: 'Solo cuando el Resultado es No califica: «No está en el grupo de WhatsApp», «No reaccionó a la publicación» o «No se encuentra en el clan» (lista desplegable que no admite otros valores). En los demás casos queda vacía.' },
+    { enc: 'Ganó', texto: 'Sí = salió sorteado y tiene resolución; No = participó en el sorteo pero no ganó (lista desplegable). Las filas antiguas con esta celda vacía eran de ganadores, porque antes la hoja solo guardaba ganadores: al preparar la hoja el sistema les pone Sí.' }
+  ];
+
+  var tcBorra = ' T_Control se borra y se reescribe entera cada vez que se regenera: lo que edites aquí se pierde.';
+  defs[CFG.SHEETS.T_CONTROL] = [
+    { enc: 'N°', texto: 'Número de fila (1, 2, 3…). Se reinicia en cada regeneración.' + tcBorra },
+    { enc: 'Tag', texto: 'Tag del jugador, tomado del Directorio. Solo salen las cuentas Activas de los clanes Terna que aparecen en T_Asistencia, es decir, que participaron en algún torneo.' + tcBorra },
+    { enc: 'Nombre', texto: 'Nombre de la cuenta, tomado del Directorio.' },
+    { enc: 'Nom_Multi', texto: 'Nombre de la persona dueña de varias cuentas. Se escribe a mano en el Directorio; aquí solo se copia. Puede quedar vacío.' },
+    { enc: 'Préstamo', texto: 'A quién se prestó la cuenta. Se escribe a mano en el Directorio; aquí solo se copia. Puede quedar vacío.' },
+    { enc: 'ClanTag', texto: 'Tag del clan actual de la cuenta en el Directorio.' },
+    { enc: 'Clan', texto: 'Nombre del clan actual de la cuenta en el Directorio. Para identificar el clan se usa ClanTag.' }
+  ];
+
+  defs[CFG.SHEETS.T_RESOLUCIONES] = [
+    { enc: 'IdTorneo', texto: 'ID del torneo (el de T_Lista). Si el torneo tuvo continuación, se guarda el ID del primero. Con el Tag identifica la fila: registrar otra resolución para la misma cuenta y el mismo torneo actualiza esta fila.' },
+    { enc: 'Tag', texto: 'Tag de la cuenta afectada, en mayúsculas. Con el IdTorneo identifica la fila. La cuenta tiene que haber participado en ese torneo.' },
+    { enc: 'Tipo_Resolucion', texto: 'Descalificado, Empate - Reparto de premio o Empate - Partida de desempate. Lo escribe el sistema al registrar la resolución y no acepta otros valores.' },
+    { enc: 'Puesto_Final', texto: 'Solo en Empate - Partida de desempate: el puesto que la persona obtuvo en esa partida (número igual o mayor que 1). En los otros tipos queda vacío.' },
+    { enc: 'Motivo', texto: 'Texto libre obligatorio: por qué se registró la resolución.' },
+    { enc: 'Registrado_Por', texto: 'Quién registró la resolución. Lo escribe el sistema; queda vacío si no se indicó.' },
+    { enc: 'Fecha_Registro', texto: 'Momento en que se guardó la resolución. Se vuelve a escribir cada vez que se actualiza la fila.' }
+  ];
+
+  defs[CFG.SHEETS.CONFLICTOS] = [
+    { enc: 'Tag', texto: 'Tag del clan en conflicto (con #). El cruce contra los miembros se hace por este Tag, no por el nombre. Se agrega a mano o con el veto de «Buscar clan» en la web de admin, que no repite un Tag que ya está en la lista.' }
+  ];
+
+  defs[CFG.SHEETS.GRUPO_VERIFICADO] = [
+    { enc: 'Fecha_Registro', texto: 'Momento en que se confirmó la cuenta en el grupo. Lo escribe el sistema al agregar la fila y no se actualiza después.' },
+    { enc: 'Registrado_Por', texto: 'Quién confirmó la cuenta. Lo escribe el sistema; queda vacío si no se indicó.' }
   ];
 }
 
