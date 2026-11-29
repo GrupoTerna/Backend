@@ -1259,6 +1259,7 @@ function _webIngresosRecientes(opciones) {
 
 function _webIngresosRecientesCalcular() {
   var lista = _construirIngresosRecientesUnificado();
+  _adjuntarHistorialGuerraAIngresos_(lista); // §PF589 (28-nov-2026): historial diario de Guerra de cada ingreso, para el promedio general de directorio.html
   return { ingresos: lista, semanasGuerra: lista.semanasGuerra || [], guerraCongelada: !!lista.guerraCongelada };
 }
 
@@ -2885,6 +2886,103 @@ function _leerFilasGuerraDeTag_(ss, tagLimpio) {
   if (nCsv) origen.push('csv');
   if (nHoja) origen.push('sheet');
   return { filas: orden.map(function (k) { return porClave[k]; }), origen: origen.join('+') || 'vacio' };
+}
+
+// _leerFilasGuerraDeTags_(ss, mapaTags) — §PF589 (28-nov-2026, pedido de la usuaria, opción A). Versión POR LOTES de _leerFilasGuerraDeTag_(): lee Backup_Guerra.csv y la hoja Guerra UNA sola vez para todos los Tags de mapaTags ({ TagLimpio: true }), con el mismo origen, la misma clave (temporada|periodIndex|Tag|clan) y el mismo criterio (el CSV primero y la hoja, más fresca, pisa lo repetido). Devuelve { TagLimpio: [filas en formato de la hoja] } solo para los Tags que tienen alguna fila. Existe porque llamar a _leerFilasGuerraDeTag_() por ingreso parsearía el CSV (≈4 MB) una vez por tarjeta. No cambia _leerFilasGuerraDeTag_() ni webPerfil. [→ Contexto_Base_Web.md §PF589]
+function _leerFilasGuerraDeTags_(ss, mapaTags) {
+  var porTag = {};
+  function _agregar(f) {
+    var tg = cleanTag(f[GC.TAG - 1]);
+    if (!tg || !Object.prototype.hasOwnProperty.call(mapaTags, tg)) return;
+    var fila = f.slice(0, GUERRA_TOTAL_COLS);
+    while (fila.length < GUERRA_TOTAL_COLS) fila.push('');
+    if (!(fila[GC.FECHA - 1] instanceof Date)) {
+      var fechaObj = _parseSpanishDate(fila[GC.FECHA - 1]);
+      if (fechaObj instanceof Date && !isNaN(fechaObj.getTime())) fila[GC.FECHA - 1] = fechaObj;
+    }
+    var clave = String(fila[GC.TEMPORADA - 1]) + '|' + (Number(fila[GC.PERIOD_IDX - 1]) || 0) + '|' + tg + '|' + String(fila[GC.CLAN - 1] || '');
+    var ent = porTag[tg] || (porTag[tg] = { porClave: {}, orden: [] });
+    if (!Object.prototype.hasOwnProperty.call(ent.porClave, clave)) ent.orden.push(clave);
+    ent.porClave[clave] = fila;
+  }
+  try {
+    var csvText = _loadCSVFromDrive('Backup_Guerra.csv');
+    if (csvText) {
+      var parsed = _parseCSV(csvText);
+      if (parsed && parsed.length > 1) {
+        for (var i = 1; i < parsed.length; i++) _agregar(parsed[i]);
+      }
+    }
+  } catch (eCsv) {
+    Logger.log('[HistorialGuerraIngresos] no se pudo leer Backup_Guerra.csv: ' + eCsv);
+  }
+  try {
+    var sh = ss ? ss.getSheetByName(CFG.SHEETS.GUERRA) : null;
+    if (sh && sh.getLastRow() >= 2) {
+      var datos = sh.getRange(2, 1, sh.getLastRow() - 1, GUERRA_TOTAL_COLS).getValues();
+      for (var g = 0; g < datos.length; g++) _agregar(datos[g]);
+    }
+  } catch (eHoja) {
+    Logger.log('[HistorialGuerraIngresos] no se pudo leer la hoja Guerra, se sigue con el CSV: ' + eHoja);
+  }
+  var res = {};
+  Object.keys(porTag).forEach(function (tg) {
+    res[tg] = porTag[tg].orden.map(function (k) { return porTag[tg].porClave[k]; });
+  });
+  return res;
+}
+
+// _historialGuerraDeFilas_(filas, tagLimpio, tz) — §PF589. Registros diarios de Guerra de UN Tag en el formato que usa perfil.html para promediar: { semana: 'dd/MM/yyyy', periodIndex, ataques, puntaje, barcos } con ataques/puntaje/barcos = contadores ACUMULADOS de la semana en esa foto (GC.ATAQUES_SEM, GC.FAME, GC.BARCOS), tal como los manda webPerfil en historialRanking. Mismo criterio de qué filas pasan que webPerfil (§PF159): una fila con Ranking > 0 pasa; una sin Ranking pasa solo si es de un día de guerra y ese día (temporada + periodIndex) no tiene otra fila con Ranking. DUPLICA a propósito ese bucle de _webPerfilJugador(), que mezcla este armado con otros cálculos de la misma pasada: si cambia el criterio allí, cambiarlo aquí. No manda ranking, copas, clan ni etiquetas de temporada: el promedio no los usa. [→ Contexto_Base_Web.md §PF589]
+function _historialGuerraDeFilas_(filas, tagLimpio, tz) {
+  var out = [];
+  var diasConRanking = {};
+  var i;
+  for (i = 0; i < filas.length; i++) {
+    if (cleanTag(filas[i][GC.TAG - 1]) !== tagLimpio) continue;
+    if (Number(filas[i][GC.RANKING - 1]) > 0) {
+      diasConRanking[String(filas[i][GC.TEMPORADA - 1]) + '|' + String(Number(filas[i][GC.PERIOD_IDX - 1]))] = true;
+    }
+  }
+  for (i = 0; i < filas.length; i++) {
+    if (cleanTag(filas[i][GC.TAG - 1]) !== tagLimpio) continue;
+    var rankingDia = Number(filas[i][GC.RANKING - 1]) || 0;
+    var pIdxCelda = filas[i][GC.PERIOD_IDX - 1];
+    var pIdx = (pIdxCelda === '' || pIdxCelda == null || !isFinite(Number(pIdxCelda))) ? null : Number(pIdxCelda);
+    var sinRankingPeroUnicaDelDia = rankingDia <= 0 && pIdx !== null && esDiaGuerraIdx(pIdx) &&
+      !diasConRanking[String(filas[i][GC.TEMPORADA - 1]) + '|' + String(pIdx)];
+    if (!(rankingDia > 0 || sinRankingPeroUnicaDelDia)) continue;
+    var fechaDia = filas[i][GC.FECHA - 1];
+    var semanaTxt = (fechaDia instanceof Date && !isNaN(fechaDia.getTime()))
+      ? Utilities.formatDate(fechaDia, tz, 'dd/MM/yyyy')
+      : String(fechaDia || '');
+    out.push({
+      semana: semanaTxt,
+      periodIndex: pIdx,
+      ataques: Number(filas[i][GC.ATAQUES_SEM - 1]) || 0,
+      puntaje: Number(filas[i][GC.FAME - 1]) || 0,
+      barcos: Number(filas[i][GC.BARCOS - 1]) || 0
+    });
+  }
+  return out;
+}
+
+// _adjuntarHistorialGuerraAIngresos_(lista) — §PF589. Agrega a cada ingreso de «Ingresos recientes» su historial diario de Guerra (todas las temporadas, igual que el perfil) en `historialGuerra`; lo usa directorio.html para los cuadritos «Ataques / Medallas / Barcos» de «Promedio general», con la misma lógica de perfil.html. Un ingreso sin ninguna fila queda sin la propiedad. Si algo falla se anota en el registro y la lista sale como estaba (los cuadritos dicen «—»). Lo llama _webIngresosRecientesCalcular() (el resultado va a la caché de 60 s), no _construirIngresosRecientesUnificado(), para no cargar con esto a Inicio ni a Guerra. [→ Contexto_Base_Web.md §PF589]
+function _adjuntarHistorialGuerraAIngresos_(lista) {
+  try {
+    if (!lista || !lista.length) return;
+    var mapa = {};
+    lista.forEach(function (ing) { var t = cleanTag(ing.tag); if (t) mapa[t] = true; });
+    var tz = Session.getScriptTimeZone() || 'America/Lima';
+    var filasPorTag = _leerFilasGuerraDeTags_(_getSs(), mapa);
+    lista.forEach(function (ing) {
+      var t = cleanTag(ing.tag);
+      if (!t || !filasPorTag[t]) return;
+      var h = _historialGuerraDeFilas_(filasPorTag[t], t, tz);
+      if (h.length) ing.historialGuerra = h;
+    });
+  } catch (eHG) {
+    Logger.log('[HistorialGuerraIngresos] no se pudo armar el historial de los ingresos: ' + eHG);
+  }
 }
 
 // _diarioDesdeAcumuladoGuerra_(porOffset) — 11-oct-2026 (pedido usuario: "las medallas se muestran en valores diarios, no acumulados; a YAHIR se le pone 1000 dos días y es imposible porque el máximo es 900"). En la hoja Guerra, GC.FAME y GC.BARCOS son ACUMULADOS de toda la semana (ver 38_Web_Endpoints.gs, "GC.FAME/GC.BARCOS son acumulados de TODA la semana", y 22_ControlCalendario.gs, "Barcos del día = acumulado de hoy - acumulado de ayer"); solo GC.ATAQUES_HOY es del día. Recibe { offsetDia(0-3): {ataques, puntaje, barcos} } con puntaje/barcos acumulados y los deja en el valor GANADO ESE DÍA (acumulado de hoy - acumulado del último día anterior con fila; sin día anterior, el primer valor tal cual). Nunca baja de 0 y, si el acumulado retrocede por una corrección, el mayor visto sigue de base. Mutar el mismo objeto: llamarla UNA sola vez por jugador/semana. [→ Contexto_Base_Web.md §37B262C]
