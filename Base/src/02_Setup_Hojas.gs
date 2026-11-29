@@ -1380,6 +1380,7 @@ function _definicionNotasColumnas_() {
   _notasColumnasAdminLinksPlayers_(defs);
   _notasColumnasClanExtra_(defs);
   _notasColumnasGuerra_(defs);
+  _notasColumnasAlertasIndice_(defs);
   return defs;
 }
 
@@ -1723,6 +1724,47 @@ function _notasColumnasGuerra_(defs) {
     { enc: 'RepairPoints', texto: 'Puntos de reparación del clan (repairPoints del JSON de currentriverrace). Solo sube al actualizar la fila.' },
     { enc: 'PeriodPoints', texto: 'Puntos del periodo del clan (periodPoints del JSON de currentriverrace). Solo sube al actualizar la fila.' },
     { enc: 'Min_G', texto: 'Mínimo de medallas por guerra (Min_G) vigente para el clan, tomado de CR_Lista (Descensos, Miembro); si no hay, el valor por defecto del script. Solo se actualiza en la fila de la semana actual. Vacía en las filas de rivales.' }
+  ];
+}
+
+// ----- Notas de columna: Alertas_HistorialGuerra e Índice -----
+
+/**
+ * _notasColumnasAlertasIndice_(defs) [→ Contexto_Base_Web.md §PF591]
+ * Agrega las notas de Alertas_HistorialGuerra (_registrarAlertaHistorialGuerra() y resolverAlertasHistorialGuerra(), 20_HistorialGuerraJugador.gs) e Índice (actualizarIndiceSheet() y _reordenarYOcultarHojasSegunIndice(), 03_Indice_Sheet.gs). Contrastado con ese código el 29-nov-2026.
+ */
+function _notasColumnasAlertasIndice_(defs) {
+  defs[CFG.SHEETS.ALERTAS_HISTORIAL_GUERRA] = [
+    { enc: 'Tag', texto: 'Tag del jugador (con #) al que se refiere la alerta.' },
+    { enc: 'Nombre', texto: 'Nombre del jugador cuando se detectó la discrepancia.' },
+    { enc: 'TemporadaInterna', texto: 'Temporada con la numeración interna del proyecto.' },
+    { enc: 'TemporadaRoyaleAPI', texto: 'La misma temporada con la numeración de RoyaleAPI. Puede quedar vacía si el registro no la trae.' },
+    { enc: 'Semana', texto: 'Semana de la temporada a la que se refiere la alerta.' },
+    { enc: 'Clan', texto: 'Nombre del clan donde el jugador tiene esa semana. Para identificar el clan se usa Clan_Tag.' },
+    { enc: 'FuenteNueva', texto: 'Fuente del dato nuevo que chocó con el guardado: perfil, analytics o log.' },
+    { enc: 'Ataques_RiverRace', texto: 'Ataques que ya estaban guardados en el historial del jugador para esa semana (el valor de RiverRace).' },
+    { enc: 'Ataques_Nuevo', texto: 'Ataques que trae la fuente nueva (columna FuenteNueva) para esa semana.' },
+    { enc: 'Fame_RiverRace', texto: 'Fama (medallas) que ya estaba guardada en el historial del jugador para esa semana (el valor de RiverRace).' },
+    { enc: 'Fame_Nuevo', texto: 'Fama (medallas) que trae la fuente nueva para esa semana.' },
+    { enc: 'Barcos_RiverRace', texto: 'Ataques a barcos que ya estaban guardados en el historial del jugador para esa semana (el valor de RiverRace).' },
+    { enc: 'Barcos_Nuevo', texto: 'Ataques a barcos que trae la fuente nueva para esa semana.' },
+    { enc: 'FechaDetectado', texto: 'Momento en que el sistema detectó la discrepancia y creó la alerta.' },
+    { enc: 'Estado', texto: 'Pendiente al crearse. Cuando decidas el valor correcto, cámbiala a Resuelto (lista desplegable) y corre resolverAlertasHistorialGuerra(): guarda el registro corregido y quita la fila de esta hoja.' },
+    { enc: 'ValorCorrecto_Ataques', texto: 'Se escribe a mano al resolver. Si la dejas vacía, se guarda el valor de Ataques_Nuevo; si escribes un número, se guarda ese.' },
+    { enc: 'ValorCorrecto_Fame', texto: 'Se escribe a mano al resolver. Si la dejas vacía, se guarda el valor de Fame_Nuevo; si escribes un número, se guarda ese.' },
+    { enc: 'ValorCorrecto_Barcos', texto: 'Se escribe a mano al resolver. Si la dejas vacía, se guarda el valor de Barcos_Nuevo; si escribes un número, se guarda ese.' },
+    { enc: 'Notas', texto: 'Espacio libre para tus apuntes sobre la alerta. Nace vacía y el sistema no la usa.' },
+    { enc: 'Clan_Tag', texto: 'Tag del clan de la alerta. Queda vacío si el clan es externo y no se pudo identificar.' }
+  ];
+
+  defs[CFG.SHEETS.INDICE] = [
+    { enc: 'N°', texto: 'Número de fila. Lo reasigna el sistema cada vez que actualiza el Índice. No lo edites.' },
+    { enc: 'Nombre', texto: 'Nombre actual de la hoja. Si renombras la hoja, el Índice lo actualiza solo, porque reconoce la fila por su ID.' },
+    { enc: 'ID', texto: 'Identificador interno de la hoja (sheetId), que no cambia al renombrarla. El sistema lo usa para reconocer cada fila. No lo edites.' },
+    { enc: 'Vigente', texto: 'Sí si la hoja existe; No si la fila quedó huérfana (la hoja ya no existe). La calcula el sistema en cada actualización, aunque tenga lista desplegable; las filas No se ordenan al final y se ocultan.' },
+    { enc: 'Visibilidad', texto: 'Sí = la pestaña se muestra; No = se oculta (nunca se oculta la última pestaña visible). Se elige de la lista y se aplica al correr el reordenamiento de pestañas. Las hojas nuevas entran con el valor por defecto de CFG.INDICE_DEFAULTS, o con No si no figuran ahí.' },
+    { enc: 'Tipo', texto: 'Raíz, Secundario o Respaldo (lista desplegable). Ordena las filas del Índice y las pestañas, después de Vigente y Visibilidad: primero Raíz, luego Secundario y Respaldo.' },
+    { enc: 'Edición', texto: 'Editable o Solo Lectura (lista desplegable). Solo Lectura pone en la hoja una protección que solo advierte al editar; Editable la quita. Se aplica al correr el reordenamiento de pestañas.' }
   ];
 }
 
