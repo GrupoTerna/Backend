@@ -36,7 +36,7 @@ AVISO PARA CUALQUIER IA O PERSONA QUE EDITE ESTE PROYECTO:
    y es más difícil de manejar en archivos largos.
 */
 
-/* CÓDIGO CONSOLIDADO GENERADO EL 30/11/2026 01:50:09 */
+/* CÓDIGO CONSOLIDADO GENERADO EL 30/11/2026 18:21:03 */
 
 
 
@@ -16091,6 +16091,11 @@ function sincronizarAdministradores() {
           if (celularCsvNorm && claveHashCsv && !claveHashPrevioPorCelular[celularCsvNorm]) {
             claveHashPrevioPorCelular[celularCsvNorm] = claveHashCsv;
           }
+          // §PF596 (30-nov-2026): la Clave en claro también se recupera del CSV (si la hoja no la tiene); antes solo se recuperaba el hash y se generaba una Clave nueva que no correspondía a él.
+          var claveCsvPrevia = String(parsedAdminPrevio[pc][AC.CLAVE - 1] || '').trim();
+          if (celularCsvNorm && claveCsvPrevia && !clavePrevioPorCelular[celularCsvNorm]) {
+            clavePrevioPorCelular[celularCsvNorm] = claveCsvPrevia;
+          }
         }
       }
     }
@@ -16198,6 +16203,8 @@ function sincronizarAdministradores() {
     filasAdmin.push(fila);
   }
 
+  _reconciliarHashClavesAdmin_(filasAdmin); // §PF596: si la Clave de la hoja no coincide con su hash, manda la hoja
+
   var lastRow = shAdm.getLastRow();
   // FIX (05-ago-2026): mismo criterio que _escribirDirectorio() — resetear [→ Contexto_Base_Web.md §11B038]
   if (lastRow >= 2) {
@@ -16235,6 +16242,42 @@ function sincronizarAdministradores() {
     _aplicarDropdownAutorVetados(ss.getSheetByName(CFG.SHEETS.VETADOS), _obtenerNomMultisAdmins());
   } catch (eAutorVet) {
     Logger.log('[Administradores] Error actualizando dropdown de Autor en Vetados: ' + eAutorVet.message);
+  }
+}
+
+/**
+ * _reconciliarHashClavesAdmin_(filasAdmin) [→ Contexto_Base_Web.md §PF596]
+ * 30-nov-2026 (pedido de la usuaria: la Clave de la hoja y del CSV no era la que aceptaba la web): el login valida SOLO contra `Clave_Hash` si existe y el hash lleva como sal el Tag de la PRIMERA fila con ese Celular
+ * (_webAuthLogin(), 37_Web_API.gs). Si la `Clave` de la hoja no produce ese hash, la hoja y la web están en desacuerdo; manda la hoja: se borra el hash de todas las filas de ese Celular y el siguiente login
+ * correcto con la Clave de la hoja lo vuelve a crear (migración perezosa). Cubre las dos causas: la Clave se regeneró o se editó a mano con el hash viejo vigente, y el cambio de orden de las filas de una multicuenta
+ * (cambia la primera fila y, con ella, la sal). Modifica `filasAdmin` en su sitio; no escribe en la hoja. Sin Clave en la fila no verifica nada; si el cálculo del hash falla, deja el hash como está.
+ */
+function _reconciliarHashClavesAdmin_(filasAdmin) {
+  var primeraPorCelular = {};
+  var i;
+  for (i = 0; i < filasAdmin.length; i++) {
+    var cel = soloDigitos(filasAdmin[i][AC.CELULAR - 1]);
+    if (cel && primeraPorCelular[cel] === undefined) primeraPorCelular[cel] = i;
+  }
+  var avisados = {};
+  for (i = 0; i < filasAdmin.length; i++) {
+    var celI = soloDigitos(filasAdmin[i][AC.CELULAR - 1]);
+    var hashI = String(filasAdmin[i][AC.CLAVE_HASH - 1] || '').trim();
+    if (!celI || !hashI) continue;
+    var ref = filasAdmin[primeraPorCelular[celI]];
+    var claveRef = String(ref[AC.CLAVE - 1] || '').trim();
+    if (!claveRef) continue;
+    try {
+      if (_hashClaveAdmin(claveRef, ref[AC.TAG - 1]) !== hashI) {
+        filasAdmin[i][AC.CLAVE_HASH - 1] = '';
+        if (!avisados[celI]) {
+          avisados[celI] = true;
+          Logger.log('[Administradores] La Clave de la hoja no coincide con su Clave_Hash (cuenta ' + String(ref[AC.TAG - 1] || '') + '): manda la hoja; se borra el hash y el siguiente login con esa Clave lo vuelve a crear.');
+        }
+      }
+    } catch (eHash) {
+      Logger.log('[Administradores] No se pudo verificar Clave_Hash de ' + String(ref[AC.TAG - 1] || '') + ': ' + eHash.message);
+    }
   }
 }
 
@@ -67014,25 +67057,37 @@ function _webAdminGanadoresTorneoDetalle(token) {
 function _webCelularPorTag(ss) {
   var mapa = {};
 
-  function _procesarHoja(nombreHoja, totalCols) {
+  // §PF597 (30-nov-2026, B.I.1 de §PF591): antes cortaba en silencio si la hoja no estaba disponible y el mapa quedaba vacío; ahora cae a su CSV con _obtenerFilasConFallbackCSV() (los dos CSV están en formato DC de 60 columnas, y la hoja en formato IC; los índices se eligen según el origen, como en _webBuscarSugerenciasJugador).
+  function _procesarHoja(nombreHoja, totalCols, nombreArchivoCsv) {
     var sh = ss.getSheetByName(nombreHoja);
-    if (!sh || sh.getLastRow() < 2) return;
-    var data = sh.getRange(2, 1, sh.getLastRow() - 1, totalCols).getValues();
+    var data, esCsv;
+    if (sh && sh.getLastRow() >= 2) {
+      data = sh.getRange(2, 1, sh.getLastRow() - 1, totalCols).getValues();
+      esCsv = false;
+    } else {
+      var lectura = _obtenerFilasConFallbackCSV(ss, nombreHoja, nombreArchivoCsv, DIR_TOTAL_COLS);
+      if (lectura.origen !== 'csv') return; // sin hoja y sin CSV: esta fuente no aporta nada
+      data = lectura.filas;
+      esCsv = true;
+    }
+    var idxTag     = (esCsv ? DC.TAG     : IC.TAG)     - 1;
+    var idxCelular = (esCsv ? DC.CELULAR : IC.CELULAR) - 1;
+    var idxPrefijo = (esCsv ? DC.PREFIJO : IC.PREFIJO) - 1;
     for (var i = 0; i < data.length; i++) {
       var f = data[i];
-      var tag = String(f[IC.TAG - 1] || '').trim();
+      var tag = String(f[idxTag] || '').trim();
       if (!tag) continue;
-      var celular = String(f[IC.CELULAR - 1] || '').trim();
+      var celular = String(f[idxCelular] || '').trim();
       if (!celular) continue;
       mapa[cleanTag(tag)] = {
-        prefijo: String(f[IC.PREFIJO - 1] || ''),
+        prefijo: String(f[idxPrefijo] || ''),
         celular: celular
       };
     }
   }
 
-  _procesarHoja(CFG.SHEETS.DIRECTORIO, DIR_SHEET_COLS);
-  _procesarHoja(CFG.SHEETS.INACTIVOS, INACTIVOS_TOTAL_COLS);
+  _procesarHoja(CFG.SHEETS.DIRECTORIO, DIR_SHEET_COLS, 'Backup_Directorio.csv');
+  _procesarHoja(CFG.SHEETS.INACTIVOS, INACTIVOS_TOTAL_COLS, 'Backup_Inactivos.csv');
 
   return mapa;
 }
