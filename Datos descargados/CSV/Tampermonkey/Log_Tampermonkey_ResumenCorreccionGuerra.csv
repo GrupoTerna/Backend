@@ -1,4 +1,123 @@
 Corrida,Tags,Linea
+2026-11-29 13:22:05,,"[12:41:00 p.m.] ℹ 2 clan(es) sin guerra abierta según el backend (dato de hace 31 min): se omiten en River Race, que es solo de la semana en curso. El Log y las demás fuentes los siguen leyendo."
+2026-11-29 13:22:05,,[12:41:02 p.m.] [River Race] Clan 1/4: #GCRG8L00
+2026-11-29 13:22:05,,[12:41:03 p.m.]   → [HistorialGuerra] Enviando lote de 198 jugador(es) en 2 envíos seguidos de hasta 150 jugadores…
+2026-11-29 13:22:05,,"[12:41:03 p.m.]   ✔ 198 jugador(es) leído(s) — semana en curso (Temporada 138, Semana 4), provisional."
+2026-11-29 13:22:05,,[12:41:03 p.m.]   ℹ [Detail] pulsado (75 fila(s) clan-día).
+2026-11-29 13:22:05,,"[12:42:17 p.m.]   ✔ [Detalle] Detalle de la temporada: 74 fila(s) clan-día (1 sin dato en la web), 5 nueva(s), 0 actualizada(s)."
+2026-11-29 13:22:05,,"[12:42:17 p.m.]   ✔ [Lecturas] 53 fila(s) de la página (154 de ex-miembros; 145 de ex-miembros en cero no se guardan): 53 nueva(s), 0 actualizada(s)."
+2026-11-29 13:22:05,,[12:44:21 p.m.] [River Race] Clan 2/4: #GYCU9YRG
+2026-11-29 13:22:05,,[12:44:22 p.m.]   → [HistorialGuerra] Enviando lote de 489 jugador(es) en 4 envíos seguidos de hasta 150 jugadores…
+2026-11-29 13:22:05,,"[12:44:22 p.m.]   ✔ 308 jugador(es) leído(s) — semana en curso (Temporada 138, Semana 4), provisional."
+2026-11-29 13:22:05,,[12:44:22 p.m.]   ℹ [Detail] pulsado (75 fila(s) clan-día).
+2026-11-29 13:22:05,,"[12:45:38 p.m.]   ✔ [Detalle] Detalle de la temporada: 74 fila(s) clan-día (1 sin dato en la web), 5 nueva(s), 0 actualizada(s)."
+2026-11-29 13:22:05,,"[12:45:38 p.m.]   ✔ [Lecturas] 60 fila(s) de la página (258 de ex-miembros; 248 de ex-miembros en cero no se guardan): 60 nueva(s), 0 actualizada(s)."
+2026-11-29 13:22:05,,[12:45:39 p.m.] [River Race] Clan 3/4: #GQQPPJGR — sin guerra abierta (no participa esta temporada). Se omite; no es un error.
+2026-11-29 13:22:05,,[12:45:39 p.m.] [River Race] Clan 4/4: #GG99LCJY — sin guerra abierta (no participa esta temporada). Se omite; no es un error.
+2026-11-29 13:22:05,,"[12:45:39 p.m.] [River Race] Fase terminada: 2 clan(es) OK, 2 sin guerra abierta (omitido(s), no es error) y 0 con error. Sigue el Log (4 clan(es)); Analytics solo si algún Log falla."
+2026-11-29 13:22:05,,[12:45:59 p.m.]   ✔ [HistorialGuerra] Backend actualizado: 163 registro(s) de 150 jugador(es) — faltan 339 de este lote (total acumulado: 163).
+2026-11-29 13:22:05,,[12:48:27 p.m.] [Log] Clan 1/4: #GCRG8L00
+2026-11-29 13:22:05,,[12:48:30 p.m.]   … Log de #GCRG8L00: carga completa tras 2 intento(s).
+2026-11-29 13:22:05,,"[12:48:42 p.m.]   ✔ Trofeos del Log de #GCRG8L00: 10 semana(s) leídas; 0 nueva(s), 0 actualizada(s), 10 sin cambios. Contra Guerra_Logs: 6 coinciden, 4 difieren, 0 sin dato en Guerra_Logs (la última semana de cada temporada: aquí queda el valor de RoyaleAPI)."
+2026-11-29 13:22:05,,[12:48:42 p.m.]     ≠ T39 S3 Grupo乂Terna™: barcos 10000 vs 10034
+2026-11-29 13:22:05,,[12:48:42 p.m.]     ≠ T39 S1 Grupo乂Terna™: puesto 3 vs 1
+2026-11-29 13:22:05,,[12:48:42 p.m.]     ≠ T37 S4 Grupo乂Terna™: variación -50 vs 0
+2026-11-29 13:22:05,,[12:48:42 p.m.]     ≠ T37 S3 Grupo乂Terna™: trofeos 4206 (RoyaleAPI) vs 4156 (Guerra_Logs); variación -10 vs -60
+2026-11-29 13:22:05,,[12:48:42 p.m.]   → [HistorialGuerra] Enviando lote de 607 jugador(es) en 5 envíos seguidos de hasta 150 jugadores…
+2026-11-29 13:22:05,,"[12:48:42 p.m.]   ✔ 312 jugador(es) leído(s), 1119 semana(s) con Ataques+Fame+Barcos vía Log."
+2026-11-29 13:22:05,,[12:50:19 p.m.]   ✔ [HistorialGuerra] Backend actualizado: 295 registro(s) de 150 jugador(es) — faltan 457 de este lote (total acumulado: 458).
+2026-11-29 13:22:05,,[12:51:24 p.m.] [Log] Clan 2/4: #GYCU9YRG
+2026-11-29 13:22:05,,[12:51:27 p.m.]   … Log de #GYCU9YRG: carga completa tras 2 intento(s).
+2026-11-29 13:22:05,,"[12:51:36 p.m.]   ✔ Trofeos del Log de #GYCU9YRG: 10 semana(s) leídas; 0 nueva(s), 0 actualizada(s), 10 sin cambios. Contra Guerra_Logs: 5 coinciden, 5 difieren, 0 sin dato en Guerra_Logs (la última semana de cada temporada: aquí queda el valor de RoyaleAPI)."
+2026-11-29 13:22:05,,[12:51:36 p.m.]     ≠ T39 S1 GrupoXTerna™2: puesto 3 vs 2
+2026-11-29 13:22:05,,[12:51:36 p.m.]     ≠ T38 S3 GrupoXTerna™2: puesto 4 vs 3
+2026-11-29 13:22:05,,[12:51:36 p.m.]     ≠ T38 S1 GrupoXTerna™2: puesto 2 vs 1
+2026-11-29 13:22:05,,[12:51:36 p.m.]     ≠ T37 S4 GrupoXTerna™2: variación -50 vs 0
+2026-11-29 13:22:05,,[12:51:36 p.m.]     ≠ T37 S3 GrupoXTerna™2: trofeos 3830 (RoyaleAPI) vs 3780 (Guerra_Logs); variación -5 vs -55; puesto 3 vs 4
+2026-11-29 13:22:05,,[12:51:36 p.m.]   → [HistorialGuerra] Enviando lote de 732 jugador(es) en 5 envíos seguidos de hasta 150 jugadores…
+2026-11-29 13:22:05,,"[12:51:36 p.m.]   ✔ 445 jugador(es) leído(s), 1383 semana(s) con Ataques+Fame+Barcos vía Log."
+2026-11-29 13:22:05,,[12:53:17 p.m.]   ✔ [HistorialGuerra] Backend actualizado: 467 registro(s) de 150 jugador(es) — faltan 582 de este lote (total acumulado: 925).
+2026-11-29 13:22:05,,[12:54:24 p.m.] [Log] Clan 3/4: #GQQPPJGR
+2026-11-29 13:22:05,,[12:54:27 p.m.]   … Log de #GQQPPJGR: carga completa tras 2 intento(s).
+2026-11-29 13:22:05,,"[12:54:37 p.m.]   ✔ Trofeos del Log de #GQQPPJGR: 10 semana(s) leídas; 0 nueva(s), 0 actualizada(s), 10 sin cambios. Contra Guerra_Logs: 5 coinciden, 4 difieren, 1 sin dato en Guerra_Logs (la última semana de cada temporada: aquí queda el valor de RoyaleAPI)."
+2026-11-29 13:22:05,,[12:54:37 p.m.]     ≠ T38 S3 GrupoXTerna™3: puesto 5 vs 4
+2026-11-29 13:22:05,,[12:54:37 p.m.]     ≠ T38 S1 GrupoXTerna™3: puesto 1 vs 2
+2026-11-29 13:22:05,,[12:54:37 p.m.]     ≠ T37 S3 GrupoXTerna™3: puesto 4 vs 3
+2026-11-29 13:22:05,,[12:54:37 p.m.]     ≠ T37 S1 GrupoXTerna™3: puesto 3 vs 2
+2026-11-29 13:22:05,,[12:54:37 p.m.]   → [HistorialGuerra] Enviando lote de 623 jugador(es) en 5 envíos seguidos de hasta 150 jugadores…
+2026-11-29 13:22:05,,"[12:54:37 p.m.]   ✔ 52 jugador(es) leído(s), 197 semana(s) con Ataques+Fame+Barcos vía Log."
+2026-11-29 13:22:05,,[12:56:07 p.m.]   ✔ [HistorialGuerra] Backend actualizado: 768 registro(s) de 150 jugador(es) — faltan 473 de este lote (total acumulado: 1693).
+2026-11-29 13:22:05,,[12:57:24 p.m.] [Log] Clan 4/4: #GG99LCJY
+2026-11-29 13:22:05,,[12:57:27 p.m.]   … Log de #GG99LCJY: carga completa tras 2 intento(s).
+2026-11-29 13:22:05,,"[12:57:35 p.m.]   ✔ Trofeos del Log de #GG99LCJY: 10 semana(s) leídas; 0 nueva(s), 0 actualizada(s), 10 sin cambios. Contra Guerra_Logs: 1 coinciden, 8 difieren, 1 sin dato en Guerra_Logs (la última semana de cada temporada: aquí queda el valor de RoyaleAPI)."
+2026-11-29 13:22:05,,[12:57:35 p.m.]     ≠ T38 S3 Mini乂Ternas™: puesto 5 vs 4
+2026-11-29 13:22:05,,[12:57:35 p.m.]     ≠ T38 S2 Mini乂Ternas™: puesto 5 vs 4
+2026-11-29 13:22:05,,[12:57:35 p.m.]     ≠ T38 S1 Mini乂Ternas™: puesto 5 vs 4
+2026-11-29 13:22:05,,[12:57:35 p.m.]     ≠ T37 S4 Mini乂Ternas™: variación -100 vs 0
+2026-11-29 13:22:05,,[12:57:35 p.m.]     ≠ T37 S3 Mini乂Ternas™: trofeos 1816 (RoyaleAPI) vs 1716 (Guerra_Logs); variación -20 vs -120
+2026-11-29 13:22:05,,[12:57:35 p.m.]     ≠ T37 S2 Mini乂Ternas™: puesto 3 vs 2
+2026-11-29 13:22:05,,[12:57:35 p.m.]     ≠ T37 S1 Mini乂Ternas™: puesto 3 vs 5
+2026-11-29 13:22:05,,[12:57:35 p.m.]     ≠ T36 S4 Mini乂Ternas™: variación 20 vs 0
+2026-11-29 13:22:05,,[12:57:35 p.m.]   → [HistorialGuerra] Enviando lote de 527 jugador(es) en 4 envíos seguidos de hasta 150 jugadores…
+2026-11-29 13:22:05,,"[12:57:35 p.m.]   ✔ 60 jugador(es) leído(s), 211 semana(s) con Ataques+Fame+Barcos vía Log."
+2026-11-29 13:22:05,,"[12:57:37 p.m.] [Log] Fase terminada: 4 clan(es) OK, 0 con error. 814 jugador(es) cubiertos por Log."
+2026-11-29 13:22:05,,[12:57:37 p.m.] [Perfiles] 1 jugador(es) activo(s) cubiertos por Log/Analytics pero SIN ninguna fila de perfil en Correcciones_Guerra.csv: se visita su perfil (una sola vez). La lista del backend trae 186 tag(s) sin perfil; los que ya no están en los clanes Terna no se visitan (para esos usa «jugadores elegidos»).
+2026-11-29 13:22:05,,[12:57:37 p.m.] [Perfiles] 10 jugador(es) activo(s) tienen la fila de «Nuevos» incompleta o son ingresos recientes sin fila: se visita su perfil para alimentarla. La lista del backend trae 10 tag(s) (los que ya no están activos no se visitan).
+2026-11-29 13:22:05,,[12:57:37 p.m.] [Perfiles] 814 jugador(es) cubiertos por Log y 0 por Analytics. 16 jugador(es) pasan a Perfil (solo los que ni Log ni Analytics cubrieron).
+2026-11-29 13:22:05,,[12:57:37 p.m.]   ℹ 109 semana(s) de jugadores en 2 o más clanes Terna: se envían una fila por clan (el backend suma para Control).
+2026-11-29 13:22:05,,[1:00:11 p.m.]   ✔ [HistorialGuerra] Backend actualizado: 452 registro(s) de 150 jugador(es) — faltan 377 de este lote (total acumulado: 2145).
+2026-11-29 13:22:05,,[1:00:17 p.m.] Procesando 1/16: johnkings (#RC8P2U0J)
+2026-11-29 13:22:05,,"[1:00:19 p.m.]   → 127 semana(s) del perfil leídas (127 de clan que no es Terna, por tag; el backend también decide por tag) — se envían todas y el backend conserva solo lo que cambia."
+2026-11-29 13:22:05,,[1:00:24 p.m.] Procesando 2/16: REWEL (#9RCRU0LJJ)
+2026-11-29 13:22:05,,"[1:00:28 p.m.]   → 202 semana(s) del perfil leídas (201 de clan que no es Terna, por tag; el backend también decide por tag) — se envían todas y el backend conserva solo lo que cambia."
+2026-11-29 13:22:05,,[1:00:31 p.m.] Procesando 3/16: Rex (#2C9J0LCYR)
+2026-11-29 13:22:05,,[1:00:34 p.m.]   → [HistorialGuerra] Enviando lote de 3 jugador(es)…
+2026-11-29 13:22:05,,"[1:00:34 p.m.]   → 190 semana(s) del perfil leídas (190 de clan que no es Terna, por tag; el backend también decide por tag) — se envían todas y el backend conserva solo lo que cambia."
+2026-11-29 13:22:05,,"[1:02:05 p.m.]   ✔ [HistorialGuerra] Backend actualizado: 519 registro(s) de 3 jugador(es) (518 de clan que no es Terna, solo en el JSON individual) (total acumulado: 2664)."
+2026-11-29 13:22:05,,[1:02:13 p.m.] ⚠ El backend respondió con error: El sistema está ocupado guardando otra corrección. Intenta de nuevo en unos segundos. (se reintentará junto al próximo lote).
+2026-11-29 13:22:05,,[1:02:17 p.m.] Procesando 4/16: Alejandro (#YQJ08J9JP)
+2026-11-29 13:22:05,,"[1:02:19 p.m.]   → 75 semana(s) del perfil leídas (75 de clan que no es Terna, por tag; el backend también decide por tag) — se envían todas y el backend conserva solo lo que cambia."
+2026-11-29 13:22:05,,[1:02:58 p.m.] ⚠ El backend respondió con error: El sistema está ocupado guardando otra corrección. Intenta de nuevo en unos segundos. (se reintentará junto al próximo lote).
+2026-11-29 13:22:05,,[1:03:02 p.m.] Procesando 5/16: elPortu (#9R2PY2PUQ)
+2026-11-29 13:22:05,,"[1:03:05 p.m.]   → 114 semana(s) del perfil leídas (114 de clan que no es Terna, por tag; el backend también decide por tag) — se envían todas y el backend conserva solo lo que cambia."
+2026-11-29 13:22:05,,[1:03:45 p.m.] ⚠ El backend respondió con error: El sistema está ocupado guardando otra corrección. Intenta de nuevo en unos segundos. (se reintentará junto al próximo lote).
+2026-11-29 13:22:05,,[1:03:50 p.m.] Procesando 6/16: SASOS P (#C0RL0CJ09)
+2026-11-29 13:22:05,,"[1:03:52 p.m.]   → 42 semana(s) del perfil leídas (42 de clan que no es Terna, por tag; el backend también decide por tag) — se envían todas y el backend conserva solo lo que cambia."
+2026-11-29 13:22:05,,"[1:06:53 p.m.] ⚠ Error de red enviando correcciones: {""readyState"":0,""status"":0,""error"":""background shutdown"",""DONE"":4,""HEADERS_RECEIVED"":2,""LOADING"":3,""OPENED"":1,""UNSENT"":0,""RESPONSE_TYPE_TEXT"":""text"",""RESPONSE_TYPE_ARRAYBUFFER"":""arraybuffer"",""RESPONSE_TYPE_BLOB"":""blob"",""RESPONSE_TYPE_DOCUMENT"":""document"",""RESPONSE_TYPE_JSON"":""json"",""RESPONSE_TYPE_STREAM"":""stream""} (se reintentará junto al próximo lote)."
+2026-11-29 13:22:05,,[1:06:57 p.m.] Procesando 7/16: DanielRO7 (#9CPG090R0)
+2026-11-29 13:22:05,,[1:07:01 p.m.]   → [HistorialGuerra] Enviando lote de 4 jugador(es)…
+2026-11-29 13:22:05,,"[1:07:01 p.m.]   → 98 semana(s) del perfil leídas (98 de clan que no es Terna, por tag; el backend también decide por tag) — se envían todas y el backend conserva solo lo que cambia."
+2026-11-29 13:22:05,,"[1:07:36 p.m.]   ✔ [HistorialGuerra] Backend actualizado: 329 registro(s) de 4 jugador(es) (329 de clan que no es Terna, solo en el JSON individual) (total acumulado: 2993)."
+2026-11-29 13:22:05,,"[1:09:09 p.m.] ⚠ Error de red enviando correcciones: {""readyState"":0,""status"":0,""error"":""background shutdown"",""DONE"":4,""HEADERS_RECEIVED"":2,""LOADING"":3,""OPENED"":1,""UNSENT"":0,""RESPONSE_TYPE_TEXT"":""text"",""RESPONSE_TYPE_ARRAYBUFFER"":""arraybuffer"",""RESPONSE_TYPE_BLOB"":""blob"",""RESPONSE_TYPE_DOCUMENT"":""document"",""RESPONSE_TYPE_JSON"":""json"",""RESPONSE_TYPE_STREAM"":""stream""} (se reintentará junto al próximo lote)."
+2026-11-29 13:22:05,,[1:09:13 p.m.] Procesando 8/16: The Skrillerz (#9JGYVQ8YG)
+2026-11-29 13:22:05,,"[1:09:15 p.m.]   → 191 semana(s) del perfil leídas (191 de clan que no es Terna, por tag; el backend también decide por tag) — se envían todas y el backend conserva solo lo que cambia."
+2026-11-29 13:22:05,,"[1:11:22 p.m.]   ✔ Backend actualizado: 0 corrección(es) aplicada(s), 1039 sin cambios, 371 anterior(es) a T1 (total acumulado: 0)."
+2026-11-29 13:22:05,,[1:11:35 p.m.] Procesando 9/16: ✓Dwaynēē™ (#9YJ9JPY2R)
+2026-11-29 13:22:05,,[1:11:38 p.m.]   → [HistorialGuerra] Enviando lote de 2 jugador(es)…
+2026-11-29 13:22:05,,"[1:11:38 p.m.]   → 224 semana(s) del perfil leídas (224 de clan que no es Terna, por tag; el backend también decide por tag) — se envían todas y el backend conserva solo lo que cambia."
+2026-11-29 13:22:05,,"[1:12:03 p.m.]   ✔ [HistorialGuerra] Backend actualizado: 415 registro(s) de 2 jugador(es) (415 de clan que no es Terna, solo en el JSON individual) (total acumulado: 3408)."
+2026-11-29 13:22:05,,[1:12:05 p.m.] Procesando 10/16: JUAN DAVID (#P8Q2RQGUJ)
+2026-11-29 13:22:05,,"[1:12:07 p.m.]   → 244 semana(s) del perfil leídas (244 de clan que no es Terna, por tag; el backend también decide por tag) — se envían todas y el backend conserva solo lo que cambia."
+2026-11-29 13:22:05,,"[1:15:04 p.m.]   ✔ Backend actualizado: 468 corrección(es) aplicada(s), 180 anterior(es) a T1 (total acumulado: 468)."
+2026-11-29 13:22:05,,[1:15:07 p.m.] Procesando 11/16: turrones (#VYLP98UVC)
+2026-11-29 13:22:05,,"[1:15:08 p.m.]   → 35 semana(s) del perfil leídas (35 de clan que no es Terna, por tag; el backend también decide por tag) — se envían todas y el backend conserva solo lo que cambia."
+2026-11-29 13:22:05,,[1:15:12 p.m.] Procesando 12/16: el pro (#ULV2L2CRQ)
+2026-11-29 13:22:05,,"[1:15:13 p.m.]   → 110 semana(s) del perfil leídas (110 de clan que no es Terna, por tag; el backend también decide por tag) — se envían todas y el backend conserva solo lo que cambia."
+2026-11-29 13:22:05,,[1:15:16 p.m.] Procesando 13/16: CheemSprite (#J8CJVRYQR)
+2026-11-29 13:22:05,,[1:15:19 p.m.]   → [HistorialGuerra] Enviando lote de 4 jugador(es)…
+2026-11-29 13:22:05,,"[1:15:19 p.m.]   → 62 semana(s) del perfil leídas (62 de clan que no es Terna, por tag; el backend también decide por tag) — se envían todas y el backend conserva solo lo que cambia."
+2026-11-29 13:22:05,,"[1:15:47 p.m.]   ✔ [HistorialGuerra] Backend actualizado: 451 registro(s) de 4 jugador(es) (451 de clan que no es Terna, solo en el JSON individual) (total acumulado: 3859)."
+2026-11-29 13:22:05,,[1:15:49 p.m.] Procesando 14/16: diegooo_pe (#QUUG882VP)
+2026-11-29 13:22:05,,"[1:15:50 p.m.]   → 108 semana(s) del perfil leídas (108 de clan que no es Terna, por tag; el backend también decide por tag) — se envían todas y el backend conserva solo lo que cambia."
+2026-11-29 13:22:05,,[1:15:53 p.m.] Procesando 15/16: chicho (#YR9R2Q8YU)
+2026-11-29 13:22:05,,"[1:15:55 p.m.]   → 234 semana(s) del perfil leídas (234 de clan que no es Terna, por tag; el backend también decide por tag) — se envían todas y el backend conserva solo lo que cambia."
+2026-11-29 13:22:05,,"[1:18:40 p.m.]   ✔ Backend actualizado: 439 corrección(es) aplicada(s), 110 sin cambios, 141 anterior(es) a T1 (total acumulado: 907)."
+2026-11-29 13:22:05,,[1:18:43 p.m.] Procesando 16/16: hakuna matata (#YUL9UGPQ0)
+2026-11-29 13:22:05,,[1:18:45 p.m.]   → [HistorialGuerra] Enviando lote de 3 jugador(es)…
+2026-11-29 13:22:05,,"[1:18:45 p.m.]   → 214 semana(s) del perfil leídas (214 de clan que no es Terna, por tag; el backend también decide por tag) — se envían todas y el backend conserva solo lo que cambia."
+2026-11-29 13:22:05,,"[1:19:17 p.m.]   ✔ [HistorialGuerra] Backend actualizado: 556 registro(s) de 3 jugador(es) (556 de clan que no es Terna, solo en el JSON individual) (total acumulado: 4415)."
+2026-11-29 13:22:05,,[1:22:01 p.m.] ✔ Último lote enviado (214 correcciones).
+2026-11-29 13:22:05,,[1:22:01 p.m.] ✅ Corrección terminada. Total de correcciones aplicadas: 1121.
 2026-11-27 22:10:44,,"[9:31:15 p.m.] ℹ 2 clan(es) sin guerra abierta según el backend (dato de hace 30 min): se omiten en River Race, que es solo de la semana en curso. El Log y las demás fuentes los siguen leyendo."
 2026-11-27 22:10:44,,[9:31:27 p.m.] [River Race] Clan 1/4: #GCRG8L00
 2026-11-27 22:10:44,,[9:31:28 p.m.]   → [HistorialGuerra] Enviando lote de 195 jugador(es) en 2 envíos seguidos de hasta 150 jugadores…
@@ -561,80 +680,3 @@ Corrida,Tags,Linea
 2026-11-26 13:19:38,,"[1:18:07 p.m.]   ✔ [HistorialGuerra] Backend actualizado: 91 registro(s) de 2 jugador(es) (91 de clan que no es Terna, solo en el JSON individual) (total acumulado: 4973)."
 2026-11-26 13:19:38,,[1:19:34 p.m.] ✔ Último lote enviado (0 correcciones).
 2026-11-26 13:19:38,,[1:19:34 p.m.] ✅ Corrección terminada. Total de correcciones aplicadas: 0.
-2026-11-24 21:39:57,,"[9:15:57 p.m.] ℹ 2 clan(es) sin guerra abierta según el backend (dato de hace 3 min): se omiten en River Race, que es solo de la semana en curso. El Log y las demás fuentes los siguen leyendo."
-2026-11-24 21:39:57,,[9:15:59 p.m.] [River Race] Clan 1/4: #GCRG8L00
-2026-11-24 21:39:57,,[9:16:00 p.m.]   → [HistorialGuerra] Enviando lote de 178 jugador(es) en 2 envíos seguidos de hasta 150 jugadores…
-2026-11-24 21:39:57,,"[9:16:00 p.m.]   ✔ 178 jugador(es) leído(s) — semana en curso (Temporada 138, Semana 4), provisional."
-2026-11-24 21:39:57,,[9:17:40 p.m.]   ✔ [HistorialGuerra] Backend actualizado: 150 registro(s) de 150 jugador(es) — faltan 28 de este lote (total acumulado: 150).
-2026-11-24 21:39:57,,[9:18:14 p.m.]   ✔ [HistorialGuerra] Backend actualizado: 28 registro(s) de 28 jugador(es) (total acumulado: 178).
-2026-11-24 21:39:57,,[9:18:16 p.m.] [River Race] Clan 2/4: #GYCU9YRG
-2026-11-24 21:39:57,,[9:18:17 p.m.]   → [HistorialGuerra] Enviando lote de 245 jugador(es) en 2 envíos seguidos de hasta 150 jugadores…
-2026-11-24 21:39:57,,"[9:18:17 p.m.]   ✔ 245 jugador(es) leído(s) — semana en curso (Temporada 138, Semana 4), provisional."
-2026-11-24 21:39:57,,[9:18:19 p.m.] [River Race] Clan 3/4: #GQQPPJGR — sin guerra abierta (no participa esta temporada). Se omite; no es un error.
-2026-11-24 21:39:57,,[9:18:19 p.m.] [River Race] Clan 4/4: #GG99LCJY — sin guerra abierta (no participa esta temporada). Se omite; no es un error.
-2026-11-24 21:39:57,,"[9:18:19 p.m.] [River Race] Fase terminada: 2 clan(es) OK, 2 sin guerra abierta (omitido(s), no es error) y 0 con error. Sigue el Log (4 clan(es)); Analytics solo si algún Log falla."
-2026-11-24 21:39:57,,[9:20:09 p.m.]   ✔ [HistorialGuerra] Backend actualizado: 150 registro(s) de 150 jugador(es) — faltan 95 de este lote (total acumulado: 328).
-2026-11-24 21:39:57,,[9:21:07 p.m.]   ✔ [HistorialGuerra] Backend actualizado: 95 registro(s) de 95 jugador(es) (total acumulado: 423).
-2026-11-24 21:39:57,,[9:21:09 p.m.] [Log] Clan 1/4: #GCRG8L00
-2026-11-24 21:39:57,,[9:21:11 p.m.]   … Log de #GCRG8L00: carga completa tras 2 intento(s).
-2026-11-24 21:39:57,,"[9:21:23 p.m.]   ✔ Trofeos del Log de #GCRG8L00: 10 semana(s) leídas; 0 nueva(s), 0 actualizada(s), 10 sin cambios. Contra Guerra_Logs: 6 coinciden, 3 difieren, 1 sin dato en Guerra_Logs (la última semana de cada temporada: aquí queda el valor de RoyaleAPI)."
-2026-11-24 21:39:57,,[9:21:23 p.m.]     ≠ T39 S1 Grupo乂Terna™: puesto 3 vs 1
-2026-11-24 21:39:57,,[9:21:23 p.m.]     ≠ T37 S4 Grupo乂Terna™: variación -50 vs 0
-2026-11-24 21:39:57,,[9:21:23 p.m.]     ≠ T37 S3 Grupo乂Terna™: trofeos 4206 (RoyaleAPI) vs 4156 (Guerra_Logs); variación -10 vs -60
-2026-11-24 21:39:57,,[9:21:23 p.m.]   → [HistorialGuerra] Enviando lote de 312 jugador(es) en 3 envíos seguidos de hasta 150 jugadores…
-2026-11-24 21:39:57,,"[9:21:23 p.m.]   ✔ 312 jugador(es) leído(s), 1119 semana(s) con Ataques+Fame+Barcos vía Log."
-2026-11-24 21:39:57,,[9:22:51 p.m.]   ✔ [HistorialGuerra] Backend actualizado: 675 registro(s) de 150 jugador(es) — faltan 162 de este lote (total acumulado: 1098).
-2026-11-24 21:39:57,,[9:24:17 p.m.]   ✔ [HistorialGuerra] Backend actualizado: 432 registro(s) de 150 jugador(es) — faltan 12 de este lote (total acumulado: 1530).
-2026-11-24 21:39:57,,[9:24:44 p.m.]   ✔ [HistorialGuerra] Backend actualizado: 12 registro(s) de 12 jugador(es) (total acumulado: 1542).
-2026-11-24 21:39:57,,[9:25:16 p.m.] [Log] Clan 2/4: #GYCU9YRG
-2026-11-24 21:39:57,,[9:25:19 p.m.]   … Log de #GYCU9YRG: carga completa tras 2 intento(s).
-2026-11-24 21:39:57,,"[9:25:27 p.m.]   ✔ Trofeos del Log de #GYCU9YRG: 10 semana(s) leídas; 0 nueva(s), 0 actualizada(s), 10 sin cambios. Contra Guerra_Logs: 4 coinciden, 5 difieren, 1 sin dato en Guerra_Logs (la última semana de cada temporada: aquí queda el valor de RoyaleAPI)."
-2026-11-24 21:39:57,,[9:25:27 p.m.]     ≠ T39 S1 GrupoXTerna™2: puesto 3 vs 2
-2026-11-24 21:39:57,,[9:25:27 p.m.]     ≠ T38 S3 GrupoXTerna™2: puesto 4 vs 3
-2026-11-24 21:39:57,,[9:25:27 p.m.]     ≠ T38 S1 GrupoXTerna™2: puesto 2 vs 1
-2026-11-24 21:39:57,,[9:25:27 p.m.]     ≠ T37 S4 GrupoXTerna™2: variación -50 vs 0
-2026-11-24 21:39:57,,[9:25:27 p.m.]     ≠ T37 S3 GrupoXTerna™2: trofeos 3830 (RoyaleAPI) vs 3780 (Guerra_Logs); variación -5 vs -55; puesto 3 vs 4
-2026-11-24 21:39:57,,[9:25:27 p.m.]   → [HistorialGuerra] Enviando lote de 445 jugador(es) en 3 envíos seguidos de hasta 150 jugadores…
-2026-11-24 21:39:57,,"[9:25:27 p.m.]   ✔ 445 jugador(es) leído(s), 1383 semana(s) con Ataques+Fame+Barcos vía Log."
-2026-11-24 21:39:57,,[9:26:52 p.m.]   ✔ [HistorialGuerra] Backend actualizado: 616 registro(s) de 150 jugador(es) — faltan 295 de este lote (total acumulado: 2158).
-2026-11-24 21:39:57,,[9:28:16 p.m.] [Log] Clan 3/4: #GQQPPJGR
-2026-11-24 21:39:57,,[9:28:19 p.m.]   … Log de #GQQPPJGR: carga completa tras 2 intento(s).
-2026-11-24 21:39:57,,"[9:28:28 p.m.]   ✔ Trofeos del Log de #GQQPPJGR: 10 semana(s) leídas; 0 nueva(s), 0 actualizada(s), 10 sin cambios. Contra Guerra_Logs: 5 coinciden, 4 difieren, 1 sin dato en Guerra_Logs (la última semana de cada temporada: aquí queda el valor de RoyaleAPI)."
-2026-11-24 21:39:57,,[9:28:28 p.m.]     ≠ T38 S3 GrupoXTerna™3: puesto 5 vs 4
-2026-11-24 21:39:57,,[9:28:28 p.m.]     ≠ T38 S1 GrupoXTerna™3: puesto 1 vs 2
-2026-11-24 21:39:57,,[9:28:28 p.m.]     ≠ T37 S3 GrupoXTerna™3: puesto 4 vs 3
-2026-11-24 21:39:57,,[9:28:28 p.m.]     ≠ T37 S1 GrupoXTerna™3: puesto 3 vs 2
-2026-11-24 21:39:57,,[9:28:28 p.m.]   → [HistorialGuerra] Enviando lote de 347 jugador(es) en 3 envíos seguidos de hasta 150 jugadores…
-2026-11-24 21:39:57,,"[9:28:28 p.m.]   ✔ 52 jugador(es) leído(s), 197 semana(s) con Ataques+Fame+Barcos vía Log."
-2026-11-24 21:39:57,,[9:29:53 p.m.]   ✔ [HistorialGuerra] Backend actualizado: 367 registro(s) de 150 jugador(es) — faltan 197 de este lote (total acumulado: 2525).
-2026-11-24 21:39:57,,[9:31:38 p.m.]   ✔ [HistorialGuerra] Backend actualizado: 439 registro(s) de 150 jugador(es) — faltan 47 de este lote (total acumulado: 2964).
-2026-11-24 21:39:57,,[9:32:15 p.m.] [Log] Clan 4/4: #GG99LCJY
-2026-11-24 21:39:57,,[9:32:18 p.m.]   … Log de #GG99LCJY: carga completa tras 2 intento(s).
-2026-11-24 21:39:57,,"[9:32:29 p.m.]   ✔ Trofeos del Log de #GG99LCJY: 10 semana(s) leídas; 0 nueva(s), 0 actualizada(s), 10 sin cambios. Contra Guerra_Logs: 1 coinciden, 8 difieren, 1 sin dato en Guerra_Logs (la última semana de cada temporada: aquí queda el valor de RoyaleAPI)."
-2026-11-24 21:39:57,,[9:32:29 p.m.]     ≠ T38 S3 Mini乂Ternas™: puesto 5 vs 4
-2026-11-24 21:39:57,,[9:32:29 p.m.]     ≠ T38 S2 Mini乂Ternas™: puesto 5 vs 4
-2026-11-24 21:39:57,,[9:32:29 p.m.]     ≠ T38 S1 Mini乂Ternas™: puesto 5 vs 4
-2026-11-24 21:39:57,,[9:32:29 p.m.]     ≠ T37 S4 Mini乂Ternas™: variación -100 vs 0
-2026-11-24 21:39:57,,[9:32:29 p.m.]     ≠ T37 S3 Mini乂Ternas™: trofeos 1816 (RoyaleAPI) vs 1716 (Guerra_Logs); variación -20 vs -120
-2026-11-24 21:39:57,,[9:32:29 p.m.]     ≠ T37 S2 Mini乂Ternas™: puesto 3 vs 2
-2026-11-24 21:39:57,,[9:32:29 p.m.]     ≠ T37 S1 Mini乂Ternas™: puesto 3 vs 5
-2026-11-24 21:39:57,,[9:32:29 p.m.]     ≠ T36 S4 Mini乂Ternas™: variación 20 vs 0
-2026-11-24 21:39:57,,[9:32:29 p.m.]   → [HistorialGuerra] Enviando lote de 104 jugador(es)…
-2026-11-24 21:39:57,,"[9:32:29 p.m.]   ✔ 60 jugador(es) leído(s), 211 semana(s) con Ataques+Fame+Barcos vía Log."
-2026-11-24 21:39:57,,"[9:32:31 p.m.] [Log] Fase terminada: 4 clan(es) OK, 0 con error. 814 jugador(es) cubiertos por Log."
-2026-11-24 21:39:57,,[9:32:31 p.m.] [Perfiles] 0 jugador(es) activo(s) cubiertos por Log/Analytics pero SIN ninguna fila de perfil en Correcciones_Guerra.csv: se visita su perfil (una sola vez). La lista del backend trae 187 tag(s) sin perfil; los que ya no están en los clanes Terna no se visitan (para esos usa «jugadores elegidos»).
-2026-11-24 21:39:57,,[9:32:31 p.m.] [Perfiles] 3 jugador(es) activo(s) tienen la fila de «Nuevos» incompleta o son ingresos recientes sin fila: se visita su perfil para alimentarla. La lista del backend trae 3 tag(s) (los que ya no están activos no se visitan).
-2026-11-24 21:39:57,,[9:32:31 p.m.] [Perfiles] 814 jugador(es) cubiertos por Log y 0 por Analytics. 4 jugador(es) pasan a Perfil (solo los que ni Log ni Analytics cubrieron).
-2026-11-24 21:39:57,,[9:32:31 p.m.]   ℹ 109 semana(s) de jugadores en 2 o más clanes Terna: se envían una fila por clan (el backend suma para Control).
-2026-11-24 21:39:57,,[9:34:50 p.m.]   ✔ [HistorialGuerra] Backend actualizado: 369 registro(s) de 104 jugador(es) (total acumulado: 3333).
-2026-11-24 21:39:57,,[9:35:58 p.m.] Procesando 1/4: alexis (#2QLVR0LR2)
-2026-11-24 21:39:57,,"[9:35:59 p.m.]   → 131 semana(s) del perfil leídas (131 de clan que no es Terna, por tag; el backend también decide por tag) — se envían todas y el backend conserva solo lo que cambia."
-2026-11-24 21:39:57,,[9:36:03 p.m.] Procesando 2/4: juanlx06 (#20LU2V8LG9)
-2026-11-24 21:39:57,,"[9:36:06 p.m.]   → 32 semana(s) del perfil leídas (32 de clan que no es Terna, por tag; el backend también decide por tag) — se envían todas y el backend conserva solo lo que cambia."
-2026-11-24 21:39:57,,[9:36:10 p.m.] Procesando 3/4: Andre BP (#2PQQ0GVJC)
-2026-11-24 21:39:57,,"[9:36:14 p.m.]   → 81 semana(s) del perfil leídas (81 de clan que no es Terna, por tag; el backend también decide por tag) — se envían todas y el backend conserva solo lo que cambia."
-2026-11-24 21:39:57,,[9:36:19 p.m.] Procesando 4/4: Adrox (#UPUVLYL2G)
-2026-11-24 21:39:57,,[9:36:22 p.m.]   → [HistorialGuerra] Enviando lote de 4 jugador(es)…
-2026-11-24 21:39:57,,"[9:36:22 p.m.]   → 38 semana(s) del perfil leídas (38 de clan que no es Terna, por tag; el backend también decide por tag) — se envían todas y el backend conserva solo lo que cambia."
-2026-11-24 21:39:57,,"[9:36:58 p.m.]   ✔ [HistorialGuerra] Backend actualizado: 282 registro(s) de 4 jugador(es) (282 de clan que no es Terna, solo en el JSON individual) (total acumulado: 3615)."
-2026-11-24 21:39:57,,[9:39:52 p.m.] ✅ Corrección terminada. Total de correcciones aplicadas: 0.
