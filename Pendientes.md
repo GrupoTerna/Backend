@@ -52,6 +52,8 @@ Ninguno abierto: se decidieron el 21-nov-2026 (`§PF550`). Lo que queda es de pr
 
 ---
 
+- [ ] `PF595` — **Decidir si la hoja `Pendientes` (las listas del Mensaje de Guerra) también debe tomar solo la API.** Hoy usa el mayor entre la API y la hoja Guerra (`updatePendientesSheet()`, `17_GuerraSheet.gs`) y el resumen de cupos usa solo la API (`§PF595`); difieren únicamente si la API da menos ataques que la hoja Guerra. «Participación de hoy» de la web (`_getParticipacionHoyGuerra()`) tampoco se cambió y sigue contando solo la hoja Guerra.
+
 ## B. Solo falta probar en Apps Script real, Drive o Tampermonkey
 
 **Confirmado por la usuaria el 21-nov-2026:** tiene instalado el Tampermonkey v3.35, corrió `subirBaseDesdeGithub()` y publicó una versión nueva del Web App; las filas no repiten esos pasos. **Qué hay por subir NO lo dice ninguna fila: se calcula** con `python3 -I "Consolidados de cambios/estado_subidas.py"` (compara los cambios de Claude con la última «Descarga» del Generador). Al 21-nov-2026 `Base`, `Generador` y `Contactos_Secundario` están **al día**: una fila que diga «corre `subirBaseDesdeGithub()`», «`sw.js` vNNN» o «pega Tampermonkey vN» está repitiendo un requisito ya cumplido o superado, y se ignora. Solo si el script marca **SIN CONFIRMAR** un proyecto, se sube ese (y **no** se corre `descargar…()` de él antes). Cada línea nombra el ítem; el cómo está en su sección `§PF`.
@@ -75,7 +77,7 @@ Ninguno abierto: se decidieron el 21-nov-2026 (`§PF550`). Lo que queda es de pr
 - [ ] `PF380` — Probar el mensaje de entrenamiento. Un lunes, martes o miércoles correr `generarTodosMensajes()` (proyecto Base, archivo `30_Mensajes.gs`) y revisar en la hoja Mensajes que «Defensas de barcos» diga «Hoy es <día> de ENTRENAMIENTO ⚔» y termine con «🕒 Generado: <fecha y hora> (Lima)».
 - [ ] `PF532` — Probar el puesto en medallas del día en el Mensaje de Guerra. Publicado `Backend` (`d3d727e`, `Base/src/30_Mensajes.gs`). Regenerar el mensaje (o pulsar «Copiar» en `guerra.html`) en un día de guerra con medallas sumadas y comprobar: (a) que las medallas de cada clan coincidan con «Ver pronóstico» (las líneas del puesto ya se vieron en el mensaje de cada clan y en el Chat General el 22-nov-2026, `§PF532` puntos 9 y 10); (b) que, si falta el dato de un rival, el mensaje salga sin la línea y el registro lo avise.
 
-- [ ] `PF594` — **Mensaje de Guerra: el resumen de cupos ya concilia con las listas de pendientes (`§PF594`).** En el próximo día de guerra, generar los mensajes y comparar en cada clan: «con ataques pendientes» del resumen = tamaño de «Reservadas activas con ataques pendientes», y «reemplazables» = tamaño de «Reemplazables». Si todavía no coinciden, copiar el mensaje completo para ver qué otra diferencia hay. Pendiente de decidir: el caso inverso (cuenta que la API ya da completa pero la hoja Guerra no), ver el punto 5.
+- [ ] `PF594 / PF595` — **Mensaje de Guerra: el resumen de cupos ya concilia con las listas de pendientes y toma los ataques de la API (`§PF594`, `§PF595`).** En el próximo día de guerra, generar los mensajes y comparar en cada clan: «con ataques pendientes» del resumen = tamaño de «Reservadas activas con ataques pendientes», y «reemplazables» = tamaño de «Reemplazables». Buscar en el registro de Apps Script las líneas «se usa el de la API»: dicen qué cuentas tenía la hoja Guerra por detrás de la API. Si todavía no coinciden, copiar el mensaje completo para ver qué otra diferencia hay.
 
 ### B4. Cadenas por tandas, activadores y sincronización
 
