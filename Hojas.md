@@ -1,6 +1,6 @@
 # Hojas del spreadsheet de `Base`
 
-> **Generado, no se edita a mano.** Para regenerarlo, desde la raíz del repo: `node "Consolidados de cambios/generar_hojas.js"`. Última generación: 29-nov-2026 (Lima).
+> **Generado, no se edita a mano.** Para regenerarlo, desde la raíz del repo: `node "Consolidados de cambios/generar_hojas.js"`. Última generación: 30-nov-2026 (Lima).
 
 Las columnas salen de **ejecutar** las funciones `_setup…` de `Base/src/02_Setup_Hojas.gs` en Node con Sheets simulado, no de leer el texto del código: varias columnas se agregan en ejecución. Se contrastó con los respaldos `Datos descargados/CSV/Hojas/Backup_*.csv`: `Guerra` (25), `Guerra_Logs` (27), `Historial_A/D` (24) e `Historial_I/S` (12) coinciden nombre por nombre. Los respaldos de `Directorio` e `Inactivos` traen más columnas (44 y 45) que la hoja (29): son otro formato de respaldo, no la hoja.
 
@@ -15,7 +15,7 @@ Esto describe **la estructura** de cada hoja. Cómo funciona cada una y por qué
 | `Directorio` | 29 | 29 | `_setupDirectorio` |
 | `Guerra` | 25 | 0 | `_setupGuerra` |
 | `Guerra_Logs` | 27 | 9 | `_setupGuerraLogs` |
-| `Control` | 123 | 18 | `_setupControl` |
+| `Control` | 123 | 123 | `_setupControl` |
 | `Historial_I/S` | 12 | 0 | `_setupHistorial` |
 | `Pendientes` | 10 | 10 | `_setupPendientes` |
 | `Calendario` | — | 0 | `_setupCalendario` |
@@ -87,8 +87,8 @@ Esto describe **la estructura** de cada hoja. Cómo funciona cada una y por qué
 
 - **La crea:** `_setupControl()` (`02_Setup_Hojas.gs`).
 - **Estructura:** encabezados en la fila 3 (123 columnas). **16 fijas:** `N°`, `Tag`, `Nombre`, `Nom_Multi`, `Clan`, `Rango`, `Iniciales`, `Celular`, `Nivel`, `Copas`, `V_Guerra`, `Permiso`, `Días inactivo`, `Alerta`, `Ataques pendientes`, `Ascenso`. Después, un grid por métrica (Ataques + Total/%; Puntaje + Prom/%; Puntaje acumulado; Barcos + Total), cada una con los días J, V, S y D de cinco semanas (`Tₛ1` a `Tₛ5`); y al final `Clan_Tag` y `Estado`.
-- **Notas de columna** (en los encabezados): 18 de 123 columnas.
-- **Archivos que la usan** (menciones de `CFG.SHEETS.CONTROL`; entre paréntesis, cuántas): `02_Setup_Hojas.gs` (5), `00_Main.gs` (4), `04_Formato_Comun.gs` (4), `47_Migraciones.gs` (3), `22_ControlCalendario.gs` (2), `10_ClanSheet.gs` (1).
+- **Notas de columna** (en los encabezados): 123 de 123 columnas.
+- **Archivos que la usan** (menciones de `CFG.SHEETS.CONTROL`; entre paréntesis, cuántas): `02_Setup_Hojas.gs` (7), `00_Main.gs` (4), `04_Formato_Comun.gs` (4), `47_Migraciones.gs` (3), `22_ControlCalendario.gs` (2), `10_ClanSheet.gs` (1).
 
 ### `Historial_I/S`
 
@@ -194,7 +194,7 @@ Esto describe **la estructura** de cada hoja. Cómo funciona cada una y por qué
 - **La crea:** `_setupSLista()` (`02_Setup_Hojas.gs`).
 - **Estructura:** encabezados en las filas 1 a 2 (31 columnas), con los grupos «Planificación, registro y modificación de Sorteos» (12 columnas), «Min_S» (5 columnas), «Ataques» (4 columnas), «Torneos» (4 columnas), «Otros requisitos» (6 columnas). **Columnas** (fila 2): `N°`, `Temporada`, `Fecha`, `Hora`, `ID`, `ID_2`, `Organizador`, `Tag_org`, `Clan`, `ClanTag`, `Premios`, `Semanas`, `C1`, `C2`, `C3`, `C4`, `Delta`, `C1`, `C2`, `C3`, `C4`, `C1`, `C2`, `C3`, `C4`, `Barcos`, `Miembro activo`, `Reacción`, `WhatsApp`, `Estado`, `Comentario`. Los grupos con subencabezados repiten `C1` a `C4` (una por cada categoría).
 - **Notas de columna** (en los encabezados): ninguna.
-- **Archivos que la usan** (menciones de `CFG.SHEETS.S_LISTA`; entre paréntesis, cuántas): `26_Torneos_Core.gs` (19), `47_Migraciones.gs` (5), `05_Backup_CSV.gs` (4), `02_Setup_Hojas.gs` (2), `28_Torneos_Docs.gs` (2), `37_Web_API.gs` (2).
+- **Archivos que la usan** (menciones de `CFG.SHEETS.S_LISTA`; entre paréntesis, cuántas): `26_Torneos_Core.gs` (19), `47_Migraciones.gs` (5), `05_Backup_CSV.gs` (4), `02_Setup_Hojas.gs` (3), `28_Torneos_Docs.gs` (2), `37_Web_API.gs` (2).
 
 ### `T_Asistencia`
 
@@ -264,7 +264,7 @@ Esto describe **la estructura** de cada hoja. Cómo funciona cada una y por qué
 - **La crea:** `_setupCRLista()` (`02_Setup_Hojas.gs`).
 - **Estructura:** encabezados en las filas 1 a 3 (40 columnas), con los grupos «Planificación, registro y modificación de cambio de rango» (11 columnas), «Min_CR» (12 columnas), «Ataques» (12 columnas), «Otros requisitos» (5 columnas). **Columnas** (fila 3): `N°`, `Temporada`, `Semanas`, `Fecha`, `Hora`, `ID`, `Organizador`, `Tag_org`, `Clan`, `ClanTag`, `Tipo`, `C1`, `C2`, `C3`, `C4`, `C1`, `C2`, `C3`, `C4`, `C1`, `C2`, `C3`, `C4`, `C1`, `C2`, `C3`, `C4`, `C1`, `C2`, `C3`, `C4`, `C1`, `C2`, `C3`, `C4`, `Barcos`, `Miembro activo`, `WhatsApp`, `Estado`, `Comentario`. Los grupos con subencabezados repiten `C1` a `C4` (una por cada categoría). En `Min_CR` y `Ataques`, la fila 2 separa por rango: «Miembro», «Veterano», «Colider».
 - **Notas de columna** (en los encabezados): ninguna.
-- **Archivos que la usan** (menciones de `CFG.SHEETS.CR_LISTA`; entre paréntesis, cuántas): `26_Torneos_Core.gs` (9), `02_Setup_Hojas.gs` (5), `05_Backup_CSV.gs` (4), `47_Migraciones.gs` (4), `37_Web_API.gs` (3), `24_Historial_Ascensos.gs` (1).
+- **Archivos que la usan** (menciones de `CFG.SHEETS.CR_LISTA`; entre paréntesis, cuántas): `26_Torneos_Core.gs` (9), `02_Setup_Hojas.gs` (6), `05_Backup_CSV.gs` (4), `47_Migraciones.gs` (4), `37_Web_API.gs` (3), `24_Historial_Ascensos.gs` (1).
 
 ### `Grupo_Verificado`
 

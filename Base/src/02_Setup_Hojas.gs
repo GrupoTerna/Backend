@@ -1383,6 +1383,9 @@ function _definicionNotasColumnas_() {
   _notasColumnasAlertasIndice_(defs);
   _notasColumnasTorneosSorteos_(defs);
   _notasColumnasTLista_(defs);
+  _notasColumnasControlGrid_(defs);
+  _notasColumnasSLista_(defs);
+  _notasColumnasCRLista_(defs);
   return defs;
 }
 
@@ -1898,6 +1901,132 @@ function _notasColumnasTLista_(defs) {
     { enc: 'Link_json_2', texto: 'Enlace a los datos del torneo en la API de Clash Royale, armado con el Tag_Tor. Lo escribe el sistema; no lo edites.' }
   ]);
   defs[CFG.SHEETS.T_LISTA] = lista;
+}
+
+/**
+ * _notasColumnasControlGrid_(defs) [→ Contexto_Base_Web.md §PF591]
+ * Agrega a las notas de Control las de la cuadrícula (columnas 17 a 121: Ataques, Puntaje, Puntaje acumulado y Barcos, 5 semanas de J, V, S, D y Tₛ cada una, más Total, %, Prom). Las columnas se ubican por CONTROL_OFF_ (22_ControlCalendario.gs, cargado después de este archivo: por eso se lee al llamar y no al cargar) y los textos salen de _calcularGridControl_() y _procesarFilasGuerraParaControl() (mismo archivo). Cada nota lleva su columna explícita porque J, V, S, D y Tₛn se repiten.
+ */
+function _notasColumnasControlGrid_(defs) {
+  var INI = 17; // primera columna de la cuadrícula (ver _pintarEncabezadosControl())
+  var OFF = CONTROL_OFF_;
+  var DIAS = ['Jueves', 'Viernes', 'Sábado', 'Domingo'];
+  var LETRAS = ['J', 'V', 'S', 'D'];
+  var pie = ' La calcula el sistema en cada actualización de Control; un cambio a mano se pierde. Si el jugador tiene varias filas (una por clan), cada una muestra los valores de su propio clan.';
+  var ocultas = ' Las columnas de una semana permanecen ocultas hasta que esa semana empieza.';
+  var metricas = [
+    { off: OFF.ATA,
+      dia: function (d, n) { return 'Ataques que hizo la cuenta el ' + d + ' de la semana ' + n + ' de guerra, según la hoja Guerra (se toma el mayor valor registrado ese día). Queda vacía si ese día aún no ocurre o la cuenta no tiene registro.'; },
+      tot: function (n) { return 'Total de ataques de la semana ' + n + ': suma de sus cuatro días (J a D). Queda vacío si ningún día tiene dato.'; } },
+    { off: OFF.PUN,
+      dia: function (d, n) { return 'Medallas que ganó la cuenta el ' + d + ' de la semana ' + n + ' de guerra: las medallas acumuladas de ese día menos las del día anterior, nunca menos de 0 ni más de 900. Queda vacía si ese día aún no ocurre o la cuenta no tiene registro.'; },
+      tot: function (n) { return 'Total de medallas de la semana ' + n + ': suma de sus cuatro días (J a D). Queda vacío si ningún día tiene dato.'; } },
+    { off: OFF.ACU,
+      dia: function (d, n) { return 'Medallas acumuladas por la cuenta en la semana ' + n + ' de guerra al cierre del ' + d + ' (el mayor valor registrado ese día en la hoja Guerra). Queda vacía si ese día aún no ocurre o la cuenta no tiene registro. Las columnas de Puntaje acumulado están siempre ocultas: son la base de las medallas por día.'; },
+      tot: function (n) { return 'Medallas acumuladas al final de la semana ' + n + ': el mayor de sus cuatro días (J a D), no la suma. Queda vacío si ningún día tiene dato. Columna siempre oculta.'; } },
+    { off: OFF.BAR,
+      dia: function (d, n) { return 'Ataques a barcos que hizo la cuenta el ' + d + ' de la semana ' + n + ' de guerra: los acumulados de la semana ese día menos los del día anterior, nunca negativos. Queda vacía si ese día aún no ocurre o la cuenta no tiene registro.'; },
+      tot: function (n) { return 'Total de ataques a barcos de la semana ' + n + ': suma de sus cuatro días (J a D). Queda vacío si ningún día tiene dato.'; } }
+  ];
+  var lista = [];
+  metricas.forEach(function (m) {
+    for (var sem = 0; sem < 5; sem++) {
+      for (var d = 0; d < 4; d++) {
+        lista.push({ col: INI + m.off + sem * 5 + d, enc: LETRAS[d],
+          texto: m.dia(DIAS[d], sem + 1) + (d === 0 ? ocultas : '') + pie });
+      }
+      lista.push({ col: INI + m.off + sem * 5 + 4, enc: 'Tₛ' + (sem + 1), texto: m.tot(sem + 1) + pie });
+    }
+  });
+  lista.push({ col: INI + OFF.ATA_TOTAL, enc: 'Total', texto: 'Total de ataques de la temporada: suma de los totales semanales (Tₛ) de las semanas que ya tienen dato, hasta las semanas que tiene la temporada. Queda vacío si ninguna semana tiene dato.' + pie });
+  lista.push({ col: INI + OFF.ATA_PCT, enc: '%', texto: 'Porcentaje de ataques hechos: el Total dividido entre 16 por cada semana contada (16 = 4 ataques por día en los 4 días de guerra). 100 % = hizo todos los ataques. Queda vacío si no hay Total.' + pie });
+  lista.push({ col: INI + OFF.PUN_PROM, enc: 'Prom', texto: 'Promedio de medallas por semana: el promedio de los totales semanales (Tₛ) de las semanas que ya tienen dato, hasta las semanas que tiene la temporada. Queda vacío si ninguna semana tiene dato.' + pie });
+  lista.push({ col: INI + OFF.PUN_PCT, enc: '%', texto: 'Cumplimiento del mínimo de medallas: el Prom dividido entre el Min_G del clan de la fila (ver la hoja Clan), con tope de 100 %. Vale 0 % si el clan no tiene Min_G.' + pie });
+  lista.push({ col: INI + OFF.BAR_TOTAL, enc: 'Total', texto: 'Total de ataques a barcos de la temporada: suma de los totales semanales (Tₛ) de las semanas que ya tienen dato. Queda vacío si ninguna semana tiene dato.' + pie });
+  defs[CFG.SHEETS.CONTROL] = defs[CFG.SHEETS.CONTROL].concat(lista);
+}
+
+/**
+ * _notasColumnasSLista_(defs) [→ Contexto_Base_Web.md §PF591]
+ * Agrega las notas de S_Lista (encabezados en la fila 2; ver _filaEncabezadoNotas_()). La hoja la llenan _registrarSorteoDesdeBot(), _planificarSorteoDesdeBot() y la modificación de sorteos (26_Torneos_Core.gs), procesarSListaNuevasFilas() asigna Temporada, ID y N° a las filas con Fecha, y _webSorteoCalificados() (37_Web_API.gs) lee los requisitos. Los C1 a C4 se ubican por SL_MIN_S_COLS, SL_ATAQUES_COLS y SL_TORNEOS_COLS (26_Torneos_Core.gs; se leen al llamar).
+ */
+function _notasColumnasSLista_(defs) {
+  var clanN = ['el primero de CFG.TERNA_TAGS (el clan principal)', 'el segundo de CFG.TERNA_TAGS', 'el tercero de CFG.TERNA_TAGS', 'el cuarto de CFG.TERNA_TAGS'];
+  var vacio = ' Vacío o 0 = no hay requisito para ese clan.';
+  var lista = [
+    { col: SL.NUM, enc: 'N°', texto: 'Número de fila. Lo asigna el sistema (al dar ID a una fila nueva y al ordenar la hoja por fecha, más reciente primero), así que cambia con el tiempo. No lo edites.' },
+    { col: SL.TEMPORADA, enc: 'Temporada', texto: 'Número de temporada de la Fecha del sorteo. El sistema la calcula al asignar el ID; si escribes una a mano antes de eso, la respeta.' },
+    { col: SL.FECHA, enc: 'Fecha', texto: 'Día y hora del sorteo (dd/mm/aaaa hh:mm). Al registrar un sorteo, si ya había una fila Planificado con esa misma fecha y hora, esa fila pasa a Realizado en vez de crear otra. Con ella se ordena la hoja y se calculan la Temporada y el ID.' },
+    { col: SL.HORA, enc: 'Hora', texto: 'Hora del sorteo (solo la hora, en formato h:mm:ss AM/PM). El sistema corrige las horas escritas como texto.' },
+    { col: SL.ID, enc: 'ID', texto: 'Identificador del sorteo, con la forma S_TT_S_SS_N_NN (S = sorteo, TT = temporada, SS = semana y NN = número del sorteo en esa semana). Lo asigna el sistema a las filas con Fecha válida; no lo edites, porque otras hojas y documentos lo usan para encontrar el sorteo.' },
+    { col: SL.ID_2, enc: 'ID_2', texto: 'Solo en un sorteo de continuación: ID del sorteo principal al que continúa (lista desplegable con los ID de esta hoja). En un sorteo principal queda vacía.' },
+    { col: SL.ORGANIZADOR, enc: 'Organizador', texto: 'Nombre de quien organiza el sorteo. Se escribe al registrar o planificar el sorteo desde la web o el bot.' },
+    { col: SL.TAG_ORG, enc: 'Tag_org', texto: 'Tag del organizador (con #). Se escribe junto con el Organizador.' },
+    { col: SL.CLAN, enc: 'Clan', texto: 'Clan del organizador. Se escribe junto con el Organizador.' },
+    { col: SL.CLAN_TAG, enc: 'ClanTag', texto: 'Tag del clan del organizador. Se escribe junto con el Organizador.' },
+    { col: SL.PREMIOS, enc: 'Premios', texto: 'Premios del sorteo en texto libre, separados por comas. Se escriben al planificar el sorteo (la web y el bot exigen al menos uno) o a mano.' },
+    { col: SL.SEMANAS, enc: 'Semanas', texto: 'Semanas de guerra que se evalúan para este sorteo, escritas como T<temporada>_S<semana> separadas por comas (por ejemplo T27_S1,T27_S2). Las medallas, los ataques y los barcos se miden sobre estas semanas.' }
+  ];
+  for (var i = 0; i < 4; i++) {
+    lista.push({ col: SL_MIN_S_COLS[i], enc: 'C' + (i + 1), texto: 'Mínimo de medallas de guerra que el sorteo exige a los jugadores del clan C' + (i + 1) + ' (' + clanN[i] + ', el mismo orden de la hoja Clan): se compara con su promedio semanal en las semanas de la columna Semanas.' + vacio + ' También es la base de los tickets (ver Delta).' });
+  }
+  lista.push({ col: SL.MIN_S_DELTA, enc: 'Delta', texto: 'Escalón de medallas por ticket, único para los 4 clanes: tickets = 1 + parte entera de ((medallas − Min_S) ÷ Delta). Con Delta en 0 o vacío, todos los que llegan al Min_S reciben 1 ticket fijo.' });
+  for (var j = 0; j < 4; j++) {
+    lista.push({ col: SL_ATAQUES_COLS[j], enc: 'C' + (j + 1), texto: 'Ataques mínimos que el sorteo exige a los jugadores del clan C' + (j + 1) + ' (' + clanN[j] + ', el mismo orden de la hoja Clan). Se cuentan sumados entre las semanas de la columna Semanas, sin exigir los domingos opcionales.' + vacio });
+  }
+  for (var k = 0; k < 4; k++) {
+    lista.push({ col: SL_TORNEOS_COLS[k], enc: 'C' + (k + 1), texto: 'Torneos jugados que el sorteo exige como mínimo a los jugadores del clan C' + (k + 1) + ' (' + clanN[k] + ', el mismo orden de la hoja Clan).' + vacio });
+  }
+  lista = lista.concat([
+    { col: SL.BARCOS, enc: 'Barcos', texto: 'Tope máximo del promedio semanal de ataques a barcos que permite el sorteo: queda fuera quien lo supere (igual al tope no descalifica). Vacío = sin tope; 0 = no se permite ningún ataque a barcos. Es una sola celda para los cuatro clanes.' },
+    { col: SL.MIEMBRO_ACTIVO, enc: 'Miembro activo', texto: 'Sí = el requisito aplica: solo participan las cuentas activas del clan (lista Sí/No). Cualquier otro valor lo deja sin aplicar.' },
+    { col: SL.REACCION, enc: 'Reacción', texto: 'Sí = el requisito aplica: hay que reaccionar a la publicación del comunicado en redes sociales (lista Sí/No). Cualquier otro valor lo deja sin aplicar.' },
+    { col: SL.WHATSAPP, enc: 'WhatsApp', texto: 'Sí = el requisito aplica: hay que formar parte del grupo de WhatsApp del clan (lista Sí/No). Cualquier otro valor lo deja sin aplicar.' },
+    { col: SL.ESTADO, enc: 'Estado', texto: 'Planificado o Realizado (lista desplegable que no admite otros valores). Una fila nace Planificado al planificar el sorteo y pasa a Realizado al registrarlo.' },
+    { col: SL.COMENTARIO, enc: 'Comentario', texto: 'Texto libre. Se llena con el comentario que se escribe al registrar, planificar o modificar el sorteo desde la web o el bot, o a mano.' }
+  ]);
+  defs[CFG.SHEETS.S_LISTA] = lista;
+}
+
+/**
+ * _notasColumnasCRLista_(defs) [→ Contexto_Base_Web.md §PF591]
+ * Agrega las notas de CR_Lista (encabezados en la fila 3). Cada cambio de rango crea un par de filas, Ascenso y Descenso (_generarParIdsCRLista() y _construirFilaCRLista(), 26_Torneos_Core.gs y 37_Web_API.gs); _getFilaCRListaPorId() lee los requisitos. Los C1 a C4 se ubican por CR_MIN_CR_COLS y CR_ATAQUES_COLS (26_Torneos_Core.gs; se leen al llamar).
+ */
+function _notasColumnasCRLista_(defs) {
+  var clanN = ['el primero de CFG.TERNA_TAGS (el clan principal)', 'el segundo de CFG.TERNA_TAGS', 'el tercero de CFG.TERNA_TAGS', 'el cuarto de CFG.TERNA_TAGS'];
+  var vacio = ' Vacío o 0 = no hay requisito para ese clan y rol.';
+  var roles = [{ k: 'MIEMBRO', n: 'Miembro' }, { k: 'VETERANO', n: 'Veterano' }, { k: 'COLIDER', n: 'Colíder' }];
+  var lista = [
+    { col: CR.NUM, enc: 'N°', texto: 'Número de fila. Lo asigna el sistema al crear el par Ascenso y Descenso y al ordenar la hoja por fecha (más reciente primero), así que cambia con el tiempo. No lo edites.' },
+    { col: CR.TEMPORADA, enc: 'Temporada', texto: 'Número de temporada del cambio de rango. Lo escribe el sistema al crear la fila (o al completar una fila que la tenga vacía).' },
+    { col: CR.SEMANAS, enc: 'Semanas', texto: 'Semanas de guerra que se evalúan para este cambio de rango, escritas como T<temporada>_S<semana> separadas por comas (por ejemplo T4_S1,T4_S2). Es la misma en las dos filas del par.' },
+    { col: CR.FECHA, enc: 'Fecha', texto: 'Fecha del cambio de rango. Con ella se ordena la hoja. Es la misma en las dos filas del par.' },
+    { col: CR.HORA, enc: 'Hora', texto: 'Hora del cambio de rango (solo la hora; la fecha está en la columna Fecha).' },
+    { col: CR.ID, enc: 'ID', texto: 'Identificador de la fila, con la forma A_TT_S_SS_N_NN para el Ascenso y D_TT_S_SS_N_NN para el Descenso (TT = temporada, SS = semana y NN = número del par en esa semana). Las dos filas de un par comparten los números y cambian solo la letra. Lo asigna el sistema; no lo edites.' },
+    { col: CR.ORGANIZADOR, enc: 'Organizador', texto: 'Nombre de quien organiza el cambio de rango. Se escribe al guardarlo desde la web y es el mismo en las dos filas del par.' },
+    { col: CR.TAG_ORG, enc: 'Tag_org', texto: 'Tag del organizador (con #). Se escribe junto con el Organizador.' },
+    { col: CR.CLAN, enc: 'Clan', texto: 'Clan del organizador. Se escribe junto con el Organizador.' },
+    { col: CR.CLAN_TAG, enc: 'ClanTag', texto: 'Tag del clan del organizador. Se escribe junto con el Organizador.' },
+    { col: CR.TIPO, enc: 'Tipo', texto: 'Ascenso o Descenso (lista desplegable que no admite otros valores). Cada cambio de rango tiene una fila de cada tipo, con requisitos propios.' }
+  ];
+  roles.forEach(function (r) {
+    for (var i = 0; i < 4; i++) {
+      lista.push({ col: CR_MIN_CR_COLS[r.k][i], enc: 'C' + (i + 1), texto: 'Mínimo de medallas de guerra que se exige a los ' + r.n + 's del clan C' + (i + 1) + ' (' + clanN[i] + ', el mismo orden de la hoja Clan) en esta fila (Ascenso o Descenso, según el Tipo).' + vacio + (r.k === 'MIEMBRO' ? ' En la fila de Descenso, el valor de Miembro es el Min_G que muestra la hoja Clan.' : '') });
+    }
+  });
+  roles.forEach(function (r) {
+    for (var j = 0; j < 4; j++) {
+      lista.push({ col: CR_ATAQUES_COLS[r.k][j], enc: 'C' + (j + 1), texto: 'Ataques mínimos que se exigen a los ' + r.n + 's del clan C' + (j + 1) + ' (' + clanN[j] + ', el mismo orden de la hoja Clan) en esta fila (Ascenso o Descenso, según el Tipo).' + vacio });
+    }
+  });
+  lista = lista.concat([
+    { col: CR.BARCOS, enc: 'Barcos', texto: 'Tope máximo de ataques a barcos que permite esta fila. Vacío = sin tope; 0 = no se permite ningún ataque a barcos. Es una sola celda para los cuatro clanes y los tres roles.' },
+    { col: CR.MIEMBRO_ACTIVO, enc: 'Miembro activo', texto: 'Sí = el requisito aplica: solo se evalúa a las cuentas activas del clan (lista Sí/No). Cualquier otro valor lo deja sin aplicar.' },
+    { col: CR.WHATSAPP, enc: 'WhatsApp', texto: 'Sí = el requisito aplica: hay que formar parte del grupo de WhatsApp del clan (lista Sí/No). Cualquier otro valor lo deja sin aplicar.' },
+    { col: CR.ESTADO, enc: 'Estado', texto: 'Planificado o Realizado (lista desplegable que no admite otros valores).' },
+    { col: CR.COMENTARIO, enc: 'Comentario', texto: 'Texto libre. Se llena con el comentario que se escribe al guardar el cambio de rango desde la web, o a mano.' }
+  ]);
+  defs[CFG.SHEETS.CR_LISTA] = lista;
 }
 
 /**
