@@ -36,7 +36,7 @@ AVISO PARA CUALQUIER IA O PERSONA QUE EDITE ESTE PROYECTO:
    y es más difícil de manejar en archivos largos.
 */
 
-/* CÓDIGO CONSOLIDADO GENERADO EL 30/11/2026 18:21:03 */
+/* CÓDIGO CONSOLIDADO GENERADO EL 30/11/2026 18:41:12 */
 
 
 
@@ -65570,7 +65570,8 @@ function _webBattlelogJugador(tagBuscado, opciones) {
       rivalClan:   (rival.clan && rival.clan.name) || '',
       rivalClanTag: (function () { var t = '#' + cleanTag(rival.clan && rival.clan.tag); return t !== '#' ? t : ''; })(), // §PF429: Tag del clan del rival (perfil.html lo enlaza a RoyaleAPI); aditivo
       eventTag:    String((b && b.eventTag) || ''),
-      deckSelection: String((b && b.deckSelection) || '')
+      deckSelection: String((b && b.deckSelection) || ''),
+      mazoBatalla: _webMazoDeBatalla_(miEquipo) // §PF598 (30-nov-2026, pedido de la usuaria): cartas que el jugador USÓ en esa batalla (no «sus mazos»); null si el JSON no las trae
     };
     if (esBoat) {
       fila.barcoLado            = (b && b.boatBattleSide) || '';
@@ -65585,6 +65586,31 @@ function _webBattlelogJugador(tagBuscado, opciones) {
   batallas.forEach(function (b) { delete b.fechaOrden; });
 
   return { ok: true, batallas: batallas, origen: lectura.origen, fechaDescarga: lectura.fechaDescarga, actualizacionFallida: lectura.actualizacionFallida };
+}
+
+// _webMazoDeBatalla_(equipo) [→ Contexto_Base_Web.md §PF598]
+// 30-nov-2026 (pedido de la usuaria: «muestra los mazos en battlelogs, junto a su batalla»; «no lo usado en una batalla» como si fuera un mazo del jugador): arma, a partir de `team[0]` de UNA batalla del JSON del battlelog, las cartas que el jugador usó en esa batalla
+// ({ cartas: [...], torres: [...] }, con `torres` = `supportCards`, las tropas de torre) o null si el JSON no trae ninguna. Es SOLO lo usado en esa batalla: un jugador puede tener mazos que no usó o haberlos cambiado después, y esos no salen de aquí.
+// No separa los mazos de un duelo (16 o 24 cartas): no está comprobado cómo se reparten, así que se manda el conjunto tal cual. De cada carta manda lo mínimo (id, nombre, nivel, tope, rareza, elixir e ícono `medium`); no manda `evolutionLevel`
+// ni los íconos de evolución o héroe porque en el battlelog no está probado que signifiquen «equipada en esa batalla». Aditivo: no suma llamadas a la API (el JSON ya se descarga).
+function _webMazoDeBatalla_(equipo) {
+  var compactar = function (c) {
+    if (!c || c.id === undefined || c.id === null) return null;
+    var urls = c.iconUrls || {};
+    return {
+      id:         c.id,
+      name:       String(c.name || ''),
+      level:      (c.level === undefined || c.level === null) ? null : Number(c.level),
+      maxLevel:   (c.maxLevel === undefined || c.maxLevel === null) ? null : Number(c.maxLevel),
+      rarity:     String(c.rarity || ''),
+      elixirCost: (c.elixirCost === undefined || c.elixirCost === null) ? null : Number(c.elixirCost),
+      iconUrls:   { medium: String(urls.medium || '') }
+    };
+  };
+  var cartas = ((equipo && equipo.cards) || []).map(compactar).filter(function (x) { return x; });
+  var torres = ((equipo && equipo.supportCards) || []).map(compactar).filter(function (x) { return x; });
+  if (!cartas.length && !torres.length) return null;
+  return { cartas: cartas, torres: torres };
 }
 
 // _webTorneosJugador(): FASE 7 (29-ago-2026, pedido del usuario — botón "Ver Torneos" del perfil en jugadores.html). A diferencia de _webTorneos() (que solo expone el Top 3 del torneo MÁS RECIENTE, sin indagar en ningún jugador puntual), esta función es… [→ Contexto_Base_Web.md §37B276]
