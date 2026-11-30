@@ -4892,25 +4892,37 @@ function _webAdminGanadoresTorneoDetalle(token) {
 function _webCelularPorTag(ss) {
   var mapa = {};
 
-  function _procesarHoja(nombreHoja, totalCols) {
+  // §PF597 (30-nov-2026, B.I.1 de §PF591): antes cortaba en silencio si la hoja no estaba disponible y el mapa quedaba vacío; ahora cae a su CSV con _obtenerFilasConFallbackCSV() (los dos CSV están en formato DC de 60 columnas, y la hoja en formato IC; los índices se eligen según el origen, como en _webBuscarSugerenciasJugador).
+  function _procesarHoja(nombreHoja, totalCols, nombreArchivoCsv) {
     var sh = ss.getSheetByName(nombreHoja);
-    if (!sh || sh.getLastRow() < 2) return;
-    var data = sh.getRange(2, 1, sh.getLastRow() - 1, totalCols).getValues();
+    var data, esCsv;
+    if (sh && sh.getLastRow() >= 2) {
+      data = sh.getRange(2, 1, sh.getLastRow() - 1, totalCols).getValues();
+      esCsv = false;
+    } else {
+      var lectura = _obtenerFilasConFallbackCSV(ss, nombreHoja, nombreArchivoCsv, DIR_TOTAL_COLS);
+      if (lectura.origen !== 'csv') return; // sin hoja y sin CSV: esta fuente no aporta nada
+      data = lectura.filas;
+      esCsv = true;
+    }
+    var idxTag     = (esCsv ? DC.TAG     : IC.TAG)     - 1;
+    var idxCelular = (esCsv ? DC.CELULAR : IC.CELULAR) - 1;
+    var idxPrefijo = (esCsv ? DC.PREFIJO : IC.PREFIJO) - 1;
     for (var i = 0; i < data.length; i++) {
       var f = data[i];
-      var tag = String(f[IC.TAG - 1] || '').trim();
+      var tag = String(f[idxTag] || '').trim();
       if (!tag) continue;
-      var celular = String(f[IC.CELULAR - 1] || '').trim();
+      var celular = String(f[idxCelular] || '').trim();
       if (!celular) continue;
       mapa[cleanTag(tag)] = {
-        prefijo: String(f[IC.PREFIJO - 1] || ''),
+        prefijo: String(f[idxPrefijo] || ''),
         celular: celular
       };
     }
   }
 
-  _procesarHoja(CFG.SHEETS.DIRECTORIO, DIR_SHEET_COLS);
-  _procesarHoja(CFG.SHEETS.INACTIVOS, INACTIVOS_TOTAL_COLS);
+  _procesarHoja(CFG.SHEETS.DIRECTORIO, DIR_SHEET_COLS, 'Backup_Directorio.csv');
+  _procesarHoja(CFG.SHEETS.INACTIVOS, INACTIVOS_TOTAL_COLS, 'Backup_Inactivos.csv');
 
   return mapa;
 }
