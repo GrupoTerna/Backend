@@ -8,43 +8,45 @@ Esto describe **la estructura** de cada hoja. Cómo funciona cada una y por qué
 
 ## Resumen
 
-| Hoja | Columnas | Con nota | La crea |
-|---|---|---|---|
-| `Extra` | 23 | 0 | `_setupExtra` |
-| `Clan` | 24 | 0 | `_setupClan` |
-| `Directorio` | 29 | 29 | `_setupDirectorio` |
-| `Guerra` | 25 | 0 | `_setupGuerra` |
-| `Guerra_Logs` | 27 | 9 | `_setupGuerraLogs` |
-| `Control` | 123 | 123 | `_setupControl` |
-| `Historial_I/S` | 12 | 0 | `_setupHistorial` |
-| `Pendientes` | 10 | 10 | `_setupPendientes` |
-| `Calendario` | — | 0 | `_setupCalendario` |
-| `Calendario_2` | 6 | 0 | `_setupCalendario2` |
-| `Comentarios` | 15 | 0 | `_setupComentarios` |
-| `Administradores` | 24 | 0 | `_setupAdministradores` |
-| `Inactivos` | 29 | 0 | `_setupInactivos` |
-| `Vetados` | 14 | 0 | `_setupVetados` |
-| `Multicuentas` | 15 | 0 | `_setupMulticuentas` |
-| `Historial_A/D` | 24 | 24 | `_setupAscensosSheet` |
-| `Mensajes` | 16 | 16 | `_setupMensajes` |
-| `Índice` | 7 | 0 | `_setupIndice` |
-| `Cards` | — | — | no existe |
-| `Cards_2` | — | — | no existe |
-| `T_Lista` | 44 | 1 | `_setupTLista` |
-| `S_Lista` | 31 | 0 | `_setupSLista` |
-| `T_Asistencia` | 12 | 0 | `_setupTAsistencia` |
-| `S_Asistencia` | 15 | 0 | `_setupSAsistencia` |
-| `T_Control` | 7 | 0 | `_setupTControl` |
-| `T_Resoluciones` | 9 | 2 | `_setupTResoluciones` |
-| `Nuevos` | 11 fijas + grid | 11 | `_restaurarNuevosSiNoExiste` |
-| `Links` | 14 | 0 | `_setupLinks` |
-| `Players` | 31 | 0 | `_setupPlayers` |
-| `Alertas_HistorialGuerra` | 20 | 0 | `_setupAlertasHistorialGuerra` |
-| `Conflictos` | 3 | 2 | `_setupConflictos` |
-| `CR_Lista` | 40 | 0 | `_setupCRLista` |
-| `Grupo_Verificado` | 4 | 2 | `_setupGrupoVerificado` |
+| Hoja | Columnas | Con nota | La crea | README |
+|---|---|---|---|---|
+| `Extra` | 23 | 0 | `_setupExtra` | [`hojas/Extra/`](hojas/Extra/README.md) |
+| `Clan` | 24 | 0 | `_setupClan` | [`hojas/Clan/`](hojas/Clan/README.md) |
+| `Directorio` | 29 | 29 | `_setupDirectorio` | [`hojas/Directorio/`](hojas/Directorio/README.md) |
+| `Guerra` | 25 | 0 | `_setupGuerra` | [`hojas/Guerra/`](hojas/Guerra/README.md) |
+| `Guerra_Logs` | 27 | 9 | `_setupGuerraLogs` | [`hojas/Guerra_Logs/`](hojas/Guerra_Logs/README.md) |
+| `Control` | 123 | 123 | `_setupControl` | [`hojas/Control/`](hojas/Control/README.md) |
+| `Historial_I/S` | 12 | 0 | `_setupHistorial` | [`hojas/Historial_I-S/`](hojas/Historial_I-S/README.md) |
+| `Pendientes` | 10 | 10 | `_setupPendientes` | [`hojas/Pendientes/`](hojas/Pendientes/README.md) |
+| `Calendario` | — | 0 | `_setupCalendario` | [`hojas/Calendario/`](hojas/Calendario/README.md) |
+| `Calendario_2` | 6 | 0 | `_setupCalendario2` | [`hojas/Calendario_2/`](hojas/Calendario_2/README.md) |
+| `Comentarios` | 15 | 0 | `_setupComentarios` | [`hojas/Comentarios/`](hojas/Comentarios/README.md) |
+| `Administradores` | 24 | 0 | `_setupAdministradores` | [`hojas/Administradores/`](hojas/Administradores/README.md) |
+| `Inactivos` | 29 | 0 | `_setupInactivos` | [`hojas/Inactivos/`](hojas/Inactivos/README.md) |
+| `Vetados` | 14 | 0 | `_setupVetados` | [`hojas/Vetados/`](hojas/Vetados/README.md) |
+| `Multicuentas` | 15 | 0 | `_setupMulticuentas` | [`hojas/Multicuentas/`](hojas/Multicuentas/README.md) |
+| `Historial_A/D` | 24 | 24 | `_setupAscensosSheet` | [`hojas/Historial_A-D/`](hojas/Historial_A-D/README.md) |
+| `Mensajes` | 16 | 16 | `_setupMensajes` | [`hojas/Mensajes/`](hojas/Mensajes/README.md) |
+| `Índice` | 7 | 0 | `_setupIndice` | [`hojas/Indice/`](hojas/Indice/README.md) |
+| `Cards` | — | — | no existe | [`hojas/Cards/`](hojas/Cards/README.md) |
+| `Cards_2` | — | — | no existe | [`hojas/Cards_2/`](hojas/Cards_2/README.md) |
+| `T_Lista` | 44 | 1 | `_setupTLista` | [`hojas/T_Lista/`](hojas/T_Lista/README.md) |
+| `S_Lista` | 31 | 0 | `_setupSLista` | [`hojas/S_Lista/`](hojas/S_Lista/README.md) |
+| `T_Asistencia` | 12 | 0 | `_setupTAsistencia` | [`hojas/T_Asistencia/`](hojas/T_Asistencia/README.md) |
+| `S_Asistencia` | 15 | 0 | `_setupSAsistencia` | [`hojas/S_Asistencia/`](hojas/S_Asistencia/README.md) |
+| `T_Control` | 7 | 0 | `_setupTControl` | [`hojas/T_Control/`](hojas/T_Control/README.md) |
+| `T_Resoluciones` | 9 | 2 | `_setupTResoluciones` | [`hojas/T_Resoluciones/`](hojas/T_Resoluciones/README.md) |
+| `Nuevos` | 11 fijas + grid | 11 | `_restaurarNuevosSiNoExiste` | [`hojas/Nuevos/`](hojas/Nuevos/README.md) |
+| `Links` | 14 | 0 | `_setupLinks` | [`hojas/Links/`](hojas/Links/README.md) |
+| `Players` | 31 | 0 | `_setupPlayers` | [`hojas/Players/`](hojas/Players/README.md) |
+| `Alertas_HistorialGuerra` | 20 | 0 | `_setupAlertasHistorialGuerra` | [`hojas/Alertas_HistorialGuerra/`](hojas/Alertas_HistorialGuerra/README.md) |
+| `Conflictos` | 3 | 2 | `_setupConflictos` | [`hojas/Conflictos/`](hojas/Conflictos/README.md) |
+| `CR_Lista` | 40 | 0 | `_setupCRLista` | [`hojas/CR_Lista/`](hojas/CR_Lista/README.md) |
+| `Grupo_Verificado` | 4 | 2 | `_setupGrupoVerificado` | [`hojas/Grupo_Verificado/`](hojas/Grupo_Verificado/README.md) |
 
 «Con nota» cuenta las notas de columna de los encabezados que deja `setupAllSheets()` (en `Nuevos`, las definidas para esa hoja, porque `setupAllSheets()` no la crea). `Directorio`, `Pendientes`, `Historial_A/D`, `Mensajes`, `Nuevos` y `Control` las ponen por el mecanismo de `_definicionNotasColumnas_()` (que no pisa las que alguien escribió a mano); el resto de hojas con nota usa `setNote()` suelto en su `_setup…`.
+
+**Cada hoja tiene además su propio README en `hojas/<hoja>/README.md`** (enlazado en la tabla; en el nombre de la carpeta `/` pasa a `-`).
 
 ## Una sección por hoja
 
