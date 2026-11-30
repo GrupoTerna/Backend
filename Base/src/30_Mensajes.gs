@@ -569,13 +569,14 @@ function _obtenerPrestamoPorTag(ss) {
 }
 
 /**
- * _resumenCuposGuerraPorClan_(ctx, pendientes) [→ Contexto_Base_Web.md §PF455, §PF594]
+ * _resumenCuposGuerraPorClan_(ctx, pendientes) [→ Contexto_Base_Web.md §PF455, §PF594, §PF595]
  * 14-nov-2026 (pedido de la usuaria): cupos de cada clan para el resumen del inicio del Mensaje de Guerra. Usa los mismos datos y las mismas definiciones que «Participación de Hoy»
  * de guerra.html (_getParticipacionHoyGuerra(), 17_GuerraSheet.gs; §PF344, §PF400): reservadas = cuentas con al menos un ataque hoy en el clan (las que ya no son activas del clan traen
  * `inactiva: true`); libres = tope de 50 - reservadas; reemplazables = cuentas activas del clan sin ataques hoy, que son parte de los libres (no se suman); extras = libres - reemplazables, sin bajar de 0.
  * Devuelve { nombreClan: { reservadas, activas, inactivas, completas, completasActivas, completasFuera, pendientes, pendientesActivas, pendientesFuera, libres, reemplazables, extras } }. Un fallo no rompe los mensajes: devuelve {} y salen sin el resumen.
  * §PF462 (14-nov-2026, pedido de la usuaria): cada clan trae además `fuera`: la lista de sus cuentas fuera del clan ({ tag, nombre, ataquesHoy, tieneWsp, motivo, clanActual }) para el mensaje «Guerra fuera del clan».
  * §PF594 (30-nov-2026, pedido de la usuaria: el resumen decía «3 con ataques pendientes» y «6 reemplazables» y las listas del mismo mensaje traían 4 y 5): `pendientes` (filas de la hoja Pendientes, que usa el MAYOR entre la API y la hoja Guerra) concilia el resumen con las listas. Una cuenta activa que la hoja Guerra cuenta sin ataques hoy pero que Pendientes da con 1 a 3 faltantes ya atacó: pasa de «reemplazable» a «reservada» con `4 - faltantes` ataques. Sin `pendientes`, o si el nombre del clan no coincide, el cálculo es el de antes. No toca `_getParticipacionHoyGuerra()`: «Participación de Hoy» de la web sigue contando solo la hoja Guerra.
+ * §PF595 (30-nov-2026, pedido de la usuaria: «si la API y la hoja Guerra difieren, manda la API»): cuando la API trae datos de guerra del clan, los ataques de hoy de cada cuenta en ese clan salen de `decksUsedToday` de la API (_ataquesApiHoyDelClan_()) y no de la hoja Guerra, en los dos sentidos: una cuenta que la hoja tiene en 0 y la API ya da con ataques pasa a «reservada»; una que la hoja tiene en 1 a 3 y la API da con 4 pasa a «completa»; y si la API da menos que la hoja, se toma la de la API. Una cuenta que la API no lista en ese clan conserva el dato de la hoja (la API no dice nada de ella, no se inventa). Sin datos de la API para el clan, vale lo de §PF594.
  * §PF458 (14-nov-2026, pedido de la usuaria): cada reservada se cuenta además como «completa» (ya hizo sus 4 ataques de hoy en el clan: `ataquesHoy` >= 4) o «pendiente» (1 a 3 ataques hechos, le faltan), y cada una de las dos se parte en activas y fuera del clan.
  */
 function _resumenCuposGuerraPorClan_(ctx, pendientes) {
@@ -596,7 +597,28 @@ function _resumenCuposGuerraPorClan_(ctx, pendientes) {
       var reservadas = (clanes[i].reservadas || []).slice();
       var disponiblesClan = (clanes[i].disponibles || []).slice();
       var yaAtacaron = pendientesYaAtacaron[clanes[i].clan];
-      if (yaAtacaron) {
+      var apiClan = _ataquesApiHoyDelClan_(clanes[i].clan); // §PF595: { TAG: decksUsedToday } del clan según la API; null si la API no trae datos de guerra de ese clan
+      if (apiClan) {
+        // §PF595: la API manda. Se reparten de nuevo las cuentas del clan (reservadas y libres) con los ataques de hoy que da la API; la que la API no lista en este clan conserva el dato de la hoja Guerra.
+        var todasClan = reservadas.concat(disponiblesClan);
+        reservadas = [];
+        disponiblesClan = [];
+        for (var ja = 0; ja < todasClan.length; ja++) {
+          var cuentaA = todasClan[ja];
+          var ataqHoja = Number(cuentaA.ataquesHoy) || 0;
+          var ataqApi = apiClan[cleanTag(cuentaA.tag)];
+          var ataqFinal = (ataqApi === undefined) ? ataqHoja : ataqApi;
+          if (ataqFinal !== ataqHoja) Logger.log('[Mensajes] Resumen de cupos «' + clanes[i].clan + '»: ' + String(cuentaA.nombre || '') + ' (' + String(cuentaA.tag || '') + ') tiene ' + ataqHoja + ' ataque(s) en la hoja Guerra y ' + ataqFinal + ' en la API; se usa el de la API.');
+          if (ataqFinal > 0) {
+            var copiaA = {};
+            for (var kA in cuentaA) { if (Object.prototype.hasOwnProperty.call(cuentaA, kA)) copiaA[kA] = cuentaA[kA]; }
+            copiaA.ataquesHoy = ataqFinal;
+            reservadas.push(copiaA);
+          } else if (cuentaA.inactiva !== true) {
+            disponiblesClan.push(cuentaA);
+          }
+        }
+      } else if (yaAtacaron) {
         var siguenLibres = [];
         for (var jd = 0; jd < disponiblesClan.length; jd++) {
           var fd = yaAtacaron[cleanTag(disponiblesClan[jd].tag)];
@@ -643,6 +665,31 @@ function _resumenCuposGuerraPorClan_(ctx, pendientes) {
     return {};
   }
   return mapa;
+}
+
+/**
+ * _ataquesApiHoyDelClan_(nombreClan) [→ Contexto_Base_Web.md §PF595]
+ * 30-nov-2026 (pedido de la usuaria: «si la API y la hoja Guerra difieren, manda la API»): ataques de hoy por cuenta en UN clan, según la API. Lee `decksUsedToday` de los participantes de
+ * /currentriverrace de ese clan en el caché de clanes (_getClanCache(), el mismo dato que usa la hoja Pendientes, pero por clan y no el mayor entre todos). Devuelve { TAG (cleanTag): 0 a 4 }.
+ * Devuelve null (y quien llama usa lo de la hoja Guerra) si el clan no se resuelve a un Tag, si el caché no lo tiene, si no trae /currentriverrace (p. ej. sin guerra abierta) o si no lista a ningún participante.
+ * El `nombreClan` es el de la hoja Directorio (lo único que trae _getParticipacionHoyGuerra()); se resuelve a Tag de inmediato y desde ahí todo se compara por Tag.
+ */
+function _ataquesApiHoyDelClan_(nombreClan) {
+  var clanTag = '';
+  try { clanTag = String(_getClanTagByName(nombreClan) || '').trim().toUpperCase(); } catch (e) { clanTag = ''; } // clan-por-nombre-ok: el nombre viene del Directorio y se resuelve a Tag con el resolvedor único (§PF403); la comparación es por Tag
+  if (!clanTag) return null;
+  var cd = _getClanCache(clanTag);
+  if (!cd || !cd.riverrace || !cd.riverrace.clan) return null;
+  var parts = cd.riverrace.clan.participants || [];
+  var mapa = {};
+  var n = 0;
+  for (var k = 0; k < parts.length; k++) {
+    var t = cleanTag(parts[k].tag);
+    if (!t) continue;
+    mapa[t] = Math.max(0, Math.min(4, Number(parts[k].decksUsedToday) || 0));
+    n++;
+  }
+  return n > 0 ? mapa : null;
 }
 
 /**
