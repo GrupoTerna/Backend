@@ -110,7 +110,7 @@ function generarTodosMensajes() {
   // 1. DEFENSAS DE BARCOS: ELIMINADA (11/08/2026, pedido del usuario). [→ Contexto_Base_Web.md §30B013]
 
   // 14-nov-2026 (pedido de la usuaria, §PF462): los cupos por clan se calculan una sola vez y los usan el Mensaje de Guerra y el mensaje de cuentas fuera del clan. Fuera de un día de guerra no se calculan.
-  var cuposPorClan = ctx.esDiaGuerra ? _resumenCuposGuerraPorClan_(ctx) : {};
+  var cuposPorClan = ctx.esDiaGuerra ? _resumenCuposGuerraPorClan_(ctx, pendientes) : {}; // 30-nov-2026 (PF594): `pendientes` concilia el resumen con las listas del mismo mensaje
   // 20-nov-2026 (pedido de la usuaria, §PF532): puesto de cada clan en medallas del día entre los clanes de su carrera; se calcula una vez y lo usan el mensaje de cada clan y el Chat General. Si no se puede calcular, los mensajes salen sin esa parte.
   var puestosPorClan = ctx.esDiaGuerra ? _puestoMedallasDiaPorClan_(ctx) : {};
 
@@ -569,21 +569,42 @@ function _obtenerPrestamoPorTag(ss) {
 }
 
 /**
- * _resumenCuposGuerraPorClan_(ctx) [→ Contexto_Base_Web.md §PF455]
+ * _resumenCuposGuerraPorClan_(ctx, pendientes) [→ Contexto_Base_Web.md §PF455, §PF594]
  * 14-nov-2026 (pedido de la usuaria): cupos de cada clan para el resumen del inicio del Mensaje de Guerra. Usa los mismos datos y las mismas definiciones que «Participación de Hoy»
  * de guerra.html (_getParticipacionHoyGuerra(), 17_GuerraSheet.gs; §PF344, §PF400): reservadas = cuentas con al menos un ataque hoy en el clan (las que ya no son activas del clan traen
  * `inactiva: true`); libres = tope de 50 - reservadas; reemplazables = cuentas activas del clan sin ataques hoy, que son parte de los libres (no se suman); extras = libres - reemplazables, sin bajar de 0.
  * Devuelve { nombreClan: { reservadas, activas, inactivas, completas, completasActivas, completasFuera, pendientes, pendientesActivas, pendientesFuera, libres, reemplazables, extras } }. Un fallo no rompe los mensajes: devuelve {} y salen sin el resumen.
  * §PF462 (14-nov-2026, pedido de la usuaria): cada clan trae además `fuera`: la lista de sus cuentas fuera del clan ({ tag, nombre, ataquesHoy, tieneWsp, motivo, clanActual }) para el mensaje «Guerra fuera del clan».
+ * §PF594 (30-nov-2026, pedido de la usuaria: el resumen decía «3 con ataques pendientes» y «6 reemplazables» y las listas del mismo mensaje traían 4 y 5): `pendientes` (filas de la hoja Pendientes, que usa el MAYOR entre la API y la hoja Guerra) concilia el resumen con las listas. Una cuenta activa que la hoja Guerra cuenta sin ataques hoy pero que Pendientes da con 1 a 3 faltantes ya atacó: pasa de «reemplazable» a «reservada» con `4 - faltantes` ataques. Sin `pendientes`, o si el nombre del clan no coincide, el cálculo es el de antes. No toca `_getParticipacionHoyGuerra()`: «Participación de Hoy» de la web sigue contando solo la hoja Guerra.
  * §PF458 (14-nov-2026, pedido de la usuaria): cada reservada se cuenta además como «completa» (ya hizo sus 4 ataques de hoy en el clan: `ataquesHoy` >= 4) o «pendiente» (1 a 3 ataques hechos, le faltan), y cada una de las dos se parte en activas y fuera del clan.
  */
-function _resumenCuposGuerraPorClan_(ctx) {
+function _resumenCuposGuerraPorClan_(ctx, pendientes) {
   var mapa = {};
   try {
     var part = _getParticipacionHoyGuerra(ctx);
     var clanes = (part && part.clanes) || [];
+    // §PF594: nombreClan -> { TAG: faltantes } de las cuentas con 1 a 3 ataques pendientes según la hoja Pendientes (ya atacaron hoy).
+    var pendientesYaAtacaron = {};
+    (pendientes || []).forEach(function(pp) {
+      var f = Number(pp.faltantes);
+      if (!(f >= 1 && f <= 3)) return;
+      var nc = String(pp.clan || '');
+      if (!pendientesYaAtacaron[nc]) pendientesYaAtacaron[nc] = {};
+      pendientesYaAtacaron[nc][cleanTag(pp.tag)] = f;
+    });
     for (var i = 0; i < clanes.length; i++) {
-      var reservadas = clanes[i].reservadas || [];
+      var reservadas = (clanes[i].reservadas || []).slice();
+      var disponiblesClan = (clanes[i].disponibles || []).slice();
+      var yaAtacaron = pendientesYaAtacaron[clanes[i].clan];
+      if (yaAtacaron) {
+        var siguenLibres = [];
+        for (var jd = 0; jd < disponiblesClan.length; jd++) {
+          var fd = yaAtacaron[cleanTag(disponiblesClan[jd].tag)];
+          if (fd) reservadas.push({ tag: disponiblesClan[jd].tag, nombre: disponiblesClan[jd].nombre, ataquesHoy: 4 - fd, tieneWsp: disponiblesClan[jd].tieneWsp });
+          else siguenLibres.push(disponiblesClan[jd]);
+        }
+        disponiblesClan = siguenLibres;
+      }
       var inactivas = 0;
       var cAct = 0, cFuera = 0, pAct = 0, pFuera = 0; // §PF458: completas / pendientes, activas / fuera del clan
       for (var j = 0; j < reservadas.length; j++) {
@@ -594,7 +615,7 @@ function _resumenCuposGuerraPorClan_(ctx) {
         else { if (fuera) pFuera++; else pAct++; }
       }
       var libres = Math.max(0, PG.CUENTAS_MAX_CLAN_DIA - reservadas.length);
-      var reemplazables = (clanes[i].disponibles || []).length;
+      var reemplazables = disponiblesClan.length;
       // §PF462: las cuentas fuera del clan (con nombre, ataques de hoy, motivo y si tienen celular; nunca el número) para el mensaje «Guerra fuera del clan».
       var fueraLista = [];
       for (var jf = 0; jf < reservadas.length; jf++) {
