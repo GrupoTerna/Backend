@@ -1995,7 +1995,12 @@ function _notasColumnasSLista_(defs) {
 function _notasColumnasCRLista_(defs) {
   var clanN = ['el primero de CFG.TERNA_TAGS (el clan principal)', 'el segundo de CFG.TERNA_TAGS', 'el tercero de CFG.TERNA_TAGS', 'el cuarto de CFG.TERNA_TAGS'];
   var vacio = ' Vacío o 0 = no hay requisito para ese clan y rol.';
-  var roles = [{ k: 'MIEMBRO', n: 'Miembro' }, { k: 'VETERANO', n: 'Veterano' }, { k: 'COLIDER', n: 'Colíder' }];
+  // Confirmado por la usuaria el 30-nov-2026: Min_CR es un mínimo de medallas y cada rol tiene su propio significado; cada clan (C1 a C4) tiene su propio requisito.
+  var roles = [
+    { k: 'MIEMBRO', n: 'Miembros', min: 'Mínimo de medallas que debe tener un Miembro del clan C#N para no ser expulsado.' },
+    { k: 'VETERANO', n: 'Veteranos', min: 'Mínimo de medallas que debe tener un Miembro del clan C#N para pasar a Veterano.' },
+    { k: 'COLIDER', n: 'Colíderes', min: 'Mínimo de medallas que debe tener un Veterano del clan C#N para pasar a Colíder.' }
+  ];
   var lista = [
     { col: CR.NUM, enc: 'N°', texto: 'Número de fila. Lo asigna el sistema al crear el par Ascenso y Descenso y al ordenar la hoja por fecha (más reciente primero), así que cambia con el tiempo. No lo edites.' },
     { col: CR.TEMPORADA, enc: 'Temporada', texto: 'Número de temporada del cambio de rango. Lo escribe el sistema al crear la fila (o al completar una fila que la tenga vacía).' },
@@ -2011,12 +2016,12 @@ function _notasColumnasCRLista_(defs) {
   ];
   roles.forEach(function (r) {
     for (var i = 0; i < 4; i++) {
-      lista.push({ col: CR_MIN_CR_COLS[r.k][i], enc: 'C' + (i + 1), texto: 'Mínimo de medallas de guerra que se exige a los ' + r.n + 's del clan C' + (i + 1) + ' (' + clanN[i] + ', el mismo orden de la hoja Clan) en esta fila (Ascenso o Descenso, según el Tipo).' + vacio + (r.k === 'MIEMBRO' ? ' En la fila de Descenso, el valor de Miembro es el Min_G que muestra la hoja Clan.' : '') });
+      lista.push({ col: CR_MIN_CR_COLS[r.k][i], enc: 'C' + (i + 1), texto: r.min.replace('C#N', 'C' + (i + 1) + ' (' + clanN[i] + ', el mismo orden de la hoja Clan)') + ' Cada clan tiene su propio requisito (C = clan) y cada fila, Ascenso o Descenso según el Tipo, trae sus valores.' + vacio + (r.k === 'MIEMBRO' ? ' En la fila de Descenso, este valor es el Min_G que muestra la hoja Clan.' : '') });
     }
   });
   roles.forEach(function (r) {
     for (var j = 0; j < 4; j++) {
-      lista.push({ col: CR_ATAQUES_COLS[r.k][j], enc: 'C' + (j + 1), texto: 'Ataques mínimos que se exigen a los ' + r.n + 's del clan C' + (j + 1) + ' (' + clanN[j] + ', el mismo orden de la hoja Clan) en esta fila (Ascenso o Descenso, según el Tipo).' + vacio });
+      lista.push({ col: CR_ATAQUES_COLS[r.k][j], enc: 'C' + (j + 1), texto: 'Ataques mínimos que se exigen a los ' + r.n + ' del clan C' + (j + 1) + ' (' + clanN[j] + ', el mismo orden de la hoja Clan) en esta fila (Ascenso o Descenso, según el Tipo).' + vacio });
     }
   });
   lista = lista.concat([
