@@ -52,8 +52,6 @@ Ninguno abierto: se decidieron el 21-nov-2026 (`§PF550`). Lo que queda es de pr
 
 ---
 
-- [ ] `PF595` — **Decidir si la hoja `Pendientes` (las listas del Mensaje de Guerra) también debe tomar solo la API.** Hoy usa el mayor entre la API y la hoja Guerra (`updatePendientesSheet()`, `17_GuerraSheet.gs`) y el resumen de cupos usa solo la API (`§PF595`); difieren únicamente si la API da menos ataques que la hoja Guerra. «Participación de hoy» de la web (`_getParticipacionHoyGuerra()`) tampoco se cambió y sigue contando solo la hoja Guerra.
-
 ## B. Solo falta probar en Apps Script real, Drive o Tampermonkey
 
 **Confirmado por la usuaria el 21-nov-2026:** tiene instalado el Tampermonkey v3.35, corrió `subirBaseDesdeGithub()` y publicó una versión nueva del Web App; las filas no repiten esos pasos. **Qué hay por subir NO lo dice ninguna fila: se calcula** con `python3 -I "Consolidados de cambios/estado_subidas.py"` (compara los cambios de Claude con la última «Descarga» del Generador). Al 21-nov-2026 `Base`, `Generador` y `Contactos_Secundario` están **al día**: una fila que diga «corre `subirBaseDesdeGithub()`», «`sw.js` vNNN» o «pega Tampermonkey vN» está repitiendo un requisito ya cumplido o superado, y se ignora. Solo si el script marca **SIN CONFIRMAR** un proyecto, se sube ese (y **no** se corre `descargar…()` de él antes). Cada línea nombra el ítem; el cómo está en su sección `§PF`.
