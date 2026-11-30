@@ -1339,10 +1339,9 @@ function updatePendientesSheet() {
       // part queda como {} (no undefined) si el miembro todavía no está en [→ Contexto_Base_Web.md §17B114]
       var part = participantsPorTag[tagMiembro] || {};
 
-      // Usar el MAYOR entre: cache API, hoja Guerra
-      var ataqCache  = cacheAtaqMap[tagMiembro]  || 0;
+      // §PF595 (30-nov-2026, pedido de la usuaria: «si la API y la hoja Guerra difieren, manda la API»): los ataques de hoy salen de la API; la hoja Guerra solo cuenta si la API no lista a la cuenta (antes se usaba el mayor de las dos).
       var ataqGuerra = guerraAtaqMap[tagMiembro] || 0;
-      var ataqUsados = Math.max(ataqCache, ataqGuerra);
+      var ataqUsados = Object.prototype.hasOwnProperty.call(cacheAtaqMap, tagMiembro) ? (cacheAtaqMap[tagMiembro] || 0) : ataqGuerra;
       var faltantes  = 4 - ataqUsados;
 
       if (faltantes > 0) {
