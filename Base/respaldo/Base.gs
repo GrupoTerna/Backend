@@ -36,7 +36,7 @@ AVISO PARA CUALQUIER IA O PERSONA QUE EDITE ESTE PROYECTO:
    y es más difícil de manejar en archivos largos.
 */
 
-/* CÓDIGO CONSOLIDADO GENERADO EL 30/11/2026 21:50:57 */
+/* CÓDIGO CONSOLIDADO GENERADO EL 01/12/2026 00:50:54 */
 
 
 
@@ -44156,7 +44156,7 @@ function updateControlSheet(ctxOverride) {
   }
 
   // FIX (20-ago-2026, pedido usuario — "no se está aplicando bien el [→ Contexto_Base_Web.md §22B027]
-  var necesitaRebuildFormato = _controlNecesitaRebuildFormato(ctx, fixedRows.length);
+  var necesitaRebuildFormato = _controlNecesitaRebuildFormato(ctx, fixedRows.length, sh);
 
   if (necesitaRebuildFormato) {
     if (fixedRows.length > 0) {
@@ -44345,7 +44345,7 @@ function updateCalendario2() {
 /**
  * _controlNecesitaRebuildFormato(ctx, numJugadores) [→ Contexto_Base_Web.md §22B009]
  */
-function _controlNecesitaRebuildFormato(ctx, numJugadores) {
+function _controlNecesitaRebuildFormato(ctx, numJugadores, sh) {
   var props = PropertiesService.getScriptProperties();
   var claveFirma   = '_controlFormatoFirma';
   var claveUltimoMs = '_controlFormatoUltimoRebuildMs';
@@ -44355,7 +44355,10 @@ function _controlNecesitaRebuildFormato(ctx, numJugadores) {
   var ultimoMs    = Number(props.getProperty(claveUltimoMs)) || 0;
   var pasoElRespaldo = (Date.now() - ultimoMs) >= CONTROL_FORMATO_REBUILD_MAX_ELAPSED_MS;
 
-  if (firmaActual !== firmaPrev || pasoElRespaldo) {
+  // §PF603 (1-dic-2026): tras demoler y recrear la hoja, la firma y la hora guardadas en las Propiedades del script siguen iguales (mismo número de jugadores, temporada y semana, menos de 6 h) y el formato pesado se saltaba: la hoja nueva quedaba sin colores, bordes ni reglas condicionales. Una hoja sin ninguna regla condicional es una hoja sin formato: se reconstruye siempre. Un error al leerlas no cambia el criterio de antes.
+  var hojaSinFormato = false;
+  try { hojaSinFormato = !!sh && sh.getConditionalFormatRules().length === 0; } catch (eReglas) { hojaSinFormato = false; }
+  if (firmaActual !== firmaPrev || pasoElRespaldo || hojaSinFormato) {
     props.setProperty(claveFirma, firmaActual);
     props.setProperty(claveUltimoMs, String(Date.now()));
     return true;
@@ -44974,6 +44977,17 @@ function _esPeriodoDeColiseo_(temporada, pIdx) {
 }
 
 /**
+ * _pIdxPuedeSerDiaOpcional_(pIdx) — PF599 punto 1 (30-nov-2026): solo el DOMINGO (pIdx % 7 === 6) puede ser un día opcional por meta cruzada.
+ * Con 3435 puntos como máximo por día (3000 del puesto + 435 de defensas), jueves y viernes suman 6870 y la meta (META_GUERRA_PROGRESO, 10 000)
+ * no se alcanza antes de cerrar el sábado. Es la única regla de «qué día puede ser opcional»: la usan _clanYaCruzoMetaEnPeriodo(), los días
+ * opcionales de la web y de Noticias. [→ Contexto_Base_Web.md §PF599]
+ */
+function _pIdxPuedeSerDiaOpcional_(pIdx) {
+  var p = Number(pIdx);
+  return isFinite(p) && p >= 0 && (p % 7) === 6;
+}
+
+/**
  * _clanYaCruzoMetaEnPeriodo(nombreClan, periodIndex, temporada, permitirCache) [→ Contexto_Base_Web.md §22B056]
  */
 function _clanYaCruzoMetaEnPeriodo(nombreClan, periodIndex, temporada, permitirCache) {
@@ -44986,7 +45000,8 @@ function _clanYaCruzoMetaEnPeriodo(nombreClan, periodIndex, temporada, permitirC
     if (!buscado || !isFinite(pIdx)) return false;
     if (temporada !== undefined && temporada !== null && temporada !== '') {
       // CAMBIO (07-oct-2026, criterio unificado; reemplaza el límite al domingo del 06-oct): el jueves nunca es opcional… [→ Contexto_Base_Web.md §22B057]
-      if ((pIdx % 7) <= 3) return false;
+      // PF599 (30-nov-2026): desde el 30-nov-2026 solo el domingo puede ser opcional (viernes y sábado tampoco: la meta no se cruza antes de cerrar el sábado). [→ Contexto_Base_Web.md §PF599]
+      if (!_pIdxPuedeSerDiaOpcional_(pIdx)) return false;
       // TANDA 9 (21-sep-2026): semana de COLISEO (última de la temporada) -> nunca [→ Contexto_Base_Web.md §22B058]
       if (_esPeriodoDeColiseo_(temporada, pIdx)) return false;
       var claveMemo = _cruceNormTemporada_(temporada) + '|' + buscado + '|' + pIdx; // PF407: buscado es el Tag
@@ -63749,7 +63764,7 @@ function _webDiasOpcionalesIngresoGuerra_(clanNombre, ref, memo) {
       var offRef = (pRef % 7) - 3; // 0=jueves ... 3=domingo
       for (var d = 1; d <= offRef && d <= 3; d++) {
         var pIdx = pRef - offRef + d;
-        if (pIdx % 7 > 3 && !_esPeriodoDeColiseo_(ref.temporada, pIdx) &&
+        if (_pIdxPuedeSerDiaOpcional_(pIdx) && !_esPeriodoDeColiseo_(ref.temporada, pIdx) && // PF599: solo el domingo
             _cruceMetaDesdeGuerraLogs_(clave, pIdx, ref.temporada) === true) res[d] = true;
       }
     }
@@ -65582,7 +65597,8 @@ function _webHistorialGuerraComparador(tag1, tag2, opciones) {
         // NUEVO 05-oct-2026 (los días con meta ya cruzada se muestran como opcionales): campo ADITIVO opcional:true solo cuando el clan ya había cruzado la meta al empezar ese día; nunca el jueves (pIdx % 7 === 3, misma regla que _clanYaCruzoMetaEnPeriodo(), 22_ControlCalendario.gs) ni en semana de coliseo; sin dato de Guerra_Logs no se marca; ataques/fame/barcos no se alteran; usa _cruceMetaDesdeGuerraLogs_() (en memoria, Guerra_Logs leído una vez). [→ Contexto_Base_Web.md §37B179]
         try {
           // 07-oct-2026 (criterio unificado): viernes a domingo (pIdx % 7 > 3) se evalúan con Guerra_Logs; Supercell no confirma desde qué día se puede cruzar la meta. [→ Contexto_Base_Web.md §37B180]
-          if (r.clan && isFinite(r.pIdx) && r.pIdx % 7 > 3 &&
+          // PF599 (30-nov-2026): solo el domingo puede ser opcional; viernes y sábado nunca (la meta no se cruza antes de cerrar el sábado). [→ Contexto_Base_Web.md §PF599]
+          if (r.clan && isFinite(r.pIdx) && _pIdxPuedeSerDiaOpcional_(r.pIdx) &&
               !_esPeriodoDeColiseo_(r.temporada, r.pIdx) &&
               _cruceMetaDesdeGuerraLogs_(r.clan, r.pIdx, r.temporada) === true) o.opcional = true;
         } catch (eOpc) { /* sin marca: lado conservador */ }
@@ -70564,7 +70580,7 @@ function _getDatosDashboardCalcular_() {
   }
 
   // NUEVO 05-oct-2026: marca `metaCruzada` por clan en 'Guerra de hoy'; solo en día de guerra, nunca jueves ni coliseo; usa SOLO _cruceMetaDesdeGuerraLogs_() (en memoria, sin JSON de Drive ni cache de API); campo aditivo, solo `true`; si falla se ignora. VERIFICAR el tiempo de ?dashboard=json tras desplegar. [→ Contexto_Base_Web.md §38B126]
-  if (ctx.esDiaGuerra && Number(ctx.periodIndex) % 7 > 3) { // 07-oct-2026: viernes a domingo se evalúan con Guerra_Logs (criterio unificado con _diasOpcionalesClanSemana_()). [→ Contexto_Base_Web.md §38B127]
+  if (ctx.esDiaGuerra && _pIdxPuedeSerDiaOpcional_(ctx.periodIndex)) { // PF599 (30-nov-2026): solo el domingo. Antes (07-oct-2026): viernes a domingo se evalúan con Guerra_Logs (criterio unificado con _diasOpcionalesClanSemana_()). [→ Contexto_Base_Web.md §38B127]
     try {
       if (!_esPeriodoDeColiseo_(ctx.temporada, ctx.periodIndex)) {
         Object.keys(guerraPorClan).forEach(function (clanNombreM) {
@@ -71219,7 +71235,7 @@ function _getParticipantesGuerraTemporada_(temporada, temporadaReal) {
   return res;
 }
 
-// _diasOpcionalesClanSemana_(clan, temporada, sIdx, memo) — NUEVO 05-oct-2026: letras (v/s/d) de los días en que el clan ya había cruzado la meta; jueves y coliseo nunca; solo _cruceMetaDesdeGuerraLogs_() (memoizado); sin dato no se marca. [→ Contexto_Base_Web.md §38B166]
+// _diasOpcionalesClanSemana_(clan, temporada, sIdx, memo) — NUEVO 05-oct-2026: letras de los días en que el clan ya había cruzado la meta; desde el 30-nov-2026 (PF599) solo puede salir 'd' (domingo); jueves, viernes, sábado y coliseo nunca; solo _cruceMetaDesdeGuerraLogs_() (memoizado); sin dato no se marca. [→ Contexto_Base_Web.md §38B166]
 function _diasOpcionalesClanSemana_(clan, temporada, sIdx, memo) {
   var k = String(clan || '');
   if (memo.hasOwnProperty(k)) return memo[k];
@@ -71229,6 +71245,7 @@ function _diasOpcionalesClanSemana_(clan, temporada, sIdx, memo) {
     if (!memo['__coliseo'] && k) {
       var letras = ['j', 'v', 's', 'd'];
       for (var d = 1; d < 4; d++) {
+        if (!_pIdxPuedeSerDiaOpcional_(sIdx * 7 + 3 + d)) continue; // PF599 (30-nov-2026): solo el domingo (d = 3)
         if (_cruceMetaDesdeGuerraLogs_(k, sIdx * 7 + 3 + d, temporada) === true) res.push(letras[d]);
       }
     }
@@ -72284,15 +72301,16 @@ function _noticiasGuerra_(semana) {
   }
 
   // Días OPCIONALES por clan (meta ya cruzada al empezar el día): atacar no se exige. Misma regla que el
-  // Control y el perfil (_clanYaCruzoMetaEnPeriodo(), 22_ControlCalendario.gs), pero aquí se evalúan viernes, sábado y domingo
-  // (criterio unificado 07-oct-2026; Supercell no confirma desde qué día se puede cruzar la meta): el jueves no puede ser opcional; coliseo tampoco.
+  // Control y el perfil (_clanYaCruzoMetaEnPeriodo(), 22_ControlCalendario.gs). PF599 (30-nov-2026): solo el domingo puede ser opcional
+  // (_pIdxPuedeSerDiaOpcional_()); jueves, viernes y sábado nunca; coliseo tampoco.
   var opcPorClan = {};
   function opcionales(clan) {
     if (opcPorClan[clan]) return opcPorClan[clan];
     var r = [false, false, false, false];
-    // Criterio unificado (07-oct-2026): índices 1..3 (viernes, sábado, domingo). Que solo se haya visto cruzar el domingo no es
-    // una regla confirmada por Supercell. «Ganar al terminar el sábado» y «meta ya cruzada» son lo mismo.
+    // PF599 (30-nov-2026): se recorren los índices 1..3, pero _pIdxPuedeSerDiaOpcional_() deja pasar solo el domingo (3): la meta
+    // no se cruza antes de cerrar el sábado. «Ganar al terminar el sábado» y «meta ya cruzada» son lo mismo.
     for (var d = 1; d < 4; d++) {
+      if (!_pIdxPuedeSerDiaOpcional_(baseP + d)) continue; // PF599 (30-nov-2026): solo el domingo puede ser opcional
       if (!clanDias[clan] || !clanDias[clan][d]) continue;
       try {
         if (typeof _clanYaCruzoMetaEnPeriodo === 'function' &&
