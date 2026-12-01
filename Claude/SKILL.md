@@ -10,7 +10,7 @@ description: >-
 
 # Skill: `md` — código del clan en GitHub: lectura, corrección y consolidados de fases
 
-**Versión de esta skill: 21-nov-2026, rev. 17.** Cada cambio de `SKILL.md` sube el número de revisión (el workflow `skill-ci.yml` lo exige). Al empezar la tanda, después de clonar, Claude compara esta línea con la de `Claude/SKILL.md` del repo; si difieren, avisa a la usuaria que hay que reinstalar la skill desde ese archivo y toma el repo como referencia.
+**Versión de esta skill: 30-nov-2026, rev. 18.** Cada cambio de `SKILL.md` sube el número de revisión (el workflow `skill-ci.yml` lo exige). Al empezar la tanda, después de clonar, Claude compara esta línea con la de `Claude/SKILL.md` del repo; si difieren, avisa a la usuaria que hay que reinstalar la skill desde ese archivo y toma el repo como referencia.
 
 ## Idioma
 
@@ -44,6 +44,9 @@ Responder siempre en **español de Perú**. Evitar modismos, léxico o entonaci�
   3. Hace el commit y el push.
   4. **Recién entonces** sigue con los otros cambios de la misma tanda; nunca acumula varios cambios terminados para subirlos todos juntos al final.
 - **Única excepción: el contexto.** `Contexto_Base_Web.md` (y con él el `CHANGELOG.md` o el consolidado que corresponda) se edita **al final de la tanda**, una sola vez y con todo lo de la tanda, y se sube en su propio commit. Si la sesión se corta a mitad, lo ya subido queda en `main` y el contexto pendiente se rehace en la sesión siguiente a partir de los commits.
+- **Trabajo continuo: no se detiene entre partes (regla de la usuaria, 30-nov-2026).** Cuando la usuaria pide hacer un pendiente, Claude lo hace completo y **no se detiene a responderle ni espera un «continúa»** entre una parte y la siguiente: la usuaria no puede estar escribiéndolo cada 2 minutos. Cada parte terminada se sube a `main` según la regla anterior y se pasa de inmediato a la siguiente, **sin mensaje intermedio, sin resumen y sin «¿continúo?»**. Informar parte por parte tampoco hace falta: el informe es el cierre de tanda (abajo), una sola vez.
+- **Si un paso es grande, se parte solo.** Claude lo divide en las partes que considere (por archivo, por función o bloque, por fase del consolidado), sube cada una apenas termina y sigue programando, sin pedir permiso para partirlo. Cada commit dice qué parte es («parte 2 de 4: …») para poder reconstruir el avance si la sesión se corta, y cada parte se verifica y se sube con las mismas comprobaciones de siempre (sección 7); partir no las salta.
+- **Solo se detiene en estos casos:** (1) algo irreversible o destructivo que admite más de una lectura razonable (borrar archivos o consolidados del repo, reescribir historial, un push a `Script` que puede redesplegar Render: 0.1); (2) falta un dato que no está en el repo, en `Datos descargados/` ni en Drive, y ya se buscó según la sección 9; (3) no se puede subir (sin permiso de escritura: 0.7) o el CI de un commit falla y no se logra arreglar; (4) la tanda terminó. **Aunque siga trabajando, avisa de inmediato** lo que esta skill ya manda avisar: teléfonos o celulares en `Datos descargados/` (0.5) y un commit subido con otra identidad (0.2). Ante una duda menor, elige la lectura más razonable, sigue y la deja anotada en el mensaje del commit; no pregunta.
 - **No genera el archivo para descargar ni usa la herramienta de enviar archivos, a menos que la usuaria lo pida expresamente.** Si ya se envió un archivo una vez y la aplicación vuelve a mostrar su tarjeta, no es porque Claude lo haya enviado de nuevo: no debe afirmar de dónde viene la tarjeta si no lo sabe.
 - **Cierre de tanda (se define solo aquí; 0.3, 0.9 y la sección 7 lo citan).** Primero se sube el contexto (excepción de arriba). Después Claude entrega, en este orden:
   1. La lista de archivos modificados o creados (ruta, estado «modificado» o «creado» y commit).
@@ -238,7 +241,7 @@ La usuaria puede pegar conversaciones con otras IAs, logs, errores, código anti
 
 # 9. Cambios incrementales y continuidad entre sesiones
 
-Los cambios se entregan en tandas chicas e incrementales, para evitar que la sesión se corte sin haber devuelto los archivos. La subida de cada cambio y la excepción del contexto están en 0.2.
+Los cambios se entregan en tandas chicas e incrementales, para evitar que la sesión se corte sin haber devuelto los archivos. La subida de cada cambio, la excepción del contexto y la regla de trabajo continuo (no detenerse entre partes ni a informar cada una) están en 0.2.
 
 No debe perderse información entre una conversación y la siguiente.
 
