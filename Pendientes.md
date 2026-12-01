@@ -240,9 +240,7 @@ Ninguno abierto: se decidieron el 21-nov-2026 (`§PF550`). Lo que queda es de pr
 
 ## D. Vigilar o esperar un evento
 
-Cada fila termina con su **Revisión**. Solo tres tienen fecha (`PF441` y `PF439` el lunes 23-nov-2026, `PF378` el 2-dic-2026); las otras dependen de un evento y dicen cuál, para no inventar fechas. Las fechas son propuestas de Claude del 21-nov-2026 y se pueden mover.
-
-- [ ] `PF441` — Las 2 filas «Revisar» de T27 S3 (`#8YCLY8CRU` y `#U8G029GUQ`, del jueves 19-nov) se cierran solas como «No vigente» al pasar la semana, como las 45 de T24 a T27 S1 (`§PF477` punto 8; `#U8G029GUQ` es cuenta de apoyo, punto 9). **Revisión:** lunes 23-nov-2026 (la semana de T27 S3 cierra el domingo 22-nov).
+Cada fila termina con su **Revisión**. Solo dos tienen fecha (`PF439` el lunes 23-nov-2026, `PF378` el 2-dic-2026); las otras dependen de un evento y dicen cuál, para no inventar fechas. Las fechas son propuestas de Claude del 21-nov-2026 y se pueden mover.
 
 - [ ] `PF439` — Ver en un lunes con dato rezagado la rama de `§PF430`; completar la serie de `Capturas_Continuas` (falta el 10-nov). **Revisión:** lunes 23-nov-2026 si trae dato rezagado; si no, el primer lunes que lo traiga.
 
