@@ -46,7 +46,6 @@ Ninguno abierto: se decidieron el 21-nov-2026 (`§PF550`). Lo que queda es de pr
 
 ---
 
-- [ ] `PF598` — **Guías para colíderes (`§PF598` puntos 3 y 4).** (a) Contactos y mensajes de guerra: que un administrador les indicará un correo comunitario con la clave para sincronizar los contactos de los 4 clanes (sin escribir ni el correo ni la clave), qué significan `c1` a `c4` y los nombres de las varias cuentas de un mismo jugador, y cómo se lee un mensaje de guerra; (b) iniciar sesión en la web: usuario = celular sin prefijo, clave = la da un administrador.
 
 ## B. Solo falta probar en Apps Script real, Drive o Tampermonkey
 
@@ -285,6 +284,7 @@ Cada fila termina con su **Revisión**. Solo tres tienen fecha (`PF441` y `PF439
 ## E. Acciones de la usuaria
 
 - [ ] `PF377`: revisar el panel de `admin.html` en tres tarjetas (partes 1 y 2 hechas, `Web` `ff25e46` y `cdbabf1`): cintas, rótulos y pastillas.
+- [ ] `PF598`: leer `Guias/Guia_Colideres.md` y decir si algo no se entiende o si prefieres otro lugar para la guía (`§PF598` punto 9).
 - [ ] **Revocar el token fine-grained de GitHub y borrar `Claude.txt`** al terminar la tanda (el token quedó escrito en esta conversación; no se copia aquí).
 - [ ] **Purga en Soporte de GitHub** de los commits viejos con celulares: tras la reescritura del historial (28-oct) siguen accesibles por su hash y por `refs/pull/*/head` (`§PF288` punto 3). Tratar esos números como expuestos.
 - [ ] **Confirmar o revertir las decisiones de Claude** del 17-nov (`§PF499` puntos 2, 3, 4, 5 y 8) y del 20-nov (`§PF542`, `§PF543`, `§PF544`, `§PF545`); no se ejecutó nada con ellas que no se pueda deshacer.
