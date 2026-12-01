@@ -1236,7 +1236,13 @@ function procesarTListaNuevasFilas(ss) {
     var torneoData = jsonArray.torneoData || null;
     if (torneoData) {
       sh.getRange(filaHoja, TL.NOMBRE).setValue(String(torneoData.name || ''));
-      sh.getRange(filaHoja, TL.DESCRIPCION).setValue(String(torneoData.description || ''));
+      // PF600 (30-nov-2026, pedido de la usuaria: las Descripciones de T_Lista desaparecieron): antes se escribía siempre `description || ''`, así que
+      // un refresco en que la API no traía la descripción (campo ausente o vacío) borraba la que ya estaba en la hoja. Ahora solo se reemplaza si la API
+      // trae un texto; si no trae nada, se conserva lo que haya. [→ Contexto_Base_Web.md §PF600]
+      var descripcionApiTL = String(torneoData.description || '');
+      if (descripcionApiTL !== '' || String(fila[TL.DESCRIPCION - 1] || '').trim() === '') {
+        sh.getRange(filaHoja, TL.DESCRIPCION).setValue(descripcionApiTL);
+      }
       sh.getRange(filaHoja, TL.NIVEL_TOPE).setValue(
         (torneoData.levelCap !== undefined && torneoData.levelCap !== null) ? Number(torneoData.levelCap) : '');
       sh.getRange(filaHoja, TL.PARTICIPANTES).setValue(

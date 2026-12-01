@@ -902,6 +902,20 @@ function _construirFilasDirectorio(activosPorTag, existingRows, csvMap, multiDat
       esReactivacion = true;
       if (!playersParaFila) playersParaFila = _proyectarPlayers(existingParaFila);
     }
+    // PF600 (30-nov-2026, pedido de la usuaria: #Q28U0Y9UQ volvió al Directorio sin celular aunque su número seguía guardado): Inactivos solo se consultaba si la
+    // cuenta no tenía fila en la hoja NI en el CSV; si alguna de las dos existía con el Celular vacío, el número de Inactivos se ignoraba. Red de seguridad: el
+    // Celular (y el Prefijo) de Inactivos entran como ÚLTIMO respaldo, después de la hoja y del CSV (_construirFila solo los usa si siguen vacíos). Se trabaja sobre
+    // una copia, sin tocar csvMap. [→ Contexto_Base_Web.md §PF600]
+    if (!esReactivacion && inactivosPorTag[tag] && inactivosPorTag[tag].ic) {
+      var celDeInactivos = soloDigitos(inactivosPorTag[tag].ic[IC.CELULAR - 1]);
+      if (celDeInactivos.length >= 7 && !(csvRowParaFila && soloDigitos(csvRowParaFila.celular).length >= 7)) {
+        csvRowParaFila = Object.assign({}, csvRowParaFila || {});
+        csvRowParaFila.celular = celDeInactivos;
+        var prefDeInactivos = soloDigitos(inactivosPorTag[tag].ic[IC.PREFIJO - 1]);
+        if (prefDeInactivos && !csvRowParaFila.prefijo) csvRowParaFila.prefijo = prefDeInactivos;
+        Logger.log('[Celular-Inactivos] ' + tag + ': respaldo de Celular tomado de la hoja Inactivos (la hoja Directorio y el CSV no lo traían).');
+      }
+    }
     var fila = _construirFila(tag, dato.member, dato.clanInfo, dato.clanTag, existingParaFila, csvRowParaFila, tagMulticuenta, multiData, now, 'Activo', colIdxMap, playersParaFila, esReactivacion, inicioRachaGuerraPorTag[tag]);
 
     if (dato.clanTag === CFG.VETADO_TAG) {
