@@ -426,6 +426,26 @@ function actualizarDocsCalificadosYNoCalificadosCambioRango(idAscenso, idDescens
 }
 
 /**
+ * _resumenIdsCRLista_() (§PF606, 1-dic-2026)
+ * Texto para el registro cuando no se encuentra una fila de CR_Lista por su ID: cuántas filas de datos hay, cuántas tienen el ID vacío y cuáles son los primeros ID que sí existen (hasta 10). El 30-nov, tras Demoler, el aviso solo decía los ID buscados y no se podía saber si las filas se perdieron o si los ID tienen otro formato. Nunca lanza error.
+ */
+function _resumenIdsCRLista_() {
+  try {
+    var lectura = _obtenerFilasConFallbackCSV(_getSs(), CFG.SHEETS.CR_LISTA, 'Backup_CR_Lista.csv', CR_TOTAL_COLS, 3);
+    var datos = (lectura && lectura.filas) || [];
+    var ids = [], vacios = 0;
+    for (var i = 0; i < datos.length; i++) {
+      var id = String(datos[i][CR.ID - 1] || '').trim();
+      if (!id) { vacios++; continue; }
+      if (ids.length < 10) ids.push(id);
+    }
+    return 'CR_Lista tiene ' + datos.length + ' fila(s) de datos, ' + vacios + ' con el ID vacío; ID presentes: ' + (ids.length ? ids.join(', ') : 'ninguno') + (datos.length - vacios > ids.length ? ' …' : '') + '.';
+  } catch (e) {
+    return 'No se pudo listar los ID de CR_Lista (' + (e && e.message ? e.message : e) + ').';
+  }
+}
+
+/**
  * _cargarParCambioRango_(idAscenso, idDescenso)
  * Lee y valida el par de CR_Lista que evalúan los documentos de Cambio de rango. Sin ids usa el par vigente de Extra (Ascenso_Vigente_ID y Descenso_Vigente_ID).
  * Devuelve { ok: true, idA, idD, filaAscenso, filaDescenso } o { ok: false, error }.
@@ -442,7 +462,7 @@ function _cargarParCambioRango_(idAscenso, idDescenso) {
   var filaAscenso  = _getFilaCRListaPorId(idA);
   var filaDescenso = _getFilaCRListaPorId(idD);
   if (!filaAscenso || !filaDescenso) {
-    return { ok: false, error: 'no encontré una o ambas filas de CR_Lista (' + idA + ' / ' + idD + ').' };
+    return { ok: false, error: 'no encontré una o ambas filas de CR_Lista (' + idA + ' / ' + idD + '). ' + _resumenIdsCRLista_() };
   }
 
   // Misma validación que _calcularPropuestasCambioRango(): si Ascenso y [→ Contexto_Base_Web.md §29B011]
