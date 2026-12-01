@@ -3,7 +3,7 @@
   "backfillPerfilHecho": false,
   "ultimaTemporadaCubierta": null,
   "ultimaSemanaCubierta": null,
-  "fechaUltimaConsulta": "29/11/2026",
+  "fechaUltimaConsulta": "30/11/2026",
   "registros": [
     {
       "temporadaInterna": 39,
@@ -1612,6 +1612,20 @@
       "cerrada": true,
       "externa": true,
       "clanTag": "#8CCYQU9V",
+      "comentario": ""
+    },
+    {
+      "temporadaInterna": 39,
+      "temporadaRoyaleAPI": 138,
+      "semana": 4,
+      "clan": "Chimichurris",
+      "ataques": 4,
+      "fame": 600,
+      "barcos": 0,
+      "fuente": "perfil",
+      "cerrada": true,
+      "externa": true,
+      "clanTag": "#QRG8L9C8",
       "comentario": ""
     }
   ]
