@@ -36,7 +36,7 @@ AVISO PARA CUALQUIER IA O PERSONA QUE EDITE ESTE PROYECTO:
    y es más difícil de manejar en archivos largos.
 */
 
-/* CÓDIGO CONSOLIDADO GENERADO EL 01/12/2026 00:50:54 */
+/* CÓDIGO CONSOLIDADO GENERADO EL 01/12/2026 05:44:48 */
 
 
 
@@ -2102,8 +2102,21 @@ function _borrarTriggersDeContinuacion(nombreHandler) {
 }
 
 function _programarContinuacion(nombreHandler) {
-  _borrarTriggersDeContinuacion(nombreHandler);
-  ScriptApp.newTrigger(nombreHandler).timeBased().after(10 * 1000).create();
+  // §PF604 (1-dic-2026): el 30-nov a las 10:54 p.m. ScriptApp.newTrigger(...).create() lanzó «Lo sentimos, se produjo un error en el servidor» (fallo pasajero de Google) y runAll quedó «Fallida» sin continuación. Ahora se reintenta hasta 4 veces con espera creciente (2, 4 y 6 s). Cada intento borra antes los activadores de ese handler, así que si el error llegó después de crearse el activador no quedan dos. Si los 4 intentos fallan, se relanza el último error como antes.
+  var ultimoError = null;
+  for (var intento = 1; intento <= 4; intento++) {
+    try {
+      _borrarTriggersDeContinuacion(nombreHandler);
+      ScriptApp.newTrigger(nombreHandler).timeBased().after(10 * 1000).create();
+      if (intento > 1) Logger.log('[Continuación] ' + nombreHandler + ': activador creado en el intento ' + intento + ' de 4.');
+      return;
+    } catch (e) {
+      ultimoError = e;
+      Logger.log('[Continuación] ' + nombreHandler + ': intento ' + intento + ' de 4 falló (' + (e && e.message ? e.message : e) + ')' + (intento < 4 ? '; se reintenta.' : '; se rinde.'));
+      if (intento < 4) Utilities.sleep(2000 * intento);
+    }
+  }
+  throw ultimoError;
 }
 
 /**
@@ -2312,7 +2325,20 @@ function _ejecutarPorTandas(idEjecucion, pasos, presupuestoMs, nombreHandlerCont
 
   // PF274 (25-oct-2026): internamente `paso` es el ÍNDICE (desde 0) y es lo que se guarda en <ID>_PASO; en los textos del registro se muestra el NÚMERO (paso + 1),
   // así «paso 29/29» es el último. Tras completar el paso `paso` (índice), quedan hechos `paso` pasos. [→ Contexto_Base_Web.md §PF274]
+  // §PF605 (1-dic-2026): duración de cada paso en las últimas corridas (propiedad <ID>_DURS) y cuántos pasos lleva esta tanda. Un paso que NO es el primero de la tanda no empieza si el tiempo que queda hasta el límite de la plataforma no le alcanza según esas duraciones: se deja para la tanda siguiente (donde sí es el primero y no se aplaza nunca, así que siempre hay avance).
+  var duracionesPasos = _leerDuracionesPasos_(props, idEjecucion);
+  var pasosEnTanda = 0;
   while (paso < pasos.length) {
+  if (pasosEnTanda > 0) {
+    var estPasoMs = _estimarDuracionPaso_(duracionesPasos, paso);
+    var restanteMs = _msRestantesDeEjecucion_();
+    if (_debeAplazarPaso_(estPasoMs, restanteMs)) {
+      Logger.log('[' + idEjecucion + '] Paso ' + (paso + 1) + '/' + pasos.length + ' NO empieza en esta tanda: sus últimas corridas tardaron hasta ' + Math.round(estPasoMs / 1000) + ' s y a la ejecución le quedan ' + Math.round(restanteMs / 1000) + ' s. Queda POR EMPEZAR; se programa continuación automática en 10s.');
+      _revisarCsvAlSalir_(INICIO_TANDA_MS_); // PF291
+      _programarContinuacion(nombreHandlerContinuacion);
+      return false;
+    }
+  }
   Logger.log('[' + idEjecucion + '] Ejecutando paso ' + (paso + 1) + '/' + pasos.length +
     (nombresPasos && nombresPasos[paso] ? ': ' + nombresPasos[paso] : ''));
   PROGRESO_PASO_ = null;
@@ -2337,6 +2363,16 @@ function _ejecutarPorTandas(idEjecucion, pasos, presupuestoMs, nombreHandlerCont
       PROGRESO_PASO_ = null;
       tInicioLlamada = Date.now();
       resultado = pasos[paso]();
+    }
+
+    // §PF605: las escrituras que el paso dejó en cola se aplican aquí y no en la primera lectura del paso siguiente (el 25 al 30-nov unas 15 corridas se cortaron en «_syncGuerraCSV: leyendo la hoja» justo después de Control y Pendientes, que terminan en 1 a 3 s). Así el tiempo cuenta en el paso que lo causó y queda en el registro. Un error aquí no detiene nada.
+    try {
+      var tFlushMs = Date.now();
+      SpreadsheetApp.flush();
+      var msFlush = Date.now() - tFlushMs;
+      if (msFlush >= 5000) Logger.log('[' + idEjecucion + '] Paso ' + (paso + 1) + '/' + pasos.length + ': aplicar las escrituras pendientes de la hoja tardó ' + Math.round(msFlush / 1000) + ' s.');
+    } catch (eFlushPaso) {
+      Logger.log('[' + idEjecucion + '] AVISO: SpreadsheetApp.flush() tras el paso ' + (paso + 1) + ' falló (' + (eFlushPaso && eFlushPaso.message ? eFlushPaso.message : eFlushPaso) + '); sigue la cadena.');
     }
 
     // PF311 parte A: cuánto tardó el paso (con sus llamadas repetidas) y cuánto lleva la tanda; sin esto el registro callaba justo donde se cortaba. [→ Contexto_Base_Web.md §PF311]
@@ -2365,6 +2401,8 @@ function _ejecutarPorTandas(idEjecucion, pasos, presupuestoMs, nombreHandlerCont
       return false;
     }
 
+    _anotarDuracionPaso_(props, idEjecucion, duracionesPasos, paso, Date.now() - tInicioLlamada); // §PF605: solo pasos completos
+    pasosEnTanda++;
     if (tandasPaso > 0) Logger.log('[' + idEjecucion + '] Paso ' + (paso + 1) + '/' + pasos.length + ' COMPLETO tras ' + (tandasPaso + 1) + ' tandas.');
     tandasPaso = 0;
     progPrevio = null;
@@ -2404,6 +2442,39 @@ function _cancelacionPedidaDuranteTanda_(idEjecucion) {
     var hora = Number(PropertiesService.getScriptProperties().getProperty(idEjecucion + '_CANCELADA_TS') || '0');
     return hora > 0 && hora >= INICIO_TANDA_MS_;
   } catch (e) { return false; }
+}
+
+/**
+ * §PF605 (1-dic-2026). Duraciones de los pasos de una cadena, para no empezar un paso que no cabe en lo que queda de la ejecución.
+ * _leerDuracionesPasos_(props, id): lee la propiedad <id>_DURS ({ "índice del paso": [ms, ms, ms] }); si falta o está dañada devuelve {}.
+ * _estimarDuracionPaso_(durs, paso): el mayor de los últimos 3 tiempos del paso (0 si no hay medida: entonces nunca se aplaza).
+ * _anotarDuracionPaso_(props, id, durs, paso, ms): agrega la medida, conserva solo las 3 últimas y guarda; un error al guardar se ignora.
+ * _debeAplazarPaso_(estMs, restanteMs): true si hay medida y lo que queda es menos de 1,15 veces la medida más 30 s.
+ */
+function _leerDuracionesPasos_(props, id) {
+  try {
+    var o = JSON.parse(props.getProperty(id + '_DURS') || '{}');
+    return (o && typeof o === 'object' && !Array.isArray(o)) ? o : {};
+  } catch (e) { return {}; }
+}
+function _estimarDuracionPaso_(durs, paso) {
+  var a = durs && durs[String(paso)];
+  if (!a || !a.length) return 0;
+  var m = 0;
+  for (var i = 0; i < a.length; i++) { var v = Number(a[i]); if (v > m) m = v; }
+  return m;
+}
+function _anotarDuracionPaso_(props, id, durs, paso, ms) {
+  try {
+    var a = (durs[String(paso)] || []).slice();
+    a.push(Math.round(ms));
+    if (a.length > 3) a = a.slice(a.length - 3);
+    durs[String(paso)] = a;
+    props.setProperty(id + '_DURS', JSON.stringify(durs));
+  } catch (e) { /* la medida es solo una ayuda */ }
+}
+function _debeAplazarPaso_(estMs, restanteMs) {
+  return estMs > 0 && restanteMs < Math.round(estMs * 1.15) + 30000;
 }
 
 /**
@@ -9101,9 +9172,22 @@ function _loadCSVFromDrive(filename) {
   }
 
   // 3) Drive
-  var hit = _csvBuscarArchivo_(filename); // subcarpeta asignada -> raíz -> demás subcarpetas [→ Contexto_Base_Web.md §01B158]
+  // §PF605 (1-dic-2026): el 30-nov a las 12:50 p.m. «Error de servicio: Drive» aquí dejó _continuarRunUpdate «Fallida» (fallo pasajero de Google). Buscar y leer el archivo se reintenta hasta 3 veces (esperas de 1,5 y 3 s); si los 3 intentos fallan se relanza el último error como antes.
+  var hit = null, texto = null, errDrive = null;
+  for (var intentoDrive = 1; intentoDrive <= 3; intentoDrive++) {
+    try {
+      hit = _csvBuscarArchivo_(filename); // subcarpeta asignada -> raíz -> demás subcarpetas [→ Contexto_Base_Web.md §01B158]
+      texto = hit ? hit.file.getBlob().getDataAsString('UTF-8') : null;
+      errDrive = null;
+      break;
+    } catch (eDrive) {
+      errDrive = eDrive;
+      Logger.log('[CSV] ' + filename + ': lectura de Drive falló en el intento ' + intentoDrive + ' de 3 (' + (eDrive && eDrive.message ? eDrive.message : eDrive) + ')' + (intentoDrive < 3 ? '; se reintenta.' : '; se rinde.'));
+      if (intentoDrive < 3) Utilities.sleep(1500 * intentoDrive);
+    }
+  }
+  if (errDrive) throw errDrive;
   if (hit) {
-    var texto = hit.file.getBlob().getDataAsString('UTF-8');
     if (filename === 'Backup_Guerra.csv') texto = _migrarTextoGuerraCsv_(texto); // 30-oct-2026 (§PF304): orden viejo de 21 columnas -> orden nuevo; 7-nov-2026: también el de 23 columnas (sin Clan_Tag) -> 24, en memoria
     _CSV_MEM_[filename] = texto;
     _csvCachePut_(filename, texto);
@@ -19293,6 +19377,7 @@ var NUEVOS_RESTORE_PRESUPUESTO_MS = 90 * 1000; // 1m30s
 // Tope de candidatos por sub-lote enviado a _aplicarImportacionNuevos() [→ Contexto_Base_Web.md §14B011]
 // PF311 parte A (31-oct-2026): de 10 a 5. El 30-oct a las 11:19 p. m. un sub-lote de 10 candidatos pasó de 107 s sin terminar y la ejecución se cortó a los 361 s; con 5 cada sub-lote dura la mitad y el paso reparte el resto en la tanda siguiente.
 var NUEVOS_RESTORE_LOTE_MAX = 5;
+var NUEVOS_RESTORE_SUBLOTE_MIN_MS = 150 * 1000; // §PF604: lo mínimo que se supone que tarda un sub-lote cuando aún no hay medida (piso de _msNecesariosSubLoteNuevos_)
 
 // §PF575 (24-nov-2026): tope de miembros nuevos del Directorio que _sembrarNuevosDesdeDirectorio_() agrega a «Nuevos» en UNA corrida. Cada candidato nuevo cuesta como uno del botón de Nuevos (decenas de segundos por lote de 8, §PF311); lo que pasa del tope queda para la corrida siguiente.
 var NUEVOS_SEMBRAR_MAX_POR_CORRIDA = 8;
@@ -19967,7 +20052,7 @@ function _restaurarNuevosDesdeCsvDebug() {
   while (indice < candidatosPendientes.length) {
     // PF311 parte A: además del presupuesto propio, se mira cuánto le queda a la ejecución. Un sub-lote nuevo solo empieza si le alcanza el tiempo
     // (1,5 veces lo que tardó el anterior, o 60 s si es el primero) más 45 s para cerrar el paso; si no, lo que falta queda para la continuación.
-    var msNecesariosSubLote = Math.max(Math.round(msSubLoteAnterior * 1.5), 60000) + 45000;
+    var msNecesariosSubLote = _msNecesariosSubLoteNuevos_(msSubLoteAnterior);
     if ((Date.now() - inicio) > NUEVOS_RESTORE_PRESUPUESTO_MS || _msRestantesDeEjecucion_() < msNecesariosSubLote) {
       seAgotoElPresupuesto = true;
       break;
@@ -20021,6 +20106,14 @@ function _restaurarNuevosDesdeCsvDebug() {
     completo: pendientesReales === 0,
     pendientes: pendientesReales
   };
+}
+
+/**
+ * _msNecesariosSubLoteNuevos_(msSubLoteAnterior) (§PF604, 1-dic-2026; pura)
+ * Tiempo de ejecución que debe quedar para empezar un sub-lote de la restauración de «Nuevos»: 1,5 veces lo que tardó el anterior, con un piso de NUEVOS_RESTORE_SUBLOTE_MIN_MS, más 45 s para cerrar el paso. El 30-nov el piso era de 60 s: con la hoja recién recreada (tras Demoler) quedaban 159 s, el primer sub-lote de 5 candidatos pasó de ese tiempo (en una corrida normal tarda 68 a 74 s) y _continuarRunAll terminó «En tiempo de espera» sin cerrar el paso. Con el piso de 150 s ese sub-lote no empieza si quedan menos de 195 s y se hace en la tanda siguiente, donde el paso arranca con la tanda casi entera.
+ */
+function _msNecesariosSubLoteNuevos_(msSubLoteAnterior) {
+  return Math.max(Math.round((Number(msSubLoteAnterior) || 0) * 1.5), NUEVOS_RESTORE_SUBLOTE_MIN_MS) + 45000;
 }
 
 /**
