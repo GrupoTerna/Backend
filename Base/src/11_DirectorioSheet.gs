@@ -158,6 +158,12 @@ function updateDirectorioSheet() {
   var resultadoDirectorio = _construirFilasDirectorio(activosPorTag, existingRows, csvMap, multiData, ss, colIdxMap, inactivosPorTag, playersPorTag, linksPorTag);
   var todasFilas = resultadoDirectorio.filas;
   _marcaDir('armar las filas del Directorio');
+  // PF601 (30-nov-2026, pedido de la usuaria: el celular se pierde cuando un jugador sale del clan; al salir toda su fila debe pasar a Inactivos sin perder nada):
+  // antes Inactivos se actualizaba al FINAL, despues de reescribir el Directorio y de todo el formato. Si la ejecucion se cortaba entre una cosa y la otra (limite de
+  // tiempo o un error), el jugador que habia salido ya no estaba en el Directorio y todavia no estaba en Inactivos: quedaba sin fila y sin celular. Ahora se guarda
+  // primero en Inactivos y solo despues se reescribe el Directorio. [→ Contexto_Base_Web.md §PF601]
+  _updateInactivos(ss, resultadoDirectorio.inactivasCompletas);
+  _marcaDir('actualizar la hoja Inactivos (antes de reescribir el Directorio)');
   _escribirDirectorio(sh, todasFilas);
   _marcaDir('escribir la hoja Directorio');
   // FASE B3 (16/07/2026): poblar Players y Links con el mismo modelo de 60 [→ Contexto_Base_Web.md §11B012]
@@ -176,9 +182,8 @@ function updateDirectorioSheet() {
   _crearTabla(sh, 1, todasFilas.length + 1, DIR_SHEET_COLS, CFG.SHEETS.DIRECTORIO);
 
   // Poblar Inactivos con TODOS los inactivos (admin y no-admin), fila completa [→ Contexto_Base_Web.md §11B015]
+  // PF601: la llamada a _updateInactivos() se movio ANTES de _escribirDirectorio() (ver arriba).
   _marcaDir('formato, validaciones y filtro del Directorio');
-  _updateInactivos(ss, resultadoDirectorio.inactivasCompletas);
-  _marcaDir('actualizar la hoja Inactivos');
 
   // Reactivación: retirar de Inactivos (hoja + ClanSystem_Backup_ [→ Contexto_Base_Web.md §11B016]
   if (resultadoDirectorio.tagsReactivados.length > 0) {

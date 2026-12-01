@@ -102,12 +102,14 @@ function _updateInactivos(ss, dirData) {
   // PROTECCIÓN ANTI-BORRADO: la hoja Inactivos se reconstruye a partir de la [→ Contexto_Base_Web.md §13B024]
   var filasFinalesPorTag = {};
   var huerfanosConservados = 0;
+  var existentesPorTag = {}; // PF601: lo que la hoja Inactivos tenia antes, para no perder el Celular
   var lastRowSh = sh.getLastRow();
   if (lastRowSh >= 2) {
     var existentes = sh.getRange(2, 1, lastRowSh - 1, INACTIVOS_TOTAL_COLS).getValues();
     for (var i = 0; i < existentes.length; i++) {
       var tg = String(existentes[i][IC.TAG - 1] || '').trim();
       if (!tg) continue;
+      existentesPorTag[tg] = existentes[i];
       if (dirPorTag[tg]) continue; // su estado actual lo decide 'candidatas'
       filasFinalesPorTag[tg] = existentes[i];
       huerfanosConservados++;
@@ -116,7 +118,29 @@ function _updateInactivos(ss, dirData) {
   if (huerfanosConservados > 0) {
     Logger.log('[Inactivos] Protección anti-borrado: se conservaron ' + huerfanosConservados + ' fila(s) huérfana(s) (tags que no aparecen en los datos actuales).');
   }
-  for (var tg in candidatas) filasFinalesPorTag[tg] = candidatas[tg];
+  // PF601 (30-nov-2026, pedido de la usuaria): al pasar a Inactivos NO se pierde nada. Una candidata fresca que llegue SIN Celular (o sin Prefijo) nunca pisa el que la
+  // hoja Inactivos ya tenia; y se deja en el registro cada salida que llega sin celular, para poder rastrearla. Solo se escriben tags en el registro, nunca numeros.
+  var tagsCelularConservado = [];
+  var tagsSinCelular = [];
+  for (var tg in candidatas) {
+    var filaCand = candidatas[tg];
+    var filaPrev = existentesPorTag[tg];
+    if (filaPrev) {
+      if (soloDigitos(filaCand[IC.CELULAR - 1]).length < 7 && soloDigitos(filaPrev[IC.CELULAR - 1]).length >= 7) {
+        filaCand[IC.CELULAR - 1] = filaPrev[IC.CELULAR - 1];
+        if (!soloDigitos(filaCand[IC.PREFIJO - 1]) && soloDigitos(filaPrev[IC.PREFIJO - 1])) filaCand[IC.PREFIJO - 1] = filaPrev[IC.PREFIJO - 1];
+        tagsCelularConservado.push(tg);
+      }
+    }
+    if (soloDigitos(filaCand[IC.CELULAR - 1]).length < 7) tagsSinCelular.push(tg);
+    filasFinalesPorTag[tg] = filaCand;
+  }
+  if (tagsCelularConservado.length > 0) {
+    Logger.log('[Inactivos][Celular-Conservado] ' + tagsCelularConservado.length + ' fila(s) llegaron sin celular y se conservo el que ya tenia Inactivos: ' + tagsCelularConservado.slice(0, 30).join(', ') + (tagsCelularConservado.length > 30 ? ' ...' : ''));
+  }
+  if (tagsSinCelular.length > 0) {
+    Logger.log('[Inactivos][Sin-Celular] ' + tagsSinCelular.length + ' inactivo(s) sin celular tras armar la hoja (ni la hoja, ni el CSV, ni Inactivos lo traian): ' + tagsSinCelular.slice(0, 30).join(', ') + (tagsSinCelular.length > 30 ? ' ...' : ''));
+  }
 
   var filas = Object.keys(filasFinalesPorTag).map(function(tg) { return filasFinalesPorTag[tg]; });
 
