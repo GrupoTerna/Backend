@@ -36,7 +36,7 @@ AVISO PARA CUALQUIER IA O PERSONA QUE EDITE ESTE PROYECTO:
    y es más difícil de manejar en archivos largos.
 */
 
-/* CÓDIGO CONSOLIDADO GENERADO EL 30/11/2026 20:09:38 */
+/* CÓDIGO CONSOLIDADO GENERADO EL 30/11/2026 20:39:32 */
 
 
 
@@ -8293,6 +8293,76 @@ function exportarBackupCelulares() {
   }
 }
 
+// PF601 (30-nov-2026, pedido de la usuaria: el celular se pierde cuando un jugador sale del clan y debe conservarse siempre, tambien en vetados y en quienes dejan de
+// ser administradores): archivo PERMANENTE de celulares en Drive. A diferencia de ClanSystem_Backup_Celulares.json (que se reescribe entero en cada respaldo solo con los
+// Tags que estan en la hoja Directorio en ese momento, asi que un jugador que sale deja de estar en el), este archivo SOLO agrega o actualiza: nunca borra un Tag.
+// Es el ultimo respaldo del Celular (despues de la hoja, el CSV y Inactivos). Vive en Drive (el repo es publico: aqui nunca se escribe un numero). [→ Contexto_Base_Web.md §PF601]
+var NOMBRE_JSON_CELULARES_HISTORICO_ = 'ClanSystem_Backup_CelularesHistorico.json';
+var _cacheCelularesHistorico_ = null;
+var _cacheCelularesHistoricoLeidoOk_ = false;
+
+function _cargarCelularesHistorico_() {
+  if (_cacheCelularesHistorico_) return _cacheCelularesHistorico_;
+  var mapa = {};
+  var leidoOk = false;
+  try {
+    var folder = DriveApp.getFolderById(DRIVE_FOLDER_ID_OTROS);
+    var files = folder.getFilesByName(NOMBRE_JSON_CELULARES_HISTORICO_);
+    if (files.hasNext()) {
+      var obj = JSON.parse(files.next().getBlob().getDataAsString('UTF-8'));
+      if (obj && typeof obj === 'object' && !Array.isArray(obj)) { mapa = obj; leidoOk = true; }
+    } else {
+      leidoOk = true; // todavia no existe: se creara al primer registro
+    }
+  } catch (e) {
+    Logger.log('[Celular-Historico] No se pudo leer ' + NOMBRE_JSON_CELULARES_HISTORICO_ + ' (no se escribira en esta ejecucion para no pisarlo): ' + e.message);
+  }
+  _cacheCelularesHistorico_ = mapa;
+  _cacheCelularesHistoricoLeidoOk_ = leidoOk;
+  return mapa;
+}
+
+// Devuelve { prefijo, celular } (solo digitos, celular de 7 o mas) del archivo permanente, o null.
+function _celularHistoricoDe_(tag) {
+  var t = String(tag || '').trim().toUpperCase();
+  if (!t) return null;
+  var e = _cargarCelularesHistorico_()[t];
+  if (!e) return null;
+  var cel = soloDigitos(e.c);
+  if (cel.length < 7) return null;
+  return { prefijo: soloDigitos(e.p), celular: cel };
+}
+
+// pares: [{ tag, prefijo, celular }]. Agrega o actualiza (gana el ultimo); ignora celulares de menos de 7 digitos; escribe en Drive solo si algo cambio.
+function _registrarCelularesHistorico_(pares) {
+  var mapa = _cargarCelularesHistorico_();
+  if (!_cacheCelularesHistoricoLeidoOk_) return 0;
+  var hoy = Utilities.formatDate(new Date(), 'America/Lima', 'yyyy-MM-dd');
+  var cambios = 0;
+  for (var i = 0; i < pares.length; i++) {
+    var t = String(pares[i].tag || '').trim().toUpperCase();
+    var cel = soloDigitos(pares[i].celular);
+    if (!t || cel.length < 7) continue;
+    var pref = soloDigitos(pares[i].prefijo);
+    var prev = mapa[t];
+    if (prev && soloDigitos(prev.c) === cel && (!pref || soloDigitos(prev.p) === pref)) continue;
+    mapa[t] = { p: pref || (prev ? soloDigitos(prev.p) : ''), c: cel, f: hoy };
+    cambios++;
+  }
+  if (cambios === 0) return 0;
+  try {
+    var folder = DriveApp.getFolderById(DRIVE_FOLDER_ID_OTROS);
+    var files = folder.getFilesByName(NOMBRE_JSON_CELULARES_HISTORICO_);
+    var contenido = JSON.stringify(mapa);
+    if (files.hasNext()) _setContentConConteo_(files.next(), contenido);
+    else _createFileConConteo_(folder, NOMBRE_JSON_CELULARES_HISTORICO_, contenido, MimeType.PLAIN_TEXT);
+    Logger.log('[Celular-Historico] ' + NOMBRE_JSON_CELULARES_HISTORICO_ + ' actualizado: ' + cambios + ' tag(s) agregado(s) o cambiado(s); total ' + Object.keys(mapa).length + '.');
+  } catch (e2) {
+    Logger.log('[Celular-Historico] No se pudo guardar ' + NOMBRE_JSON_CELULARES_HISTORICO_ + ': ' + e2.message);
+  }
+  return cambios;
+}
+
 /**
  * respaldarIndiceYProtegidasCSV() [→ Contexto_Base_Web.md §05B008]
  */
@@ -15980,6 +16050,30 @@ function updateDirectorioSheet() {
   var resultadoDirectorio = _construirFilasDirectorio(activosPorTag, existingRows, csvMap, multiData, ss, colIdxMap, inactivosPorTag, playersPorTag, linksPorTag);
   var todasFilas = resultadoDirectorio.filas;
   _marcaDir('armar las filas del Directorio');
+  // PF601: el archivo permanente de celulares (05_Backup_CSV.gs) se alimenta con TODO lo que tenga celular, de lo mas viejo a lo mas nuevo (gana el ultimo): el CSV, la
+  // hoja Inactivos y las filas que acaban de armarse. Nunca borra; si falla, no detiene la actualizacion.
+  try {
+    var paresCelHist = [];
+    for (var tCsvH in csvMap) paresCelHist.push({ tag: tCsvH, prefijo: csvMap[tCsvH].prefijo, celular: csvMap[tCsvH].celular });
+    for (var tInaH in inactivosPorTag) {
+      var icH = inactivosPorTag[tInaH].ic;
+      if (icH) paresCelHist.push({ tag: tInaH, prefijo: icH[IC.PREFIJO - 1], celular: icH[IC.CELULAR - 1] });
+    }
+    var filasCelHist = todasFilas.concat(resultadoDirectorio.inactivasCompletas);
+    for (var fH = 0; fH < filasCelHist.length; fH++) {
+      paresCelHist.push({ tag: filasCelHist[fH][DC.TAG - 1], prefijo: filasCelHist[fH][DC.PREFIJO - 1], celular: filasCelHist[fH][DC.CELULAR - 1] });
+    }
+    _registrarCelularesHistorico_(paresCelHist);
+  } catch (eCelHist) {
+    Logger.log('[Celular-Historico] No se pudo actualizar el archivo permanente de celulares: ' + eCelHist);
+  }
+  _marcaDir('actualizar el archivo permanente de celulares');
+  // PF601 (30-nov-2026, pedido de la usuaria: el celular se pierde cuando un jugador sale del clan; al salir toda su fila debe pasar a Inactivos sin perder nada):
+  // antes Inactivos se actualizaba al FINAL, despues de reescribir el Directorio y de todo el formato. Si la ejecucion se cortaba entre una cosa y la otra (limite de
+  // tiempo o un error), el jugador que habia salido ya no estaba en el Directorio y todavia no estaba en Inactivos: quedaba sin fila y sin celular. Ahora se guarda
+  // primero en Inactivos y solo despues se reescribe el Directorio. [→ Contexto_Base_Web.md §PF601]
+  _updateInactivos(ss, resultadoDirectorio.inactivasCompletas);
+  _marcaDir('actualizar la hoja Inactivos (antes de reescribir el Directorio)');
   _escribirDirectorio(sh, todasFilas);
   _marcaDir('escribir la hoja Directorio');
   // FASE B3 (16/07/2026): poblar Players y Links con el mismo modelo de 60 [→ Contexto_Base_Web.md §11B012]
@@ -15998,9 +16092,8 @@ function updateDirectorioSheet() {
   _crearTabla(sh, 1, todasFilas.length + 1, DIR_SHEET_COLS, CFG.SHEETS.DIRECTORIO);
 
   // Poblar Inactivos con TODOS los inactivos (admin y no-admin), fila completa [→ Contexto_Base_Web.md §11B015]
+  // PF601: la llamada a _updateInactivos() se movio ANTES de _escribirDirectorio() (ver arriba).
   _marcaDir('formato, validaciones y filtro del Directorio');
-  _updateInactivos(ss, resultadoDirectorio.inactivasCompletas);
-  _marcaDir('actualizar la hoja Inactivos');
 
   // Reactivación: retirar de Inactivos (hoja + ClanSystem_Backup_ [→ Contexto_Base_Web.md §11B016]
   if (resultadoDirectorio.tagsReactivados.length > 0) {
@@ -16736,6 +16829,17 @@ function _construirFilasDirectorio(activosPorTag, existingRows, csvMap, multiDat
         var prefDeInactivos = soloDigitos(inactivosPorTag[tag].ic[IC.PREFIJO - 1]);
         if (prefDeInactivos && !csvRowParaFila.prefijo) csvRowParaFila.prefijo = prefDeInactivos;
         Logger.log('[Celular-Inactivos] ' + tag + ': respaldo de Celular tomado de la hoja Inactivos (la hoja Directorio y el CSV no lo traían).');
+      }
+    }
+    // PF601: ultimo respaldo de todos, el archivo permanente de celulares (solo si hoja, CSV e Inactivos no lo traian). Solo se usa si la fila no tiene celular propio.
+    var celHojaExiste = existingParaFila ? soloDigitos(existingParaFila[colIdxMap.celular]).length >= 7 : false;
+    if (!celHojaExiste && !(csvRowParaFila && soloDigitos(csvRowParaFila.celular).length >= 7)) {
+      var celHist = _celularHistoricoDe_(tag);
+      if (celHist) {
+        csvRowParaFila = Object.assign({}, csvRowParaFila || {});
+        csvRowParaFila.celular = celHist.celular;
+        if (celHist.prefijo && !csvRowParaFila.prefijo) csvRowParaFila.prefijo = celHist.prefijo;
+        Logger.log('[Celular-Historico] ' + tag + ': respaldo de Celular tomado del archivo permanente (ni la hoja Directorio, ni el CSV, ni Inactivos lo traian).');
       }
     }
     var fila = _construirFila(tag, dato.member, dato.clanInfo, dato.clanTag, existingParaFila, csvRowParaFila, tagMulticuenta, multiData, now, 'Activo', colIdxMap, playersParaFila, esReactivacion, inicioRachaGuerraPorTag[tag]);
@@ -18084,12 +18188,14 @@ function _updateInactivos(ss, dirData) {
   // PROTECCIÓN ANTI-BORRADO: la hoja Inactivos se reconstruye a partir de la [→ Contexto_Base_Web.md §13B024]
   var filasFinalesPorTag = {};
   var huerfanosConservados = 0;
+  var existentesPorTag = {}; // PF601: lo que la hoja Inactivos tenia antes, para no perder el Celular
   var lastRowSh = sh.getLastRow();
   if (lastRowSh >= 2) {
     var existentes = sh.getRange(2, 1, lastRowSh - 1, INACTIVOS_TOTAL_COLS).getValues();
     for (var i = 0; i < existentes.length; i++) {
       var tg = String(existentes[i][IC.TAG - 1] || '').trim();
       if (!tg) continue;
+      existentesPorTag[tg] = existentes[i];
       if (dirPorTag[tg]) continue; // su estado actual lo decide 'candidatas'
       filasFinalesPorTag[tg] = existentes[i];
       huerfanosConservados++;
@@ -18098,7 +18204,29 @@ function _updateInactivos(ss, dirData) {
   if (huerfanosConservados > 0) {
     Logger.log('[Inactivos] Protección anti-borrado: se conservaron ' + huerfanosConservados + ' fila(s) huérfana(s) (tags que no aparecen en los datos actuales).');
   }
-  for (var tg in candidatas) filasFinalesPorTag[tg] = candidatas[tg];
+  // PF601 (30-nov-2026, pedido de la usuaria): al pasar a Inactivos NO se pierde nada. Una candidata fresca que llegue SIN Celular (o sin Prefijo) nunca pisa el que la
+  // hoja Inactivos ya tenia; y se deja en el registro cada salida que llega sin celular, para poder rastrearla. Solo se escriben tags en el registro, nunca numeros.
+  var tagsCelularConservado = [];
+  var tagsSinCelular = [];
+  for (var tg in candidatas) {
+    var filaCand = candidatas[tg];
+    var filaPrev = existentesPorTag[tg];
+    if (filaPrev) {
+      if (soloDigitos(filaCand[IC.CELULAR - 1]).length < 7 && soloDigitos(filaPrev[IC.CELULAR - 1]).length >= 7) {
+        filaCand[IC.CELULAR - 1] = filaPrev[IC.CELULAR - 1];
+        if (!soloDigitos(filaCand[IC.PREFIJO - 1]) && soloDigitos(filaPrev[IC.PREFIJO - 1])) filaCand[IC.PREFIJO - 1] = filaPrev[IC.PREFIJO - 1];
+        tagsCelularConservado.push(tg);
+      }
+    }
+    if (soloDigitos(filaCand[IC.CELULAR - 1]).length < 7) tagsSinCelular.push(tg);
+    filasFinalesPorTag[tg] = filaCand;
+  }
+  if (tagsCelularConservado.length > 0) {
+    Logger.log('[Inactivos][Celular-Conservado] ' + tagsCelularConservado.length + ' fila(s) llegaron sin celular y se conservo el que ya tenia Inactivos: ' + tagsCelularConservado.slice(0, 30).join(', ') + (tagsCelularConservado.length > 30 ? ' ...' : ''));
+  }
+  if (tagsSinCelular.length > 0) {
+    Logger.log('[Inactivos][Sin-Celular] ' + tagsSinCelular.length + ' inactivo(s) sin celular tras armar la hoja (ni la hoja, ni el CSV, ni Inactivos lo traian): ' + tagsSinCelular.slice(0, 30).join(', ') + (tagsSinCelular.length > 30 ? ' ...' : ''));
+  }
 
   var filas = Object.keys(filasFinalesPorTag).map(function(tg) { return filasFinalesPorTag[tg]; });
 
@@ -18286,6 +18414,16 @@ function _construirFilaInactiva(tag, existing, csvRow, tagMulticuenta, multiData
     var rawPrestamoInact = String(inactivoPropio[IC.PRESTAMO - 1] || '').trim();
     if (!fila[DC.PRESTAMO - 1] && rawPrestamoInact) {
       fila[DC.PRESTAMO - 1] = rawPrestamoInact;
+    }
+  }
+
+  // PF601: ultimo respaldo del Celular al armar una fila inactiva: el archivo permanente de celulares (05_Backup_CSV.gs). Solo si la fila sigue sin celular.
+  if (soloDigitos(fila[DC.CELULAR - 1]).length < 7) {
+    var celHistInact = _celularHistoricoDe_(tag);
+    if (celHistInact) {
+      fila[DC.CELULAR - 1] = Number(celHistInact.celular);
+      if (!soloDigitos(fila[DC.PREFIJO - 1]) && celHistInact.prefijo) fila[DC.PREFIJO - 1] = Number(celHistInact.prefijo);
+      Logger.log('[Celular-Historico] ' + tag + ': fila inactiva sin celular; se uso el archivo permanente de celulares.');
     }
   }
 
