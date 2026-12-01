@@ -1260,9 +1260,22 @@ function _loadCSVFromDrive(filename) {
   }
 
   // 3) Drive
-  var hit = _csvBuscarArchivo_(filename); // subcarpeta asignada -> raíz -> demás subcarpetas [→ Contexto_Base_Web.md §01B158]
+  // §PF605 (1-dic-2026): el 30-nov a las 12:50 p.m. «Error de servicio: Drive» aquí dejó _continuarRunUpdate «Fallida» (fallo pasajero de Google). Buscar y leer el archivo se reintenta hasta 3 veces (esperas de 1,5 y 3 s); si los 3 intentos fallan se relanza el último error como antes.
+  var hit = null, texto = null, errDrive = null;
+  for (var intentoDrive = 1; intentoDrive <= 3; intentoDrive++) {
+    try {
+      hit = _csvBuscarArchivo_(filename); // subcarpeta asignada -> raíz -> demás subcarpetas [→ Contexto_Base_Web.md §01B158]
+      texto = hit ? hit.file.getBlob().getDataAsString('UTF-8') : null;
+      errDrive = null;
+      break;
+    } catch (eDrive) {
+      errDrive = eDrive;
+      Logger.log('[CSV] ' + filename + ': lectura de Drive falló en el intento ' + intentoDrive + ' de 3 (' + (eDrive && eDrive.message ? eDrive.message : eDrive) + ')' + (intentoDrive < 3 ? '; se reintenta.' : '; se rinde.'));
+      if (intentoDrive < 3) Utilities.sleep(1500 * intentoDrive);
+    }
+  }
+  if (errDrive) throw errDrive;
   if (hit) {
-    var texto = hit.file.getBlob().getDataAsString('UTF-8');
     if (filename === 'Backup_Guerra.csv') texto = _migrarTextoGuerraCsv_(texto); // 30-oct-2026 (§PF304): orden viejo de 21 columnas -> orden nuevo; 7-nov-2026: también el de 23 columnas (sin Clan_Tag) -> 24, en memoria
     _CSV_MEM_[filename] = texto;
     _csvCachePut_(filename, texto);

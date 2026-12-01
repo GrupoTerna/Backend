@@ -2282,7 +2282,20 @@ function _ejecutarPorTandas(idEjecucion, pasos, presupuestoMs, nombreHandlerCont
 
   // PF274 (25-oct-2026): internamente `paso` es el ÍNDICE (desde 0) y es lo que se guarda en <ID>_PASO; en los textos del registro se muestra el NÚMERO (paso + 1),
   // así «paso 29/29» es el último. Tras completar el paso `paso` (índice), quedan hechos `paso` pasos. [→ Contexto_Base_Web.md §PF274]
+  // §PF605 (1-dic-2026): duración de cada paso en las últimas corridas (propiedad <ID>_DURS) y cuántos pasos lleva esta tanda. Un paso que NO es el primero de la tanda no empieza si el tiempo que queda hasta el límite de la plataforma no le alcanza según esas duraciones: se deja para la tanda siguiente (donde sí es el primero y no se aplaza nunca, así que siempre hay avance).
+  var duracionesPasos = _leerDuracionesPasos_(props, idEjecucion);
+  var pasosEnTanda = 0;
   while (paso < pasos.length) {
+  if (pasosEnTanda > 0) {
+    var estPasoMs = _estimarDuracionPaso_(duracionesPasos, paso);
+    var restanteMs = _msRestantesDeEjecucion_();
+    if (_debeAplazarPaso_(estPasoMs, restanteMs)) {
+      Logger.log('[' + idEjecucion + '] Paso ' + (paso + 1) + '/' + pasos.length + ' NO empieza en esta tanda: sus últimas corridas tardaron hasta ' + Math.round(estPasoMs / 1000) + ' s y a la ejecución le quedan ' + Math.round(restanteMs / 1000) + ' s. Queda POR EMPEZAR; se programa continuación automática en 10s.');
+      _revisarCsvAlSalir_(INICIO_TANDA_MS_); // PF291
+      _programarContinuacion(nombreHandlerContinuacion);
+      return false;
+    }
+  }
   Logger.log('[' + idEjecucion + '] Ejecutando paso ' + (paso + 1) + '/' + pasos.length +
     (nombresPasos && nombresPasos[paso] ? ': ' + nombresPasos[paso] : ''));
   PROGRESO_PASO_ = null;
@@ -2307,6 +2320,16 @@ function _ejecutarPorTandas(idEjecucion, pasos, presupuestoMs, nombreHandlerCont
       PROGRESO_PASO_ = null;
       tInicioLlamada = Date.now();
       resultado = pasos[paso]();
+    }
+
+    // §PF605: las escrituras que el paso dejó en cola se aplican aquí y no en la primera lectura del paso siguiente (el 25 al 30-nov unas 15 corridas se cortaron en «_syncGuerraCSV: leyendo la hoja» justo después de Control y Pendientes, que terminan en 1 a 3 s). Así el tiempo cuenta en el paso que lo causó y queda en el registro. Un error aquí no detiene nada.
+    try {
+      var tFlushMs = Date.now();
+      SpreadsheetApp.flush();
+      var msFlush = Date.now() - tFlushMs;
+      if (msFlush >= 5000) Logger.log('[' + idEjecucion + '] Paso ' + (paso + 1) + '/' + pasos.length + ': aplicar las escrituras pendientes de la hoja tardó ' + Math.round(msFlush / 1000) + ' s.');
+    } catch (eFlushPaso) {
+      Logger.log('[' + idEjecucion + '] AVISO: SpreadsheetApp.flush() tras el paso ' + (paso + 1) + ' falló (' + (eFlushPaso && eFlushPaso.message ? eFlushPaso.message : eFlushPaso) + '); sigue la cadena.');
     }
 
     // PF311 parte A: cuánto tardó el paso (con sus llamadas repetidas) y cuánto lleva la tanda; sin esto el registro callaba justo donde se cortaba. [→ Contexto_Base_Web.md §PF311]
@@ -2335,6 +2358,8 @@ function _ejecutarPorTandas(idEjecucion, pasos, presupuestoMs, nombreHandlerCont
       return false;
     }
 
+    _anotarDuracionPaso_(props, idEjecucion, duracionesPasos, paso, Date.now() - tInicioLlamada); // §PF605: solo pasos completos
+    pasosEnTanda++;
     if (tandasPaso > 0) Logger.log('[' + idEjecucion + '] Paso ' + (paso + 1) + '/' + pasos.length + ' COMPLETO tras ' + (tandasPaso + 1) + ' tandas.');
     tandasPaso = 0;
     progPrevio = null;
@@ -2374,6 +2399,39 @@ function _cancelacionPedidaDuranteTanda_(idEjecucion) {
     var hora = Number(PropertiesService.getScriptProperties().getProperty(idEjecucion + '_CANCELADA_TS') || '0');
     return hora > 0 && hora >= INICIO_TANDA_MS_;
   } catch (e) { return false; }
+}
+
+/**
+ * §PF605 (1-dic-2026). Duraciones de los pasos de una cadena, para no empezar un paso que no cabe en lo que queda de la ejecución.
+ * _leerDuracionesPasos_(props, id): lee la propiedad <id>_DURS ({ "índice del paso": [ms, ms, ms] }); si falta o está dañada devuelve {}.
+ * _estimarDuracionPaso_(durs, paso): el mayor de los últimos 3 tiempos del paso (0 si no hay medida: entonces nunca se aplaza).
+ * _anotarDuracionPaso_(props, id, durs, paso, ms): agrega la medida, conserva solo las 3 últimas y guarda; un error al guardar se ignora.
+ * _debeAplazarPaso_(estMs, restanteMs): true si hay medida y lo que queda es menos de 1,15 veces la medida más 30 s.
+ */
+function _leerDuracionesPasos_(props, id) {
+  try {
+    var o = JSON.parse(props.getProperty(id + '_DURS') || '{}');
+    return (o && typeof o === 'object' && !Array.isArray(o)) ? o : {};
+  } catch (e) { return {}; }
+}
+function _estimarDuracionPaso_(durs, paso) {
+  var a = durs && durs[String(paso)];
+  if (!a || !a.length) return 0;
+  var m = 0;
+  for (var i = 0; i < a.length; i++) { var v = Number(a[i]); if (v > m) m = v; }
+  return m;
+}
+function _anotarDuracionPaso_(props, id, durs, paso, ms) {
+  try {
+    var a = (durs[String(paso)] || []).slice();
+    a.push(Math.round(ms));
+    if (a.length > 3) a = a.slice(a.length - 3);
+    durs[String(paso)] = a;
+    props.setProperty(id + '_DURS', JSON.stringify(durs));
+  } catch (e) { /* la medida es solo una ayuda */ }
+}
+function _debeAplazarPaso_(estMs, restanteMs) {
+  return estMs > 0 && restanteMs < Math.round(estMs * 1.15) + 30000;
 }
 
 /**
