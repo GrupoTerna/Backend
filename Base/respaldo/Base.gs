@@ -36,7 +36,7 @@ AVISO PARA CUALQUIER IA O PERSONA QUE EDITE ESTE PROYECTO:
    y es más difícil de manejar en archivos largos.
 */
 
-/* CÓDIGO CONSOLIDADO GENERADO EL 30/11/2026 19:52:38 */
+/* CÓDIGO CONSOLIDADO GENERADO EL 30/11/2026 20:09:38 */
 
 
 
@@ -16723,6 +16723,20 @@ function _construirFilasDirectorio(activosPorTag, existingRows, csvMap, multiDat
       tagsReactivados.push(tag);
       esReactivacion = true;
       if (!playersParaFila) playersParaFila = _proyectarPlayers(existingParaFila);
+    }
+    // PF600 (30-nov-2026, pedido de la usuaria: #Q28U0Y9UQ volvió al Directorio sin celular aunque su número seguía guardado): Inactivos solo se consultaba si la
+    // cuenta no tenía fila en la hoja NI en el CSV; si alguna de las dos existía con el Celular vacío, el número de Inactivos se ignoraba. Red de seguridad: el
+    // Celular (y el Prefijo) de Inactivos entran como ÚLTIMO respaldo, después de la hoja y del CSV (_construirFila solo los usa si siguen vacíos). Se trabaja sobre
+    // una copia, sin tocar csvMap. [→ Contexto_Base_Web.md §PF600]
+    if (!esReactivacion && inactivosPorTag[tag] && inactivosPorTag[tag].ic) {
+      var celDeInactivos = soloDigitos(inactivosPorTag[tag].ic[IC.CELULAR - 1]);
+      if (celDeInactivos.length >= 7 && !(csvRowParaFila && soloDigitos(csvRowParaFila.celular).length >= 7)) {
+        csvRowParaFila = Object.assign({}, csvRowParaFila || {});
+        csvRowParaFila.celular = celDeInactivos;
+        var prefDeInactivos = soloDigitos(inactivosPorTag[tag].ic[IC.PREFIJO - 1]);
+        if (prefDeInactivos && !csvRowParaFila.prefijo) csvRowParaFila.prefijo = prefDeInactivos;
+        Logger.log('[Celular-Inactivos] ' + tag + ': respaldo de Celular tomado de la hoja Inactivos (la hoja Directorio y el CSV no lo traían).');
+      }
     }
     var fila = _construirFila(tag, dato.member, dato.clanInfo, dato.clanTag, existingParaFila, csvRowParaFila, tagMulticuenta, multiData, now, 'Activo', colIdxMap, playersParaFila, esReactivacion, inicioRachaGuerraPorTag[tag]);
 
@@ -49567,7 +49581,13 @@ function procesarTListaNuevasFilas(ss) {
     var torneoData = jsonArray.torneoData || null;
     if (torneoData) {
       sh.getRange(filaHoja, TL.NOMBRE).setValue(String(torneoData.name || ''));
-      sh.getRange(filaHoja, TL.DESCRIPCION).setValue(String(torneoData.description || ''));
+      // PF600 (30-nov-2026, pedido de la usuaria: las Descripciones de T_Lista desaparecieron): antes se escribía siempre `description || ''`, así que
+      // un refresco en que la API no traía la descripción (campo ausente o vacío) borraba la que ya estaba en la hoja. Ahora solo se reemplaza si la API
+      // trae un texto; si no trae nada, se conserva lo que haya. [→ Contexto_Base_Web.md §PF600]
+      var descripcionApiTL = String(torneoData.description || '');
+      if (descripcionApiTL !== '' || String(fila[TL.DESCRIPCION - 1] || '').trim() === '') {
+        sh.getRange(filaHoja, TL.DESCRIPCION).setValue(descripcionApiTL);
+      }
       sh.getRange(filaHoja, TL.NIVEL_TOPE).setValue(
         (torneoData.levelCap !== undefined && torneoData.levelCap !== null) ? Number(torneoData.levelCap) : '');
       sh.getRange(filaHoja, TL.PARTICIPANTES).setValue(
