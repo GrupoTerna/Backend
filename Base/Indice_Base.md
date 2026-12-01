@@ -1,18 +1,18 @@
 # Índice de archivos — Base
 
-Generado automáticamente por el Generador el 01/12/2026 05:44:48 (Lima). No editar a mano: se reemplaza en cada descarga o subida.
+Generado automáticamente por el Generador el 01/12/2026 06:09:47 (Lima). No editar a mano: se reemplaza en cada descarga o subida.
 El estado es respecto de la descarga o subida anterior. «modificado» es solo para los archivos que no se crearon ni eliminaron en esa tanda; los eliminados figuran únicamente en la tanda en que desaparecen.
 
-Total: 63 archivos en el proyecto — 60 permanecen iguales, 3 modificados, 0 creados, 0 eliminados.
+Total: 63 archivos en el proyecto — 62 permanecen iguales, 1 modificados, 0 creados, 0 eliminados.
 
 | N.º | Archivo | Estado |
 |---|---|---|
-| 1 | 00_Main.gs | modificado |
+| 1 | 00_Main.gs | permanece igual |
 | 2 | 01_Config_Global.gs | permanece igual |
 | 3 | 02_Setup_Hojas.gs | permanece igual |
 | 4 | 03_Indice_Sheet.gs | permanece igual |
 | 5 | 04_Formato_Comun.gs | permanece igual |
-| 6 | 05_Backup_CSV.gs | modificado |
+| 6 | 05_Backup_CSV.gs | permanece igual |
 | 7 | 06_Battlelogs_Siembra.gs | permanece igual |
 | 8 | 07_Battlelogs_Hoja.gs | permanece igual |
 | 9 | 08_Activadores.gs | permanece igual |
@@ -21,7 +21,7 @@ Total: 63 archivos en el proyecto — 60 permanecen iguales, 3 modificados, 0 cr
 | 12 | 11_DirectorioSheet.gs | permanece igual |
 | 13 | 12_Players_Links.gs | permanece igual |
 | 14 | 13_Inactivos_Vetados.gs | permanece igual |
-| 15 | 14_Nuevos_RoyaleAPI.gs | modificado |
+| 15 | 14_Nuevos_RoyaleAPI.gs | permanece igual |
 | 16 | 15_DeteccionInfiltrados.gs | permanece igual |
 | 17 | 16_ContactsSync.gs | permanece igual |
 | 18 | 17_GuerraSheet.gs | permanece igual |
@@ -36,7 +36,7 @@ Total: 63 archivos en el proyecto — 60 permanecen iguales, 3 modificados, 0 cr
 | 27 | 26_Torneos_Core.gs | permanece igual |
 | 28 | 27_Torneos_Sorteos_Requisitos.gs | permanece igual |
 | 29 | 28_Torneos_Docs.gs | permanece igual |
-| 30 | 29_Docs_NoCalificados.gs | permanece igual |
+| 30 | 29_Docs_NoCalificados.gs | modificado |
 | 31 | 30_Mensajes.gs | permanece igual |
 | 32 | 31_Cards_Mazos.gs | permanece igual |
 | 33 | 32_Insignias.gs | permanece igual |
@@ -71,4 +71,4 @@ Total: 63 archivos en el proyecto — 60 permanecen iguales, 3 modificados, 0 cr
 | 62 | 61_Registro_Accesos.gs | permanece igual |
 | 63 | appsscript.json | permanece igual |
 
-<!-- HUELLAS {"00_Main.gs":"826784e6e6ee","01_Config_Global.gs":"d9f852d60339","02_Setup_Hojas.gs":"fa4964b4088e","03_Indice_Sheet.gs":"ae3ccaff53a2","04_Formato_Comun.gs":"fb1dbf30becc","05_Backup_CSV.gs":"0bf3325a6787","06_Battlelogs_Siembra.gs":"dde083771b08","07_Battlelogs_Hoja.gs":"100a88821c4d","08_Activadores.gs":"efff49e656f9","09_API_ClashRoyale.gs":"7ecda177c03e","10_ClanSheet.gs":"02871b2e5142","11_DirectorioSheet.gs":"ebd89a245571","12_Players_Links.gs":"8e05a6452436","13_Inactivos_Vetados.gs":"8e1a45fec9fd","14_Nuevos_RoyaleAPI.gs":"678115cce33c","15_DeteccionInfiltrados.gs":"71f20befd692","16_ContactsSync.gs":"b37059dd1bc9","17_GuerraSheet.gs":"edbe45de534a","18_CorreccionGuerra.gs":"4890596eae68","19_CorreccionRiverRace.gs":"5721a1ee5ff4","20_HistorialGuerraJugador.gs":"bf14bb18839f","21_Pronostico_Guerra.gs":"afdfb7ef2f77","22_ControlCalendario.gs":"605b47e0efcb","23_Control2_GuerraSemanal.gs":"859aae2799ff","24_Historial_Ascensos.gs":"32b1079cdaeb","25_Doc_AscensosDescensos.gs":"1f51bba3680e","26_Torneos_Core.gs":"cfd2632e3efe","27_Torneos_Sorteos_Requisitos.gs":"4ccd4fd5ef5d","28_Torneos_Docs.gs":"48602ba1b4f7","29_Docs_NoCalificados.gs":"9236913fe0a4","30_Mensajes.gs":"017e7d59fa0b","31_Cards_Mazos.gs":"8f9643026a27","32_Insignias.gs":"5973106f216e","33_CaminoLeyendas.gs":"d1ff9ce2029f","34_Logros.gs":"52eb84e74ef5","35_ProgresoEventos.gs":"488c9894dd22","36_PerfilWeb.gs":"19bede0c395e","37_Web_API.gs":"b9f24c9b83b2","38_Web_Endpoints.gs":"a0c1097d1371","39_CartasWeb.gs":"4a6e8fc55cc5","40_Web_Noticias.gs":"6fb976e5a21c","41_Web_ActualizarRoster.gs":"a7e6f313290b","42_Web_TiemposActualizacion.gs":"a9b7dfd7c5dd","43_Menu_Dinamico.gs":"5a7a1ae8e34a","44_BotWhatsApp.gs":"bf8355274b4e","45_Vigilante_UptimeRobot.gs":"a403e6935501","46_Test.gs":"7fdf03ce97d2","47_Migraciones.gs":"27f3e6f983b9","48_Herramientas_Debug.gs":"53023b3d6a4d","49_Diagnostico_Domingo.gs":"ac8a30d68dcf","50_Publicar_Guerra.gs":"a4d3755650f5","51_Publicar_Roster.gs":"6146080f8080","52_Publicar_Home.gs":"9698049910ea","53_Publicar_Torneos.gs":"68b8021fbc2f","54_Correccion_AtaquesSemana_Anomalias.gs":"cd40c57204b9","55_Reparar_DiasConExceso.gs":"e121e81a2b61","56_CurrentRiverRace_Dias.gs":"7f05afdd7865","57_ReconstruirSemanaPorDias.gs":"42084cd8bc32","58_Docs_Administracion.gs":"de1e4ee72af2","59_Verificar_CRR_vs_Backup.gs":"56673a359e6b","60_Control_Medallas_API.gs":"de8f0ab12718","61_Registro_Accesos.gs":"d0bff1719006","appsscript.json":"f29b10bf5765"} -->
+<!-- HUELLAS {"00_Main.gs":"826784e6e6ee","01_Config_Global.gs":"d9f852d60339","02_Setup_Hojas.gs":"fa4964b4088e","03_Indice_Sheet.gs":"ae3ccaff53a2","04_Formato_Comun.gs":"fb1dbf30becc","05_Backup_CSV.gs":"0bf3325a6787","06_Battlelogs_Siembra.gs":"dde083771b08","07_Battlelogs_Hoja.gs":"100a88821c4d","08_Activadores.gs":"efff49e656f9","09_API_ClashRoyale.gs":"7ecda177c03e","10_ClanSheet.gs":"02871b2e5142","11_DirectorioSheet.gs":"ebd89a245571","12_Players_Links.gs":"8e05a6452436","13_Inactivos_Vetados.gs":"8e1a45fec9fd","14_Nuevos_RoyaleAPI.gs":"678115cce33c","15_DeteccionInfiltrados.gs":"71f20befd692","16_ContactsSync.gs":"b37059dd1bc9","17_GuerraSheet.gs":"edbe45de534a","18_CorreccionGuerra.gs":"4890596eae68","19_CorreccionRiverRace.gs":"5721a1ee5ff4","20_HistorialGuerraJugador.gs":"bf14bb18839f","21_Pronostico_Guerra.gs":"afdfb7ef2f77","22_ControlCalendario.gs":"605b47e0efcb","23_Control2_GuerraSemanal.gs":"859aae2799ff","24_Historial_Ascensos.gs":"32b1079cdaeb","25_Doc_AscensosDescensos.gs":"1f51bba3680e","26_Torneos_Core.gs":"cfd2632e3efe","27_Torneos_Sorteos_Requisitos.gs":"4ccd4fd5ef5d","28_Torneos_Docs.gs":"48602ba1b4f7","29_Docs_NoCalificados.gs":"212f998e6c65","30_Mensajes.gs":"017e7d59fa0b","31_Cards_Mazos.gs":"8f9643026a27","32_Insignias.gs":"5973106f216e","33_CaminoLeyendas.gs":"d1ff9ce2029f","34_Logros.gs":"52eb84e74ef5","35_ProgresoEventos.gs":"488c9894dd22","36_PerfilWeb.gs":"19bede0c395e","37_Web_API.gs":"b9f24c9b83b2","38_Web_Endpoints.gs":"a0c1097d1371","39_CartasWeb.gs":"4a6e8fc55cc5","40_Web_Noticias.gs":"6fb976e5a21c","41_Web_ActualizarRoster.gs":"a7e6f313290b","42_Web_TiemposActualizacion.gs":"a9b7dfd7c5dd","43_Menu_Dinamico.gs":"5a7a1ae8e34a","44_BotWhatsApp.gs":"bf8355274b4e","45_Vigilante_UptimeRobot.gs":"a403e6935501","46_Test.gs":"7fdf03ce97d2","47_Migraciones.gs":"27f3e6f983b9","48_Herramientas_Debug.gs":"53023b3d6a4d","49_Diagnostico_Domingo.gs":"ac8a30d68dcf","50_Publicar_Guerra.gs":"a4d3755650f5","51_Publicar_Roster.gs":"6146080f8080","52_Publicar_Home.gs":"9698049910ea","53_Publicar_Torneos.gs":"68b8021fbc2f","54_Correccion_AtaquesSemana_Anomalias.gs":"cd40c57204b9","55_Reparar_DiasConExceso.gs":"e121e81a2b61","56_CurrentRiverRace_Dias.gs":"7f05afdd7865","57_ReconstruirSemanaPorDias.gs":"42084cd8bc32","58_Docs_Administracion.gs":"de1e4ee72af2","59_Verificar_CRR_vs_Backup.gs":"56673a359e6b","60_Control_Medallas_API.gs":"de8f0ab12718","61_Registro_Accesos.gs":"d0bff1719006","appsscript.json":"f29b10bf5765"} -->
