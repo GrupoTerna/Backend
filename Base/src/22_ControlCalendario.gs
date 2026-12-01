@@ -497,7 +497,7 @@ function updateControlSheet(ctxOverride) {
   }
 
   // FIX (20-ago-2026, pedido usuario — "no se está aplicando bien el [→ Contexto_Base_Web.md §22B027]
-  var necesitaRebuildFormato = _controlNecesitaRebuildFormato(ctx, fixedRows.length);
+  var necesitaRebuildFormato = _controlNecesitaRebuildFormato(ctx, fixedRows.length, sh);
 
   if (necesitaRebuildFormato) {
     if (fixedRows.length > 0) {
@@ -686,7 +686,7 @@ function updateCalendario2() {
 /**
  * _controlNecesitaRebuildFormato(ctx, numJugadores) [→ Contexto_Base_Web.md §22B009]
  */
-function _controlNecesitaRebuildFormato(ctx, numJugadores) {
+function _controlNecesitaRebuildFormato(ctx, numJugadores, sh) {
   var props = PropertiesService.getScriptProperties();
   var claveFirma   = '_controlFormatoFirma';
   var claveUltimoMs = '_controlFormatoUltimoRebuildMs';
@@ -696,7 +696,10 @@ function _controlNecesitaRebuildFormato(ctx, numJugadores) {
   var ultimoMs    = Number(props.getProperty(claveUltimoMs)) || 0;
   var pasoElRespaldo = (Date.now() - ultimoMs) >= CONTROL_FORMATO_REBUILD_MAX_ELAPSED_MS;
 
-  if (firmaActual !== firmaPrev || pasoElRespaldo) {
+  // §PF603 (1-dic-2026): tras demoler y recrear la hoja, la firma y la hora guardadas en las Propiedades del script siguen iguales (mismo número de jugadores, temporada y semana, menos de 6 h) y el formato pesado se saltaba: la hoja nueva quedaba sin colores, bordes ni reglas condicionales. Una hoja sin ninguna regla condicional es una hoja sin formato: se reconstruye siempre. Un error al leerlas no cambia el criterio de antes.
+  var hojaSinFormato = false;
+  try { hojaSinFormato = !!sh && sh.getConditionalFormatRules().length === 0; } catch (eReglas) { hojaSinFormato = false; }
+  if (firmaActual !== firmaPrev || pasoElRespaldo || hojaSinFormato) {
     props.setProperty(claveFirma, firmaActual);
     props.setProperty(claveUltimoMs, String(Date.now()));
     return true;
