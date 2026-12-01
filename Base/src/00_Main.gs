@@ -2059,8 +2059,21 @@ function _borrarTriggersDeContinuacion(nombreHandler) {
 }
 
 function _programarContinuacion(nombreHandler) {
-  _borrarTriggersDeContinuacion(nombreHandler);
-  ScriptApp.newTrigger(nombreHandler).timeBased().after(10 * 1000).create();
+  // §PF604 (1-dic-2026): el 30-nov a las 10:54 p.m. ScriptApp.newTrigger(...).create() lanzó «Lo sentimos, se produjo un error en el servidor» (fallo pasajero de Google) y runAll quedó «Fallida» sin continuación. Ahora se reintenta hasta 4 veces con espera creciente (2, 4 y 6 s). Cada intento borra antes los activadores de ese handler, así que si el error llegó después de crearse el activador no quedan dos. Si los 4 intentos fallan, se relanza el último error como antes.
+  var ultimoError = null;
+  for (var intento = 1; intento <= 4; intento++) {
+    try {
+      _borrarTriggersDeContinuacion(nombreHandler);
+      ScriptApp.newTrigger(nombreHandler).timeBased().after(10 * 1000).create();
+      if (intento > 1) Logger.log('[Continuación] ' + nombreHandler + ': activador creado en el intento ' + intento + ' de 4.');
+      return;
+    } catch (e) {
+      ultimoError = e;
+      Logger.log('[Continuación] ' + nombreHandler + ': intento ' + intento + ' de 4 falló (' + (e && e.message ? e.message : e) + ')' + (intento < 4 ? '; se reintenta.' : '; se rinde.'));
+      if (intento < 4) Utilities.sleep(2000 * intento);
+    }
+  }
+  throw ultimoError;
 }
 
 /**

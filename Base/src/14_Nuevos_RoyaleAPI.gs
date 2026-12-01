@@ -86,6 +86,7 @@ var NUEVOS_RESTORE_PRESUPUESTO_MS = 90 * 1000; // 1m30s
 // Tope de candidatos por sub-lote enviado a _aplicarImportacionNuevos() [→ Contexto_Base_Web.md §14B011]
 // PF311 parte A (31-oct-2026): de 10 a 5. El 30-oct a las 11:19 p. m. un sub-lote de 10 candidatos pasó de 107 s sin terminar y la ejecución se cortó a los 361 s; con 5 cada sub-lote dura la mitad y el paso reparte el resto en la tanda siguiente.
 var NUEVOS_RESTORE_LOTE_MAX = 5;
+var NUEVOS_RESTORE_SUBLOTE_MIN_MS = 150 * 1000; // §PF604: lo mínimo que se supone que tarda un sub-lote cuando aún no hay medida (piso de _msNecesariosSubLoteNuevos_)
 
 // §PF575 (24-nov-2026): tope de miembros nuevos del Directorio que _sembrarNuevosDesdeDirectorio_() agrega a «Nuevos» en UNA corrida. Cada candidato nuevo cuesta como uno del botón de Nuevos (decenas de segundos por lote de 8, §PF311); lo que pasa del tope queda para la corrida siguiente.
 var NUEVOS_SEMBRAR_MAX_POR_CORRIDA = 8;
@@ -760,7 +761,7 @@ function _restaurarNuevosDesdeCsvDebug() {
   while (indice < candidatosPendientes.length) {
     // PF311 parte A: además del presupuesto propio, se mira cuánto le queda a la ejecución. Un sub-lote nuevo solo empieza si le alcanza el tiempo
     // (1,5 veces lo que tardó el anterior, o 60 s si es el primero) más 45 s para cerrar el paso; si no, lo que falta queda para la continuación.
-    var msNecesariosSubLote = Math.max(Math.round(msSubLoteAnterior * 1.5), 60000) + 45000;
+    var msNecesariosSubLote = _msNecesariosSubLoteNuevos_(msSubLoteAnterior);
     if ((Date.now() - inicio) > NUEVOS_RESTORE_PRESUPUESTO_MS || _msRestantesDeEjecucion_() < msNecesariosSubLote) {
       seAgotoElPresupuesto = true;
       break;
@@ -814,6 +815,14 @@ function _restaurarNuevosDesdeCsvDebug() {
     completo: pendientesReales === 0,
     pendientes: pendientesReales
   };
+}
+
+/**
+ * _msNecesariosSubLoteNuevos_(msSubLoteAnterior) (§PF604, 1-dic-2026; pura)
+ * Tiempo de ejecución que debe quedar para empezar un sub-lote de la restauración de «Nuevos»: 1,5 veces lo que tardó el anterior, con un piso de NUEVOS_RESTORE_SUBLOTE_MIN_MS, más 45 s para cerrar el paso. El 30-nov el piso era de 60 s: con la hoja recién recreada (tras Demoler) quedaban 159 s, el primer sub-lote de 5 candidatos pasó de ese tiempo (en una corrida normal tarda 68 a 74 s) y _continuarRunAll terminó «En tiempo de espera» sin cerrar el paso. Con el piso de 150 s ese sub-lote no empieza si quedan menos de 195 s y se hace en la tanda siguiente, donde el paso arranca con la tanda casi entera.
+ */
+function _msNecesariosSubLoteNuevos_(msSubLoteAnterior) {
+  return Math.max(Math.round((Number(msSubLoteAnterior) || 0) * 1.5), NUEVOS_RESTORE_SUBLOTE_MIN_MS) + 45000;
 }
 
 /**
