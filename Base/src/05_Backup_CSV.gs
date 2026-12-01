@@ -452,6 +452,76 @@ function exportarBackupCelulares() {
   }
 }
 
+// PF601 (30-nov-2026, pedido de la usuaria: el celular se pierde cuando un jugador sale del clan y debe conservarse siempre, tambien en vetados y en quienes dejan de
+// ser administradores): archivo PERMANENTE de celulares en Drive. A diferencia de ClanSystem_Backup_Celulares.json (que se reescribe entero en cada respaldo solo con los
+// Tags que estan en la hoja Directorio en ese momento, asi que un jugador que sale deja de estar en el), este archivo SOLO agrega o actualiza: nunca borra un Tag.
+// Es el ultimo respaldo del Celular (despues de la hoja, el CSV y Inactivos). Vive en Drive (el repo es publico: aqui nunca se escribe un numero). [→ Contexto_Base_Web.md §PF601]
+var NOMBRE_JSON_CELULARES_HISTORICO_ = 'ClanSystem_Backup_CelularesHistorico.json';
+var _cacheCelularesHistorico_ = null;
+var _cacheCelularesHistoricoLeidoOk_ = false;
+
+function _cargarCelularesHistorico_() {
+  if (_cacheCelularesHistorico_) return _cacheCelularesHistorico_;
+  var mapa = {};
+  var leidoOk = false;
+  try {
+    var folder = DriveApp.getFolderById(DRIVE_FOLDER_ID_OTROS);
+    var files = folder.getFilesByName(NOMBRE_JSON_CELULARES_HISTORICO_);
+    if (files.hasNext()) {
+      var obj = JSON.parse(files.next().getBlob().getDataAsString('UTF-8'));
+      if (obj && typeof obj === 'object' && !Array.isArray(obj)) { mapa = obj; leidoOk = true; }
+    } else {
+      leidoOk = true; // todavia no existe: se creara al primer registro
+    }
+  } catch (e) {
+    Logger.log('[Celular-Historico] No se pudo leer ' + NOMBRE_JSON_CELULARES_HISTORICO_ + ' (no se escribira en esta ejecucion para no pisarlo): ' + e.message);
+  }
+  _cacheCelularesHistorico_ = mapa;
+  _cacheCelularesHistoricoLeidoOk_ = leidoOk;
+  return mapa;
+}
+
+// Devuelve { prefijo, celular } (solo digitos, celular de 7 o mas) del archivo permanente, o null.
+function _celularHistoricoDe_(tag) {
+  var t = String(tag || '').trim().toUpperCase();
+  if (!t) return null;
+  var e = _cargarCelularesHistorico_()[t];
+  if (!e) return null;
+  var cel = soloDigitos(e.c);
+  if (cel.length < 7) return null;
+  return { prefijo: soloDigitos(e.p), celular: cel };
+}
+
+// pares: [{ tag, prefijo, celular }]. Agrega o actualiza (gana el ultimo); ignora celulares de menos de 7 digitos; escribe en Drive solo si algo cambio.
+function _registrarCelularesHistorico_(pares) {
+  var mapa = _cargarCelularesHistorico_();
+  if (!_cacheCelularesHistoricoLeidoOk_) return 0;
+  var hoy = Utilities.formatDate(new Date(), 'America/Lima', 'yyyy-MM-dd');
+  var cambios = 0;
+  for (var i = 0; i < pares.length; i++) {
+    var t = String(pares[i].tag || '').trim().toUpperCase();
+    var cel = soloDigitos(pares[i].celular);
+    if (!t || cel.length < 7) continue;
+    var pref = soloDigitos(pares[i].prefijo);
+    var prev = mapa[t];
+    if (prev && soloDigitos(prev.c) === cel && (!pref || soloDigitos(prev.p) === pref)) continue;
+    mapa[t] = { p: pref || (prev ? soloDigitos(prev.p) : ''), c: cel, f: hoy };
+    cambios++;
+  }
+  if (cambios === 0) return 0;
+  try {
+    var folder = DriveApp.getFolderById(DRIVE_FOLDER_ID_OTROS);
+    var files = folder.getFilesByName(NOMBRE_JSON_CELULARES_HISTORICO_);
+    var contenido = JSON.stringify(mapa);
+    if (files.hasNext()) _setContentConConteo_(files.next(), contenido);
+    else _createFileConConteo_(folder, NOMBRE_JSON_CELULARES_HISTORICO_, contenido, MimeType.PLAIN_TEXT);
+    Logger.log('[Celular-Historico] ' + NOMBRE_JSON_CELULARES_HISTORICO_ + ' actualizado: ' + cambios + ' tag(s) agregado(s) o cambiado(s); total ' + Object.keys(mapa).length + '.');
+  } catch (e2) {
+    Logger.log('[Celular-Historico] No se pudo guardar ' + NOMBRE_JSON_CELULARES_HISTORICO_ + ': ' + e2.message);
+  }
+  return cambios;
+}
+
 /**
  * respaldarIndiceYProtegidasCSV() [→ Contexto_Base_Web.md §05B008]
  */

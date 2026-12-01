@@ -331,6 +331,16 @@ function _construirFilaInactiva(tag, existing, csvRow, tagMulticuenta, multiData
     }
   }
 
+  // PF601: ultimo respaldo del Celular al armar una fila inactiva: el archivo permanente de celulares (05_Backup_CSV.gs). Solo si la fila sigue sin celular.
+  if (soloDigitos(fila[DC.CELULAR - 1]).length < 7) {
+    var celHistInact = _celularHistoricoDe_(tag);
+    if (celHistInact) {
+      fila[DC.CELULAR - 1] = Number(celHistInact.celular);
+      if (!soloDigitos(fila[DC.PREFIJO - 1]) && celHistInact.prefijo) fila[DC.PREFIJO - 1] = Number(celHistInact.prefijo);
+      Logger.log('[Celular-Historico] ' + tag + ': fila inactiva sin celular; se uso el archivo permanente de celulares.');
+    }
+  }
+
   var nom = existing ? (existing[iNombre]   || '') : (csvRow ? csvRow.nombre    || '' : (inactivoPropio ? inactivoPropio[IC.NOMBRE - 1]    || '' : ''));
   var cel = existing ? (existing[iCelular]  || '') : (csvRow ? csvRow.celular   || '' : (inactivoPropio ? inactivoPropio[IC.CELULAR - 1]   || '' : ''));
   var nomMulti = existing ? (existing[iNomMulti] || '') : (csvRow ? csvRow.nom_multi || '' : (inactivoPropio ? inactivoPropio[IC.NOM_MULTI - 1] || '' : ''));

@@ -158,6 +158,24 @@ function updateDirectorioSheet() {
   var resultadoDirectorio = _construirFilasDirectorio(activosPorTag, existingRows, csvMap, multiData, ss, colIdxMap, inactivosPorTag, playersPorTag, linksPorTag);
   var todasFilas = resultadoDirectorio.filas;
   _marcaDir('armar las filas del Directorio');
+  // PF601: el archivo permanente de celulares (05_Backup_CSV.gs) se alimenta con TODO lo que tenga celular, de lo mas viejo a lo mas nuevo (gana el ultimo): el CSV, la
+  // hoja Inactivos y las filas que acaban de armarse. Nunca borra; si falla, no detiene la actualizacion.
+  try {
+    var paresCelHist = [];
+    for (var tCsvH in csvMap) paresCelHist.push({ tag: tCsvH, prefijo: csvMap[tCsvH].prefijo, celular: csvMap[tCsvH].celular });
+    for (var tInaH in inactivosPorTag) {
+      var icH = inactivosPorTag[tInaH].ic;
+      if (icH) paresCelHist.push({ tag: tInaH, prefijo: icH[IC.PREFIJO - 1], celular: icH[IC.CELULAR - 1] });
+    }
+    var filasCelHist = todasFilas.concat(resultadoDirectorio.inactivasCompletas);
+    for (var fH = 0; fH < filasCelHist.length; fH++) {
+      paresCelHist.push({ tag: filasCelHist[fH][DC.TAG - 1], prefijo: filasCelHist[fH][DC.PREFIJO - 1], celular: filasCelHist[fH][DC.CELULAR - 1] });
+    }
+    _registrarCelularesHistorico_(paresCelHist);
+  } catch (eCelHist) {
+    Logger.log('[Celular-Historico] No se pudo actualizar el archivo permanente de celulares: ' + eCelHist);
+  }
+  _marcaDir('actualizar el archivo permanente de celulares');
   // PF601 (30-nov-2026, pedido de la usuaria: el celular se pierde cuando un jugador sale del clan; al salir toda su fila debe pasar a Inactivos sin perder nada):
   // antes Inactivos se actualizaba al FINAL, despues de reescribir el Directorio y de todo el formato. Si la ejecucion se cortaba entre una cosa y la otra (limite de
   // tiempo o un error), el jugador que habia salido ya no estaba en el Directorio y todavia no estaba en Inactivos: quedaba sin fila y sin celular. Ahora se guarda
@@ -919,6 +937,17 @@ function _construirFilasDirectorio(activosPorTag, existingRows, csvMap, multiDat
         var prefDeInactivos = soloDigitos(inactivosPorTag[tag].ic[IC.PREFIJO - 1]);
         if (prefDeInactivos && !csvRowParaFila.prefijo) csvRowParaFila.prefijo = prefDeInactivos;
         Logger.log('[Celular-Inactivos] ' + tag + ': respaldo de Celular tomado de la hoja Inactivos (la hoja Directorio y el CSV no lo traían).');
+      }
+    }
+    // PF601: ultimo respaldo de todos, el archivo permanente de celulares (solo si hoja, CSV e Inactivos no lo traian). Solo se usa si la fila no tiene celular propio.
+    var celHojaExiste = existingParaFila ? soloDigitos(existingParaFila[colIdxMap.celular]).length >= 7 : false;
+    if (!celHojaExiste && !(csvRowParaFila && soloDigitos(csvRowParaFila.celular).length >= 7)) {
+      var celHist = _celularHistoricoDe_(tag);
+      if (celHist) {
+        csvRowParaFila = Object.assign({}, csvRowParaFila || {});
+        csvRowParaFila.celular = celHist.celular;
+        if (celHist.prefijo && !csvRowParaFila.prefijo) csvRowParaFila.prefijo = celHist.prefijo;
+        Logger.log('[Celular-Historico] ' + tag + ': respaldo de Celular tomado del archivo permanente (ni la hoja Directorio, ni el CSV, ni Inactivos lo traian).');
       }
     }
     var fila = _construirFila(tag, dato.member, dato.clanInfo, dato.clanTag, existingParaFila, csvRowParaFila, tagMulticuenta, multiData, now, 'Activo', colIdxMap, playersParaFila, esReactivacion, inicioRachaGuerraPorTag[tag]);
