@@ -1840,6 +1840,7 @@ function _obtenerListaCandidatosNuevos() {
   // §PF578 (24-nov-2026): la lista usa la misma regla de «establecido» que la purga y la siembra (_esEstablecidoEnTerna_()). Antes usaba el mapa de Backup_Guerra.csv y las 3 últimas semanas cerradas con ataques y fame (§14B084, §14B085, §14B089). §PF580: el resultado sale de CacheService si hay uno reciente.
   var establecidos = _obtenerEstablecidosTerna_();
   var tMapa = Date.now();
+  var ultimasVisitas = _leerUltimaVisitaPerfilPorTag_(); // PF601: null si Visitas_Perfil.csv no se pudo leer
 
   for (var i = 0; i < dirData.length; i++) {
     var r = dirData[i];
@@ -1863,6 +1864,10 @@ function _obtenerListaCandidatosNuevos() {
       royaleApiUrl: 'https://royaleapi.com/player/' + tag.replace('#', '') + '/',
       yaEnNuevos: tagsEnNuevos.hasOwnProperty(tag.toUpperCase())
     });
+    if (ultimasVisitas) { // PF601: dias completos desde la ultima visita al perfil; null = sin visita registrada
+      var msVisita = ultimasVisitas[tag.toUpperCase()];
+      candidatos[candidatos.length - 1].diasSinVisita = msVisita ? Math.floor((Date.now() - msVisita) / 86400000) : null;
+    }
   }
 
   Logger.log('[Nuevos][Lista] ' + candidatos.length + ' candidato(s) · directorio ' + (tDir - tIni) + ' ms · hoja Nuevos ' + (tTags - tDir) + ' ms · mapa semanal ' + (tMapa - tTags) + ' ms' + (establecidos.desdeCache ? ' (caché)' : '') + ' · filtrado ' + (Date.now() - tMapa) + ' ms · total ' + (Date.now() - tIni) + ' ms');
@@ -2038,6 +2043,7 @@ function _importarNuevosYPerfiles_(candidatosPayload) {
   var correcciones = [];
   var sombra = { comparados: 0, difieren: 0, casos: [] }; // §PF434: «en sombra» de §PF432 punto 2 (compara el cálculo por tag del backend con el esNuevo de Tampermonkey)
   var candidatosConPerfil = 0, filasEnCurso = 0;
+  var tagsSinFilas = []; // PF601: perfiles visitados que no aportan ninguna fila a las correcciones
   for (var i = 0; i < candidatosPayload.length; i++) {
     var cand = candidatosPayload[i] || {};
     var tag = String(cand.tag || '').trim().toUpperCase();
@@ -2057,6 +2063,7 @@ function _importarNuevosYPerfiles_(candidatosPayload) {
 
     var filas = (cand.filasPerfil && cand.filasPerfil.length) ? cand.filasPerfil : [];
     if (filas.length) candidatosConPerfil++;
+    var correccionesAntes = correcciones.length;
     for (var f = 0; f < filas.length; f++) {
       var fp = filas[f] || {};
       if (temporadaEnCurso !== null && Number(fp.temporadaRoyaleApi) === Number(temporadaEnCurso) && Number(fp.semana) === Number(semanaEnCurso)) {
@@ -2074,7 +2081,9 @@ function _importarNuevosYPerfiles_(candidatosPayload) {
         clanPerfil: fp.clanPerfil || undefined
       });
     }
+    if (correcciones.length === correccionesAntes) tagsSinFilas.push(tag);
   }
+  _registrarVisitasPerfilSinFilas_(tagsSinFilas); // PF601
 
   var resultado = paraNuevos.length
     ? _aplicarImportacionNuevos(paraNuevos)

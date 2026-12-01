@@ -2729,6 +2729,44 @@ function _registrarVisitasPerfil_(visitas, ahora) {
   return { tags: tagsEnvio.length, guardado: true };
 }
 
+// PF601: ultima visita al perfil por tag (Visitas_Perfil.csv), para que «Miembros nuevos» pueda consultar solo a quienes no tienen datos recientes.
+// Devuelve { '#TAG': milisegundos }; la hora guardada es la de Lima (UTC-5). Si el archivo no existe o falla la lectura, devuelve null.
+function _leerUltimaVisitaPerfilPorTag_() {
+  try {
+    var carpeta = _getCsvSubcarpeta_('Tampermonkey', false);
+    if (!carpeta) return null;
+    var it = carpeta.getFilesByName(CGW_VISITAS_PERFIL_CSV);
+    if (!it.hasNext()) return null;
+    var filas = _parseCSV(it.next().getBlob().getDataAsString('UTF-8'));
+    var mapa = {};
+    for (var i = 1; i < filas.length; i++) {
+      var tag = String(filas[i][0] || '').trim().toUpperCase();
+      var ms = Date.parse(String(filas[i][2] || '').trim().replace(' ', 'T') + '-05:00');
+      if (tag && !isNaN(ms)) mapa[tag] = ms;
+    }
+    return mapa;
+  } catch (e) {
+    Logger.log('[CorreccionGuerra] AVISO: no se pudo leer ' + CGW_VISITAS_PERFIL_CSV + ' (' + (e.message || e) + ').');
+    return null;
+  }
+}
+
+// PF601: anota como visitados los perfiles que no mandaron ninguna fila a las correcciones (los demas ya los registra _aplicarCorreccionesGuerraImpl()). Toma el candado.
+function _registrarVisitasPerfilSinFilas_(tags) {
+  if (!tags || !tags.length) return;
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(30000)) { Logger.log('[CorreccionGuerra] Ocupado: no se anotaron ' + tags.length + ' visita(s) de perfil sin filas.'); return; }
+  try {
+    var visitas = {};
+    for (var i = 0; i < tags.length; i++) visitas[tags[i]] = { filas: 0, aplicadas: 0, sinCambios: 0 };
+    _registrarVisitasPerfil_(visitas, Utilities.formatDate(new Date(), 'America/Lima', 'yyyy-MM-dd HH:mm:ss'));
+  } catch (e) {
+    Logger.log('[CorreccionGuerra] AVISO: no se pudieron anotar las visitas de perfil sin filas (' + (e.message || e) + ').');
+  } finally {
+    lock.releaseLock();
+  }
+}
+
 /**
  * _guardarResumenTampermonkey_(boton, lineas, tags) [→ Contexto_Base_Web.md §PF555]
  * boton: una clave de CGW_RESUMEN_ARCHIVOS ('VerificarSemana', 'Nuevos', 'Elegidos' o 'CorreccionGuerra'); lineas: el registro final del panel de ese botón;
