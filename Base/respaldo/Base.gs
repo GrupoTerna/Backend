@@ -36,7 +36,7 @@ AVISO PARA CUALQUIER IA O PERSONA QUE EDITE ESTE PROYECTO:
    y es más difícil de manejar en archivos largos.
 */
 
-/* CÓDIGO CONSOLIDADO GENERADO EL 30/11/2026 18:41:12 */
+/* CÓDIGO CONSOLIDADO GENERADO EL 30/11/2026 19:52:38 */
 
 
 
@@ -2920,6 +2920,7 @@ var CFG = {
     LIDER_BG:'#ffcce5',   COLIDER_BG:'#ccffcc',
     VETERANO_BG:'#ffffcc', MIEMBRO_BG:'#e5ccff',
     ATAQUE_4:'#b7e1cd', ATAQUE_1_3:'#fce8b2', ATAQUE_0:'#f4c7c3',
+    ATAQUE_OPC:'#efefef', // §PF599: 0 ataques en el día opcional de un clan que ya cruzó la meta (gris, no rojo)
     BARCO_POS:'#f4c7c3',
     BARCO_CERO_BG:'#b7e1cd', BARCO_TOTAL_GRIS_BG:'#d9d9d9', BARCO_TOTAL_ROJO_BG:'#f4c7c3',
     // Azul "cumple" (totales de Ataques = 16 y totales de Puntaje >= Min_G del clan).
@@ -43972,6 +43973,9 @@ function updateControlSheet(ctxOverride) {
       Math.round(CONTROL_FORMATO_REBUILD_MAX_ELAPSED_MS / 3600000) + 'h).');
   }
 
+  // §PF599 (30-nov-2026): el 0 del domingo de un clan que ya cruzó la meta no se pinta de rojo. Va siempre después del formato pesado: ese formato reescribe todas las reglas.
+  if (fixedRows.length > 0) _aplicarExencionCruceControl_(sh, ctx, fixedRows.length);
+
   // FIX (02-ago-2026): mismo caso que _escribirDirectorio()/updateGuerraSheet()/ [→ Contexto_Base_Web.md §22B030]
   var _propsCtrlLinks = PropertiesService.getScriptProperties();
   var _ultimaLimpiezaLinksControl = Number(_propsCtrlLinks.getProperty('_controlLimpiarLinksUltimaVezMs')) || 0;
@@ -45360,6 +45364,84 @@ function _aplicarFmtCondicionalControl(sh, numJugadores) {
     var rangoBorde = sh.getRange(1, inicios[b], totalFilas, 1);
     rangoBorde.setBorder(null, true, null, null, null, null,
       CFG.COLORES.BORDE_GRIS, SpreadsheetApp.BorderStyle.SOLID_THICK);
+  }
+}
+
+// DÍA OPCIONAL POR CRUCE DE META EN CONTROL (§PF599: el 0 de un clan que ya cruzó no se pinta de rojo)
+
+/**
+ * _controlExencionCruceFormulas_(tagsPorSemana, letraClanTag, colInicioGrid) -- §PF599 punto 3 (30-nov-2026). Función pura.
+ * `tagsPorSemana` tiene 5 posiciones (semanas 1 a 5); cada una es el arreglo de Tags de los clanes que ya habían cruzado la meta al empezar el domingo de esa semana ([] si ninguno).
+ * Por la confirmación del §PF599 punto 1 la meta no se cruza antes del cierre del sábado, así que el único día que puede ser opcional es el domingo (cuarta columna de cada semana de Ataques).
+ * Devuelve [{ sem, col, formula }]: la fórmula pinta la celda solo si tiene un 0 y el Tag de su fila (columna Clan_Tag) es uno de esos clanes; el clan se compara por Tag, nunca por nombre.
+ */
+function _controlExencionCruceFormulas_(tagsPorSemana, letraClanTag, colInicioGrid) {
+  var res = [];
+  for (var sem = 0; sem < 5; sem++) {
+    var tags = (tagsPorSemana && tagsPorSemana[sem]) || [];
+    var validos = [];
+    for (var i = 0; i < tags.length; i++) {
+      var t = String(tags[i] || '').trim().toUpperCase();
+      if (/^#[0-9A-Z]+$/.test(t) && validos.indexOf(t) < 0) validos.push(t); // solo Tags bien formados: el valor entra en una fórmula
+    }
+    if (!validos.length) continue;
+    var col = colInicioGrid + sem * 5 + 3; // domingo
+    var letr = colLetter(col);
+    var cond = validos.map(function (t) { return '$' + letraClanTag + '4="' + t + '"'; }).join(',');
+    res.push({ sem: sem, col: col, formula: '=AND($' + letr + '4<>"", $' + letr + '4=0, OR(' + cond + '))' });
+  }
+  return res;
+}
+
+/**
+ * _aplicarExencionCruceControl_(sh, ctx, numFilas) -- §PF599 punto 3 (30-nov-2026).
+ * Si un clan ya cruzó la meta al empezar el domingo, atacar ese día no hacía falta: su 0 en Ataques sale en gris (CFG.COLORES.ATAQUE_OPC) y no con el rojo de ATAQUE_0.
+ * Se pone un conjunto pequeño de reglas ANTES de las demás (la primera regla que cumple manda). Corre en cada actualización, aunque el formato pesado se salte, porque el cruce
+ * cambia con los datos: quita las reglas de una corrida anterior (las que usan la columna Clan_Tag con `$X4="#TAG"`) y solo reescribe si cambiaron. Un error aquí se registra y no detiene la hoja.
+ */
+function _aplicarExencionCruceControl_(sh, ctx, numFilas) {
+  try {
+    if (!sh || !ctx || numFilas < 1) return;
+    var COL_INICIO_GRID = 17;
+    var letraTag = colLetter(CONTROL_COL_CLAN_TAG);
+    var tagsPorSemana = [];
+    for (var sem = 0; sem < 5; sem++) {
+      var tags = [];
+      var pIdxDom = sem * 7 + 3 + 3; // periodIndex del domingo de la semana sem+1
+      if (pIdxDom <= ctx.periodIndex) {
+        for (var t = 0; t < CFG.TERNA_TAGS.length; t++) {
+          if (_clanYaCruzoMetaEnPeriodo(CFG.TERNA_TAGS[t], pIdxDom, ctx.temporada, true)) tags.push(CFG.TERNA_TAGS[t]);
+        }
+      }
+      tagsPorSemana.push(tags);
+    }
+    var deseadas = _controlExencionCruceFormulas_(tagsPorSemana, letraTag, COL_INICIO_GRID);
+    var marca = '$' + letraTag + '4="';
+    var actuales = sh.getConditionalFormatRules();
+    var base = [], firmasActuales = [];
+    for (var i = 0; i < actuales.length; i++) {
+      var cond = actuales[i].getBooleanCondition();
+      var vals = cond ? cond.getCriteriaValues() : null;
+      if (vals && vals.length && String(vals[0]).indexOf(marca) >= 0) {
+        firmasActuales.push(String(vals[0]) + '|' + actuales[i].getRanges()[0].getA1Notation());
+      } else {
+        base.push(actuales[i]);
+      }
+    }
+    var reglas = [], firmasNuevas = [];
+    for (var d = 0; d < deseadas.length; d++) {
+      var rango = sh.getRange(4, deseadas[d].col, numFilas, 1);
+      reglas.push(SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied(deseadas[d].formula).setBackground(CFG.COLORES.ATAQUE_OPC).setRanges([rango]).build());
+      firmasNuevas.push(deseadas[d].formula + '|' + rango.getA1Notation());
+    }
+    if (firmasActuales.length === firmasNuevas.length && firmasActuales.join('\n') === firmasNuevas.join('\n')) {
+      Logger.log('[Control] Días opcionales por cruce de meta: sin cambios (' + firmasNuevas.length + ' regla(s)).');
+      return;
+    }
+    sh.setConditionalFormatRules(reglas.concat(base));
+    Logger.log('[Control] Días opcionales por cruce de meta: ' + firmasNuevas.length + ' regla(s) (antes ' + firmasActuales.length + '); el 0 de ese domingo sale gris, no rojo.');
+  } catch (e) {
+    Logger.log('[Control] No se pudo aplicar la exención por cruce de meta: ' + e.message);
   }
 }
 
