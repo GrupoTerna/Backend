@@ -78,12 +78,11 @@ function _updateInactivos(ss, dirData) {
     if (esAdmin) continue; // Admins: nunca en Inactivos.
 
     var esInactivo = String(r[DC.ESTADO - 1]) === 'Inactivo';
-    var vet = String(r[DC.VETADO - 1] || '').trim().toLowerCase();
-    var esVetado = (vet === 'sí' || vet === 'si');
     var clanTagFila = String(r[DC.CLAN_TAG - 1] || '').trim();
     var activoEnVetado = (String(r[DC.ESTADO - 1]) === 'Activo') && (clanTagFila === CFG.VETADO_TAG);
 
-    if ((esInactivo && !esVetado) || activoEnVetado) {
+    // PF601 (30-nov-2026, regla de la usuaria): el vetado inactivo TAMBIEN pasa a Inactivos con su celular (la hoja Vetados no tiene esa columna).
+    if (esInactivo || activoEnVetado) {
       var tg = String(r[DC.TAG - 1] || '').trim();
       if (tg) {
         candidatas[tg] = _proyectarInactivos(r);
@@ -126,6 +125,7 @@ function _updateInactivos(ss, dirData) {
     var filaCand = candidatas[tg];
     var filaPrev = existentesPorTag[tg];
     if (filaPrev) {
+      _conservarDatosPreviosInactivo_(filaCand, filaPrev);
       if (soloDigitos(filaCand[IC.CELULAR - 1]).length < 7 && soloDigitos(filaPrev[IC.CELULAR - 1]).length >= 7) {
         filaCand[IC.CELULAR - 1] = filaPrev[IC.CELULAR - 1];
         if (!soloDigitos(filaCand[IC.PREFIJO - 1]) && soloDigitos(filaPrev[IC.PREFIJO - 1])) filaCand[IC.PREFIJO - 1] = filaPrev[IC.PREFIJO - 1];
@@ -164,6 +164,18 @@ function _updateInactivos(ss, dirData) {
     sh.getRange(2, IC.CELULAR, filas.length, 1).setNumberFormat('### ### ### ###');
   }
   _aplicarDropdownsInactivos(sh, filas.length);   // 👈 NUEVO
+}
+
+// PF601: columnas escritas a mano (o por la web) que una fila nueva de Inactivos nunca debe borrar: si la candidata llega vacia y la hoja ya tenia valor, se conserva.
+// Celular y Prefijo se tratan aparte en _updateInactivos().
+function _conservarDatosPreviosInactivo_(filaNueva, filaPrevia) {
+  var campos = ['NOM_MULTI', 'PRESTAMO', 'WSP_G', 'ETIQUETA', 'PERMISO', 'INICIALES', 'VETADO', 'RAZON', 'FECHA_ING', 'FECHA_LIM', 'VIGENCIA', 'COMENTARIO'];
+  for (var i = 0; i < campos.length; i++) {
+    var col = IC[campos[i]] - 1;
+    var nuevo = filaNueva[col];
+    var previo = filaPrevia[col];
+    if ((nuevo === '' || nuevo === null || nuevo === undefined) && previo !== '' && previo !== null && previo !== undefined) filaNueva[col] = previo;
+  }
 }
 
 /**
