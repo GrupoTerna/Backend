@@ -200,6 +200,7 @@ function doGet(e) {
   if (e && e.parameter && typeof e.parameter.accion === 'string' && e.parameter.accion.indexOf('web') === 0) {
     var esAdminValidoGet = !!(e.parameter.sessionToken && _webAuthValidar(e.parameter.sessionToken));
     if (_webRateLimitExcedido(esAdminValidoGet)) return _webRespuesta429();
+    if (esAdminValidoGet) _accesosRegistrarActividad_(e.parameter.sessionToken); // §PF602: «última actividad» del administrador, limitada a una escritura cada 2 min por sesión
   }
   if (e && e.parameter && e.parameter.accion === 'webRoster') {
     if (e.parameter.token !== WEB_MEMBER_TOKEN) {
@@ -1137,6 +1138,32 @@ function doGet(e) {
     }
   }
 
+  // §PF602 (30-nov-2026): registro de accesos de administradores. webAccesosListar (GET, solo el Celular del panel de permisos) y webAdminPing (GET, latido de la web para el estado «en línea»). Ver 61_Registro_Accesos.gs.
+  if (e && e.parameter && e.parameter.accion === 'webAccesosListar') {
+    try {
+      return ContentService
+        .createTextOutput(JSON.stringify(_webAccesosListar(e.parameter.sessionToken)))
+        .setMimeType(ContentService.MimeType.JSON);
+    } catch (err) {
+      Logger.log('[Web] Error interno: ' + err.toString());
+      return ContentService
+        .createTextOutput(JSON.stringify({ ok: false, error: 'Ocurrió un error interno. Si el problema persiste, avisa al administrador.', code: 500 }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+  }
+  if (e && e.parameter && e.parameter.accion === 'webAdminPing') {
+    try {
+      return ContentService
+        .createTextOutput(JSON.stringify(_webAdminPing(e.parameter.sessionToken)))
+        .setMimeType(ContentService.MimeType.JSON);
+    } catch (err) {
+      Logger.log('[Web] Error interno: ' + err.toString());
+      return ContentService
+        .createTextOutput(JSON.stringify({ ok: false, error: 'Ocurrió un error interno. Si el problema persiste, avisa al administrador.', code: 500 }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+  }
+
   // NUEVO (05-oct-2026): estado de la actualizacion manual de roster pedida desde la web. GET, SOLO LECTURA, requiere
   // sesion de admin con la Funcion 'Actualizar roster'. Ver _webAdminEstadoActualizacion() en 41_Web_ActualizarRoster.gs.
   if (e && e.parameter && e.parameter.accion === 'webAdminEstadoActualizacion') {
@@ -1186,6 +1213,7 @@ function doPost(e) {
     try {
       var payloadRL = JSON.parse(e.postData.contents);
       esAdminValidoPost = !!(payloadRL && payloadRL.sessionToken && _webAuthValidar(payloadRL.sessionToken));
+      if (esAdminValidoPost) _accesosRegistrarActividad_(payloadRL.sessionToken); // §PF602
     } catch (eRL) {
       esAdminValidoPost = false;
     }

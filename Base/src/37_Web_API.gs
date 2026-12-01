@@ -255,6 +255,7 @@ function _webAuthLogin(celular, clave) {
     }
   }
   if (!credencialesOk) {
+    _accesosRegistrarFallo_(celularNorm); // §PF602: solo de administradores que existen; no rompe el login (61_Registro_Accesos.gs)
     return { ok: false, error: 'Celular o clave incorrectos.' };
   }
 
@@ -268,6 +269,7 @@ function _webAuthLogin(celular, clave) {
     clanesAdmin: admin.clanesAdmin
   };
   CacheService.getScriptCache().put('WEBSESSION_' + token, JSON.stringify(sesion), WEB_SESSION_DURACION_SEG);
+  _accesosRegistrarIngreso_(celularNorm); // §PF602: último ingreso, actividad, contador e historial (61_Registro_Accesos.gs)
   return {
     ok: true,
     token: token,
@@ -289,6 +291,12 @@ function _webAuthValidar(token) {
 // _webAuthLogout(token): FIX B-27 (18-sep-2026) borra 'WEBSESSION_'+token de CacheService para invalidar de verdad la sesión (antes 'Cerrar sesión' solo borraba el localStorage); idempotente, siempre ok:true; solo para el botón explícito 'Cerrar sesión'. [→ Contexto_Base_Web.md §37B015]
 function _webAuthLogout(token) {
   if (token) {
+    try {
+      var admCierre = _webAuthObtenerAdmin(token); // §PF602: se lee antes de borrar la sesión, para saber de quién es el cierre
+      if (admCierre && admCierre.celular) _accesosRegistrarCierre_(soloDigitos(admCierre.celular));
+    } catch (eCierre) {
+      Logger.log('[Web-Auth] Cierre no anotado en el registro de accesos: ' + eCierre.message);
+    }
     try {
       CacheService.getScriptCache().remove('WEBSESSION_' + String(token));
     } catch (e) {
