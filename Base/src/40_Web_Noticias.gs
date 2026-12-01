@@ -422,15 +422,16 @@ function _noticiasGuerra_(semana) {
   }
 
   // Días OPCIONALES por clan (meta ya cruzada al empezar el día): atacar no se exige. Misma regla que el
-  // Control y el perfil (_clanYaCruzoMetaEnPeriodo(), 22_ControlCalendario.gs), pero aquí se evalúan viernes, sábado y domingo
-  // (criterio unificado 07-oct-2026; Supercell no confirma desde qué día se puede cruzar la meta): el jueves no puede ser opcional; coliseo tampoco.
+  // Control y el perfil (_clanYaCruzoMetaEnPeriodo(), 22_ControlCalendario.gs). PF599 (30-nov-2026): solo el domingo puede ser opcional
+  // (_pIdxPuedeSerDiaOpcional_()); jueves, viernes y sábado nunca; coliseo tampoco.
   var opcPorClan = {};
   function opcionales(clan) {
     if (opcPorClan[clan]) return opcPorClan[clan];
     var r = [false, false, false, false];
-    // Criterio unificado (07-oct-2026): índices 1..3 (viernes, sábado, domingo). Que solo se haya visto cruzar el domingo no es
-    // una regla confirmada por Supercell. «Ganar al terminar el sábado» y «meta ya cruzada» son lo mismo.
+    // PF599 (30-nov-2026): se recorren los índices 1..3, pero _pIdxPuedeSerDiaOpcional_() deja pasar solo el domingo (3): la meta
+    // no se cruza antes de cerrar el sábado. «Ganar al terminar el sábado» y «meta ya cruzada» son lo mismo.
     for (var d = 1; d < 4; d++) {
+      if (!_pIdxPuedeSerDiaOpcional_(baseP + d)) continue; // PF599 (30-nov-2026): solo el domingo puede ser opcional
       if (!clanDias[clan] || !clanDias[clan][d]) continue;
       try {
         if (typeof _clanYaCruzoMetaEnPeriodo === 'function' &&

@@ -1315,6 +1315,17 @@ function _esPeriodoDeColiseo_(temporada, pIdx) {
 }
 
 /**
+ * _pIdxPuedeSerDiaOpcional_(pIdx) — PF599 punto 1 (30-nov-2026): solo el DOMINGO (pIdx % 7 === 6) puede ser un día opcional por meta cruzada.
+ * Con 3435 puntos como máximo por día (3000 del puesto + 435 de defensas), jueves y viernes suman 6870 y la meta (META_GUERRA_PROGRESO, 10 000)
+ * no se alcanza antes de cerrar el sábado. Es la única regla de «qué día puede ser opcional»: la usan _clanYaCruzoMetaEnPeriodo(), los días
+ * opcionales de la web y de Noticias. [→ Contexto_Base_Web.md §PF599]
+ */
+function _pIdxPuedeSerDiaOpcional_(pIdx) {
+  var p = Number(pIdx);
+  return isFinite(p) && p >= 0 && (p % 7) === 6;
+}
+
+/**
  * _clanYaCruzoMetaEnPeriodo(nombreClan, periodIndex, temporada, permitirCache) [→ Contexto_Base_Web.md §22B056]
  */
 function _clanYaCruzoMetaEnPeriodo(nombreClan, periodIndex, temporada, permitirCache) {
@@ -1327,7 +1338,8 @@ function _clanYaCruzoMetaEnPeriodo(nombreClan, periodIndex, temporada, permitirC
     if (!buscado || !isFinite(pIdx)) return false;
     if (temporada !== undefined && temporada !== null && temporada !== '') {
       // CAMBIO (07-oct-2026, criterio unificado; reemplaza el límite al domingo del 06-oct): el jueves nunca es opcional… [→ Contexto_Base_Web.md §22B057]
-      if ((pIdx % 7) <= 3) return false;
+      // PF599 (30-nov-2026): desde el 30-nov-2026 solo el domingo puede ser opcional (viernes y sábado tampoco: la meta no se cruza antes de cerrar el sábado). [→ Contexto_Base_Web.md §PF599]
+      if (!_pIdxPuedeSerDiaOpcional_(pIdx)) return false;
       // TANDA 9 (21-sep-2026): semana de COLISEO (última de la temporada) -> nunca [→ Contexto_Base_Web.md §22B058]
       if (_esPeriodoDeColiseo_(temporada, pIdx)) return false;
       var claveMemo = _cruceNormTemporada_(temporada) + '|' + buscado + '|' + pIdx; // PF407: buscado es el Tag

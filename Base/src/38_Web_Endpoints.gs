@@ -2291,7 +2291,7 @@ function _getDatosDashboardCalcular_() {
   }
 
   // NUEVO 05-oct-2026: marca `metaCruzada` por clan en 'Guerra de hoy'; solo en día de guerra, nunca jueves ni coliseo; usa SOLO _cruceMetaDesdeGuerraLogs_() (en memoria, sin JSON de Drive ni cache de API); campo aditivo, solo `true`; si falla se ignora. VERIFICAR el tiempo de ?dashboard=json tras desplegar. [→ Contexto_Base_Web.md §38B126]
-  if (ctx.esDiaGuerra && Number(ctx.periodIndex) % 7 > 3) { // 07-oct-2026: viernes a domingo se evalúan con Guerra_Logs (criterio unificado con _diasOpcionalesClanSemana_()). [→ Contexto_Base_Web.md §38B127]
+  if (ctx.esDiaGuerra && _pIdxPuedeSerDiaOpcional_(ctx.periodIndex)) { // PF599 (30-nov-2026): solo el domingo. Antes (07-oct-2026): viernes a domingo se evalúan con Guerra_Logs (criterio unificado con _diasOpcionalesClanSemana_()). [→ Contexto_Base_Web.md §38B127]
     try {
       if (!_esPeriodoDeColiseo_(ctx.temporada, ctx.periodIndex)) {
         Object.keys(guerraPorClan).forEach(function (clanNombreM) {
@@ -2946,7 +2946,7 @@ function _getParticipantesGuerraTemporada_(temporada, temporadaReal) {
   return res;
 }
 
-// _diasOpcionalesClanSemana_(clan, temporada, sIdx, memo) — NUEVO 05-oct-2026: letras (v/s/d) de los días en que el clan ya había cruzado la meta; jueves y coliseo nunca; solo _cruceMetaDesdeGuerraLogs_() (memoizado); sin dato no se marca. [→ Contexto_Base_Web.md §38B166]
+// _diasOpcionalesClanSemana_(clan, temporada, sIdx, memo) — NUEVO 05-oct-2026: letras de los días en que el clan ya había cruzado la meta; desde el 30-nov-2026 (PF599) solo puede salir 'd' (domingo); jueves, viernes, sábado y coliseo nunca; solo _cruceMetaDesdeGuerraLogs_() (memoizado); sin dato no se marca. [→ Contexto_Base_Web.md §38B166]
 function _diasOpcionalesClanSemana_(clan, temporada, sIdx, memo) {
   var k = String(clan || '');
   if (memo.hasOwnProperty(k)) return memo[k];
@@ -2956,6 +2956,7 @@ function _diasOpcionalesClanSemana_(clan, temporada, sIdx, memo) {
     if (!memo['__coliseo'] && k) {
       var letras = ['j', 'v', 's', 'd'];
       for (var d = 1; d < 4; d++) {
+        if (!_pIdxPuedeSerDiaOpcional_(sIdx * 7 + 3 + d)) continue; // PF599 (30-nov-2026): solo el domingo (d = 3)
         if (_cruceMetaDesdeGuerraLogs_(k, sIdx * 7 + 3 + d, temporada) === true) res.push(letras[d]);
       }
     }

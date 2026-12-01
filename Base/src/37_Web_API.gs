@@ -1283,7 +1283,7 @@ function _webDiasOpcionalesIngresoGuerra_(clanNombre, ref, memo) {
       var offRef = (pRef % 7) - 3; // 0=jueves ... 3=domingo
       for (var d = 1; d <= offRef && d <= 3; d++) {
         var pIdx = pRef - offRef + d;
-        if (pIdx % 7 > 3 && !_esPeriodoDeColiseo_(ref.temporada, pIdx) &&
+        if (_pIdxPuedeSerDiaOpcional_(pIdx) && !_esPeriodoDeColiseo_(ref.temporada, pIdx) && // PF599: solo el domingo
             _cruceMetaDesdeGuerraLogs_(clave, pIdx, ref.temporada) === true) res[d] = true;
       }
     }
@@ -3116,7 +3116,8 @@ function _webHistorialGuerraComparador(tag1, tag2, opciones) {
         // NUEVO 05-oct-2026 (los días con meta ya cruzada se muestran como opcionales): campo ADITIVO opcional:true solo cuando el clan ya había cruzado la meta al empezar ese día; nunca el jueves (pIdx % 7 === 3, misma regla que _clanYaCruzoMetaEnPeriodo(), 22_ControlCalendario.gs) ni en semana de coliseo; sin dato de Guerra_Logs no se marca; ataques/fame/barcos no se alteran; usa _cruceMetaDesdeGuerraLogs_() (en memoria, Guerra_Logs leído una vez). [→ Contexto_Base_Web.md §37B179]
         try {
           // 07-oct-2026 (criterio unificado): viernes a domingo (pIdx % 7 > 3) se evalúan con Guerra_Logs; Supercell no confirma desde qué día se puede cruzar la meta. [→ Contexto_Base_Web.md §37B180]
-          if (r.clan && isFinite(r.pIdx) && r.pIdx % 7 > 3 &&
+          // PF599 (30-nov-2026): solo el domingo puede ser opcional; viernes y sábado nunca (la meta no se cruza antes de cerrar el sábado). [→ Contexto_Base_Web.md §PF599]
+          if (r.clan && isFinite(r.pIdx) && _pIdxPuedeSerDiaOpcional_(r.pIdx) &&
               !_esPeriodoDeColiseo_(r.temporada, r.pIdx) &&
               _cruceMetaDesdeGuerraLogs_(r.clan, r.pIdx, r.temporada) === true) o.opcional = true;
         } catch (eOpc) { /* sin marca: lado conservador */ }
