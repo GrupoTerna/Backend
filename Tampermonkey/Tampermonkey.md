@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Familia Terna - Corrección de Guerra + Miembros Nuevos + Verificar Semana (RoyaleAPI)
 // @namespace    familia-terna-correccion-guerra
-// @version      3.45
+// @version      3.46
 // @description  Corrección de guerra (Ataques/Fame/Barcos de clanes Terna), detección de miembros nuevos (historial en otro clan) y verificación de la semana en curso contra /war/race (cuarto flujo independiente, deja discrepancias pendientes de aprobación manual) desde RoyaleAPI. Corrección de guerra: PRIMERO lee las 4 páginas "War Log" (fuente principal, con Barcos, sin pegar nada a mano), usa "War Analytics" SOLO de respaldo para los clanes cuyo Log no cargó, y SOLO para los jugadores que sigan sin cubrirse recurre al método anterior (perfil por perfil). v2.3: los tokens ya no van escritos en el script; se guardan en Tampermonkey (botón 🔑 del panel) y un 401 del backend se reporta como tal. v2.4: los tokens se piden en un formulario dentro de la página (no se cierra al cambiar de pestaña) y los 3 botones muestran «Cargando». v2.5: si Cloudflare pide verificación, el proceso se queda en espera (sin recargar ni saltar jugadores), te avisa con notificación/sonido/título parpadeante y continúa solo al resolverla. v2.6: un 401 ya no borra el token guardado (un solo rechazo puntual dejaba todos los envíos siguientes con token vacío), los lotes que fallan se conservan en cola en vez de perderse, y tras repetidos rechazos/fallos el proceso se pausa solo en vez de seguir sin poder guardar. v2.7: botón 🩺 que prueba la URL y cada token (sin tocar datos) y limpia lo que se pega en el formulario de tokens (comillas, «NOMBRE=», espacios invisibles). v2.8 (pedido usuario): el panel ahora se puede redimensionar a voluntad arrastrando su esquina inferior derecha (como cualquier ventana), y el tamaño elegido se recuerda entre páginas aunque el script navegue constantemente. Además, la verificación de Cloudflare ya NO reproduce sonido ni muestra notificación de escritorio — el aviso queda solo en el título de la pestaña (parpadeante) y el banner rojo en pantalla. v2.9 (pedido usuario, Fase 15a del plan): el Log pasa a ser la fuente principal y Analytics queda solo de respaldo (se visita únicamente si el Log de algún clan no cargó); si un jugador aparece en el Log de 2 o más clanes Terna la misma semana, ataques/fame/barcos se SUMAN antes de enviarlos (antes la segunda fila pisaba a la primera); y el Perfil ya no reenvía semanas que Log/Analytics aportaron en la misma corrida. v3.0 (pedido usuario, Fase 15 tanda 2): el script DEJA DE SUMAR entre clanes; cada fila de Log/Analytics se envía por separado con su clanTag (una fila por jugador, semana y clan) y el backend hace la suma para Control/Control_2. Las filas del Perfil siguen saliendo sin clanTag. v3.1 (pedido usuaria, Verificar semana en curso sin respuesta): ese botón ya no pide la lista completa de jugadores (pide solo los clanes, modo=clanes) y su envío final tiene un tiempo máximo con aviso en el panel. [→ Contexto_Base_Web.md §PF041] v3.2 (pedido usuaria, formato ancho de Correcciones_Guerra.csv, §PF164): cada fila del Perfil sale marcada con fuente:'perfil' (el backend guarda así de dónde salió la columna RoyaleAPI: «perfil» o «desconocido»), y al iniciar la Corrección de Guerra se puede FORZAR la lectura del perfil de ciertos jugadores (las cuentas con varios clanes o los tags que se escriban): se visita su perfil aunque Log/Analytics ya los cubrieran y se reenvían TODAS sus semanas, aunque ya estén guardadas, para llenar de verdad la columna RoyaleAPI. v3.4 (pedido usuaria, 24-oct-2026, §PF234): cuarto botón «Corrección de jugadores elegidos»: escribes los tags y lee la semana en curso (River Race), el Log, Analytics y el perfil, pero guarda y envía SOLO a esos jugadores; al final lista las diferencias entre fuentes. Antes, forzar perfiles solo cambiaba la fase de Perfiles y el Log y Analytics enviaban a toda la comunidad. v3.5 (pedido usuaria, 25-oct-2026, §PF236): cuando se visita un perfil se envían TODAS sus filas (ya no se descartan las semanas cubiertas por Log/Analytics ni las ya guardadas) y el backend decide qué conserva: una fila igual a la guardada no se reescribe. v3.6 (pedido usuaria, 25-oct-2026, §PF237): el panel muestra «REVISAR PERFIL» cuando el backend reemplaza un valor del perfil ya guardado por otro distinto (antes/ahora), y el perfil ya no envía la semana en curso. v3.8 (pedido usuaria, 25-oct-2026, §PF243): el botón de miembros nuevos manda TODO lo que lee de cada perfil visitado (las semanas del perfil de todos los candidatos, no solo de los que cuentan como nuevos) y el backend decide qué guarda en la hoja «Nuevos» y qué en Correcciones_Guerra.csv; el panel muestra cuántas filas del perfil se aplicaron, cuántas estaban sin cambios y los avisos «REVISAR PERFIL». v3.15 (pedido usuaria, 30-oct-2026, §PF303): los cuatro botones del panel se ordenan de arriba abajo: Verificar Semana en Curso, miembros nuevos, jugadores elegidos y Corrección de Guerra completa. v3.20 (pedido usuaria, 2-nov-2026, §PF341): el perfil que visitan «Miembros nuevos» y «Corrección de jugadores elegidos» también se envía a los JSON individuales (Histórico de Guerra), incluso el de quien ya no está en los clanes Terna (solo en su JSON individual); «Miembros nuevos» ahora pide también el token del Histórico de Guerra. v3.21: el histórico de Guerra (JSON individual) manda el tag del clan en todas las filas, también las del Log, Analytics y River Race. v3.22: el nombre del clan de las filas del perfil sale limpio (sin la fecha pegada) también en las de clanes Terna. v3.24 (pedido usuaria, 4-nov-2026, §PF363): el botón «Corrección de Guerra» ya no abre el cuadro de perfiles a forzar (VARIOS o tags): trabaja con todos los jugadores; elegir perfiles es cosa de «Corrección de jugadores elegidos». v3.23 (pedido usuaria, 4-nov-2026, §PF362): al leer el Log de cada clan, los botones «Corrección de Guerra» y «Corrección de jugadores elegidos» también leen la tabla resumen de arriba (puesto, barcos, cambio de trofeos y trofeos finales de cada semana de cada temporada) y la envían al backend, que la guarda en Trofeos_Guerra_RoyaleAPI.csv y la compara con Guerra_Logs. v3.27 (§PF474): «Verificar Semana en Curso» manda el Tag de cada clan (clanTag) junto con el nombre en cada jugador, para que el backend compare cada clan contra lo que Guerra tiene de ESE clan y deje la diferencia con el clan al que corresponde. v3.34 (§PF507): si al visitar un perfil RoyaleAPI responde con la página 404 «Player tag … not found» (cuenta baneada o tag sin ningún registro), el script lo detecta de inmediato, manda el tag al backend (Tags_Sin_Perfil en Drive) y pasa al siguiente jugador, en lugar de esperar el botón, reintentar tres veces y saltarlo sin dejar marca. v3.39 (pedido usuaria, 24-nov-2026, §PF576): la Corrección de Guerra sin backfill también visita el perfil de los ingresos recientes y de quienes siguen en la hoja «Nuevos» (campo nuevosParaPerfil de la lista del backend), aunque Log o Analytics ya los cubran, para que la hoja «Nuevos» reciba su historial.
 // @author       Familia Terna
 // @match        https://royaleapi.com/*
@@ -443,23 +443,33 @@
     }
   }
 
+  // v3.46 (§PF601): llama a alVencer() si en `ms` nadie cerró la solicitud. Devuelve cerrar(): true solo la primera vez (una respuesta tardía se ignora).
+  function _guardiaRespuesta(ms, alVencer) {
+    var cerrada = false;
+    var t = setTimeout(function () { if (cerrada) return; cerrada = true; alVencer(); }, ms);
+    return function () { if (cerrada) return false; cerrada = true; clearTimeout(t); return true; };
+  }
+
   function _postBackend(accion, tokenId, cuerpo, prefijoError, prefijoRed, callback, opciones) {
     var reintento401 = false;
-    var timeoutMs = (opciones && opciones.timeoutMs) || 0; // PF041: 0 = sin tope (como antes)
+    var timeoutMs = (opciones && opciones.timeoutMs) || ENVIO_TIMEOUT_MS; // v3.46 (§PF601): siempre hay tope (antes, 0 = sin tope)
     function enviar() {
+      function vencer() {
+        var msgT = prefijoRed + 'el backend no respondió en ' + Math.round(timeoutMs / 1000) + ' s (puede estar lento; el envío pudo haberse procesado igual).';
+        _registrarResultadoEnvio(msgT, null, tokenId);
+        callback(msgT, null);
+      }
+      var cerrar = _guardiaRespuesta(timeoutMs + GUARDIA_MARGEN_MS, vencer);
       var url = WEBAPP_URL + '?accion=' + accion + '&token=' + encodeURIComponent(leerToken(tokenId));
       GM_xmlhttpRequest({
         method: 'POST',
         url: url,
         data: cuerpo,
         headers: { 'Content-Type': 'application/json' },
-        timeout: timeoutMs || undefined,
-        ontimeout: function () {
-          var msgT = prefijoRed + 'el backend no respondió en ' + Math.round(timeoutMs / 1000) + ' s (puede estar lento; el envío pudo haberse procesado igual).';
-          _registrarResultadoEnvio(msgT, null, tokenId);
-          callback(msgT, null);
-        },
+        timeout: timeoutMs,
+        ontimeout: function () { if (cerrar()) vencer(); },
         onload: function (res) {
+          if (!cerrar()) return;
           _interpretarRespuesta(res, tokenId, prefijoError, function (err, data) {
             if (data && data.code === 401 && !reintento401) {
               reintento401 = true;
@@ -474,6 +484,7 @@
           });
         },
         onerror: function (e) {
+          if (!cerrar()) return;
           var msg = prefijoRed + JSON.stringify(e);
           _registrarResultadoEnvio(msg, null, tokenId);
           callback(msg, null);
@@ -526,6 +537,13 @@
   var REINTENTO_401_MS = 3000;          // espera antes de repetir UNA vez un envío rechazado con 401
   var FALLOS_ENVIO_MAX = 3;             // envíos seguidos fallidos (cualquier causa) tras los cuales el proceso se pausa solo
   var HISTORIAL_ESPERA_MAX_MS = 120000; // tope de espera por la respuesta del histórico antes de navegar a la siguiente página
+  // v3.46 (§PF601): contra los cuelgues. Ninguna solicitud queda sin tope y, si un proceso no avanza, la página se recarga sola.
+  var ENVIO_TIMEOUT_MS = 180000;        // tope de un envío al backend cuando no se indica otro
+  var GUARDIA_MARGEN_MS = 15000;        // margen sobre el tope antes de dar por perdida una solicitud de la que Tampermonkey no avisa nada
+  var VIGIA_SIN_AVANCE_MS = 300000;     // sin ninguna línea nueva en el registro durante este tiempo se recarga la página
+  var VIGIA_MAX_RECARGAS = 3;           // recargas seguidas en la misma posición
+  var VIGIA_CADA_MS = 20000;
+  var _ultimoAvanceMs = Date.now();
 
   // FIX (15-ago-2026, pedido usuario: "se demora más de una hora cada
   // corrida... para los nuevos"). Causa principal encontrada: tanto
@@ -571,6 +589,7 @@
     try { return JSON.parse(raw); } catch (e) { return null; }
   }
   function guardarEstado(estado) {
+    _anotarHistorialEnVuelo(estado);
     GM_setValue(STATE_KEY, JSON.stringify(estado));
   }
   function borrarEstado() {
@@ -650,6 +669,8 @@
       riverraceTotalClanesOk: 0,
       riverraceTotalClanesError: 0,
       riverraceTotalClanesSinGuerra: 0, // v3.28 (§PF475): clanes omitidos por no tener guerra abierta (no es error)
+      verifParticipantes: [], // v3.46 (§PF601): lo leído en River Race para «Verificar semana» (todos los jugadores de la página)
+      verifHecha: false,
       clanesSinGuerra: [], // v3.28 (§PF475): lo completa _aplicarClanesSinGuerra() con lo que manda el backend
       temporadaRoyaleApiActual: temporadaRoyaleApiActual || null,
       semanaActual: semanaActual || null,
@@ -869,6 +890,7 @@
   }
 
   function log(estado, msg) {
+    _ultimoAvanceMs = Date.now();
     var linea = '[' + new Date().toLocaleTimeString() + '] ' + msg;
     console.log('[CorreccionGuerra] ' + msg);
     estado.log.push(linea);
@@ -894,6 +916,7 @@
     try { return JSON.parse(raw); } catch (e) { return null; }
   }
   function guardarEstadoNuevos(estado) {
+    _anotarHistorialEnVuelo(estado);
     GM_setValue(STATE_KEY_NUEVOS, JSON.stringify(estado));
   }
   function borrarEstadoNuevos() {
@@ -931,6 +954,7 @@
   }
 
   function logNuevos(estado, msg) {
+    _ultimoAvanceMs = Date.now();
     var linea = '[' + new Date().toLocaleTimeString() + '] ' + msg;
     console.log('[Nuevos] ' + msg);
     estado.log.push(linea);
@@ -1005,6 +1029,7 @@
   }
 
   function logRace(estado, msg) {
+    _ultimoAvanceMs = Date.now();
     var linea = '[' + new Date().toLocaleTimeString() + '] ' + msg;
     console.log('[VerificarSemanaRace] ' + msg);
     estado.log.push(linea);
@@ -1022,18 +1047,19 @@
   function pedirListaJugadores(callback, soloClanes) {
     // PF041: soloClanes=true -> el backend omite Directorio y cobertura (Verificar semana en curso no los usa). [→ Contexto_Base_Web.md §PF041]
     var url = WEBAPP_URL + '?accion=listaCorreccionGuerra' + (soloClanes ? '&modo=clanes' : '') + '&token=' + encodeURIComponent(leerToken('cg'));
+    var cerrar = _guardiaRespuesta(LISTA_TIMEOUT_MS + GUARDIA_MARGEN_MS, function () { callback('Sin respuesta pidiendo la lista de jugadores.', null); });
     GM_xmlhttpRequest({
       method: 'GET',
       url: url,
       timeout: LISTA_TIMEOUT_MS,
       onload: function (res) {
-        _interpretarRespuesta(res, 'cg', 'Respuesta inválida del backend', callback);
+        if (cerrar()) _interpretarRespuesta(res, 'cg', 'Respuesta inválida del backend', callback);
       },
       onerror: function (err) {
-        callback('Error de red pidiendo la lista de jugadores: ' + JSON.stringify(err), null);
+        if (cerrar()) callback('Error de red pidiendo la lista de jugadores: ' + JSON.stringify(err), null);
       },
       ontimeout: function () {
-        callback('El backend no respondió en ' + (LISTA_TIMEOUT_MS / 1000) + ' s pidiendo la lista de jugadores (puede estar lento o caído).', null);
+        if (cerrar()) callback('El backend no respondió en ' + (LISTA_TIMEOUT_MS / 1000) + ' s pidiendo la lista de jugadores (puede estar lento o caído).', null);
       }
     });
   }
@@ -1140,6 +1166,58 @@
   // (tag, temporada, semana) con reglas de prioridad, no lo duplica.
   var _historialLotesEnVuelo = [];
   var _historialUltimoProgresoMs = 0; // v3.35 (§PF534): hora en que el backend confirmó el último envío; la espera de _esperarHistorialEnVuelo() cuenta desde aquí
+
+  // v3.46 (§PF601): cada vez que se guarda el estado va también lo del histórico que el backend aún no confirmó, para recuperarlo si la página se recarga.
+  function _anotarHistorialEnVuelo(estado) {
+    var sinConfirmar = [];
+    for (var i = 0; i < _historialLotesEnVuelo.length; i++) sinConfirmar = sinConfirmar.concat(_historialLotesEnVuelo[i].lote);
+    if (sinConfirmar.length) estado.historialEnVuelo = sinConfirmar; else delete estado.historialEnVuelo;
+  }
+
+  // v3.46 (§PF601): al cargar una página, lo que quedó «en vuelo» ya no recibirá respuesta: vuelve a la cola. Reenviar es seguro (el backend no duplica).
+  function _recuperarEnviosEnVuelo(estado, guardarFn) {
+    if (!estado) return;
+    var n = 0;
+    if (estado.correccionesEnVuelo && estado.correccionesEnVuelo.length) {
+      estado.correcciones = estado.correccionesEnVuelo.concat(estado.correcciones || []);
+      n += estado.correccionesEnVuelo.length;
+    }
+    if (estado.nuevosEnVuelo && estado.nuevosEnVuelo.length) {
+      estado.pendientesEnvio = estado.nuevosEnVuelo.concat(estado.pendientesEnvio || []);
+      n += estado.nuevosEnVuelo.length;
+    }
+    if (estado.historialEnVuelo && estado.historialEnVuelo.length) {
+      _asegurarHistorialEnEstado(estado);
+      _reintegrarLoteHistorial(estado, estado.historialEnVuelo);
+      n += estado.historialEnVuelo.length;
+    }
+    delete estado.correccionesEnVuelo;
+    delete estado.nuevosEnVuelo;
+    delete estado.historialEnVuelo;
+    if (!n) return;
+    if (estado.estado === 'terminado') estado.estado = 'corriendo'; // faltaba confirmar el último envío
+    estado.log.push('[' + new Date().toLocaleTimeString() + '] ↻ La página se recargó con envíos sin confirmar: vuelven a la cola para reenviarse.');
+    guardarFn(estado);
+  }
+
+  // v3.46 (§PF601): vigía. Si un proceso está «corriendo» y no escribe nada en el registro durante VIGIA_SIN_AVANCE_MS, recarga la página (lo que se hacía a mano).
+  function _vigia() {
+    var cg = cargarEstado(), nv = cargarEstadoNuevos(), rc = cargarEstadoRace();
+    var est = null, guardarFn = null, clave = '';
+    if (cg && cg.estado === 'corriendo') { est = cg; guardarFn = guardarEstado; clave = ['cg', cg.fase, cg.riverraceIndiceClan, cg.logIndiceClan, cg.analyticsIndiceClan, cg.indice].join('|'); }
+    else if (nv && nv.estado === 'corriendo') { est = nv; guardarFn = guardarEstadoNuevos; clave = 'nuevos|' + nv.indice; }
+    else if (rc && (rc.estado === 'corriendo' || rc.enviandoDesde > 0)) { est = rc; guardarFn = guardarEstadoRace; clave = 'race|' + rc.raceIndiceClan; }
+    if (!est || _cfEnDesafio || hayDesafioCloudflare() || document.getElementById('cg-tokens-overlay')) { _ultimoAvanceMs = Date.now(); return; }
+    if (Date.now() - _ultimoAvanceMs < VIGIA_SIN_AVANCE_MS) return;
+    var previo = null;
+    try { previo = JSON.parse(GM_getValue('cg_vigia_v1', 'null')); } catch (e) { previo = null; }
+    var veces = (previo && previo.clave === clave) ? previo.veces : 0;
+    if (veces >= VIGIA_MAX_RECARGAS) return;
+    GM_setValue('cg_vigia_v1', JSON.stringify({ clave: clave, veces: veces + 1 }));
+    est.log.push('[' + new Date().toLocaleTimeString() + '] ⚠ Sin avance en ' + Math.round(VIGIA_SIN_AVANCE_MS / 60000) + ' min: se recarga la página (' + (veces + 1) + '/' + VIGIA_MAX_RECARGAS + ').');
+    guardarFn(est);
+    location.reload();
+  }
 
   function _reintegrarLoteHistorial(estado, lote) {
     for (var i = 0; i < lote.length; i++) {
@@ -1341,6 +1419,7 @@
       (nEnvios > 1 ? ' en ' + nEnvios + ' envíos seguidos de hasta ' + LOTE_HISTORIAL_MAX_JUGADORES_POR_ENVIO + ' jugadores' : '') + '…');
     _historialLotesEnVuelo.push(enVuelo);
     _historialUltimoProgresoMs = Date.now();
+    _guardarSegunEstado(estado);
     function enviarSiguienteParte() {
       var pos0 = _historialLotesEnVuelo.indexOf(enVuelo);
       if (pos0 === -1) return; // ya se dio por sin respuesta y se re-encoló (ver _esperarHistorialEnVuelo)
@@ -1380,18 +1459,19 @@
   // =========================================================================
   function pedirListaCandidatosNuevos(callback) {
     var url = WEBAPP_URL + '?accion=listaNuevosRoyaleAPI&token=' + encodeURIComponent(leerToken('nuevos'));
+    var cerrar = _guardiaRespuesta(LISTA_TIMEOUT_MS + GUARDIA_MARGEN_MS, function () { callback('Sin respuesta pidiendo la lista de candidatos.', null); });
     GM_xmlhttpRequest({
       method: 'GET',
       url: url,
       timeout: LISTA_TIMEOUT_MS,
       onload: function (res) {
-        _interpretarRespuesta(res, 'nuevos', 'Respuesta inválida del backend', callback);
+        if (cerrar()) _interpretarRespuesta(res, 'nuevos', 'Respuesta inválida del backend', callback);
       },
       onerror: function (err) {
-        callback('Error de red pidiendo la lista de candidatos: ' + JSON.stringify(err), null);
+        if (cerrar()) callback('Error de red pidiendo la lista de candidatos: ' + JSON.stringify(err), null);
       },
       ontimeout: function () {
-        callback('El backend no respondió en ' + (LISTA_TIMEOUT_MS / 1000) + ' s pidiendo la lista de candidatos (puede estar lento o caído).', null);
+        if (cerrar()) callback('El backend no respondió en ' + (LISTA_TIMEOUT_MS / 1000) + ' s pidiendo la lista de candidatos (puede estar lento o caído).', null);
       }
     });
   }
@@ -1610,7 +1690,7 @@
    */
   function esperar(condicionFn, timeoutMs) {
     return new Promise(function (resolve) {
-      var transcurrido = 0;
+      var desde = Date.now(); // v3.46 (§PF601): se mide con el reloj; en una pestaña en segundo plano los intervalos se frenan y contar vueltas alargaba la espera
       var venciaDesafio = false;
       var iv = setInterval(function () {
         var r;
@@ -1624,12 +1704,11 @@
         }
         if (venciaDesafio) {
           venciaDesafio = false;
-          transcurrido = 0;
+          desde = Date.now();
           _terminarAvisoCloudflare();
         }
 
-        transcurrido += POLL_INTERVAL_MS;
-        if (transcurrido >= timeoutMs) { clearInterval(iv); resolve(null); }
+        if (Date.now() - desde >= timeoutMs) { clearInterval(iv); resolve(null); }
       }, POLL_INTERVAL_MS);
     });
   }
@@ -2475,6 +2554,7 @@
   function _enviarTrofeosLogGuerra(semanas, callback) {
     var token = leerToken('historial'); // mismo token que el Histórico de Guerra (el backend usa HISTORIAL_GUERRA_TOKEN)
     if (!token) { callback('No hay token del Histórico de Guerra guardado: pégalo con el botón 🔑.', null); return; }
+    var cerrar = _guardiaRespuesta(90000 + GUARDIA_MARGEN_MS, function () { callback('Sin respuesta al enviar los trofeos del Log.', null); });
     GM_xmlhttpRequest({
       method: 'POST',
       url: WEBAPP_URL + '?accion=trofeosLogGuerra&token=' + encodeURIComponent(token),
@@ -2482,13 +2562,14 @@
       headers: { 'Content-Type': 'application/json' },
       timeout: 90000,
       onload: function (res) {
+        if (!cerrar()) return;
         var data = null;
         try { data = JSON.parse(res.responseText); } catch (eJ) { callback('Respuesta inválida del backend (sin JSON) al enviar los trofeos del Log.', null); return; }
         if (data && data.error) { callback('El backend respondió con error' + (data.code ? ' (' + data.code + ')' : '') + ': ' + data.error, data); return; }
         callback(null, data);
       },
-      onerror: function (e) { callback('Error de red enviando los trofeos del Log: ' + JSON.stringify(e), null); },
-      ontimeout: function () { callback('El backend no respondió en 90 s al enviar los trofeos del Log (puede haberse procesado igual).', null); }
+      onerror: function (e) { if (cerrar()) callback('Error de red enviando los trofeos del Log: ' + JSON.stringify(e), null); },
+      ontimeout: function () { if (cerrar()) callback('El backend no respondió en 90 s al enviar los trofeos del Log (puede haberse procesado igual).', null); }
     });
   }
 
@@ -2878,6 +2959,9 @@
     }
 
     var clanNombreRiverRace = estado.clanesTerna[estado.riverraceIndiceClan] || tagClan;
+    // v3.46 (§PF601): la misma página alimenta «Verificar semana» (sin filtrar por jugadores elegidos); se envía al cerrar la fase.
+    estado.verifParticipantes = (estado.verifParticipantes || []).filter(function (p) { return p.clanTag !== tagClan; })
+      .concat(parsearParticipantesRace(estado, clanNombreRiverRace, tagClan).registros);
     var resultadoRR = parsearParticipantesRiverRace(estado.temporadaRoyaleApiActual, estado.semanaActual, clanNombreRiverRace);
     if (_esSolo(estado)) {
       var totalRR = resultadoRR.registros.length;
@@ -2925,6 +3009,70 @@
         }
         seguirRiverRace();
       }, { timeoutMs: RACE_ENVIO_TIMEOUT_MS });
+  }
+
+  // v3.46 (§PF601): «Corrección de Guerra» y «jugadores elegidos» incluyen «Verificar semana» con lo leído en River Race (misma acción y mismo token «race»).
+  var _verifEnVuelo = false;
+
+  function _verificarSemanaEnCorrida(estado) {
+    if (_verifEnVuelo) return;
+    var minLima = _minutosDelDiaLima();
+    if (minLima >= 240 && minLima < 300) {
+      estado.verifHecha = true;
+      estado.verifParticipantes = [];
+      log(estado, 'ℹ [Verificar semana] No se envía de 04:00 a 05:00 (Lima). La corrección sigue.');
+      guardarEstado(estado);
+      avanzarAFaseLogPrincipal(estado);
+      return;
+    }
+    _verifEnVuelo = true;
+    log(estado, '[Verificar semana] Enviando ' + estado.verifParticipantes.length + ' jugador(es) para comparar contra Guerra…');
+    guardarEstado(estado);
+    enviarVerificacionRace(estado.verifParticipantes, function (err, resp) {
+      _verifEnVuelo = false;
+      var guardado = cargarEstado();
+      if (!guardado) return; // se reinició mientras se esperaba la respuesta
+      estado.estado = guardado.estado; // respeta una pausa pulsada durante la espera
+      estado.verifHecha = true;
+      estado.verifParticipantes = [];
+      log(estado, (err || !resp || !resp.ok)
+        ? '⚠ [Verificar semana] ' + (err || (resp && resp.error) || 'respuesta inválida del backend') + ' (la corrección sigue; puedes correr «Verificar semana» aparte).'
+        : '✔ [Verificar semana] ' + (resp.procesados || 0) + ' jugador(es) comparado(s), ' + (resp.discrepancias || 0) + ' discrepancia(s) nueva(s) pendiente(s) de aprobación' +
+          (resp.aRevisar ? ', ' + resp.aRevisar + ' en «Revisar»' : '') + '.');
+      guardarEstado(estado);
+      avanzarAFaseLogPrincipal(estado);
+    });
+  }
+
+  // v3.46 (§PF601): «Miembros nuevos» no pasa por River Race, así que primero corre «Verificar semana» (las páginas de los clanes) y luego sigue con los candidatos.
+  function _iniciarVerificacionAntesDeNuevos(estado, data) {
+    var minLima = _minutosDelDiaLima();
+    var previo = cargarEstadoRace();
+    var motivo = !(data.clanTagsTerna && data.clanTagsTerna.length) ? 'el backend no envió los tags de los clanes'
+      : (minLima >= 230 && minLima < 300) ? 'es la ventana de cambio de día de guerra (Lima)'
+      : (previo && previo.estado !== 'terminado') ? 'ya hay una «Verificar semana» sin terminar' : '';
+    if (motivo) {
+      logNuevos(estado, 'ℹ [Verificar semana] No se incluye: ' + motivo + '.');
+      guardarEstadoNuevos(estado);
+      irAlSiguienteCandidato(estado);
+      return;
+    }
+    var race = estadoInicialRace(data.candidatos, data.clanesTerna, data.clanTagsTerna, data.clanesSinGuerra);
+    race.luegoNuevos = true;
+    guardarEstadoRace(race);
+    estado.estado = 'esperando';
+    logNuevos(estado, '[Verificar semana] Primero se leen los clanes; después se revisan los candidatos.');
+    guardarEstadoNuevos(estado);
+    irAlSiguienteClanRace(race);
+  }
+
+  function _continuarNuevosTrasRace() {
+    var nv = cargarEstadoNuevos();
+    if (!nv || nv.estado !== 'esperando') return;
+    nv.estado = 'corriendo';
+    logNuevos(nv, 'Sigue la revisión de candidatos.');
+    guardarEstadoNuevos(nv);
+    irAlSiguienteCandidato(nv);
   }
 
   /**
@@ -2981,6 +3129,7 @@
    */
   function avanzarAFaseLogPrincipal(estado) {
     if (estado.estado !== 'corriendo') { pintarPanel(); return; }
+    if (!estado.verifHecha && estado.verifParticipantes && estado.verifParticipantes.length) { _verificarSemanaEnCorrida(estado); return; }
     estado.fase = 'log';
     estado.logIndiceClan = 0;
     log(estado, '[River Race] Fase terminada: ' + estado.riverraceTotalClanesOk + ' clan(es) OK, ' +
@@ -3201,9 +3350,11 @@
       estado.logCorrecciones = [];
       estado.analyticsCorrecciones = [];
       var loteLog = _prepararCorreccionesPorClan(pendientesEnvio, estado);
+      estado.correccionesEnVuelo = loteLog; // v3.46 (§PF601)
       guardarEstado(estado);
       if (loteLog.length === 0) { continuarConPerfiles(); return; }
       enviarCorrecciones(loteLog, function (err, resp) {
+        delete estado.correccionesEnVuelo;
         if (err) {
           // FIX (21-sep-2026): el lote no se descarta; vuelve a la cola y se reenvía con el próximo envío.
           estado.correcciones = loteLog.concat(estado.correcciones);
@@ -3327,8 +3478,10 @@
     if (_contarJugadoresEnCorrecciones(estado.correcciones) >= LOTE_ENVIO_MIN_JUGADORES || estado.correcciones.length >= LOTE_ENVIO_MAX_CORRECCIONES) {
       var loteAEnviar = estado.correcciones.slice();
       estado.correcciones = [];
+      estado.correccionesEnVuelo = loteAEnviar; // v3.46 (§PF601): si la página se recarga antes de la respuesta, el lote no se pierde
       guardarEstado(estado);
       enviarCorrecciones(loteAEnviar, function (err, resp) {
+        delete estado.correccionesEnVuelo;
         if (err) {
           log(estado, '⚠ ' + err + ' (se reintentará junto al próximo lote).');
           estado.correcciones = loteAEnviar.concat(estado.correcciones);
@@ -3407,8 +3560,10 @@
       if (estado.correcciones.length > 0) {
         var pendientes = estado.correcciones.slice();
         estado.correcciones = [];
+        estado.correccionesEnVuelo = pendientes; // v3.46 (§PF601)
         guardarEstado(estado);
         enviarCorrecciones(pendientes, function (err, resp) {
+          delete estado.correccionesEnVuelo;
           if (err) {
             estado.correcciones = pendientes.concat(estado.correcciones);
             estado.estado = 'pausado';
@@ -3595,8 +3750,10 @@
     if (estado.pendientesEnvio.length >= LOTE_ENVIO_MIN_CANDIDATOS) {
       var loteAEnviar = estado.pendientesEnvio.slice();
       estado.pendientesEnvio = [];
+      estado.nuevosEnVuelo = loteAEnviar; // v3.46 (§PF601)
       guardarEstadoNuevos(estado);
       enviarNuevos(loteAEnviar, function (err, resp) {
+        delete estado.nuevosEnVuelo;
         // FIX (06-ago-2026): antes solo se revisaba `err` (fallo de RED).
         // Un error del BACKEND (p. ej. una excepción dentro de
         // _aplicarImportacionNuevos(), 20_Nuevos_RoyaleAPI.gs) responde
@@ -3681,8 +3838,10 @@
     if (estado.pendientesEnvio.length > 0) {
       var pendientes = estado.pendientesEnvio.slice();
       estado.pendientesEnvio = [];
+      estado.nuevosEnVuelo = pendientes; // v3.46 (§PF601)
       guardarEstadoNuevos(estado);
       enviarNuevos(pendientes, function (err, resp) {
+        delete estado.nuevosEnVuelo;
         // FIX (06-ago-2026): mismo chequeo de resp.ok que en el envío por
         // lotes normal (ver comentario en procesarCandidatoActual()).
         var motivoFalloUltimo = _motivoFalloNuevos(err, resp); // v3.8 (§PF243)
@@ -3905,6 +4064,7 @@
         : '✅ Verificación terminada -- sin jugadores leídos (revisar errores arriba).');
       guardarEstadoRace(estado);
       pintarPanel();
+      if (estado.luegoNuevos) setTimeout(_continuarNuevosTrasRace, PAUSA_ENTRE_CLANES_MS); // v3.46 (§PF601)
       return;
     }
     var participantes = estado.participantesAcumulados;
@@ -3959,6 +4119,7 @@
       }
       guardarEstadoRace(estado);
       pintarPanel();
+      if (estado.luegoNuevos) setTimeout(_continuarNuevosTrasRace, 5000); // v3.46 (§PF601): deja salir antes el registro final de la verificación
     }, estado.clanesDetalleAcumulados || []); // v3.43 (§PF584 punto 15): el registro por clan y día va en el mismo envío
   }
 
@@ -4055,7 +4216,7 @@
     // v3.32 (§PF484): «Verificar Semana» pasa a 'terminado' antes de que el backend responda; durante esa espera se dice «Enviando…».
     // Si el envío quedó marcado pero la página se recargó, la marca caduca con el tope del envío (RACE_ENVIO_TIMEOUT_MS + 10 s) y el panel no queda «enviando» para siempre.
     var enviandoBackend = faseActual === 'race' && estado.enviandoDesde > 0 && (Date.now() - estado.enviandoDesde) < (RACE_ENVIO_TIMEOUT_MS + 10000);
-    var estadoTexto = enviandoBackend ? '📤 Enviando…' : estado.estado === 'corriendo' ? '⏳ Corriendo' : estado.estado === 'pausado' ? '⏸ Pausado' : '✅ Terminado';
+    var estadoTexto = enviandoBackend ? '📤 Enviando…' : estado.estado === 'corriendo' ? '⏳ Corriendo' : estado.estado === 'pausado' ? '⏸ Pausado' : estado.estado === 'esperando' ? '⏳ Verificando la semana' : '✅ Terminado';
     var contador = enviandoBackend
       ? ('Discrepancias pendientes: esperando la respuesta del backend (' + (estado.participantesAcumulados || []).length + ' jugador(es) enviados)…')
       : estado.totalDiscrepancias !== undefined
@@ -4237,7 +4398,7 @@
     };
     var brx = document.getElementById('race-btn-reiniciar');
     if (brx) brx.onclick = function () {
-      if (confirm('¿Reiniciar la Verificación de Semana en Curso desde cero?')) { borrarEstadoRace(); pintarPanel(); }
+      if (confirm('¿Reiniciar la Verificación de Semana en Curso desde cero?')) { borrarEstadoRace(); pintarPanel(); _continuarNuevosTrasRace(); }
     };
   }
 
@@ -4255,8 +4416,8 @@
     // para la lista y las correcciones, HISTORIAL_GUERRA_TOKEN para el
     // histórico). Se piden ANTES de empezar, así un token faltante no
     // aparece a mitad de la corrida.
-    asegurarTokens(['cg', 'historial'],
-      'Corrección de Guerra necesita estos tokens para pedir la lista, enviar las correcciones y el histórico.',
+    asegurarTokens(['cg', 'historial', 'race'],
+      'Corrección de Guerra necesita estos tokens para pedir la lista, enviar las correcciones, el histórico y la verificación de la semana.',
       function (ok) {
         if (!ok) {
           alert('Falta un token: sin él el backend rechaza las solicitudes. Vuelve a pulsar Iniciar y pégalo en el formulario (o usa el botón 🔑 del panel).');
@@ -4289,6 +4450,7 @@
           estado.regresadosSinPerfil = Array.isArray(data.regresadosSinPerfil) ? data.regresadosSinPerfil : []; // v3.17 (§PF314, PF253 opción B); sin el campo no se visita a nadie de más
           estado.nuevosParaPerfil = Array.isArray(data.nuevosParaPerfil) ? data.nuevosParaPerfil : []; // v3.39 (§PF576); sin el campo (backend anterior) no se visita a nadie de más
           guardarEstado(estado);
+          if (estado.fase !== 'riverrace') log(estado, 'ℹ [Verificar semana] No se incluye: el backend no mandó la temporada y semana en curso.');
           log(estado, 'Lista obtenida: ' + data.jugadores.length + ' jugador(es) activo(s) en clanes Terna.' +
             (modoBackfill ? ' Modo BACKFILL activado.' : ''));
           if (estado.fase === 'riverrace') {
@@ -4349,8 +4511,8 @@
     var elegidos = _pedirJugadoresElegidos();
     if (elegidos.invalidos.length) alert('Se ignoraron estos textos porque no son un tag válido: ' + elegidos.invalidos.join(', '));
     if (!elegidos.tags.length) { alert('No se escribió ningún tag válido: no se inició nada.'); pintarPanel(); return; }
-    asegurarTokens(['cg', 'historial'],
-      'La corrección de jugadores elegidos necesita estos tokens para pedir la lista, enviar las correcciones y el histórico.',
+    asegurarTokens(['cg', 'historial', 'race'],
+      'La corrección de jugadores elegidos necesita estos tokens para pedir la lista, enviar las correcciones, el histórico y la verificación de la semana.',
       function (ok) {
         if (!ok) {
           alert('Falta un token: sin él el backend rechaza las solicitudes. Vuelve a pulsar Iniciar y pégalo en el formulario (o usa el botón 🔑 del panel).');
@@ -4368,6 +4530,7 @@
             data.temporadaRoyaleApiActual, data.semanaActual, elegidos.tags, elegidos.tags);
           _aplicarClanesSinGuerra(estado, data); // v3.28 (§PF475)
           guardarEstado(estado);
+          if (estado.fase !== 'riverrace') log(estado, 'ℹ [Verificar semana] No se incluye: el backend no mandó la temporada y semana en curso.');
           log(estado, 'Jugadores elegidos: ' + elegidos.tags.length + ' (' + elegidos.tags.join(', ') + '). Solo se guarda y envía lo de ellos.');
           var fuera = elegidos.tags.filter(function (tg) { return !estado.jugadorPorTag[tg]; });
           if (fuera.length) log(estado, 'ℹ No están en la lista de activos de los clanes Terna: ' + fuera.join(', ') + '. Se leen igual si aparecen en el Log/Analytics o en su perfil; lo del perfil se guarda solo en su JSON individual (sin nombre, no pasa al CSV grupal).');
@@ -4414,7 +4577,7 @@
     // asegurarTokens()). Si el backend lo rechaza (401) más adelante,
     // conReintentoPorToken() lo vuelve a pedir una vez.
     // v3.20 (§PF341): también hace falta el token del histórico de Guerra, porque el perfil de cada candidato se envía además a los JSON individuales.
-    asegurarTokens(['nuevos', 'historial'], 'Buscar miembros nuevos necesita el token de Miembros nuevos (lista y envío) y el del Histórico de Guerra (JSON individuales).', function (ok) {
+    asegurarTokens(['nuevos', 'historial', 'race'], 'Buscar miembros nuevos necesita el token de Miembros nuevos (lista y envío), el del Histórico de Guerra (JSON individuales) y el de Verificar semana.', function (ok) {
       if (!ok) {
         alert('Falta un token: sin él el backend rechaza las solicitudes. Vuelve a pulsar Iniciar y pégalo en el formulario (o usa el botón 🔑 del panel).');
         pintarPanel();
@@ -4434,15 +4597,10 @@
           return;
         }
         var eleccion = _filtrarCandidatosPorVisita(data.candidatos);
-        if (!eleccion.candidatos.length) {
-          alert('No hay a quién consultar: los ' + data.candidatos.length + ' candidato(s) ya tienen datos de los últimos ' + NUEVOS_DIAS_RECIENTE + ' días.');
-          pintarPanel();
-          return;
-        }
         var estado = estadoInicialNuevos(eleccion.candidatos, data.clanesTerna, data.coberturaPorTag, data.clanTagsTerna);
         guardarEstadoNuevos(estado);
         logNuevos(estado, 'Lista obtenida: ' + data.candidatos.length + ' candidato(s) (Miembro, no-admin). ' + eleccion.nota);
-        irAlSiguienteCandidato(estado);
+        _iniciarVerificacionAntesDeNuevos(estado, data);
       });
     });
   }
@@ -4527,6 +4685,16 @@
     estadoActualRace.log.push('[' + new Date().toLocaleTimeString() + '] ⚠ La página se recargó mientras se enviaba al backend: la respuesta no llegó a este panel. ' +
       'El backend pudo recibir los datos; revisa Log_Tampermonkey_VerificarSemanaActual.csv o vuelve a pulsar Iniciar.');
     guardarEstadoRace(estadoActualRace);
+  }
+  if (_esPestanaPrincipal) {
+    _recuperarEnviosEnVuelo(estadoActualCG, guardarEstado);
+    _recuperarEnviosEnVuelo(estadoActualNuevos, guardarEstadoNuevos);
+    // v3.46 (§PF601): «Miembros nuevos» esperaba a «Verificar semana» y esa ya no está en marcha: sigue con los candidatos.
+    if (estadoActualNuevos && estadoActualNuevos.estado === 'esperando' && (!estadoActualRace || estadoActualRace.estado === 'terminado')) {
+      estadoActualNuevos.estado = 'corriendo';
+      guardarEstadoNuevos(estadoActualNuevos);
+    }
+    setInterval(_vigia, VIGIA_CADA_MS);
   }
   pintarPanel();
 

@@ -1872,8 +1872,10 @@ function _obtenerListaCandidatosNuevos() {
 
   Logger.log('[Nuevos][Lista] ' + candidatos.length + ' candidato(s) · directorio ' + (tDir - tIni) + ' ms · hoja Nuevos ' + (tTags - tDir) + ' ms · mapa semanal ' + (tMapa - tTags) + ' ms' + (establecidos.desdeCache ? ' (caché)' : '') + ' · filtrado ' + (Date.now() - tMapa) + ' ms · total ' + (Date.now() - tIni) + ' ms');
 
+  var sinGuerra = _clanesTernaSinGuerraAbierta_(); // PF601: «Miembros nuevos» incluye «Verificar semana» y omite los clanes sin guerra abierta
   return {
     ok: true,
+    clanesSinGuerra: sinGuerra.tags,
     clanesTerna: _getNombresClanesTernaOrdenados(),
     clanTagsTerna: CFG.TERNA_TAGS.slice(), // v3.12 de Tampermonkey: «cuenta como nuevo» se decide por tag de clan, no por nombre
     candidatos: candidatos,
