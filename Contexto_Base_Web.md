@@ -616,6 +616,7 @@ Las secciones `### PFxxx` están repartidas por el archivo (no van en orden de n
 | `PF611` | **Historial de guerra (📈 del modal y tarjeta del perfil): las semanas anteriores que solo existen en RoyaleAPI salen con insignia y cuentan 4 días cada una** (2-dic-2026, Lima; `sa` en `webHistorialGuerraComparador`) |
 | `PF612` | **Historial de guerra: «Ver más» pide al backend los días anteriores; los totales cuentan lo cargado** (2-dic-2026, Lima; `antes`, `desde` y `hayMas` en `webHistorialGuerraComparador`) |
 | `PF613` | **Manual en PDF: activador diario a las 15, versión «web vNNN · edición» y regeneración solo con cambios** (2-dic-2026, Lima; `37_Web_API.gs`, `08_Activadores.gs`, `permisos.html`) |
+| `PF614` | **Historial de guerra: las tablas caben en la ventana sin desplazarse a los lados** (2-dic-2026, Lima; `Web`, `.hist-tabla-ajusta`) |
 | `PF589` | **«Guerra en el juego»: un solo mensaje por clan, sin partirlo por límite de caracteres** (27-nov-2026, Lima; pedido de la usuaria; `30_Mensajes.gs`; corrige `§PF588` puntos 2 a 4; probado en Node, sin probar en Apps Script real) |
 
 ## Equivalencias de nombres de archivo `.gs`
@@ -12043,3 +12044,10 @@ La usuaria pidió escribir en el contexto el pendiente y la confirmación **ante
 4. **Cuándo regenera.** Si la descripción del PDF no coincide o falta el Doc o el PDF. Los botones de `permisos.html` siguen la misma regla y muestran la versión; `generarManualesAdministradores()` regenera a la fuerza.
 5. **Consecuencia.** Cada publicación de la web que suba `sw.js` regenera **todos** los manuales (como mucho una vez al día por el activador), aunque el texto del manual no haya cambiado: así lo pidió la usuaria. El texto del manual solo cambia si se edita `_webManualSecciones()`. Si cambia la maquetación, subir `WEB_MANUAL_FORMATO`.
 6. **Pruebas.** Simulación en Node con dobles de Drive: sin cambios 0 PDF; cambio de permiso 1; web nueva todos; sin red 0; cadena a medias y tiempo agotado programan continuación. `Web`: 1419/1419, lint y `html-validate` en 0.
+
+### PF614 — Historial de guerra: las tablas caben en la ventana sin desplazarse a los lados (2-dic-2026, Lima; pedido de la usuaria con capturas; `Web` `a679765`; **probado en Chromium con anchos de 320 a 1366; sin celular real**)
+
+1. **Medición previa.** Con filas de RoyaleAPI, la tabla de días medía 821 px y la ventana dejaba 482. La insignia «RoyaleAPI · semana» (`§PF611`) iba sin cortes en la misma línea de la fecha.
+2. **Ajuste (`assets/styles.css`, `.hist-tabla-ajusta`; `mini-historial.js`).** Ventana del 📈 de hasta 680 px (antes 520), embudo debajo del nombre de la columna, menos relleno, insignia bajo la fecha y «opcional (meta cruzada)» en varias líneas. Hasta 560 px: encabezados cortos (Temp., Sem., Atq., Barc., Med.) solo por CSS. Las dos tablas de análisis usan el mismo ajuste. No se quitó ninguna columna ni dato.
+3. **Alcance.** La comparación entre dos jugadores no usa `.hist-tabla-ajusta`.
+4. **Pruebas.** Sin desborde en 320, 360, 412, 480, 570, 650 y 1366 px; suite de `Web` 1419/1419; `sw.js` v355.
