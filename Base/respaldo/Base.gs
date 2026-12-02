@@ -36,7 +36,7 @@ AVISO PARA CUALQUIER IA O PERSONA QUE EDITE ESTE PROYECTO:
    y es más difícil de manejar en archivos largos.
 */
 
-/* CÓDIGO CONSOLIDADO GENERADO EL 02/12/2026 15:41:09 */
+/* CÓDIGO CONSOLIDADO GENERADO EL 02/12/2026 16:32:31 */
 
 
 
@@ -64620,6 +64620,10 @@ function _construirIngresosRecientesUnificado(dataDirPrefetch, ctxPrefetch, data
 
   if (tDash) _dashTiempoMarca_(tDash, 'ingresos.control2');
 
+  // §PF609 (2-dic-2026): historial semanal COMPLETO de cada ingreso desde Correcciones_Nuevos.csv (la hoja «Nuevos» solo guarda 5 fechas). Una sola lectura para todos los candidatos; si falla, las gráficas siguen con lo de «Nuevos». [→ Contexto_Base_Web.md §PF609]
+  var csvNuevosPorTagIR = _historialNuevosCsvPorTags_(candidatosBase);
+  if (tDash) _dashTiempoMarca_(tDash, 'ingresos.csvNuevos');
+
   // ---- PASO 3: armar la lista final — base Directorio + enriquecimiento ----
   var lista = [];
   var memoDiasOpcionalesIR = {}; // PF225 caso (b): un cálculo por clan
@@ -64726,6 +64730,13 @@ function _construirIngresosRecientesUnificado(dataDirPrefetch, ctxPrefetch, data
       else if (!clanRivalDetectadoIR) { clanRivalDetectadoIR = elegidoIR.info; confirmacionRivalIR = 'nombre'; }
     }
 
+    // §PF609: la detección de rival de arriba usó solo `historialFila` (lo de «Nuevos»); las semanas viejas del CSV amplían ÚNICAMENTE lo que se dibuja, para no disparar avisos de «clan rival» por clanes de hace años.
+    var historialSemanalIR = historialFila;
+    if (fuenteHistorial !== 'control2') {
+      historialSemanalIR = _completarHistorialSemanalConCsvNuevos_(historialFila, csvNuevosPorTagIR[tagLimpio], tz);
+      if (historialSemanalIR.length && fuenteHistorial === 'ninguna') fuenteHistorial = 'nuevos-csv';
+    }
+
     lista.push({
       tag:          String(filaDir[DC.TAG - 1] || '').trim(),
       nombre:       String(filaDir[DC.NOMBRE - 1] || ''),
@@ -64746,7 +64757,7 @@ function _construirIngresosRecientesUnificado(dataDirPrefetch, ctxPrefetch, data
       guerraSemanaDias: guerraSemanaDiasFila,
       // PF225 caso (b) (31-oct-2026): campo ADITIVO, 4 booleanos J/V/S/D con los días en que el clan ya había cruzado la meta (atacar era opcional); lo usa solo la pastilla «Ocultar sin pendientes» de directorio.html. [→ Contexto_Base_Web.md §PF225]
       diasOpcionales:   _webDiasOpcionalesIngresoGuerra_(String(filaDir[DC.CLAN - 1] || '').trim(), refGuerraIR, memoDiasOpcionalesIR),
-      historialSemanal: historialFila,
+      historialSemanal: historialSemanalIR,
       fuenteHistorial:  fuenteHistorial,
       // FASE 7 (Parte A, punto 7 del documento): ver bloque "FASE 7 (Parte A)" más arriba en este mismo archivo para el detalle del cruce (por NOMBRE de clan, no por Tag) y su limitación conocida. [→ Contexto_Base_Web.md §37B274]
       esRivalTemporada: esRivalTemporadaIR,
@@ -65854,6 +65865,71 @@ function _leerFilasGuerraDeTags_(ss, mapaTags) {
     res[tg] = porTag[tg].orden.map(function (k) { return porTag[tg].porClave[k]; });
   });
   return res;
+}
+
+// _historialNuevosCsvPorTags_(candidatos) — §PF609 (2-dic-2026, pedido de la usuaria: «en Gremory hay un montón de registros pero en mi web casi no se muestra nada»). La hoja «Nuevos» guarda solo las últimas 5 fechas por jugador (GRID_NUM_BLOQUES_NUEVOS) y de ahí salían las gráficas de «Ingresos recientes»; Correcciones_Nuevos.csv (NOMBRE_CSV_DEBUG_NUEVOS, que escribe el snapshot de 14_Nuevos_RoyaleAPI.gs) conserva TODOS los registros de RoyaleAPI de cada tag. Lee ese CSV UNA vez y devuelve { TagLimpio: [{ fecha: Date (domingo), clan, clanTag, ataques, puntaje, barcos }] } solo de los tags de `candidatos` ({ tagLimpio }). Filas placeholder (sin Fecha_TS) se saltan. Sin CSV o si falla: {} y todo sigue como antes. Solo lectura. [→ Contexto_Base_Web.md §PF609]
+function _historialNuevosCsvPorTags_(candidatos) {
+  var res = {};
+  try {
+    var mapa = {};
+    (candidatos || []).forEach(function (c) { if (c && c.tagLimpio) mapa[c.tagLimpio] = true; });
+    var csvText = _loadCSVFromDrive(NOMBRE_CSV_DEBUG_NUEVOS);
+    if (!csvText) return res;
+    var parsed = _parseCSV(csvText);
+    if (!parsed || parsed.length < 2) return res;
+    for (var i = 1; i < parsed.length; i++) {
+      var f = parsed[i]; // Tag, Temporada, Fecha, Fecha_TS, Clan, Ataques, Fame, Barcos, ClanTag
+      var tg = cleanTag(String(f[0] || ''));
+      if (!tg || !Object.prototype.hasOwnProperty.call(mapa, tg)) continue;
+      var ts = Number(f[3]);
+      if (!ts || !isFinite(ts)) continue;
+      var fecha = new Date(ts);
+      if (isNaN(fecha.getTime())) continue;
+      if (!res[tg]) res[tg] = [];
+      res[tg].push({
+        fecha: fecha,
+        clan: String(f[4] || '').trim(),
+        clanTag: String(f[8] || '').trim().toUpperCase(),
+        ataques: Number(f[5]) || 0,
+        puntaje: Number(f[6]) || 0,
+        barcos: Number(f[7]) || 0
+      });
+    }
+  } catch (eCsvN) {
+    Logger.log('[IngresosRecientes] no se pudo leer ' + NOMBRE_CSV_DEBUG_NUEVOS + ', las gráficas siguen con la hoja Nuevos: ' + eCsvN);
+  }
+  return res;
+}
+
+// _completarHistorialSemanalConCsvNuevos_(historialFila, filasCsv, tz) — §PF609. Suma al historial de «Nuevos» las semanas del CSV que no estén ya (por fecha dd/MM/yyyy; lo de «Nuevos» manda), con los mismos campos que arma _construirIngresosRecientesUnificado (temporada/semanaGuerra/diaGuerra solo si la fecha cae dentro del proyecto), y devuelve la lista ordenada de la más antigua a la más reciente. Tope: las últimas MAX_SEMANAS_HISTORIAL_CSV_NUEVOS_ semanas del CSV, para acotar el tamaño de la respuesta. Sin filas del CSV devuelve `historialFila` tal cual. [→ Contexto_Base_Web.md §PF609]
+var MAX_SEMANAS_HISTORIAL_CSV_NUEVOS_ = 156;
+function _completarHistorialSemanalConCsvNuevos_(historialFila, filasCsv, tz) {
+  if (!filasCsv || !filasCsv.length) return historialFila;
+  var vistas = {};
+  historialFila.forEach(function (h) { vistas[h.semana] = true; });
+  var csvOrdenado = filasCsv.slice().sort(function (a, b) { return b.fecha.getTime() - a.fecha.getTime(); }).slice(0, MAX_SEMANAS_HISTORIAL_CSV_NUEVOS_);
+  var extra = [];
+  csvOrdenado.forEach(function (r) {
+    var semanaTxt = Utilities.formatDate(r.fecha, tz, 'dd/MM/yyyy');
+    if (vistas[semanaTxt]) return;
+    vistas[semanaTxt] = true;
+    var ts = _fechaATemporadaSemana(r.fecha);
+    var et = ts ? _etiquetaTemporadaSemanaDia_(ts.temporadaPropia, ts.semana, ts.periodIndex) : null;
+    extra.push({
+      semana: semanaTxt,
+      temporada: et ? et.temporada : null,
+      semanaGuerra: et ? et.semanaGuerra : null,
+      diaGuerra: et ? et.diaGuerra : null,
+      clan: r.clan,
+      clanTag: r.clanTag,
+      ataques: r.ataques,
+      puntaje: r.puntaje,
+      barcos: r.barcos
+    });
+  });
+  if (!extra.length) return historialFila;
+  var clave = function (h) { var m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(String(h.semana)); return m ? Number(m[3]) * 10000 + Number(m[2]) * 100 + Number(m[1]) : 0; };
+  return historialFila.concat(extra).sort(function (a, b) { return clave(a) - clave(b); });
 }
 
 // _historialGuerraDeFilas_(filas, tagLimpio, tz) — §PF590. Registros diarios de Guerra de UN Tag en el formato que usa perfil.html para promediar: { semana: 'dd/MM/yyyy', periodIndex, ataques, puntaje, barcos } con ataques/puntaje/barcos = contadores ACUMULADOS de la semana en esa foto (GC.ATAQUES_SEM, GC.FAME, GC.BARCOS), tal como los manda webPerfil en historialRanking. Mismo criterio de qué filas pasan que webPerfil (§PF159): una fila con Ranking > 0 pasa; una sin Ranking pasa solo si es de un día de guerra y ese día (temporada + periodIndex) no tiene otra fila con Ranking. DUPLICA a propósito ese bucle de _webPerfilJugador(), que mezcla este armado con otros cálculos de la misma pasada: si cambia el criterio allí, cambiarlo aquí. No manda ranking, copas, clan ni etiquetas de temporada: el promedio no los usa. [→ Contexto_Base_Web.md §PF590]
