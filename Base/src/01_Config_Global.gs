@@ -653,6 +653,9 @@ var DRIVE_FOLDER_ID_UPCOMINGCHESTS = '1Tu4IBqisoj0j4caewVXAM74C603xs4Pt';
 // Nombre en Drive: "Otros" (subcarpeta dentro de "JSON", NO dentro de [→ Contexto_Base_Web.md §01B109]
 var DRIVE_FOLDER_ID_OTROS = '1Pn28g7L12W9xGtAJFEAoQZqhlz_sZxIO';
 
+// Carpeta de Drive donde se guardan, como Doc y como PDF, los manuales de la web de cada administrador (los arma _webManualGenerar() en 37_Web_API.gs; los pide permisos.html). Pedido de la usuaria el 2-dic-2026. [→ Contexto_Base_Web.md §PF607]
+var DRIVE_FOLDER_ID_MANUALES = '1fJ4cGUsvZNZYpkWjaMqLJwzgoUkpo0nd';
+
 // RECONSTRUCCIÓN AUTOMÁTICA DE LOS 4 DOCS DE TORNEOS/SORTEOS [→ Contexto_Base_Web.md §01B110]
 var _DOCS_TORNEOS_SORTEOS_RECONSTRUIBLES = null;
 

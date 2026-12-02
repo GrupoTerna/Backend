@@ -86,6 +86,10 @@ var WEB_PERMISOS_PROP_CELULAR = 'PANEL_PERMISOS_CELULAR';
 
 var WEB_PERMISOS_MSG_HOJA_NO_DISPONIBLE = 'La hoja Administradores no está disponible ahora (¿se está reconstruyendo?). Intenta de nuevo en unos minutos.';
 
+// Manual de la web en PDF por administrador (§PF607): prefijo del nombre de cada Doc y PDF, y segundos de freno contra el doble clic en permisos.html. [→ Contexto_Base_Web.md §PF607]
+var WEB_MANUAL_PREFIJO_NOMBRE = 'Manual de la web - ';
+var WEB_MANUAL_FRENO_SEG = 60;
+
 // Ventana de historial de _webHistorialGuerraComparador(): ~6 meses (180 días), suficiente para una gráfica legible etiquetada por mes sin mandar años de historia diaria. [→ Contexto_Base_Web.md §37B170]
 var LIMITE_DIAS_HISTORIAL_GUERRA_COMPARADOR = 180;
 
@@ -451,13 +455,16 @@ function _webPermisosClanesCatalogo() {
 function _webPermisosListar(token) {
   var acc = _webPermisosExigirAcceso(token);
   if (!acc.ok) return acc;
+  return _webPermisosListadoCompleto(soloDigitos(acc.admin.celular));
+}
 
+// _webPermisosListadoCompleto(celularPropio): el listado de _webPermisosListar() sin la puerta de acceso (la pone quien llama); `celularPropio` marca `esTu` ('' desde el editor de Apps Script). Lo usan también el manual en PDF y generarManualesAdministradores() (§PF607).
+function _webPermisosListadoCompleto(celularPropio) {
   var hoja = _webPermisosLeerHoja();
   if (!hoja) return { ok: false, error: WEB_PERMISOS_MSG_HOJA_NO_DISPONIBLE };
 
   var data = hoja.data;
   var idsFunciones = _webPermisosIdsFunciones();
-  var celularPropio = soloDigitos(acc.admin.celular);
   var grupos = [];
   var porClave = {};
 
@@ -625,6 +632,318 @@ function _webPermisosGuardar(token, datos) {
     clanesAdmin: cambiaClanes ? selClanes.lista.join(', ') : undefined,
     cuentasActualizadas: filas.length
   };
+}
+
+// ----- Manual de la web en PDF por administrador (§PF607) -----
+
+// _webManualSecciones(): contenido FIJO del manual; cada sección trae `permiso` (el `id` de WEB_FUNCIONES_ADMIN que la hace visible; '' = la ven todos los administradores). Al agregar una función a WEB_FUNCIONES_ADMIN hay que agregar aquí su sección: `verificar_manual.py` lo comprueba. Los datos de las cajas «EJEMPLO» son inventados a propósito: nunca se escriben usuarios, claves ni correos reales (el repo es público). [→ Contexto_Base_Web.md §PF607]
+function _webManualSecciones() {
+  return [
+    {
+      id: 'sesion', permiso: '', titulo: '1. Iniciar sesión en la web',
+      bloques: [
+        { t: 'p', x: 'Para entrar al panel de administración necesitas un usuario y una clave.' },
+        { t: 'l', x: [
+          'Tu usuario es tu número de celular sin el prefijo del país. Si tu celular es +51 987 654 321, tu usuario es 987654321.',
+          'La clave no la eliges tú: te la da un administrador. Pídesela a uno de ellos.',
+          'Solo pueden entrar las personas que figuran como administradores. Si te dicen «Celular o clave incorrectos», revisa los dos datos: el mensaje no dice cuál falló.',
+          'La sesión dura 6 horas. Pasado ese tiempo, vuelve a iniciar sesión. Si entras desde otro aparato, la sesión anterior puede cerrarse.'
+        ] },
+        { t: 'caja', titulo: 'EJEMPLO (datos inventados)', filas: [['Usuario', '987654321'], ['Clave', 'ClaveDeEjemplo-123']] },
+        { t: 'aviso', x: 'Estos datos no son reales; solo muestran cómo se ve. Nunca compartas tu clave ni la escribas en un chat de grupo.' }
+      ]
+    },
+    {
+      id: 'correo', permiso: '', titulo: '2. El correo comunitario y los contactos del teléfono',
+      bloques: [
+        { t: 'p', x: 'Un administrador te indicará un correo comunitario y su clave. Con esa cuenta se sincronizan en el teléfono los contactos de los 4 clanes. Úsala solo para eso y no la compartas fuera del clan.' },
+        { t: 'caja', titulo: 'EJEMPLO (datos inventados)', filas: [['Correo comunitario', 'correo.comunitario@ejemplo.com'], ['Clave del correo', 'OtraClaveDeEjemplo-456']] },
+        { t: 'aviso', x: 'El correo y la clave reales te los da un administrador; estos son solo un ejemplo. La clave del correo no es la misma que la de la web.' },
+        { t: 'p', x: 'Cómo se lee el nombre de un contacto: Jugador (C-1,3). Hay un solo contacto por teléfono, aunque la persona juegue con varias cuentas. El sufijo C-n dice en qué clan está: C-1 es Grupo乂Terna™, C-2 es GrupoXTerna™2, C-3 es GrupoXTerna™3 y C-4 es Mini乂Ternas™. Si tiene cuentas en dos clanes salen los dos números, por ejemplo C-1,4.' },
+        { t: 'l', x: [
+          'Solo hay contacto de las cuentas Activas, de uno de los 4 clanes y con celular. Si alguien no aparece, revisa esas tres cosas en el Directorio.',
+          'No borres ni edites a mano la marca [CLASH ROYALE DATA] de las notas: la próxima sincronización la reescribe.',
+          'No agregues contactos de Clash Royale a mano con esa marca: la sincronización borra los que ya no figuran como activos.'
+        ] }
+      ]
+    },
+    {
+      id: 'uso', permiso: '', titulo: '3. Cómo se usa la web',
+      bloques: [
+        { t: 'p', x: 'La web tiene varias páginas. Las públicas se ven sin iniciar sesión; el panel de administración (admin.html) exige tu usuario y tu clave.' },
+        { t: 'caja', titulo: 'Páginas principales', filas: [
+          ['Inicio (index.html)', 'Portada de la comunidad Clash Royale de la Familia Terna.'],
+          ['Directorio (directorio.html)', 'Lista de jugadores de los clanes. Con sesión de administrador muestra «Ingresos recientes».'],
+          ['Guerra en Vivo (guerra.html)', 'Avance de la guerra de la semana y los mensajes de guerra para copiar.'],
+          ['Clan (clan.html)', 'Página de cada clan.'],
+          ['Perfil de jugador (perfil.html)', 'Datos, historial y batallas de un jugador.'],
+          ['Mensajes (mensajes.html)', 'Mensajes del clan.'],
+          ['Noticias (noticias.html)', 'Noticias de la comunidad.'],
+          ['Torneos (torneos.html)', 'Torneos de la Familia Terna.'],
+          ['Sorteo (sorteo.html)', 'Ruleta de sorteo.'],
+          ['Comunidad (comunidad.html)', 'Información de la comunidad.'],
+          ['Administración (admin.html)', 'Panel con las herramientas de los administradores (según tus permisos).']
+        ] },
+        { t: 'p', x: 'Las herramientas que ves dentro del panel dependen de los permisos que te dieron; los siguientes apartados describen solo los tuyos.' }
+      ]
+    },
+    {
+      id: 'mensajes', permiso: '', titulo: '4. Mensajes de guerra',
+      bloques: [
+        { t: 'p', x: 'Los mensajes se generan en la hoja Mensajes y se copian desde ahí o desde guerra.html. Cada día de guerra se pide 4 ataques por cuenta.' },
+        { t: 'l', x: [
+          'Mensaje de Guerra (Particular): uno por clan, para su grupo de WhatsApp, con el resumen de cupos y quiénes faltan.',
+          'Mensaje de Guerra (Chat General): un resumen de los 4 clanes juntos.',
+          'Guerra en el juego: una fila por clan, en texto plano y sin emojis, para pegar en el chat del clan dentro del juego.',
+          'Cuentas fuera del clan: cuentas que atacaron hoy pero ya no figuran como activas del clan.',
+          'Un clan que ya cruzó la meta no recibe pedidos de ataque ese día; la meta no se cruza antes del sábado, así que el único día que puede salir sin pedidos es el domingo.'
+        ] }
+      ]
+    },
+    {
+      id: 'vetar', permiso: 'Vetar', titulo: 'Vetar miembros',
+      bloques: [
+        { t: 'p', x: 'Con este permiso puedes vetar a un jugador desde el panel, solo en los clanes que tienes asignados (ver «Tus clanes»).' },
+        { t: 'n', x: [
+          'Entra a admin.html con tu usuario y tu clave.',
+          'Busca al jugador con «Buscar miembro».',
+          'En su ficha pulsa el botón «🚫 Vetar» y confirma.'
+        ] },
+        { t: 'aviso', x: 'Si el jugador es de un clan que no administras, el sistema no te deja vetarlo.' }
+      ]
+    },
+    {
+      id: 'registrar', permiso: 'Registrar miembro nuevo', titulo: 'Registrar miembro nuevo',
+      bloques: [
+        { t: 'p', x: 'Con este permiso puedes verificar un Tag y registrar un miembro nuevo desde el panel.' },
+        { t: 'n', x: [
+          'En admin.html, ve a la sección «Registrar miembro nuevo».',
+          'Escribe el Tag del jugador y pulsa «Verificar».',
+          'Revisa los datos que aparecen y, si son los correctos, completa el registro.'
+        ] }
+      ]
+    },
+    {
+      id: 'autor', permiso: WEB_FUNCION_CORREGIR_AUTOR, titulo: 'Corregir autor de ascensos y descensos',
+      bloques: [
+        { t: 'p', x: 'Con este permiso puedes cambiar quién figura como responsable (Autor) de un ascenso o un descenso.' },
+        { t: 'n', x: [
+          'En admin.html, abre el registro de ascensos y descensos.',
+          'En el movimiento que quieres corregir pulsa «Editar autor».',
+          'Elige el autor en «Nuevo autor» o escríbelo, y guarda.'
+        ] },
+        { t: 'aviso', x: 'Cada cambio queda anotado en el Comentario del registro, con quién lo hizo.' }
+      ]
+    },
+    {
+      id: 'roster', permiso: WEB_FUNCION_ACTUALIZAR_ROSTER, titulo: 'Actualizar roster y datos de guerra',
+      bloques: [
+        { t: 'p', x: 'Con este permiso puedes pedir desde la web la actualización manual del roster, de Pendientes y de los Mensajes de guerra. Esto consulta la API de Clash Royale.' },
+        { t: 'l', x: [
+          'En directorio.html, el botón «🔄 Actualizar» de «Ingresos recientes» actualiza el directorio y la guerra de la semana.',
+          'En guerra.html, «Actualizar ahora» regenera los mensajes de guerra.',
+          'No está disponible entre las 3:40 y las 5:00 a. m. (hora de Lima), y hay un tiempo de espera entre una actualización y otra. Si el botón no deja actualizar, el mensaje te dice el motivo.'
+        ] }
+      ]
+    },
+    {
+      id: 'vguerra', permiso: WEB_FUNCION_ACTUALIZAR_VGUERRA, titulo: 'Actualizar V. Guerra desde «Actualizar»',
+      bloques: [
+        { t: 'p', x: 'Con este permiso, el botón «Actualizar» de «Ingresos recientes» también consulta el perfil de esos jugadores en la API de Clash Royale (V. Guerra y demás datos del perfil).' },
+        { t: 'l', x: [
+          'Es lo que más gasta de la cuota gratuita: hay un tope de consultas por hora y por día, compartido entre todos los administradores.',
+          'Es todo o nada: si el tope se alcanzó, el botón no consulta ningún perfil y solo actualiza lo demás (clanes, Directorio, Nuevos y Guerra).',
+          'Úsalo cuando lo necesites, no varias veces seguidas.'
+        ] }
+      ]
+    },
+    {
+      id: 'dudas', permiso: '', titulo: 'Si algo no cuadra',
+      bloques: [
+        { t: 'l', x: [
+          'Una persona no aparece en los contactos: mira si su cuenta está Activa y tiene celular en el Directorio.',
+          'Un clan no tiene mensaje «Guerra en el juego»: puede que ya haya cruzado la meta o que no tenga pendientes.',
+          'No puedes usar una herramienta: puede que no tengas ese permiso. Pídele a quien administra los permisos que te lo habilite y que genere de nuevo este manual.',
+          'Cualquier otra duda: pregunta a un administrador.'
+        ] }
+      ]
+    }
+  ];
+}
+
+// _webManualNombreArchivo(admin): nombre del Doc y del PDF en la carpeta de manuales («Manual de la web - Nombre (#TAG)»); quita los caracteres que Drive no admite. [→ Contexto_Base_Web.md §PF607]
+function _webManualNombreArchivo(admin) {
+  var nombre = String(admin.nombre || admin.id || '').replace(/[\\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);
+  return WEB_MANUAL_PREFIJO_NOMBRE + nombre + ' (' + String(admin.id || '').trim() + ')';
+}
+
+// _webManualEscribirBloques(body, bloques): dibuja los bloques de una sección en el Doc (p = párrafo, l = viñetas, n = pasos numerados, caja = tabla de 2 columnas con título, aviso = recuadro). [→ Contexto_Base_Web.md §PF607]
+function _webManualEscribirBloques(body, bloques) {
+  for (var i = 0; i < bloques.length; i++) {
+    var b = bloques[i];
+    if (b.t === 'p') {
+      body.appendParagraph(b.x).setHeading(DocumentApp.ParagraphHeading.NORMAL).setSpacingAfter(6);
+    } else if (b.t === 'l' || b.t === 'n') {
+      for (var k = 0; k < b.x.length; k++) {
+        var it = body.appendListItem(b.x[k]);
+        it.setGlyphType(b.t === 'n' ? DocumentApp.GlyphType.NUMBER : DocumentApp.GlyphType.BULLET);
+        it.setSpacingAfter(3);
+      }
+    } else if (b.t === 'caja') {
+      if (b.titulo) body.appendParagraph(b.titulo).setHeading(DocumentApp.ParagraphHeading.NORMAL).setBold(true).setSpacingBefore(6).setSpacingAfter(3);
+      var tabla = body.appendTable(b.filas);
+      tabla.setBorderColor('#B39DDB');
+      for (var r = 0; r < b.filas.length; r++) {
+        tabla.getCell(r, 0).setBackgroundColor('#EDE7F6').setBold(true);
+      }
+      body.appendParagraph('').setSpacingAfter(4);
+    } else if (b.t === 'aviso') {
+      var caja = body.appendTable([[b.x]]);
+      caja.setBorderColor('#FFB300');
+      caja.getCell(0, 0).setBackgroundColor('#FFF8E1');
+      body.appendParagraph('').setSpacingAfter(4);
+    }
+  }
+}
+
+// _webManualArmarDoc(body, admin, catalogo): arma TODO el manual de UN administrador: portada, «Tu cuenta» (sus permisos de hoy), las secciones comunes y las de cada permiso que tiene habilitado, en el orden de _webManualSecciones(). Las secciones de función sin texto propio (un permiso nuevo) salen igual, con la etiqueta y descripción del catálogo. [→ Contexto_Base_Web.md §PF607]
+function _webManualArmarDoc(body, admin, catalogo) {
+  body.clear();
+  body.appendParagraph('Manual de la web — Familia Terna').setHeading(DocumentApp.ParagraphHeading.TITLE);
+  body.appendParagraph('Para: ' + admin.nombre).setHeading(DocumentApp.ParagraphHeading.SUBTITLE);
+  var ahora = Utilities.formatDate(new Date(), 'America/Lima', 'dd/MM/yyyy HH:mm');
+  body.appendParagraph('Generado el ' + ahora + ' (hora de Lima). Este manual se arma con los permisos que tienes habilitados hoy; si te los cambian, pide que se genere de nuevo.').setSpacingAfter(8);
+
+  // Tu cuenta: permisos de hoy.
+  var etiquetas = [];
+  for (var c = 0; c < catalogo.length; c++) {
+    if (admin.funciones.indexOf(catalogo[c].id) !== -1) etiquetas.push(catalogo[c].etiqueta);
+  }
+  body.appendParagraph('Tu cuenta').setHeading(DocumentApp.ParagraphHeading.HEADING1);
+  var clanes = String(admin.clanesAdmin || '').trim();
+  var categorias = admin.categorias && admin.categorias.length ? admin.categorias.join(', ') : 'Sin restricción (ves todas las categorías).';
+  _webManualEscribirBloques(body, [
+    { t: 'caja', filas: [
+      ['Funciones habilitadas', etiquetas.length ? etiquetas.join('; ') : 'Ninguna: puedes consultar la web, pero no usar las herramientas con permiso.'],
+      ['Clanes donde puedes tomar decisiones', clanes || 'Ninguno marcado: no podrás tomar decisiones sobre jugadores de ningún clan.'],
+      ['Categorías disponibles', categorias]
+    ] }
+  ]);
+
+  var secciones = _webManualSecciones();
+  var conTexto = {};
+  for (var s = 0; s < secciones.length; s++) {
+    var sec = secciones[s];
+    if (sec.permiso) {
+      conTexto[sec.permiso] = true;
+      if (admin.funciones.indexOf(sec.permiso) === -1) continue;
+    }
+    body.appendParagraph(sec.titulo).setHeading(DocumentApp.ParagraphHeading.HEADING1);
+    _webManualEscribirBloques(body, sec.bloques);
+  }
+  // Permiso del catálogo que todavía no tiene sección propia: sale con su descripción, para que el manual no lo omita.
+  for (var f = 0; f < catalogo.length; f++) {
+    if (conTexto[catalogo[f].id] || admin.funciones.indexOf(catalogo[f].id) === -1) continue;
+    body.appendParagraph(catalogo[f].etiqueta).setHeading(DocumentApp.ParagraphHeading.HEADING1);
+    body.appendParagraph(catalogo[f].descripcion).setSpacingAfter(6);
+  }
+}
+
+// _webManualGenerar(admin, catalogo): crea o reutiliza el Doc del administrador en la carpeta de manuales (DRIVE_FOLDER_ID_MANUALES), lo arma, lo exporta a PDF (reemplaza el PDF anterior) y devuelve { nombre, docUrl, pdfUrl, pdfBase64, generado }. Lanza error si Drive falla; quien llama lo captura. [→ Contexto_Base_Web.md §PF607]
+function _webManualGenerar(admin, catalogo) {
+  var carpeta = DriveApp.getFolderById(DRIVE_FOLDER_ID_MANUALES);
+  var nombre = _webManualNombreArchivo(admin);
+
+  var doc = null;
+  var existentes = carpeta.getFilesByName(nombre);
+  while (existentes.hasNext()) {
+    var f = existentes.next();
+    if (f.getMimeType() === MimeType.GOOGLE_DOCS) { doc = DocumentApp.openById(f.getId()); break; }
+  }
+  if (!doc) {
+    doc = DocumentApp.create(nombre);
+    var archivoNuevo = DriveApp.getFileById(doc.getId());
+    try {
+      archivoNuevo.moveTo(carpeta);
+    } catch (eMover) {
+      carpeta.addFile(archivoNuevo);
+      DriveApp.getRootFolder().removeFile(archivoNuevo);
+    }
+  }
+  _webManualArmarDoc(doc.getBody(), admin, catalogo);
+  doc.saveAndClose();
+
+  var docId = doc.getId();
+  var nombrePdf = nombre + '.pdf';
+  var pdfBlob = DriveApp.getFileById(docId).getAs('application/pdf').setName(nombrePdf);
+  var viejos = carpeta.getFilesByName(nombrePdf);
+  while (viejos.hasNext()) viejos.next().setTrashed(true);
+  var pdfArchivo = carpeta.createFile(pdfBlob);
+
+  return {
+    nombre: nombrePdf,
+    docUrl: 'https://docs.google.com/document/d/' + docId + '/edit',
+    pdfUrl: pdfArchivo.getUrl(),
+    pdfBase64: Utilities.base64Encode(pdfBlob.getBytes()),
+    generado: Utilities.formatDate(new Date(), 'America/Lima', 'dd/MM/yyyy HH:mm')
+  };
+}
+
+// _webPermisosManual(token, datos): solo quien usa el panel de permisos; datos = { id } (el `id` de _webPermisosListar()); arma el manual de ese administrador con SUS permisos de hoy (releídos de la hoja), lo guarda como Doc y PDF en la carpeta de manuales y devuelve el PDF en base64 para verlo o descargarlo desde permisos.html. Un freno de 60 s por administrador evita doble clic. No usa LockService (lo usan los procesos que escriben las hojas). [→ Contexto_Base_Web.md §PF607]
+function _webPermisosManual(token, datos) {
+  var acc = _webPermisosExigirAcceso(token);
+  if (!acc.ok) return acc;
+  var id = String((datos && datos.id) || '').trim();
+  if (!id) return { ok: false, error: 'Falta indicar el administrador.' };
+
+  var lista = _webPermisosListadoCompleto(soloDigitos(acc.admin.celular));
+  if (!lista.ok) return lista;
+  var admin = null;
+  for (var i = 0; i < lista.admins.length; i++) {
+    if (lista.admins[i].id === id) { admin = lista.admins[i]; break; }
+  }
+  if (!admin) return { ok: false, error: 'No se encontró a ese administrador.' };
+
+  var cache = CacheService.getScriptCache();
+  var claveFreno = 'manual_gen_' + id;
+  try {
+    if (cache.get(claveFreno)) return { ok: false, error: 'Ya se está generando el manual de este administrador. Espera un minuto y vuelve a intentar.' };
+    cache.put(claveFreno, '1', WEB_MANUAL_FRENO_SEG);
+  } catch (eCache) { /* sin caché se genera igual */ }
+
+  try {
+    var r = _webManualGenerar(admin, lista.funciones);
+    Logger.log('[Manual] ' + r.nombre + ' generado (' + admin.funciones.length + ' función(es), pedido desde permisos.html).');
+    return { ok: true, id: id, nombre: admin.nombre, archivo: r.nombre, docUrl: r.docUrl, pdfUrl: r.pdfUrl, pdfBase64: r.pdfBase64, generado: r.generado };
+  } catch (e) {
+    Logger.log('[Manual] Error generando el manual de ' + id + ': ' + e.message);
+    return { ok: false, error: 'No se pudo generar el manual. Intenta de nuevo en unos minutos.' };
+  } finally {
+    try { cache.remove(claveFreno); } catch (eQuitar) { /* el freno vence solo */ }
+  }
+}
+
+// generarManualesAdministradores(): MANUAL (se corre desde el editor, proyecto Base, archivo 37_Web_API.gs); regenera el Doc y el PDF de TODOS los administradores en la carpeta de manuales. Úsala después de cambiar permisos o la web, para dejar los manuales al día sin abrir permisos.html uno por uno. Se corta a los 270 s y avisa cuántos quedaron sin hacer. [→ Contexto_Base_Web.md §PF607]
+function generarManualesAdministradores() {
+  var inicio = Date.now();
+  var lista = _webPermisosListadoCompleto('');
+  if (!lista.ok) { Logger.log('[Manual] ' + lista.error); return; }
+  var hechos = 0;
+  var fallos = 0;
+  for (var i = 0; i < lista.admins.length; i++) {
+    if (Date.now() - inicio > 270000) {
+      Logger.log('[Manual] Se agotó el tiempo: ' + hechos + ' de ' + lista.admins.length + ' listos. Vuelve a correr la función o usa los botones de permisos.html para el resto.');
+      return;
+    }
+    try {
+      _webManualGenerar(lista.admins[i], lista.funciones);
+      hechos++;
+    } catch (e) {
+      fallos++;
+      Logger.log('[Manual] Falló ' + lista.admins[i].id + ': ' + e.message);
+    }
+  }
+  Logger.log('[Manual] Terminado: ' + hechos + ' manual(es) generado(s)' + (fallos ? ', ' + fallos + ' con error' : '') + ' en ' + Math.round((Date.now() - inicio) / 1000) + ' s.');
 }
 
 // ----- Caché web y lectura del Directorio -----

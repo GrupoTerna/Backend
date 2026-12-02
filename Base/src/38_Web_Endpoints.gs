@@ -1359,6 +1359,21 @@ function doPost(e) {
         .setMimeType(ContentService.MimeType.JSON);
     }
   }
+  // MANUAL DE LA WEB EN PDF (2-dic-2026, pedido de la usuaria; §PF607): webPermisosManual arma el Doc y el PDF del manual de UN administrador según sus permisos de hoy y devuelve el PDF en base64; datos = { id } (el id de webPermisosListar); solo quien usa el panel de permisos (_webPermisosExigirAcceso()). POST porque crea archivos en Drive. [→ Contexto_Base_Web.md §PF607]
+  if (e && e.parameter && e.parameter.accion === 'webPermisosManual') {
+    try {
+      var payloadManual = JSON.parse(e.postData.contents);
+      var resultadoManual = _webPermisosManual(payloadManual && payloadManual.sessionToken, payloadManual && payloadManual.datos);
+      return ContentService
+        .createTextOutput(JSON.stringify(resultadoManual))
+        .setMimeType(ContentService.MimeType.JSON);
+    } catch (errManual) {
+      Logger.log('[Web] Error interno: ' + errManual.toString());
+      return ContentService
+        .createTextOutput(JSON.stringify({ ok: false, error: 'Ocurrió un error interno. Si el problema persiste, avisa al administrador.' }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+  }
   // FASE 3 (25-ago-2026): webAdminTorneoRegistrar (link nuevo) y modificar fecha/hora del de hoy; sessionToken en el body. Historial de fixes (05, 11 y 12-sep-2026) sobre qué campos reenvía hacia _webAdminTorneoRegistrar/_Modificar (tagTorneoPrincipal, autor, semanas, requisitos, comentario, tagOrg/clanOrg/clanTagOrg, premios); detalle en el .md. [→ Contexto_Base_Web.md §38B081]
   if (e && e.parameter && e.parameter.accion === 'webAdminTorneoRegistrar') {
     try {
