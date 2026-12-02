@@ -586,7 +586,7 @@ function cancelarEjecucion() {
   _borrarTriggersDeContinuacion('_continuarRunUpdate');
   // FIX (22-ago-2026): runGuerraRapido() ahora también usa el motor de [→ Contexto_Base_Web.md §B080]
   _borrarTriggersDeContinuacion('_continuarRunGuerraRapido');
-  _borrarTriggersDeContinuacion('_continuarRunGuerraCadena'); _borrarTriggersDeContinuacion('_continuarRunSorteos'); _borrarTriggersDeContinuacion('_continuarRunSyncCSV'); _borrarTriggersDeContinuacion('_continuarAplicarCorreccionGuerraATodas'); // PF311 parte B; PF354 (las dos últimas); PF358 (la última)
+  _borrarTriggersDeContinuacion('_continuarRunGuerraCadena'); _borrarTriggersDeContinuacion('_continuarRunSorteos'); _borrarTriggersDeContinuacion('_continuarRunSyncCSV'); _borrarTriggersDeContinuacion('_continuarAplicarCorreccionGuerraATodas'); _borrarTriggersDeContinuacion('_continuarGenerarManualesProgramado'); // PF311 parte B; PF354 (dos de ellas); PF358; §PF613 (manuales)
 
   var props = PropertiesService.getScriptProperties();
   var pasoRunGuerraCadena = props.getProperty('RUNGUERRA_PASO'); // PF311 parte B

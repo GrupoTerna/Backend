@@ -89,6 +89,13 @@ var WEB_PERMISOS_MSG_HOJA_NO_DISPONIBLE = 'La hoja Administradores no está disp
 // Manual de la web en PDF por administrador (§PF607): prefijo del nombre de cada Doc y PDF, y segundos de freno contra el doble clic en permisos.html. [→ Contexto_Base_Web.md §PF607]
 var WEB_MANUAL_PREFIJO_NOMBRE = 'Manual de la web - ';
 var WEB_MANUAL_FRENO_SEG = 60;
+// §PF613: versión de la web (CACHE_NAME de su sw.js publicado) y formato del manual (súbelo si cambia cómo se dibuja el Doc: _webManualArmarDoc() o _webManualEscribirBloques()). Con cualquiera de los dos distinto, los manuales se regeneran.
+var WEB_MANUAL_URL_SW = 'https://grupoterna.github.io/Web/sw.js';
+var WEB_MANUAL_FORMATO = 2;
+var WEB_MANUAL_PROP_VERSION_WEB = 'MANUAL_WEB_VERSION';
+var WEB_MANUAL_PROP_TURNOS = 'MANUAL_PROG_TURNOS';
+var WEB_MANUAL_TURNOS_MAX = 12;
+var WEB_MANUAL_ESPERA_CADENA_MS = 15 * 60 * 1000;
 
 // Ventana de historial de _webHistorialGuerraComparador(): ~6 meses (180 días), suficiente para una gráfica legible etiquetada por mes sin mandar años de historia diaria. [→ Contexto_Base_Web.md §37B170]
 var LIMITE_DIAS_HISTORIAL_GUERRA_COMPARADOR = 180;
@@ -763,7 +770,7 @@ function _webManualSecciones() {
         { t: 'l', x: [
           'Una persona no aparece en los contactos: mira si su cuenta está Activa y tiene celular en el Directorio.',
           'Un clan no tiene mensaje «Guerra en el juego»: puede que ya haya cruzado la meta o que no tenga pendientes.',
-          'No puedes usar una herramienta: puede que no tengas ese permiso. Pídele a quien administra los permisos que te lo habilite y que genere de nuevo este manual.',
+          'No puedes usar una herramienta: puede que no tengas ese permiso. Pídele a quien administra los permisos que te lo habilite; el manual se actualiza después con tus permisos nuevos.',
           'Cualquier otra duda: pregunta a un administrador.'
         ] }
       ]
@@ -806,13 +813,55 @@ function _webManualEscribirBloques(body, bloques) {
   }
 }
 
-// _webManualArmarDoc(body, admin, catalogo): arma TODO el manual de UN administrador: portada, «Tu cuenta» (sus permisos de hoy), las secciones comunes y las de cada permiso que tiene habilitado, en el orden de _webManualSecciones(). Las secciones de función sin texto propio (un permiso nuevo) salen igual, con la etiqueta y descripción del catálogo. [→ Contexto_Base_Web.md §PF607]
-function _webManualArmarDoc(body, admin, catalogo) {
+// _webManualVersionWeb_(): versión publicada de la web («v353»), leída del CACHE_NAME de su sw.js. Si no se puede leer, devuelve la última conocida (propiedad MANUAL_WEB_VERSION), para que una falla de red no regenere todo; '' si nunca se leyó. [→ Contexto_Base_Web.md §PF613]
+function _webManualVersionWeb_() {
+  var props = PropertiesService.getScriptProperties();
+  try {
+    var resp = UrlFetchApp.fetch(WEB_MANUAL_URL_SW + '?t=' + Date.now(), { muteHttpExceptions: true });
+    var m = resp.getResponseCode() === 200 ? /CACHE_NAME\s*=\s*'terna-static-(v\d+)'/.exec(resp.getContentText()) : null;
+    if (m) {
+      props.setProperty(WEB_MANUAL_PROP_VERSION_WEB, m[1]);
+      return m[1];
+    }
+    Logger.log('[Manual] No se pudo leer la versión de la web (respuesta ' + resp.getResponseCode() + '); se usa la última conocida.');
+  } catch (e) {
+    Logger.log('[Manual] No se pudo leer la versión de la web (' + e.message + '); se usa la última conocida.');
+  }
+  return props.getProperty(WEB_MANUAL_PROP_VERSION_WEB) || '';
+}
+
+// _webManualEdicion_(admin, catalogo, versionWeb): huella de TODO lo que cambia el manual de un administrador: versión de la web, formato, su nombre, funciones, categorías, clanes, y el texto de las secciones y funciones que le tocan. La fecha no entra. [→ Contexto_Base_Web.md §PF613]
+function _webManualEdicion_(admin, catalogo, versionWeb) {
+  var tiene = function (id) { return admin.funciones.indexOf(id) !== -1; };
+  var datos = JSON.stringify([
+    versionWeb, WEB_MANUAL_FORMATO, admin.nombre,
+    admin.funciones.slice().sort(), (admin.categorias || []).slice().sort(),
+    String(admin.clanesAdmin || '').split(',').map(function (c) { return c.trim(); }).sort(),
+    _webManualSecciones().filter(function (s) { return !s.permiso || tiene(s.permiso); }),
+    catalogo.filter(function (c) { return tiene(c.id); })
+  ]);
+  var h = Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, datos, Utilities.Charset.UTF_8);
+  return h.slice(0, 4).map(function (b) { return ('0' + (b & 255).toString(16)).slice(-2); }).join('');
+}
+
+// _webManualArchivoVigente_(carpeta, nombre, mime): primer archivo de la carpeta con ese nombre y tipo que no esté en la papelera, o null.
+function _webManualArchivoVigente_(carpeta, nombre, mime) {
+  var it = carpeta.getFilesByName(nombre);
+  while (it.hasNext()) {
+    var f = it.next();
+    if (!f.isTrashed() && f.getMimeType() === mime) return f;
+  }
+  return null;
+}
+
+// _webManualArmarDoc(body, admin, catalogo, version): arma TODO el manual de UN administrador: portada, «Tu cuenta» (sus permisos de hoy), las secciones comunes y las de cada permiso que tiene habilitado, en el orden de _webManualSecciones(). Las secciones de función sin texto propio (un permiso nuevo) salen igual, con la etiqueta y descripción del catálogo. [→ Contexto_Base_Web.md §PF607]
+function _webManualArmarDoc(body, admin, catalogo, version) {
   body.clear();
   body.appendParagraph('Manual de la web — Familia Terna').setHeading(DocumentApp.ParagraphHeading.TITLE);
   body.appendParagraph('Para: ' + admin.nombre).setHeading(DocumentApp.ParagraphHeading.SUBTITLE);
   var ahora = Utilities.formatDate(new Date(), 'America/Lima', 'dd/MM/yyyy HH:mm');
-  body.appendParagraph('Generado el ' + ahora + ' (hora de Lima). Este manual se arma con los permisos que tienes habilitados hoy; si te los cambian, pide que se genere de nuevo.').setSpacingAfter(8);
+  body.appendParagraph(version).setHeading(DocumentApp.ParagraphHeading.NORMAL).setBold(true);
+  body.appendParagraph('Generado el ' + ahora + ' (hora de Lima). Este manual se arma con tus permisos de ese momento y se vuelve a generar cuando cambian tus permisos o la web.').setSpacingAfter(8);
 
   // Tu cuenta: permisos de hoy.
   var etiquetas = [];
@@ -849,47 +898,56 @@ function _webManualArmarDoc(body, admin, catalogo) {
   }
 }
 
-// _webManualGenerar(admin, catalogo): crea o reutiliza el Doc del administrador en la carpeta de manuales (DRIVE_FOLDER_ID_MANUALES), lo arma, lo exporta a PDF (reemplaza el PDF anterior) y devuelve { nombre, docUrl, pdfUrl, pdfBase64, generado }. Lanza error si Drive falla; quien llama lo captura. [→ Contexto_Base_Web.md §PF607]
-function _webManualGenerar(admin, catalogo) {
+// _webManualGenerar(admin, catalogo, versionWeb, forzar): deja al día el Doc y el PDF del administrador en la carpeta de manuales (DRIVE_FOLDER_ID_MANUALES) y devuelve { nombre, docUrl, pdfUrl, pdfBase64, generado, version, reutilizado }. §PF613: la versión («web vNNN · edición xxxxxxxx») queda en la portada y en la descripción del PDF; si el PDF existente ya tiene esa descripción y está su Doc, no se regenera (salvo `forzar`). Lanza error si Drive falla; quien llama lo captura. [→ Contexto_Base_Web.md §PF607, §PF613]
+function _webManualGenerar(admin, catalogo, versionWeb, forzar) {
   var carpeta = DriveApp.getFolderById(DRIVE_FOLDER_ID_MANUALES);
   var nombre = _webManualNombreArchivo(admin);
-
-  var doc = null;
-  var existentes = carpeta.getFilesByName(nombre);
-  while (existentes.hasNext()) {
-    var f = existentes.next();
-    if (f.getMimeType() === MimeType.GOOGLE_DOCS) { doc = DocumentApp.openById(f.getId()); break; }
-  }
-  if (!doc) {
-    doc = DocumentApp.create(nombre);
-    var archivoNuevo = DriveApp.getFileById(doc.getId());
-    try {
-      archivoNuevo.moveTo(carpeta);
-    } catch (eMover) {
-      carpeta.addFile(archivoNuevo);
-      DriveApp.getRootFolder().removeFile(archivoNuevo);
-    }
-  }
-  _webManualArmarDoc(doc.getBody(), admin, catalogo);
-  doc.saveAndClose();
-
-  var docId = doc.getId();
   var nombrePdf = nombre + '.pdf';
-  var pdfBlob = DriveApp.getFileById(docId).getAs('application/pdf').setName(nombrePdf);
-  var viejos = carpeta.getFilesByName(nombrePdf);
-  while (viejos.hasNext()) viejos.next().setTrashed(true);
-  var pdfArchivo = carpeta.createFile(pdfBlob);
+  var version = 'Versión del manual: web ' + (versionWeb || 'sin dato') + ' · edición ' + _webManualEdicion_(admin, catalogo, versionWeb);
+
+  var docArchivo = _webManualArchivoVigente_(carpeta, nombre, MimeType.GOOGLE_DOCS);
+  var pdfArchivo = _webManualArchivoVigente_(carpeta, nombrePdf, 'application/pdf');
+  var reutilizado = !forzar && !!docArchivo && !!pdfArchivo && pdfArchivo.getDescription() === version;
+  var pdfBlob, docId;
+
+  if (reutilizado) {
+    docId = docArchivo.getId();
+    pdfBlob = pdfArchivo.getBlob();
+  } else {
+    var doc = docArchivo ? DocumentApp.openById(docArchivo.getId()) : null;
+    if (!doc) {
+      doc = DocumentApp.create(nombre);
+      var archivoNuevo = DriveApp.getFileById(doc.getId());
+      try {
+        archivoNuevo.moveTo(carpeta);
+      } catch (eMover) {
+        carpeta.addFile(archivoNuevo);
+        DriveApp.getRootFolder().removeFile(archivoNuevo);
+      }
+    }
+    _webManualArmarDoc(doc.getBody(), admin, catalogo, version);
+    doc.saveAndClose();
+
+    docId = doc.getId();
+    pdfBlob = DriveApp.getFileById(docId).getAs('application/pdf').setName(nombrePdf);
+    var viejos = carpeta.getFilesByName(nombrePdf);
+    while (viejos.hasNext()) viejos.next().setTrashed(true);
+    pdfArchivo = carpeta.createFile(pdfBlob);
+    pdfArchivo.setDescription(version); // al final: si algo falla antes, la próxima vez se regenera
+  }
 
   return {
     nombre: nombrePdf,
     docUrl: 'https://docs.google.com/document/d/' + docId + '/edit',
     pdfUrl: pdfArchivo.getUrl(),
     pdfBase64: Utilities.base64Encode(pdfBlob.getBytes()),
-    generado: Utilities.formatDate(new Date(), 'America/Lima', 'dd/MM/yyyy HH:mm')
+    generado: Utilities.formatDate(pdfArchivo.getDateCreated(), 'America/Lima', 'dd/MM/yyyy HH:mm'),
+    version: version,
+    reutilizado: reutilizado
   };
 }
 
-// _webPermisosManual(token, datos): solo quien usa el panel de permisos; datos = { id } (el `id` de _webPermisosListar()); arma el manual de ese administrador con SUS permisos de hoy (releídos de la hoja), lo guarda como Doc y PDF en la carpeta de manuales y devuelve el PDF en base64 para verlo o descargarlo desde permisos.html. Un freno de 60 s por administrador evita doble clic. No usa LockService (lo usan los procesos que escriben las hojas). [→ Contexto_Base_Web.md §PF607]
+// _webPermisosManual(token, datos): solo quien usa el panel de permisos; datos = { id } (el `id` de _webPermisosListar()); arma el manual de ese administrador con SUS permisos de hoy (releídos de la hoja), lo guarda como Doc y PDF en la carpeta de manuales y devuelve el PDF en base64 para verlo o descargarlo desde permisos.html (el existente si nada cambió, §PF613). Un freno de 60 s por administrador evita doble clic. No usa LockService (lo usan los procesos que escriben las hojas). [→ Contexto_Base_Web.md §PF607]
 function _webPermisosManual(token, datos) {
   var acc = _webPermisosExigirAcceso(token);
   if (!acc.ok) return acc;
@@ -912,9 +970,9 @@ function _webPermisosManual(token, datos) {
   } catch (eCache) { /* sin caché se genera igual */ }
 
   try {
-    var r = _webManualGenerar(admin, lista.funciones);
-    Logger.log('[Manual] ' + r.nombre + ' generado (' + admin.funciones.length + ' función(es), pedido desde permisos.html).');
-    return { ok: true, id: id, nombre: admin.nombre, archivo: r.nombre, docUrl: r.docUrl, pdfUrl: r.pdfUrl, pdfBase64: r.pdfBase64, generado: r.generado };
+    var r = _webManualGenerar(admin, lista.funciones, _webManualVersionWeb_(), false);
+    Logger.log('[Manual] ' + r.nombre + (r.reutilizado ? ' sin cambios: se entrega el existente' : ' generado') + ' (' + admin.funciones.length + ' función(es), pedido desde permisos.html).');
+    return { ok: true, id: id, nombre: admin.nombre, archivo: r.nombre, docUrl: r.docUrl, pdfUrl: r.pdfUrl, pdfBase64: r.pdfBase64, generado: r.generado, version: r.version, reutilizado: r.reutilizado };
   } catch (e) {
     Logger.log('[Manual] Error generando el manual de ' + id + ': ' + e.message);
     return { ok: false, error: 'No se pudo generar el manual. Intenta de nuevo en unos minutos.' };
@@ -923,11 +981,12 @@ function _webPermisosManual(token, datos) {
   }
 }
 
-// generarManualesAdministradores(): MANUAL (se corre desde el editor, proyecto Base, archivo 37_Web_API.gs); regenera el Doc y el PDF de TODOS los administradores en la carpeta de manuales. Úsala después de cambiar permisos o la web, para dejar los manuales al día sin abrir permisos.html uno por uno. Se corta a los 270 s y avisa cuántos quedaron sin hacer. [→ Contexto_Base_Web.md §PF607]
+// generarManualesAdministradores(): MANUAL (se corre desde el editor, proyecto Base, archivo 37_Web_API.gs); regenera A LA FUERZA el Doc y el PDF de TODOS los administradores en la carpeta de manuales, hayan cambiado o no. Para el día a día está el activador (generarManualesAdministradoresProgramado()), que solo regenera lo que cambió. Se corta a los 270 s y avisa cuántos quedaron sin hacer. [→ Contexto_Base_Web.md §PF607]
 function generarManualesAdministradores() {
   var inicio = Date.now();
   var lista = _webPermisosListadoCompleto('');
   if (!lista.ok) { Logger.log('[Manual] ' + lista.error); return; }
+  var versionWeb = _webManualVersionWeb_();
   var hechos = 0;
   var fallos = 0;
   for (var i = 0; i < lista.admins.length; i++) {
@@ -936,7 +995,7 @@ function generarManualesAdministradores() {
       return;
     }
     try {
-      _webManualGenerar(lista.admins[i], lista.funciones);
+      _webManualGenerar(lista.admins[i], lista.funciones, versionWeb, true);
       hechos++;
     } catch (e) {
       fallos++;
@@ -944,6 +1003,59 @@ function generarManualesAdministradores() {
     }
   }
   Logger.log('[Manual] Terminado: ' + hechos + ' manual(es) generado(s)' + (fallos ? ', ' + fallos + ' con error' : '') + ' en ' + Math.round((Date.now() - inicio) / 1000) + ' s.');
+}
+
+// generarManualesAdministradoresProgramado(): la corre el ACTIVADOR diario (08_Activadores.gs, 15:00-15:59 Lima, después de runUpdateProgramado de las 12, que sincroniza Administradores, y de runSincronizarContactos de las 13). Solo regenera los manuales cuya versión cambió (web, permisos, clanes, categorías, nombre o texto del manual). [→ Contexto_Base_Web.md §PF613]
+function generarManualesAdministradoresProgramado() {
+  PropertiesService.getScriptProperties().deleteProperty(WEB_MANUAL_PROP_TURNOS);
+  _borrarTriggersDeContinuacion('_continuarGenerarManualesProgramado');
+  _webManualRondaProgramada_();
+}
+
+// _continuarGenerarManualesProgramado(): continuación del activador diario (espera a que termine una cadena, o sigue con los que faltaron por tiempo).
+function _continuarGenerarManualesProgramado() {
+  _borrarTriggersDeContinuacion('_continuarGenerarManualesProgramado');
+  _webManualRondaProgramada_();
+}
+
+// _webManualRondaProgramada_(): una pasada. Si runUpdate o runAll están a medias espera 15 min (los permisos pueden estar por sincronizarse). Los ya al día se saltan, así que continuar es volver a recorrer la lista. Máximo WEB_MANUAL_TURNOS_MAX turnos por día. [→ Contexto_Base_Web.md §PF613]
+function _webManualRondaProgramada_() {
+  var inicio = Date.now();
+  var props = PropertiesService.getScriptProperties();
+  var turno = Number(props.getProperty(WEB_MANUAL_PROP_TURNOS) || 0) + 1;
+  props.setProperty(WEB_MANUAL_PROP_TURNOS, String(turno));
+  var quedanTurnos = turno < WEB_MANUAL_TURNOS_MAX;
+  var seguir = function (ms) { ScriptApp.newTrigger('_continuarGenerarManualesProgramado').timeBased().after(ms).create(); };
+
+  // A mitad de los turnos se deja de esperar: una cadena cortada que dejó su marca no puede bloquear los manuales para siempre.
+  if ((props.getProperty('RUNUPDATE_PASO') !== null || props.getProperty('RUNALL_PASO') !== null) && turno <= WEB_MANUAL_TURNOS_MAX / 2) {
+    Logger.log('[Manual] Hay una actualización a medias: se vuelve a intentar en ' + (WEB_MANUAL_ESPERA_CADENA_MS / 60000) + ' min.');
+    seguir(WEB_MANUAL_ESPERA_CADENA_MS);
+    return;
+  }
+  var lista = _webPermisosListadoCompleto('');
+  if (!lista.ok) {
+    Logger.log('[Manual] ' + lista.error);
+    if (quedanTurnos) seguir(WEB_MANUAL_ESPERA_CADENA_MS);
+    return;
+  }
+  var versionWeb = _webManualVersionWeb_();
+  var nuevos = 0, iguales = 0, fallos = 0;
+  for (var i = 0; i < lista.admins.length; i++) {
+    if (Date.now() - inicio > 270000) {
+      Logger.log('[Manual] Se agotó el tiempo: ' + nuevos + ' regenerado(s), faltan ' + (lista.admins.length - i) + ' por revisar' + (quedanTurnos ? '; sigue en 1 min.' : '; quedan para mañana.'));
+      if (quedanTurnos) seguir(60 * 1000);
+      return;
+    }
+    try {
+      if (_webManualGenerar(lista.admins[i], lista.funciones, versionWeb, false).reutilizado) iguales++; else nuevos++;
+    } catch (e) {
+      fallos++;
+      Logger.log('[Manual] Falló ' + lista.admins[i].id + ': ' + e.message);
+    }
+  }
+  props.deleteProperty(WEB_MANUAL_PROP_TURNOS);
+  Logger.log('[Manual] Revisión terminada (web ' + (versionWeb || 'sin dato') + '): ' + nuevos + ' regenerado(s), ' + iguales + ' sin cambios' + (fallos ? ', ' + fallos + ' con error' : '') + '.');
 }
 
 // ----- Caché web y lectura del Directorio -----
