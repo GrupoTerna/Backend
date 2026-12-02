@@ -1,0 +1,41 @@
+name: Manual de la web - Verificación
+
+# Solo valida; nunca hace commits. Falla si un permiso nuevo (WEB_FUNCIONES_ADMIN) no tiene
+# sección en el manual en PDF, si una página nueva de Web no aparece en «Cómo se usa la web»
+# o si el manual trae un celular real en vez del de ejemplo (§PF607).
+on:
+  push:
+    branches: [main]
+    paths:
+      - "Base/src/37_Web_API.gs"
+      - "Consolidados de cambios/verificar_manual.py"
+      - ".github/workflows/manual-ci.yml"
+  pull_request:
+    paths:
+      - "Base/src/37_Web_API.gs"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: manual-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: Backend
+
+      - uses: actions/checkout@v4
+        with:
+          repository: GrupoTerna/Web
+          path: Web
+
+      - name: Verificar el manual de la web
+        working-directory: Backend
+        run: python3 -I "Consolidados de cambios/verificar_manual.py" --web ../Web
