@@ -36,7 +36,7 @@ AVISO PARA CUALQUIER IA O PERSONA QUE EDITE ESTE PROYECTO:
    y es más difícil de manejar en archivos largos.
 */
 
-/* CÓDIGO CONSOLIDADO GENERADO EL 02/12/2026 16:32:31 */
+/* CÓDIGO CONSOLIDADO GENERADO EL 02/12/2026 17:21:01 */
 
 
 
@@ -65090,6 +65090,55 @@ function _semanasExternasDeJugadorSeguro_(tag) {
   }
 }
 
+/**
+ * _semanasRoyaleApiDeJugadorSeguro_(tag) (§PF611, 2-dic-2026, pedido de la usuaria: «que el modal muestre los meses de antes de junio, con un distintivo para no confundir las filas diarias con las de RoyaleAPI»).
+ * Devuelve las semanas de guerra del jugador en clanes TERNA leídas de su JSON individual de RoyaleAPI (filas sin `externa`; las de otros clanes no entran: son del ⚠️ de los admins, `_semanasExternasDeJugadorSeguro_`).
+ * Cada elemento: { temporada (interna), semana (1-based), fecha ('yyyy-MM-dd', el DOMINGO de esa semana, como en `_semanasExternasDeJugadorSeguro_`), clan, ataques, fame, barcos }. Son totales de la semana, nunca detalle diario.
+ * Solo semanas cerradas (`cerrada !== false`) y con `ataques` conocido. Si una semana trae varias filas (el jugador estuvo en dos clanes Terna) se queda con la de más ataques, para que una semana no cuente por ocho días. El nombre del clan sale sin la fecha que RoyaleAPI deja en una segunda línea.
+ * Es lo que quita quien llama (_webHistorialGuerraComparador) lo que ya tiene detalle diario. Una lectura de Drive por jugador; se guarda 10 min en la caché del script (el índice de archivos individuales recorre más de 1 000 archivos en cada ejecución nueva). Nunca lanza error: ante cualquier falla devuelve [].
+ * [→ Contexto_Base_Web.md §PF611]
+ */
+function _semanasRoyaleApiDeJugadorSeguro_(tag) {
+  try {
+    var tagLimpio = cleanTag(tag);
+    if (!tagLimpio) return [];
+    var guardado = _webCacheado('web_semanas_royaleapi_v1_' + tagLimpio, 600, function () {
+      var historial = _cargarHistorialGuerraIndividual('#' + tagLimpio);
+      if (!historial || !Array.isArray(historial.registros)) return { semanas: [] };
+      var tzApi = Session.getScriptTimeZone() || 'America/Lima';
+      function _numApi(v) { return (v === undefined || v === null || v === '' || !isFinite(Number(v))) ? null : Number(v); }
+      function _domingoIso(temporada, semana) {
+        try {
+          var d = calcDiaGuerraIdx(CFG.REF_DEFAULT, temporada, (semana - 1) * 7 + 6); // periodIndex 6 = domingo de esa semana
+          return (d instanceof Date && !isNaN(d.getTime())) ? Utilities.formatDate(d, tzApi, 'yyyy-MM-dd') : null;
+        } catch (eDom) { return null; }
+      }
+      var mejorPorSemana = {};
+      historial.registros.forEach(function (r) {
+        if (!r || r.externa === true || r.cerrada === false) return;
+        var t = Number(r.temporadaInterna), s = Number(r.semana), atq = _numApi(r.ataques);
+        if (!(isFinite(t) && t > 0 && isFinite(s) && s > 0) || atq === null) return;
+        var k = t + '|' + s, previo = mejorPorSemana[k];
+        if (!previo || atq > previo.ataques || (atq === previo.ataques && (_numApi(r.fame) || 0) > (previo.fame || 0))) {
+          mejorPorSemana[k] = { temporada: t, semana: s, clan: String(r.clan || '').split('\n')[0].trim(), ataques: atq, fame: _numApi(r.fame) || 0, barcos: _numApi(r.barcos) || 0 };
+        }
+      });
+      var lista = [];
+      Object.keys(mejorPorSemana).forEach(function (k) {
+        var w = mejorPorSemana[k];
+        w.fecha = _domingoIso(w.temporada, w.semana);
+        if (w.fecha) lista.push(w); // sin fecha no se puede ordenar en la tabla: se ignora esa semana
+      });
+      lista.sort(function (a, b) { return (a.temporada - b.temporada) || (a.semana - b.semana); });
+      return { semanas: lista };
+    });
+    return (guardado && Array.isArray(guardado.semanas)) ? guardado.semanas : [];
+  } catch (e) {
+    Logger.log('[WebAPI] _semanasRoyaleApiDeJugadorSeguro_ falló para ' + tag + ': ' + e.message);
+    return [];
+  }
+}
+
 // _webPerfilJugadorSinRegistro(tagBuscado, opciones): FIX 09-sep-2026 (ver docblock de _webPerfilJugador()): a donde cae _webPerfilJugador() cuando el Tag no tiene fila en Directorio; consulta el perfil PÚBLICO de Supercell (mismo proxy que _webAdminVerificarTag()) para mostrar al menos nombre/clan de cualquier jugador; a propósito sin respaldo de RoyaleAPI (tampoco lo tiene ya _webAdminVerificarTag()): RoyaleAPI bloquea (Cloudflare) las llamadas server-side de Apps Script y solo se puede leer vía el script de Tampermonkey (navegador), ver Tampermonkey.md, y agregarlo sumaba segundos sin posibilidad real de encontrar nada; FIX 09-sep-2026 (mismo día): usaba _apiGet() (3 reintentos), lo que disparaba el error "<!DOCTYPE..." con el proxy dormido, ahora usa _webApiGetRapido() (un solo intento); todo lo que depende de datos internos (guerra, torneos, ascensos, mazo) vuelve en 0/null y renderMiembro() (admin.html) ya lo muestra vacío; sinRegistro:true deja distinguir este caso (hoy el frontend no lo usa). CAMBIO 28-sep-2026 (Fase 5b tanda A): 2.º parámetro opcional opciones = {sinDatosDrive}; si es true no se adjunta extendido.rawClash (lo usa _webPerfilJugador() para las cuentas de Inactivos que ve un no-admin). @param tagBuscado, opciones; @returns {{ok, error?, jugador?}} [→ Contexto_Base_Web.md §37B135]
 function _webPerfilJugadorSinRegistro(tagBuscado, opciones) {
   var tagNorm = cleanTag(tagBuscado);
@@ -66118,7 +66167,22 @@ function _webHistorialGuerraComparador(tag1, tag2, opciones) {
       .sort(function (a, b) { return a.fecha.localeCompare(b.fecha); });
   }
 
-  return { a: _aArregloOrdenado(tagNorm1), b: _aArregloOrdenado(tagNorm2) };
+  // §PF611 (2-dic-2026, pedido de la usuaria: «el modal no muestra los meses de antes de junio»): semanas de RoyaleAPI en clanes Terna, ADITIVO y solo con un único jugador (tag2 vacío: ventana del 📈 y tarjeta del perfil; el Cara a cara y la comparación no las piden ni las pagan). Van aparte de `a` para no mezclar totales semanales con filas diarias.
+  function _semanasApiDe(tagNorm) {
+    if (!tagNorm || !porTag[tagNorm]) return [];
+    var cubiertas = {};
+    Object.keys(porTag[tagNorm]).forEach(function (k) {
+      var r = porTag[tagNorm][k];
+      if (!r.esDiaGuerra) return;
+      var tI = Number(r.temporada), sN = Number(r.semana);
+      if (!(r.semana !== '' && r.semana !== null && r.semana !== undefined && isFinite(sN) && sN > 0)) sN = isFinite(r.pIdx) ? periodIdxToSectionIndex(r.pIdx) + 1 : 0;
+      if (isFinite(tI) && tI > 0 && sN > 0) cubiertas[tI + '|' + sN] = true; // sin límite de 180 días: si hay detalle diario de esa semana, el total de RoyaleAPI sobra
+    });
+    return _semanasRoyaleApiDeJugadorSeguro_(tagNorm).filter(function (w) { return !cubiertas[w.temporada + '|' + w.semana]; });
+  }
+  var resultado = { a: _aArregloOrdenado(tagNorm1), b: _aArregloOrdenado(tagNorm2) };
+  if (tagNorm1 && !tagNorm2) resultado.sa = _semanasApiDe(tagNorm1);
+  return resultado;
 }
 
 // ----- Público: cofres, battlelog y torneos del jugador -----
