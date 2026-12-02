@@ -400,7 +400,7 @@ function doGet(e) {
         .setMimeType(ContentService.MimeType.JSON);
     }
   }
-  // FASE 25 (02-sep-2026): webHistorialGuerraComparador, historial diario de Ataques y Fame de los dos Tags; sessionToken opcional (Fase 5b A3), sin sesión admin el lado inactivo sale vacío. [→ Contexto_Base_Web.md §38B030]
+  // FASE 25 (02-sep-2026): webHistorialGuerraComparador, historial diario de Ataques y Fame de los dos Tags; sessionToken opcional (Fase 5b A3), sin sesión admin el lado inactivo sale vacío; `antes` opcional pide el bloque de días anterior (§PF612). [→ Contexto_Base_Web.md §38B030]
   if (e && e.parameter && e.parameter.accion === 'webHistorialGuerraComparador') {
     if (e.parameter.token !== WEB_MEMBER_TOKEN) {
       return ContentService
@@ -409,7 +409,7 @@ function doGet(e) {
     }
     try {
       return ContentService
-        .createTextOutput(JSON.stringify(_webMarcarSesionVencida(_webHistorialGuerraComparador(e.parameter.tag1, e.parameter.tag2, { esAdmin: _webAuthValidar(e.parameter.sessionToken) }), e.parameter.sessionToken, esAdminValidoGet)))
+        .createTextOutput(JSON.stringify(_webMarcarSesionVencida(_webHistorialGuerraComparador(e.parameter.tag1, e.parameter.tag2, { esAdmin: _webAuthValidar(e.parameter.sessionToken), antes: e.parameter.antes }), e.parameter.sessionToken, esAdminValidoGet)))
         .setMimeType(ContentService.MimeType.JSON);
     } catch (err) {
       Logger.log('[Web] Error interno: ' + err.toString());
