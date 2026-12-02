@@ -36,7 +36,7 @@ AVISO PARA CUALQUIER IA O PERSONA QUE EDITE ESTE PROYECTO:
    y es más difícil de manejar en archivos largos.
 */
 
-/* CÓDIGO CONSOLIDADO GENERADO EL 02/12/2026 17:21:01 */
+/* CÓDIGO CONSOLIDADO GENERADO EL 02/12/2026 17:50:20 */
 
 
 
@@ -66071,7 +66071,16 @@ function _webCompararJugadores(tag1, tag2, opciones) {
   return resultado;
 }
 
-// _webHistorialGuerraComparador(tag1, tag2, opciones): FASE 25 (02-sep-2026, PDF de torneos, punto 9: "Cara a cara" con gráficas de desempeño de guerra, valores diarios y eje X etiquetado solo por mes): arma el historial DIARIO (AtaquesHoy + Fame de cada fecha, GC.ATAQUES_HOY/GC.FAME) de los dos Tags del comparador para jugadores.html, como gráfica de líneas con dos series (mismo patrón visual que "Ranking en el clan" de perfil.html, renderRankingChart()) y etiqueta de eje solo en los cambios de mes; fuentes con el mismo criterio de temporada actual + histórico que el docblock "HOJA vs CSV" de 17_GuerraSheet.gs: 1) Backup_Guerra.csv (vía _loadCSVFromDrive(), como _construirMapaSemanalPorTagDesdeSupercell() "más arriba en este archivo"; histórico completo de todas las temporadas, solo API de Supercell, sin overlay de Correcciones_Guerra.csv porque interesa el valor bruto de cada día) y 2) hoja Guerra (CFG.SHEETS.GUERRA), que solo conserva la temporada ACTUAL (el resto se purgó a Backup_Guerra.csv, _purgarTemporadasAnterioresGuerra()), se lee DESPUÉS del CSV y pisa fechas repetidas por ser la más fresca; Estado/Activo del Directorio: CAMBIO 28-sep-2026 (Fase 5b tanda A3): ya no es permisivo con cuentas inactivas: para un visitante una cuenta inactiva (hoja Inactivos o Estado 'Inactivo') devuelve arreglo vacío y con opciones.esAdmin sale el historial real; un Tag sin fila en Directorio/Inactivos responde como antes. @param tag1, tag2; @returns {{a: Array<{fecha:string, ataques:number, fame:number}>, b: igual}} con fecha ISO 'yyyy-MM-dd', un registro por día, orden ascendente, recortado a LIMITE_DIAS_HISTORIAL_GUERRA_COMPARADOR días; un Tag sin registros devuelve arreglo vacío (no es error) [→ Contexto_Base_Web.md §37B171]
+// _inicioBloqueHistorialGuerra_(fechaClave, tz): primer día ('yyyy-MM-dd') del bloque de LIMITE_DIAS_HISTORIAL_GUERRA_COMPARADOR días que termina en fechaClave, retrocedido hasta el LUNES de esa semana. Un bloque nunca parte una semana de guerra: Fame y Barcos vienen acumulados de la semana y el frontend los resta contra el día anterior. [→ Contexto_Base_Web.md §PF612]
+function _inicioBloqueHistorialGuerra_(fechaClave, tz) {
+  var p = String(fechaClave).split('-').map(Number);
+  var d = new Date(p[0], p[1] - 1, p[2], 12, 0, 0);
+  d.setDate(d.getDate() - LIMITE_DIAS_HISTORIAL_GUERRA_COMPARADOR);
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); // lunes = 0 días atrás
+  return Utilities.formatDate(d, tz, 'yyyy-MM-dd');
+}
+
+// _webHistorialGuerraComparador(tag1, tag2, opciones): FASE 25 (02-sep-2026, PDF de torneos, punto 9: "Cara a cara" con gráficas de desempeño de guerra, valores diarios y eje X etiquetado solo por mes): arma el historial DIARIO (AtaquesHoy + Fame de cada fecha, GC.ATAQUES_HOY/GC.FAME) de los dos Tags del comparador para jugadores.html, como gráfica de líneas con dos series (mismo patrón visual que "Ranking en el clan" de perfil.html, renderRankingChart()) y etiqueta de eje solo en los cambios de mes; fuentes con el mismo criterio de temporada actual + histórico que el docblock "HOJA vs CSV" de 17_GuerraSheet.gs: 1) Backup_Guerra.csv (vía _loadCSVFromDrive(), como _construirMapaSemanalPorTagDesdeSupercell() "más arriba en este archivo"; histórico completo de todas las temporadas, solo API de Supercell, sin overlay de Correcciones_Guerra.csv porque interesa el valor bruto de cada día) y 2) hoja Guerra (CFG.SHEETS.GUERRA), que solo conserva la temporada ACTUAL (el resto se purgó a Backup_Guerra.csv, _purgarTemporadasAnterioresGuerra()), se lee DESPUÉS del CSV y pisa fechas repetidas por ser la más fresca; Estado/Activo del Directorio: CAMBIO 28-sep-2026 (Fase 5b tanda A3): ya no es permisivo con cuentas inactivas: para un visitante una cuenta inactiva (hoja Inactivos o Estado 'Inactivo') devuelve arreglo vacío y con opciones.esAdmin sale el historial real; un Tag sin fila en Directorio/Inactivos responde como antes. @param tag1, tag2; @returns {{a: Array<{fecha:string, ataques:number, fame:number}>, b: igual}} con fecha ISO 'yyyy-MM-dd', un registro por día, orden ascendente, recortado a un bloque de LIMITE_DIAS_HISTORIAL_GUERRA_COMPARADOR días (desde el lunes de la semana del límite); un Tag sin registros devuelve arreglo vacío (no es error). §PF612: opciones.antes ('yyyy-MM-dd', opcional) devuelve el bloque anterior a esa fecha, anclado en el día de guerra más reciente que haya antes de ella; la respuesta suma `desde` (inicio del bloque, el `antes` de la siguiente petición) y `hayMas` [→ Contexto_Base_Web.md §37B171]
 function _webHistorialGuerraComparador(tag1, tag2, opciones) {
   var tagNorm1 = cleanTag(tag1);
   var tagNorm2 = cleanTag(tag2);
@@ -66134,15 +66143,26 @@ function _webHistorialGuerraComparador(tag1, tag2, opciones) {
     Logger.log('[WebAPI] _webHistorialGuerraComparador: la hoja Guerra falló (' + eGuerraViva.message + '); se usa solo Backup_Guerra.csv.');
   }
 
-  var limiteFecha = new Date();
-  limiteFecha.setDate(limiteFecha.getDate() - LIMITE_DIAS_HISTORIAL_GUERRA_COMPARADOR);
-  var limiteClave = Utilities.formatDate(limiteFecha, tz, 'yyyy-MM-dd');
+  // §PF612: sin `antes` el bloque termina hoy; con `antes` termina en el día de guerra más reciente anterior a esa fecha (así un hueco de meses nunca devuelve un bloque vacío).
+  var antes = String((opciones && opciones.antes) || '').trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(antes)) antes = '';
+  var fechasGuerra = [];
+  Object.keys(porTag).forEach(function (t) {
+    Object.keys(porTag[t]).forEach(function (k) { if (porTag[t][k].esDiaGuerra) fechasGuerra.push(k); });
+  });
+  fechasGuerra.sort();
+  var finBloque = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd');
+  if (antes) {
+    var anteriores = fechasGuerra.filter(function (k) { return k < antes; });
+    finBloque = anteriores.length ? anteriores[anteriores.length - 1] : antes;
+  }
+  var limiteClave = _inicioBloqueHistorialGuerra_(finBloque, tz);
 
   function _aArregloOrdenado(tagNorm) {
     if (!tagNorm || !porTag[tagNorm]) return [];
     return Object.keys(porTag[tagNorm])
       .map(function (k) { return porTag[tagNorm][k]; })
-      .filter(function (r) { return r.fecha >= limiteClave; })
+      .filter(function (r) { return r.fecha >= limiteClave && (!antes || r.fecha < antes); })
       // FIX 03-sep-2026: solo días de guerra (ver el comentario junto a _registrar()); esDiaGuerra ya cumplió su propósito aquí (decidir el filtro) y no se manda al frontend, porque cada registro que llega es por definición un día de guerra real. [→ Contexto_Base_Web.md §37B178]
       .filter(function (r) { return r.esDiaGuerra; })
       .map(function (r) {
@@ -66181,7 +66201,9 @@ function _webHistorialGuerraComparador(tag1, tag2, opciones) {
     return _semanasRoyaleApiDeJugadorSeguro_(tagNorm).filter(function (w) { return !cubiertas[w.temporada + '|' + w.semana]; });
   }
   var resultado = { a: _aArregloOrdenado(tagNorm1), b: _aArregloOrdenado(tagNorm2) };
-  if (tagNorm1 && !tagNorm2) resultado.sa = _semanasApiDe(tagNorm1);
+  if (tagNorm1 && !tagNorm2 && !antes) resultado.sa = _semanasApiDe(tagNorm1); // §PF612: las semanas de RoyaleAPI van completas en la primera respuesta; los bloques anteriores no las repiten
+  resultado.desde = limiteClave;
+  resultado.hayMas = fechasGuerra.length > 0 && fechasGuerra[0] < limiteClave;
   return resultado;
 }
 
@@ -69264,7 +69286,7 @@ function doGet(e) {
         .setMimeType(ContentService.MimeType.JSON);
     }
   }
-  // FASE 25 (02-sep-2026): webHistorialGuerraComparador, historial diario de Ataques y Fame de los dos Tags; sessionToken opcional (Fase 5b A3), sin sesión admin el lado inactivo sale vacío. [→ Contexto_Base_Web.md §38B030]
+  // FASE 25 (02-sep-2026): webHistorialGuerraComparador, historial diario de Ataques y Fame de los dos Tags; sessionToken opcional (Fase 5b A3), sin sesión admin el lado inactivo sale vacío; `antes` opcional pide el bloque de días anterior (§PF612). [→ Contexto_Base_Web.md §38B030]
   if (e && e.parameter && e.parameter.accion === 'webHistorialGuerraComparador') {
     if (e.parameter.token !== WEB_MEMBER_TOKEN) {
       return ContentService
@@ -69273,7 +69295,7 @@ function doGet(e) {
     }
     try {
       return ContentService
-        .createTextOutput(JSON.stringify(_webMarcarSesionVencida(_webHistorialGuerraComparador(e.parameter.tag1, e.parameter.tag2, { esAdmin: _webAuthValidar(e.parameter.sessionToken) }), e.parameter.sessionToken, esAdminValidoGet)))
+        .createTextOutput(JSON.stringify(_webMarcarSesionVencida(_webHistorialGuerraComparador(e.parameter.tag1, e.parameter.tag2, { esAdmin: _webAuthValidar(e.parameter.sessionToken), antes: e.parameter.antes }), e.parameter.sessionToken, esAdminValidoGet)))
         .setMimeType(ContentService.MimeType.JSON);
     } catch (err) {
       Logger.log('[Web] Error interno: ' + err.toString());
