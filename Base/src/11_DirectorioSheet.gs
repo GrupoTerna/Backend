@@ -523,12 +523,17 @@ function actualizarDropdownCatDisp() {
   }
   if (categorias.length > 0) {
     _aplicarCatDispMultiSelect(shAdm, categorias);
-    Logger.log('[Administradores] Cat_disp autocompletado con ' + categorias.length + ' categorías.');
   }
 
   // FASE 4 — WEB (Sección 7.3.1): funciones disponibles del panel web hoy. [→ Contexto_Base_Web.md §11B043]
-  _aplicarFuncionesMultiSelect(shAdm, ['Vetar', 'Registrar miembro nuevo', WEB_FUNCION_ACTUALIZAR_ROSTER]);
-  Logger.log('[Administradores] Funciones autocompletado (donde estaba vacío) con las funciones disponibles.');
+  _aplicarFuncionesMultiSelect(shAdm, _funcionesPorDefectoAdmin_());
+
+  // §PF623: los valores por defecto de un administrador NUEVO se aplican una sola vez por celular (ver _aplicarPermisosPorDefectoAdmins_()); ya no se rellena cada celda vacía en cada refresco, para respetar lo que se quite a mano.
+  try {
+    _aplicarPermisosPorDefectoAdminsHoja_(shAdm, categorias);
+  } catch (ePorDefecto) {
+    Logger.log('[Administradores] No se pudieron aplicar los permisos por defecto de los administradores nuevos: ' + ePorDefecto.message);
+  }
 }
 
 // ----- Limpieza de enlaces accidentales en nombres -----
@@ -1740,21 +1745,8 @@ function _aplicarCatDispMultiSelect(sh, categorias) {
   if (numFilas < 1) return;
 
   // Quitar cualquier validación de lista/dropdown que haya quedado de una [→ Contexto_Base_Web.md §11B106]
+  // §PF623: ya no escribe valores: las categorías por defecto de un administrador nuevo las pone _aplicarPermisosPorDefectoAdmins_() una sola vez.
   sh.getRange(2, AC.CAT_DISP, numFilas, 1).clearDataValidations();
-
-  var todasCategorias = categorias.join(', ');
-  var celularesCat = sh.getRange(2, AC.CELULAR, numFilas, 1).getValues();
-  var catHermanas = _permisosHermanasPorCelular_(celularesCat, sh.getRange(2, AC.CAT_DISP, numFilas, 1).getValues()); // §PF622
-  var data = sh.getRange(2, AC.ADMIN, numFilas, AC.CAT_DISP - AC.ADMIN + 1).getValues();
-  var idxAdmin = 0;
-  var idxCatDisp = AC.CAT_DISP - AC.ADMIN;
-  for (var i = 0; i < data.length; i++) {
-    var esAdmin = String(data[i][idxAdmin] || '').trim();
-    var catActual = String(data[i][idxCatDisp] || '').trim();
-    if (esAdmin === 'Sí' && !catActual) {
-      sh.getRange(i + 2, AC.CAT_DISP).setValue(catHermanas[soloDigitos(celularesCat[i][0])] || todasCategorias);
-    }
-  }
 }
 
 /**
@@ -1765,22 +1757,8 @@ function _aplicarFuncionesMultiSelect(sh, funciones) {
   if (numFilas < 1) return;
 
   // Quitar cualquier validación de lista/dropdown que haya quedado de una [→ Contexto_Base_Web.md §11B108]
+  // §PF623: ya no escribe valores: las funciones por defecto de un administrador nuevo las pone _aplicarPermisosPorDefectoAdmins_() una sola vez.
   sh.getRange(2, AC.FUNCIONES, numFilas, 1).clearDataValidations();
-
-  var todasFunciones = funciones.join(', ');
-  // §PF622: una fila vacía recibe primero lo que tienen las otras cuentas de su mismo celular (así no pierde «Corregir autor» ni «Actualizar V. Guerra», que no están en el relleno por defecto); solo si ninguna lo tiene recibe el relleno.
-  var celularesFun = sh.getRange(2, AC.CELULAR, numFilas, 1).getValues();
-  var funHermanas = _permisosHermanasPorCelular_(celularesFun, sh.getRange(2, AC.FUNCIONES, numFilas, 1).getValues());
-  var data = sh.getRange(2, AC.ADMIN, numFilas, AC.FUNCIONES - AC.ADMIN + 1).getValues();
-  var idxAdmin = 0;
-  var idxFunciones = AC.FUNCIONES - AC.ADMIN;
-  for (var i = 0; i < data.length; i++) {
-    var esAdmin = String(data[i][idxAdmin] || '').trim();
-    var funcionesActual = String(data[i][idxFunciones] || '').trim();
-    if (esAdmin === 'Sí' && !funcionesActual) {
-      sh.getRange(i + 2, AC.FUNCIONES).setValue(funHermanas[soloDigitos(celularesFun[i][0])] || todasFunciones);
-    }
-  }
 }
 
 /**
@@ -1805,15 +1783,139 @@ function _permisoHeredado_(porTag, porCelular, tag, celularNorm) {
 }
 
 /**
- * _permisosHermanasPorCelular_(celulares, valores) [→ Contexto_Base_Web.md §PF622]
- * Arma { celularNorm: primer valor no vacío } a partir de dos columnas de la hoja (arreglos de una celda por fila, en el mismo orden).
+ * _funcionesPorDefectoAdmin_() [→ Contexto_Base_Web.md §PF623]
+ * Funciones que recibe por defecto un administrador nuevo: todas las del catálogo MENOS las doradas (WEB_FUNCION_CORREGIR_AUTOR y WEB_FUNCION_ACTUALIZAR_VGUERRA, §PF347), que solo se dan a mano desde permisos.html.
  */
-function _permisosHermanasPorCelular_(celulares, valores) {
-  var mapa = {};
-  for (var i = 0; i < celulares.length; i++) {
-    _permisoRecordarPorCelular_(mapa, soloDigitos(celulares[i][0]), valores[i][0]);
+function _funcionesPorDefectoAdmin_() {
+  return ['Vetar', 'Registrar miembro nuevo', WEB_FUNCION_ACTUALIZAR_ROSTER];
+}
+
+/**
+ * _aplicarPermisosPorDefectoAdmins_(datos, ctx) [→ Contexto_Base_Web.md §PF623]
+ * Lógica pura (se prueba en Node). `datos` = filas de la hoja Administradores (arreglos de AC columnas), que se modifican en su sitio. `ctx` = { inicializados: {hash: true}, hash: function(celular), funciones: 'A, B', categorias: 'X, Y', clanesColider: {celular: 'Clan 1, Clan 2'} }.
+ * Por cada Celular que NO esté en `inicializados`: a cada celda vacía de Funciones, Cat_disp y Clanes_Admin se le pone el valor que ya tenga otra cuenta del mismo celular o, si ninguna lo tiene, el valor por defecto (funciones no doradas, todas las categorías, clanes donde tiene cuentas como Colíder). Una celda con algo (incluido «(ninguna)») nunca se toca. Después el celular queda marcado: lo que se quite a mano ya no se repone. Un celular que ya no figura en `datos` sale de `inicializados`, así que si se le quita la administración y se le vuelve a dar, se le aplican de nuevo los valores por defecto.
+ * Devuelve { inicializados: <nuevo mapa>, celdasEscritas: n, celulares: [celulares nuevos] }.
+ */
+function _aplicarPermisosPorDefectoAdmins_(datos, ctx) {
+  var campos = [
+    { idx: AC.FUNCIONES - 1, defecto: function () { return ctx.funciones || ''; } },
+    { idx: AC.CAT_DISP - 1, defecto: function () { return ctx.categorias || ''; } },
+    { idx: AC.CLANES_ADMIN - 1, defecto: function (cel) { return (ctx.clanesColider && ctx.clanesColider[cel]) || ''; } }
+  ];
+  var grupos = {};
+  var ordenGrupos = [];
+  for (var i = 0; i < datos.length; i++) {
+    var cel = soloDigitos(datos[i][AC.CELULAR - 1]);
+    if (!cel) continue;
+    if (!grupos[cel]) { grupos[cel] = []; ordenGrupos.push(cel); }
+    grupos[cel].push(datos[i]);
   }
-  return mapa;
+  var nuevoMapa = {};
+  var escritas = 0;
+  var celularesNuevos = [];
+  for (var g = 0; g < ordenGrupos.length; g++) {
+    var celG = ordenGrupos[g];
+    var h = ctx.hash(celG);
+    if (ctx.inicializados[h]) { nuevoMapa[h] = true; continue; }
+    var filas = grupos[celG];
+    for (var c = 0; c < campos.length; c++) {
+      var idx = campos[c].idx;
+      var valor = '';
+      for (var f = 0; f < filas.length && !valor; f++) valor = String(filas[f][idx] || '').trim();
+      if (!valor) valor = campos[c].defecto(celG);
+      if (!valor) continue;
+      for (var f2 = 0; f2 < filas.length; f2++) {
+        if (!String(filas[f2][idx] || '').trim()) { filas[f2][idx] = valor; escritas++; }
+      }
+    }
+    nuevoMapa[h] = true;
+    celularesNuevos.push(celG);
+  }
+  return { inicializados: nuevoMapa, celdasEscritas: escritas, celulares: celularesNuevos };
+}
+
+/**
+ * _clanesColiderPorCelular_(datos, clanesTerna) [→ Contexto_Base_Web.md §PF623]
+ * { celular: 'Clan 1, Clan 2' } con los clanes Terna (`clanesTerna` = [{tag, nombre}] en el orden de la hoja Clan) donde alguna cuenta de ese celular es Colíder. Se compara por Tag del clan, nunca por nombre.
+ */
+function _clanesColiderPorCelular_(datos, clanesTerna) {
+  var tagsPorCel = {};
+  for (var i = 0; i < datos.length; i++) {
+    var cel = soloDigitos(datos[i][AC.CELULAR - 1]);
+    var rango = String(datos[i][AC.RANGO - 1] || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    if (!cel || rango !== 'colider') continue;
+    var tag = cleanTag(datos[i][AC.CLAN_TAG - 1]);
+    if (!tag) continue;
+    if (!tagsPorCel[cel]) tagsPorCel[cel] = {};
+    tagsPorCel[cel][tag] = true;
+  }
+  var res = {};
+  for (var celK in tagsPorCel) {
+    var nombres = [];
+    for (var k = 0; k < clanesTerna.length; k++) {
+      if (tagsPorCel[celK][cleanTag(clanesTerna[k].tag)]) nombres.push(clanesTerna[k].nombre);
+    }
+    if (nombres.length) res[celK] = nombres.join(', ');
+  }
+  return res;
+}
+
+/**
+ * _clanesTernaConTag_() [→ Contexto_Base_Web.md §PF623]
+ * [{tag, nombre}] de los clanes Terna (CFG.TERNA_TAGS) en el orden de la hoja Clan; mismos nombres que _getNombresClanesTernaOrdenados(). Sin la hoja, usa el orden de CFG.TERNA_TAGS.
+ */
+function _clanesTernaConTag_() {
+  var ss = _getSs();
+  var sh = ss.getSheetByName(CFG.SHEETS.CLAN);
+  var lista = [];
+  if (sh && sh.getLastRow() >= 2) {
+    var data = sh.getRange(2, 1, sh.getLastRow() - 1, 3).getValues(); // Orden, ClanTag, Nombre
+    for (var i = 0; i < data.length; i++) {
+      var tag = String(data[i][1] || '').trim();
+      var nombre = String(data[i][2] || '').trim();
+      if (nombre && CFG.TERNA_TAGS.indexOf(tag) >= 0) lista.push({ tag: tag, nombre: nombre });
+    }
+  }
+  if (!lista.length) {
+    lista = CFG.TERNA_TAGS.map(function (t) { return { tag: t, nombre: _resolverNombreClan(t) }; });
+  }
+  return lista;
+}
+
+/**
+ * _aplicarPermisosPorDefectoAdminsHoja_(sh, categorias) [→ Contexto_Base_Web.md §PF623]
+ * Aplica _aplicarPermisosPorDefectoAdmins_() a la hoja Administradores y guarda qué celulares ya se inicializaron en la propiedad privada ADMIN_PERMISOS_INICIALIZADOS (hashes SHA-256 truncados, nunca el celular). Solo escribe las columnas Cat_disp, Funciones y Clanes_Admin, y solo si algo cambió.
+ */
+function _aplicarPermisosPorDefectoAdminsHoja_(sh, categorias) {
+  var numFilas = sh.getLastRow() - 1;
+  if (numFilas < 1 || !categorias || !categorias.length) return;
+  var props = PropertiesService.getScriptProperties();
+  var inicializados = {};
+  try {
+    var lista = JSON.parse(props.getProperty('ADMIN_PERMISOS_INICIALIZADOS') || '[]');
+    for (var i = 0; i < lista.length; i++) inicializados[lista[i]] = true;
+  } catch (eProp) {
+    Logger.log('[Administradores] ADMIN_PERMISOS_INICIALIZADOS no es un JSON válido; se toma como vacío: ' + eProp.message);
+  }
+  var datos = sh.getRange(2, 1, numFilas, ADMINISTRADORES_TOTAL_COLS).getValues();
+  var res = _aplicarPermisosPorDefectoAdmins_(datos, {
+    inicializados: inicializados,
+    hash: function (cel) {
+      var bytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, 'permisos-por-defecto:' + cel);
+      return bytes.map(function (b) { return ('0' + ((b + 256) % 256).toString(16)).slice(-2); }).join('').slice(0, 20);
+    },
+    funciones: _funcionesPorDefectoAdmin_().join(', '),
+    categorias: categorias.join(', '),
+    clanesColider: _clanesColiderPorCelular_(datos, _clanesTernaConTag_())
+  });
+  if (res.celdasEscritas > 0) {
+    var bloque = datos.map(function (f) { return [f[AC.CAT_DISP - 1], f[AC.FUNCIONES - 1], f[AC.CLANES_ADMIN - 1]]; });
+    sh.getRange(2, AC.CAT_DISP, numFilas, 3).setValues(bloque);
+  }
+  props.setProperty('ADMIN_PERMISOS_INICIALIZADOS', JSON.stringify(Object.keys(res.inicializados)));
+  if (res.celulares.length) {
+    Logger.log('[Administradores] Permisos por defecto aplicados a ' + res.celulares.length + ' administrador(es) nuevo(s) (' + res.celdasEscritas + ' celda(s)); desde ahora lo que se quite a mano no se repone.');
+  }
 }
 
 /**
