@@ -3346,7 +3346,14 @@ function _getFilaCRListaPorId(id) {
   if (!id) return null;
   var ss = _getSs();
 
-  var lecturaCR = _obtenerFilasConFallbackCSV(ss, CFG.SHEETS.CR_LISTA, 'Backup_CR_Lista.csv', CR_TOTAL_COLS, 3);
+  // PF635 (3-dic-2026): dentro del dashboard (_DASH_MEMO activo, solo lectura) CR_Lista se lee una vez; antes cada llamada (la revisión del vigente, Min_G…) la volvía a leer con sus tres filas de encabezado.
+  var lecturaCR;
+  if (typeof _DASH_MEMO !== 'undefined' && _DASH_MEMO) {
+    if (!_DASH_MEMO.lecturaCRLista) _DASH_MEMO.lecturaCRLista = _obtenerFilasConFallbackCSV(ss, CFG.SHEETS.CR_LISTA, 'Backup_CR_Lista.csv', CR_TOTAL_COLS, 3);
+    lecturaCR = _DASH_MEMO.lecturaCRLista;
+  } else {
+    lecturaCR = _obtenerFilasConFallbackCSV(ss, CFG.SHEETS.CR_LISTA, 'Backup_CR_Lista.csv', CR_TOTAL_COLS, 3);
+  }
   var datos = lecturaCR.filas;
   if (!datos.length) return null;
 

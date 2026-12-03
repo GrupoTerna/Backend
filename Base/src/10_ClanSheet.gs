@@ -204,8 +204,10 @@ function _getMinGClanMaps() {
   var byTag = {}, byNombre = {};
 
   // Fuente única: par vigente de CR_Lista (Extra!Descenso_Vigente_ID). Se [→ Contexto_Base_Web.md §10B010]
+  var tMedMg_ = Date.now(); // PF635: el dashboard midió 20 s en c2.minG sin saber en qué tramo; solo se anota si un tramo tarda 1 s o más
   var idDescensoVigente = _getIdVigenteExtraCR('Descenso');
   var filaDescensoCR = idDescensoVigente ? _getFilaCRListaPorId(idDescensoVigente) : null;
+  if (Date.now() - tMedMg_ >= 1000) Logger.log('[Min_G][medidor] par vigente de CR_Lista (' + (idDescensoVigente || 'sin id') + ') tardó ' + _medidorSeg_(Date.now() - tMedMg_) + ' s');
 
   if (filaDescensoCR) {
     filaDescensoCR.porClan.forEach(function (b) {
@@ -220,6 +222,7 @@ function _getMinGClanMaps() {
       'sin datos de Min_G esta corrida.');
   }
 
+  var tMedMg2_ = Date.now();
   var ss = _getSs();
   // PF073: hoja Clan viva o Backup_Clan.csv. [→ Contexto_Base_Web.md §PF073]
   var dataClanMin = _obtenerFilasConFallbackCSV(ss, CFG.SHEETS.CLAN, 'Backup_Clan.csv', CC.CONDICION).filas;
@@ -231,6 +234,7 @@ function _getMinGClanMaps() {
       if (tag && nombre && byNombre[nombre] !== undefined) byTag[tag] = byNombre[nombre];
     }
   }
+  if (Date.now() - tMedMg2_ >= 1000) Logger.log('[Min_G][medidor] hoja Clan (' + dataClanMin.length + ' fila(s)) tardó ' + _medidorSeg_(Date.now() - tMedMg2_) + ' s');
 
   return { byTag: byTag, byNombre: byNombre };
 }
