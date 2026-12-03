@@ -36,7 +36,7 @@ AVISO PARA CUALQUIER IA O PERSONA QUE EDITE ESTE PROYECTO:
    y es más difícil de manejar en archivos largos.
 */
 
-/* CÓDIGO CONSOLIDADO GENERADO EL 03/12/2026 04:46:05 */
+/* CÓDIGO CONSOLIDADO GENERADO EL 03/12/2026 04:57:01 */
 
 
 
@@ -59419,7 +59419,7 @@ function generarTodosMensajes() {
     }
   }
 
-  // 3. CELULAR (activos sin celular)
+  // 3. CELULAR (activos sin celular ni usuario de WhatsApp)
   if (sinCelular.length > 0) {
     var clanesCel = _agruparPorClanOrdenado(sinCelular, clanOrden);
     var msjCelBase  = '⚠ AVISO IMPORTANTE ⚠\n' +
@@ -59691,6 +59691,7 @@ function _obtenerDatosSinCelular(ss) {
   for (var i = 0; i < data.length; i++) {
     if (String(data[i][IC.ESTADO    - 1]) === 'Activo' &&
         String(data[i][IC.CELULAR   - 1] || '').trim() === '' &&
+        !_limpiarUsuarioWsp_(data[i][IC.USUARIO_WSP - 1]) && // 3-dic-2026: con Usuario_Wsp no falta contacto [→ Contexto_Base_Web.md §PF637]
         CFG.TERNA_TAGS.indexOf(String(data[i][IC.CLAN_TAG - 1])) >= 0) {
       filtrado.push({ tag: data[i][IC.TAG - 1], nombre: data[i][IC.NOMBRE - 1], clan: data[i][IC.CLAN - 1], clanTag: data[i][IC.CLAN_TAG - 1] });
     }
@@ -59769,7 +59770,7 @@ function _filtrarPorRosterVigente_(filas, etiquetaLog) {
 
 /**
  * _obtenerCelularPorTag()
- * Devuelve un mapa { tag -> true } para jugadores activos Terna con celular.
+ * Devuelve un mapa { tag -> true } para jugadores activos Terna con celular o usuario de WhatsApp.
  */
 /**
  * _obtenerCelularPorTag(ss) [→ Contexto_Base_Web.md §30B034]
@@ -59781,9 +59782,9 @@ function _obtenerCelularPorTag(ss) {
   var mapa = {};
   for (var i = 0; i < data.length; i++) {
     if (String(data[i][IC.ESTADO - 1]) === 'Activo' &&
-        String(data[i][IC.CELULAR - 1] || '').trim() !== '' &&
+        (String(data[i][IC.CELULAR - 1] || '').trim() !== '' || _limpiarUsuarioWsp_(data[i][IC.USUARIO_WSP - 1])) && // 3-dic-2026 [→ Contexto_Base_Web.md §PF637]
         CFG.TERNA_TAGS.indexOf(String(data[i][IC.CLAN_TAG - 1])) >= 0) {
-      mapa[String(data[i][IC.TAG - 1])] = String(data[i][IC.CELULAR - 1]).trim();
+      mapa[String(data[i][IC.TAG - 1])] = true;
     }
   }
   return mapa;
@@ -60118,7 +60119,7 @@ function _textoLeyendaMarcasGuerra_(lista, celularPorTag, prestamoPorTag) {
     if (prestamoPorTag && _sufijoPrestamo(prestamoPorTag[p.tag])) hayPrest = true;
   });
   var t = '';
-  if (hayWsp) t += '📌 (ω) = tiene celular registrado: se le puede etiquetar.\n';
+  if (hayWsp) t += '📌 (ω) = tiene celular o usuario de WhatsApp registrado: se le puede etiquetar.\n';
   if (hayPrest) t += '📌 Letra entre paréntesis = cuenta prestada (inicial del préstamo).\n';
   return t;
 }
@@ -60365,7 +60366,7 @@ function _textoMotivoFueraClanGuerra_(p) {
  */
 function _textoLeyendaFueraClanGuerra_(lista) {
   var hay = (lista || []).some(function(p) { return p.tieneWsp === true; });
-  return hay ? '📌 (ω) = tiene celular registrado: se le puede etiquetar.\n' : '';
+  return hay ? '📌 (ω) = tiene celular o usuario de WhatsApp registrado: se le puede etiquetar.\n' : '';
 }
 
 /**
