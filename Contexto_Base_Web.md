@@ -639,6 +639,7 @@ Las secciones `### PFxxx` están repartidas por el archivo (no van en orden de n
 | `PF636` | **README de cada página de `Web`: qué hay en cada sección** (3-dic-2026, Lima; pedido de la usuaria; `Web` `scripts/generar-paginas.js`, commits `9cd5f25` y `591d774`; probado con `npm test` y en jsdom) |
 | `PF637` | **Usuario de WhatsApp como alternativa al celular** (3-dic-2026, Lima; pedido de la usuaria; columna `Usuario_Wsp` en Directorio e Inactivos; bot, web y Mensajes; probado solo en Node y en navegador emulado; sin probar en Apps Script real) |
 | `PF638` | **Una persona = mismo celular o mismo `Usuario_Wsp`** (3-dic-2026, Lima; pedido de la usuaria; Directorio, Multicuentas, documentos de administración y «otras cuentas» del perfil; probado solo en Node; sin probar en Apps Script real) |
+| `PF639` | **CSV y «Copiar» de las cuadrículas de guerra: el nombre salía con «(se abre en una pestaña nueva)»** (3-dic-2026, Lima; `Web` `grid-guerra.js`; probado en jsdom) |
 
 
 ## Equivalencias de nombres de archivo `.gs`
@@ -12277,3 +12278,8 @@ La usuaria pidió escribir en el contexto el pendiente y la confirmación **ante
 3. **Dónde se usa.** Columnas Multicuenta y Jugador (`_detectarMulticuentas()`, `_calcJugador()`), hoja Multicuentas (`13_Inactivos_Vetados.gs`), documentos de administración (`58_Docs_Administracion.gs`, con prefijo + número) y «otras cuentas» del perfil (`37_Web_API.gs`, `perfil.html`).
 4. **Dónde no.** Permisos, Clave, inicio de sesión y hoja Administradores siguen solo por celular: un usuario no debe dar acceso ni heredar permisos. La sincronización de contactos también, porque necesita un número.
 5. **Riesgo.** Un usuario mal escrito que coincida con el de otra persona las junta; se corrige arreglando la celda `Usuario_Wsp`.
+
+### PF639 — El CSV de guerra traía «(se abre en una pestaña nueva)» en cada nombre (3-dic-2026, Lima; captura de la usuaria; `Web` `96f8c04`; probado con `npm test` en jsdom)
+
+1. **Causa.** `datosExportGrid()` buscaba `.col-jugador-nombre a, .col-jugador-nombre`; `querySelector` devuelve el primero del documento, que es el `span` contenedor, y su primer hijo es el enlace entero, con el aviso `.sr-only` de `§PF050`.
+2. **Arreglo.** `textoSinAvisos()` copia el elemento, quita `.sr-only` y toma el texto. Al exportar texto de la página no se usa `textContent` directo sobre algo que pueda contener `enlaceJugador()` o `enlaceClan()`.
