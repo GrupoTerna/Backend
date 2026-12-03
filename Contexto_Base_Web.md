@@ -617,6 +617,11 @@ Las secciones `### PFxxx` están repartidas por el archivo (no van en orden de n
 | `PF612` | **Historial de guerra: «Ver más» pide al backend los días anteriores; los totales cuentan lo cargado** (2-dic-2026, Lima; `antes`, `desde` y `hayMas` en `webHistorialGuerraComparador`) |
 | `PF613` | **Manual en PDF: activador diario a las 15, versión «web vNNN · edición» y regeneración solo con cambios** (2-dic-2026, Lima; `37_Web_API.gs`, `08_Activadores.gs`, `permisos.html`) |
 | `PF614` | **Historial de guerra: las tablas caben en la ventana sin desplazarse a los lados** (2-dic-2026, Lima; `Web`, `.hist-tabla-ajusta`) |
+| `PF615` | **Manual en PDF: el Doc se vacía sin `body.clear()`** (2-dic-2026, Lima; `Base/src/37_Web_API.gs`) |
+| `PF616` | **Registros de 0 ataques antes del primer ingreso a un clan Terna: investigación abierta** (2-dic-2026, Lima; caso `#Q28U0Y9UQ`) |
+| `PF617` | **Historial de guerra: el embudo va a la derecha del encabezado** (2-dic-2026, Lima; `Web`, `.hist-tabla-ajusta`) |
+| `PF618` | **Barra de navegación: nombre del clan y «Mi panel» no se parten** (2-dic-2026, Lima; `Web`, `assets/styles.css`) |
+| `PF619` | **`permisos.html`: alineación de la tabla «Accesos y actividad»** (2-dic-2026, Lima; `Web`) |
 | `PF589` | **«Guerra en el juego»: un solo mensaje por clan, sin partirlo por límite de caracteres** (27-nov-2026, Lima; pedido de la usuaria; `30_Mensajes.gs`; corrige `§PF588` puntos 2 a 4; probado en Node, sin probar en Apps Script real) |
 
 ## Equivalencias de nombres de archivo `.gs`
@@ -12051,3 +12056,33 @@ La usuaria pidió escribir en el contexto el pendiente y la confirmación **ante
 2. **Ajuste (`assets/styles.css`, `.hist-tabla-ajusta`; `mini-historial.js`).** Ventana del 📈 de hasta 680 px (antes 520), embudo debajo del nombre de la columna, menos relleno, insignia bajo la fecha y «opcional (meta cruzada)» en varias líneas. Hasta 560 px: encabezados cortos (Temp., Sem., Atq., Barc., Med.) solo por CSS. Las dos tablas de análisis usan el mismo ajuste. No se quitó ninguna columna ni dato.
 3. **Alcance.** La comparación entre dos jugadores no usa `.hist-tabla-ajusta`.
 4. **Pruebas.** Sin desborde en 320, 360, 412, 480, 570, 650 y 1366 px; suite de `Web` 1419/1419; `sw.js` v355.
+
+### PF615 — Manual en PDF: el Doc se vacía sin `body.clear()` (2-dic-2026, Lima; pedido de la usuaria; `Backend` `ba2aef2d`; **solo probado en Node con un Doc simulado, no en Apps Script real**)
+
+1. **Síntoma.** `generarManualesAdministradores()` terminó con «0 manual(es) generado(s), 8 con error»: cada tag falló con «No se puede eliminar el último párrafo en una sección del documento», ya con el código subido, la versión desplegada y los activadores activos.
+2. **Causa probable (no confirmada en Apps Script real).** `_webManualArmarDoc()` empezaba con `body.clear()` sobre un Doc ya generado en una corrida anterior; su cuerpo termina en tabla o lista y `clear()` intenta quitar el último párrafo. Un Doc nuevo (vacío) no fallaría, por eso solo se vio al regenerar.
+3. **Cambio (`Base/src/37_Web_API.gs`).** Función nueva `_webManualVaciar_(body)`: si el último hijo no es un párrafo, agrega uno; quita los demás hijos de atrás hacia adelante (si uno no se deja quitar y es párrafo, lo vacía); el último párrafo nunca se quita, solo se limpia, y el título se escribe ahí. `_webManualGenerar()` rodea el armado con un respaldo: si falla en un Doc existente, lo manda a la papelera y arma uno nuevo (el manual es regenerable; se anota en el registro).
+4. **Prueba.** Simulación en Node con cinco cuerpos (párrafo/tabla/lista en distintos órdenes, uno vacío): todos terminan con un párrafo vacío. El validador de `Base` dio OK.
+5. **Pendiente.** Correr `generarManualesAdministradores()` tras `subirBaseDesdeGithub()` y mirar el registro (`Pendientes.md`, B).
+
+### PF616 — Registros de 0 ataques antes del primer ingreso a un clan Terna: investigación abierta (2-dic-2026, Lima; pedido de la usuaria con la captura del 📈 del Directorio; **sin cambios de código**)
+
+1. **Pedido.** El modal del historial de `#Q28U0Y9UQ` (MichoCriss) mostraba días seguidos con 0 ataques y 0 medallas (semanas 1 y 2 de la temporada 34: 7 y 11 a 14 de junio de 2026). La usuaria dice que ese jugador no solía dejar ataques sin hacer y que esos registros **no parecen reales**.
+2. **Evidencia reunida (`Datos descargados/`).** `RoyaleAPI/Individual/… #Q28U0Y9UQ.json`: semanas 1 y 2 de la temporada interna 34 (RoyaleAPI 133) con `fuente:'perfil'`, clan «Mini乂Ternas™», 0 ataques y 0 fame; semanas 3 a 5 con 16, 16 y 8 ataques en «Grupo乂Terna™». `Guerra/T6/T6_S1` y `T6_S2` no lo traen; `T6_S3` (15-jun) sí. En `Endpoints/Clans` no figura en ninguna foto de miembros de Grupo Terna ni de Mini Ternas de S-01 y S-02, y en Grupo Terna S-03 ya es «elder». `Endpoints/CurrentRiverRace` de ambos clanes lo lista con 0 mazos todos los días de S-01 y S-02.
+3. **Lectura provisional.** Los 0 se parecen a «aún no era miembro de un clan Terna» y no a días sin jugar. No concluyente: los archivos no dicen si estuvo en Mini Ternas.
+4. **Por hacer (`Pendientes.md`, A4).** Averiguar el origen de cada fila (backfill de perfil en `Base/src/14_Nuevos_RoyaleAPI.gs`, `fuente:'perfil'`), buscar casos parecidos en otros jugadores y decidir con la usuaria cómo mostrarlos. **No se debe cambiar el modal ni los promedios antes de tener los casos.**
+
+### PF617 — Historial de guerra: el embudo va a la derecha del encabezado (2-dic-2026, Lima; pedido de la usuaria; `Web` `9519912`; **probado en Chromium con anchos de 360 a 1440; sin celular real**)
+
+1. **Cambio (`assets/styles.css`, `.hist-tabla-ajusta`).** `§PF614` había puesto el embudo debajo del nombre; ahora `.rt-th-inner` va en fila, sin salto, con el encabezado centrado en vertical. En la tabla de días el nombre no se parte; en las dos de análisis (nombres largos) puede ocupar 2 líneas con el embudo a su derecha.
+2. **Celular.** Hasta 560 px el embudo mide 10 px y sin separación; hasta 380 px el relleno de las celdas baja a 0. Con eso la tabla de días no se desplaza a los lados a 360 px (con la tipografía de reserva, más ancha que la real).
+
+### PF618 — Barra de navegación: nombre del clan y «Mi panel» no se parten (2-dic-2026, Lima; pedido de la usuaria con captura de `index.html`; `Web` `9519912`; **probado en Chromium de 961 a 1920 px**)
+
+1. **Cambio (`assets/styles.css`).** Desde 961 px, `.nav .brand` y `.nav .links a` van con `white-space:nowrap` y sin encogerse. Entre 961 y 1400 px se compactan el relleno y la letra de los enlaces y del nombre; hasta 1100 px, un poco más.
+2. **Decisión a vigilar.** El menú de hamburguesa pasó de 768 a 960 px: con los 9 enlaces del administrador la barra no cabe entre 769 y 960 px. En celular no se tocó nada (a 320 px el nombre sin partir desbordaba, por eso el `nowrap` es solo de escritorio).
+3. **Medición.** Con tipografía de reserva (más ancha que Rajdhani) no hay desborde lateral ni líneas partidas; con la real debería sobrar espacio.
+
+### PF619 — `permisos.html`: alineación de la tabla «Accesos y actividad» (2-dic-2026, Lima; pedido de la usuaria; `Web` `9519912`)
+
+1. **Cambio.** `.accesos-tabla th` y `td` en `text-align:center`; `td:first-child` (Administrador) a la izquierda; la lista «Ver N» del historial va alineada a la izquierda dentro de la celda centrada.
