@@ -251,6 +251,10 @@ function sincronizarAdministradores() {
   // Cat_disp (12/07/2026): columna de edición MANUAL que ahora vive SOLO en [→ Contexto_Base_Web.md §11B024]
   var catDispPrevioPorTag = {};
   var funcionesPrevioPorTag = {};
+  // §PF622: lo mismo POR CELULAR (primer valor no vacío de la multicuenta), para que una cuenta que aparece como nueva en la hoja herede el permiso de sus hermanas en vez de quedar vacía.
+  var funcionesPrevioPorCelular = {};
+  var catDispPrevioPorCelular = {};
+  var clanesAdminPrevioPorCelular = {};
   // FASE 4 — WEB (arquitectura-web-familia-terna.md, Sección 7.3.2, v9): [→ Contexto_Base_Web.md §11B025]
   var clanesAdminPrevioPorTag = {};
   // Clave: nombre canónico interno → valor: primera Clave no vacía [→ Contexto_Base_Web.md §11B026]
@@ -268,6 +272,9 @@ function sincronizarAdministradores() {
       clanesAdminPrevioPorTag[tagPrevio] = String(admDataPrevia[p][AC.CLANES_ADMIN - 1] || '');
 
       var celularPrevioNorm = soloDigitos(admDataPrevia[p][AC.CELULAR - 1]);
+      _permisoRecordarPorCelular_(funcionesPrevioPorCelular, celularPrevioNorm, admDataPrevia[p][AC.FUNCIONES - 1]);
+      _permisoRecordarPorCelular_(catDispPrevioPorCelular, celularPrevioNorm, admDataPrevia[p][AC.CAT_DISP - 1]);
+      _permisoRecordarPorCelular_(clanesAdminPrevioPorCelular, celularPrevioNorm, admDataPrevia[p][AC.CLANES_ADMIN - 1]);
       var clavePrevia = String(admDataPrevia[p][AC.CLAVE - 1] || '').trim();
       if (celularPrevioNorm && clavePrevia && !clavePrevioPorCelular[celularPrevioNorm]) {
         clavePrevioPorCelular[celularPrevioNorm] = clavePrevia;
@@ -288,6 +295,16 @@ function sincronizarAdministradores() {
       if (parsedAdminPrevio && parsedAdminPrevio.length > 1) {
         for (var pc = 1; pc < parsedAdminPrevio.length; pc++) {
           var celularCsvNorm = soloDigitos(parsedAdminPrevio[pc][AC.CELULAR - 1]);
+          // §PF622: si la hoja no tenía los permisos de esa cuenta (hoja demolida o fila nueva), se recuperan del respaldo, primero por Tag y después por celular. Solo se usa lo que la hoja no trae.
+          var tagCsvPrevio = String(parsedAdminPrevio[pc][AC.TAG - 1] || '').trim().toUpperCase();
+          if (tagCsvPrevio) {
+            if (!String(funcionesPrevioPorTag[tagCsvPrevio] || '').trim())   funcionesPrevioPorTag[tagCsvPrevio]   = String(parsedAdminPrevio[pc][AC.FUNCIONES - 1] || '');
+            if (!String(catDispPrevioPorTag[tagCsvPrevio] || '').trim())     catDispPrevioPorTag[tagCsvPrevio]     = String(parsedAdminPrevio[pc][AC.CAT_DISP - 1] || '');
+            if (!String(clanesAdminPrevioPorTag[tagCsvPrevio] || '').trim()) clanesAdminPrevioPorTag[tagCsvPrevio] = String(parsedAdminPrevio[pc][AC.CLANES_ADMIN - 1] || '');
+          }
+          _permisoRecordarPorCelular_(funcionesPrevioPorCelular, celularCsvNorm, parsedAdminPrevio[pc][AC.FUNCIONES - 1]);
+          _permisoRecordarPorCelular_(catDispPrevioPorCelular, celularCsvNorm, parsedAdminPrevio[pc][AC.CAT_DISP - 1]);
+          _permisoRecordarPorCelular_(clanesAdminPrevioPorCelular, celularCsvNorm, parsedAdminPrevio[pc][AC.CLANES_ADMIN - 1]);
           // NUEVO (15-sep-2026): mismo respaldo para Clave_Hash, mismo [→ Contexto_Base_Web.md §11B030]
           var claveHashCsv = String(parsedAdminPrevio[pc][AC.CLAVE_HASH - 1] || '').trim();
           if (celularCsvNorm && claveHashCsv && !claveHashPrevioPorCelular[celularCsvNorm]) {
@@ -384,12 +401,13 @@ function sincronizarAdministradores() {
     fila[AC.VETADO - 1]       = d[DC.VETADO - 1];
     fila[AC.RAZON - 1]        = d[DC.RAZON - 1];
     fila[AC.ADMIN - 1]        = d[DC.ADMIN - 1];
-    fila[AC.CAT_DISP - 1]     = catDispPrevioPorTag[tagK] || '';
+    var celularPermisosK = soloDigitos(d[DC.CELULAR - 1]);
+    fila[AC.CAT_DISP - 1]     = _permisoHeredado_(catDispPrevioPorTag, catDispPrevioPorCelular, tagK, celularPermisosK);
     // FASE 4 (25-ago-2026): Funciones es de edición MANUAL exclusiva [→ Contexto_Base_Web.md §11B034]
-    fila[AC.FUNCIONES - 1]    = funcionesPrevioPorTag[tagK] || '';
+    fila[AC.FUNCIONES - 1]    = _permisoHeredado_(funcionesPrevioPorTag, funcionesPrevioPorCelular, tagK, celularPermisosK); // §PF622: sin permiso propio, hereda el de su multicuenta
     // FASE 4 — WEB (Sección 7.3.2, v9): Clanes_Admin ya NO se recalcula [→ Contexto_Base_Web.md §11B035]
     fila[AC.CLANES_ADMIN - 1] = esAdminK
-      ? (clanesAdminPrevioPorTag[tagK] || _getClanesAdminTexto(d[DC.PREFIJO - 1], d[DC.CELULAR - 1]))
+      ? (_permisoHeredado_(clanesAdminPrevioPorTag, clanesAdminPrevioPorCelular, tagK, celularPermisosK) || _getClanesAdminTexto(d[DC.PREFIJO - 1], d[DC.CELULAR - 1]))
       : '';
 
     // FASE 5 (26-ago-2026, pedido explícito del usuario): Clave se [→ Contexto_Base_Web.md §11B036]
@@ -406,6 +424,7 @@ function sincronizarAdministradores() {
   }
 
   _reconciliarHashClavesAdmin_(filasAdmin); // §PF596: si la Clave de la hoja no coincide con su hash, manda la hoja
+  _avisarPermisosDistintosPorCelular_(filasAdmin); // §PF622: deja en el registro si las cuentas de un mismo celular quedaron con permisos distintos
 
   var lastRow = shAdm.getLastRow();
   // FIX (05-ago-2026): mismo criterio que _escribirDirectorio() — resetear [→ Contexto_Base_Web.md §11B038]
@@ -1724,6 +1743,8 @@ function _aplicarCatDispMultiSelect(sh, categorias) {
   sh.getRange(2, AC.CAT_DISP, numFilas, 1).clearDataValidations();
 
   var todasCategorias = categorias.join(', ');
+  var celularesCat = sh.getRange(2, AC.CELULAR, numFilas, 1).getValues();
+  var catHermanas = _permisosHermanasPorCelular_(celularesCat, sh.getRange(2, AC.CAT_DISP, numFilas, 1).getValues()); // §PF622
   var data = sh.getRange(2, AC.ADMIN, numFilas, AC.CAT_DISP - AC.ADMIN + 1).getValues();
   var idxAdmin = 0;
   var idxCatDisp = AC.CAT_DISP - AC.ADMIN;
@@ -1731,7 +1752,7 @@ function _aplicarCatDispMultiSelect(sh, categorias) {
     var esAdmin = String(data[i][idxAdmin] || '').trim();
     var catActual = String(data[i][idxCatDisp] || '').trim();
     if (esAdmin === 'Sí' && !catActual) {
-      sh.getRange(i + 2, AC.CAT_DISP).setValue(todasCategorias);
+      sh.getRange(i + 2, AC.CAT_DISP).setValue(catHermanas[soloDigitos(celularesCat[i][0])] || todasCategorias);
     }
   }
 }
@@ -1747,6 +1768,9 @@ function _aplicarFuncionesMultiSelect(sh, funciones) {
   sh.getRange(2, AC.FUNCIONES, numFilas, 1).clearDataValidations();
 
   var todasFunciones = funciones.join(', ');
+  // §PF622: una fila vacía recibe primero lo que tienen las otras cuentas de su mismo celular (así no pierde «Corregir autor» ni «Actualizar V. Guerra», que no están en el relleno por defecto); solo si ninguna lo tiene recibe el relleno.
+  var celularesFun = sh.getRange(2, AC.CELULAR, numFilas, 1).getValues();
+  var funHermanas = _permisosHermanasPorCelular_(celularesFun, sh.getRange(2, AC.FUNCIONES, numFilas, 1).getValues());
   var data = sh.getRange(2, AC.ADMIN, numFilas, AC.FUNCIONES - AC.ADMIN + 1).getValues();
   var idxAdmin = 0;
   var idxFunciones = AC.FUNCIONES - AC.ADMIN;
@@ -1754,8 +1778,74 @@ function _aplicarFuncionesMultiSelect(sh, funciones) {
     var esAdmin = String(data[i][idxAdmin] || '').trim();
     var funcionesActual = String(data[i][idxFunciones] || '').trim();
     if (esAdmin === 'Sí' && !funcionesActual) {
-      sh.getRange(i + 2, AC.FUNCIONES).setValue(todasFunciones);
+      sh.getRange(i + 2, AC.FUNCIONES).setValue(funHermanas[soloDigitos(celularesFun[i][0])] || todasFunciones);
     }
+  }
+}
+
+/**
+ * _permisoRecordarPorCelular_(mapa, celularNorm, valor) [→ Contexto_Base_Web.md §PF622]
+ * Guarda en `mapa[celular]` el PRIMER valor no vacío visto para ese celular (las filas se leen en el orden de la hoja). Sin celular o con valor vacío no hace nada.
+ */
+function _permisoRecordarPorCelular_(mapa, celularNorm, valor) {
+  var v = String(valor || '').trim();
+  if (!celularNorm || !v || mapa[celularNorm]) return;
+  mapa[celularNorm] = v;
+}
+
+/**
+ * _permisoHeredado_(porTag, porCelular, tag, celularNorm) [→ Contexto_Base_Web.md §PF622]
+ * Permiso (Funciones, Cat_disp o Clanes_Admin) que le toca a una cuenta al reconstruir la hoja: el suyo por Tag; si no tiene, el de su multicuenta (mismo celular); si tampoco, ''.
+ */
+function _permisoHeredado_(porTag, porCelular, tag, celularNorm) {
+  var propio = String(porTag[tag] || '');
+  if (propio.trim()) return propio;
+  if (celularNorm && porCelular[celularNorm]) return porCelular[celularNorm];
+  return '';
+}
+
+/**
+ * _permisosHermanasPorCelular_(celulares, valores) [→ Contexto_Base_Web.md §PF622]
+ * Arma { celularNorm: primer valor no vacío } a partir de dos columnas de la hoja (arreglos de una celda por fila, en el mismo orden).
+ */
+function _permisosHermanasPorCelular_(celulares, valores) {
+  var mapa = {};
+  for (var i = 0; i < celulares.length; i++) {
+    _permisoRecordarPorCelular_(mapa, soloDigitos(celulares[i][0]), valores[i][0]);
+  }
+  return mapa;
+}
+
+/**
+ * _avisarPermisosDistintosPorCelular_(filasAdmin) [→ Contexto_Base_Web.md §PF622]
+ * El login y el panel de permisos leen los permisos de la PRIMERA fila de cada celular (`_webBuscarAdminPorCelular()`, `_webPermisosListadoCompleto()`), y quien guarda desde el panel los escribe en todas. Si las filas de un mismo celular quedaron con Funciones, Clanes_Admin o Cat_disp distintos, la primera puede esconder permisos que las otras sí tienen: se deja un aviso en el registro (con los últimos 3 dígitos del celular, nunca el número completo). No modifica nada.
+ */
+function _avisarPermisosDistintosPorCelular_(filasAdmin) {
+  var columnas = [['Funciones', AC.FUNCIONES], ['Clanes_Admin', AC.CLANES_ADMIN], ['Cat_disp', AC.CAT_DISP]];
+  try {
+    var porCelular = {};
+    for (var i = 0; i < filasAdmin.length; i++) {
+      var cel = soloDigitos(filasAdmin[i][AC.CELULAR - 1]);
+      if (!cel) continue;
+      if (!porCelular[cel]) porCelular[cel] = [];
+      porCelular[cel].push(filasAdmin[i]);
+    }
+    for (var celular in porCelular) {
+      var grupo = porCelular[celular];
+      if (grupo.length < 2) continue;
+      for (var c = 0; c < columnas.length; c++) {
+        var idx = columnas[c][1] - 1;
+        var distintos = false;
+        for (var g = 1; g < grupo.length; g++) {
+          if (String(grupo[g][idx] || '').trim() !== String(grupo[0][idx] || '').trim()) { distintos = true; break; }
+        }
+        if (distintos) {
+          Logger.log('[Administradores] AVISO: las ' + grupo.length + ' cuentas del celular terminado en ' + celular.slice(-3) + ' tienen ' + columnas[c][0] + ' distintos; el login y el panel leen solo la primera fila (' + String(grupo[0][AC.TAG - 1] || '') + '). Guarda de nuevo desde permisos.html para igualarlas.');
+        }
+      }
+    }
+  } catch (e) {
+    Logger.log('[Administradores] No se pudo comparar los permisos por celular: ' + e.message);
   }
 }
 

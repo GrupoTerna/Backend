@@ -509,9 +509,13 @@ function _webPermisosListadoCompleto(celularPropio) {
         funciones:   funcionesOk,
         categorias:  _webPermisosParsearLista(fila[AC.CAT_DISP - 1]),
         clanesAdmin: _webPermisosParsearLista(fila[AC.CLANES_ADMIN - 1]).join(', '),
-        cuentas:     []
+        cuentas:     [],
+        permisosDistintos: false // §PF622: true si otra cuenta del mismo celular tiene Funciones distintas a las de la primera fila
       };
       grupos.push(g);
+    } else if (!g.permisosDistintos) {
+      var funcionesOtra = _webPermisosParsearLista(fila[AC.FUNCIONES - 1]).filter(function (x) { return idsFunciones.indexOf(x) !== -1; });
+      if (funcionesOtra.slice().sort().join('|') !== g.funciones.slice().sort().join('|')) g.permisosDistintos = true;
     }
     // Nom_Multi a veces está cargado solo en una de las cuentas del grupo.
     var nomMulti = String(fila[AC.NOM_MULTI - 1] || '').trim();
