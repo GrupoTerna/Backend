@@ -36,7 +36,7 @@ AVISO PARA CUALQUIER IA O PERSONA QUE EDITE ESTE PROYECTO:
    y es más difícil de manejar en archivos largos.
 */
 
-/* CÓDIGO CONSOLIDADO GENERADO EL 02/12/2026 23:09:41 */
+/* CÓDIGO CONSOLIDADO GENERADO EL 03/12/2026 01:18:14 */
 
 
 
@@ -9167,10 +9167,12 @@ function _loadCSVFromDrive(filename) {
   if (Object.prototype.hasOwnProperty.call(_CSV_MEM_, filename)) return _CSV_MEM_[filename];
 
   // 2) caché entre peticiones
+  var _tCsvMed = Date.now(); // PF627: medidor de la fuente (caché o Drive) y del tiempo de cada CSV; solo escribe en el registro, no cambia resultados
   var cacheado = _csvCacheGet_(filename);
   if (cacheado !== null) {
     if (filename === 'Backup_Guerra.csv') cacheado = _migrarTextoGuerraCsv_(cacheado); // un caché de antes del orden nuevo (TTL 10 min) puede traer 21 columnas
     _CSV_MEM_[filename] = cacheado;
+    _csvMedidorFuente_(filename, 'caché', _tCsvMed, cacheado.length);
     return cacheado;
   }
 
@@ -9193,10 +9195,28 @@ function _loadCSVFromDrive(filename) {
   if (hit) {
     if (filename === 'Backup_Guerra.csv') texto = _migrarTextoGuerraCsv_(texto); // 30-oct-2026 (§PF304): orden viejo de 21 columnas -> orden nuevo; 7-nov-2026: también el de 23 columnas (sin Clan_Tag) -> 24, en memoria
     _CSV_MEM_[filename] = texto;
-    _csvCachePut_(filename, texto);
+    var _tPutMed = Date.now();
+    var _guardado = _csvCachePut_(filename, texto);
+    _csvMedidorFuente_(filename, 'Drive' + (_guardado === false ? ' (no cupo en la caché)' : ''), _tCsvMed, texto ? texto.length : 0, Date.now() - _tPutMed);
     return texto;
   }
   return null; // los archivos inexistentes no se cachean
+}
+
+/**
+ * _csvMedidorFuente_(archivo, fuente, desde, caracteres, msGuardarCache) [→ Contexto_Base_Web.md §PF627]
+ * Medidor (solo Logger y cronómetro del Dashboard): de dónde salió cada CSV, cuánto tardó y, si vino de Drive, cuánto costó guardarlo en la caché. Una línea por lectura que NO vino de memoria
+ * y tardó 1 s o más, o que vino de Drive; así un Dashboard en frío (CSV leído de Drive y vuelto a parsear) se distingue de uno en caliente. Nunca lanza error.
+ */
+function _csvMedidorFuente_(archivo, fuente, desde, caracteres, msGuardarCache) {
+  try {
+    var ms = Date.now() - desde;
+    if (typeof _dashAcum_ === 'function') _dashAcum_('csv.' + (fuente.indexOf('Drive') === 0 ? 'Drive' : 'cache'), desde);
+    if (ms >= 1000 || fuente.indexOf('Drive') === 0) {
+      Logger.log('[CSV][medidor] ' + archivo + ': desde ' + fuente + ' en ' + ms + ' ms (' + caracteres + ' car.' +
+                 (msGuardarCache !== undefined ? '; guardar en la caché ' + msGuardarCache + ' ms' : '') + ').');
+    }
+  } catch (e) { /* un medidor no debe romper la lectura */ }
 }
 
 /**
@@ -9277,13 +9297,14 @@ function _csvCachePut_(filename, text) {
     var bytes = Utilities.gzip(Utilities.newBlob(text, 'text/plain', 'x.txt')).getBytes();
     var b64 = Utilities.base64Encode(bytes);
     var n = Math.ceil(b64.length / CSV_CACHE_CHUNK);
-    if (n < 1 || n > CSV_CACHE_MAX_CHUNK) return;
+    if (n < 1 || n > CSV_CACHE_MAX_CHUNK) return false; // PF627: devuelve false si no cupo (antes, undefined), para el medidor
     var base = _csvCacheKey_(filename);
     var obj = {};
     for (var i = 0; i < n; i++) obj[base + '_' + i] = b64.substr(i * CSV_CACHE_CHUNK, CSV_CACHE_CHUNK);
     obj[base + '_n'] = String(n);
     CacheService.getScriptCache().putAll(obj, CSV_CACHE_TTL_SEG);
-  } catch (e) { /* sin caché: no pasa nada */ }
+    return true;
+  } catch (e) { return false; /* sin caché: no pasa nada */ }
 }
 
 function _csvCacheBorrar_(filename) {
@@ -31936,11 +31957,16 @@ function _syncGuerraCSV(sh, forzar) {
     Logger.log('[Guerra] _syncGuerraCSV: leyendo la hoja (' + (lastRow - 1) + ' fila(s) de dato).'); // PF311 parte A: en las colas cortadas el registro callaba antes de «CSV leído»
     var data = sh.getRange(1, 1, lastRow, GUERRA_TOTAL_COLS).getDisplayValues();
     var tDisplayFin = Date.now();
+    var valoresHoja = null, msValoresHoja = 0; // PF627: lectura única de valores (antes, cuatro lecturas de una columna cada una)
 
     // FASE 1 (Lista_de_cambios.md, 18-jul-2026): getDisplayValues() sobre [→ Contexto_Base_Web.md §17B175]
     if (lastRow >= 2) {
-      var colFechaGuerra     = sh.getRange(2, GC.FECHA,      lastRow - 1, 1).getValues();
-      var colDiaGuerraGuerra = sh.getRange(2, GC.DIA_GUERRA, lastRow - 1, 1).getValues();
+      // PF627 (3-dic-2026): UNA sola llamada getValues() del rango completo. El registro del 3-dic mostró 31,6 s en las cuatro lecturas de una columna (fecha, día de guerra, fame y copas) frente a 1,4 s de getDisplayValues() de toda la hoja. Si la nueva lectura tampoco baja, el registro lo dice en «lectura de valores».
+      var tValIni = Date.now();
+      valoresHoja = sh.getRange(2, 1, lastRow - 1, GUERRA_TOTAL_COLS).getValues();
+      msValoresHoja = Date.now() - tValIni;
+      var colFechaGuerra     = valoresHoja.map(function (rV) { return [rV[GC.FECHA - 1]]; });
+      var colDiaGuerraGuerra = valoresHoja.map(function (rV) { return [rV[GC.DIA_GUERRA - 1]]; });
       for (var rg = 0; rg < colFechaGuerra.length; rg++) {
         if (colFechaGuerra[rg][0] instanceof Date && !isNaN(colFechaGuerra[rg][0].getTime())) {
           data[rg + 1][GC.FECHA - 1] = _formatFechaCanonica(colFechaGuerra[rg][0], true);
@@ -31954,7 +31980,7 @@ function _syncGuerraCSV(sh, forzar) {
     // 31-oct-2026: Fame y Copas tienen formato «#,##0» solo de visualización; getDisplayValues() trae «12,345» y el respaldo guarda el número crudo («12345»).
     if (lastRow >= 2) {
       for (var cmGu = 0; cmGu < GUERRA_COLS_MILES_.length; cmGu++) {
-        var colRawGu = sh.getRange(2, GUERRA_COLS_MILES_[cmGu], lastRow - 1, 1).getValues();
+        var colRawGu = valoresHoja.map(function (rV) { return [rV[GUERRA_COLS_MILES_[cmGu] - 1]]; }); // PF627: de la lectura única de arriba
         for (var rmGu = 0; rmGu < colRawGu.length; rmGu++) {
           if (typeof colRawGu[rmGu][0] === 'number' && !isNaN(colRawGu[rmGu][0])) data[rmGu + 1][GUERRA_COLS_MILES_[cmGu] - 1] = String(colRawGu[rmGu][0]);
         }
@@ -32015,7 +32041,7 @@ function _syncGuerraCSV(sh, forzar) {
     var tParseFin = Date.now();
     // PF289: deja a la vista qué se leyó, para ubicar la primera escritura que recorte el CSV.
     Logger.log('[Guerra] _syncGuerraCSV: CSV leído con ' + csvRowsAntes + ' fila(s) y ' + (csvExistente ? csvExistente.length : 0) + ' caracteres; hoja con ' + (data.length - 1) + ' fila(s); referencia ' + (refTam ? refTam.ref : 0) + ' bytes.');
-    Logger.log('[Guerra] _syncGuerraCSV: tiempos hasta aquí: leer hoja ' + Math.round((tHojaFin - tIniSync) / 100) / 10 + ' s (getLastRow ' + Math.round((tLastRowFin - tIniSync) / 100) / 10 + ' s; getDisplayValues ' + Math.round((tDisplayFin - tLastRowFin) / 100) / 10 + ' s; columnas de fecha ' + Math.round((tHojaFin - tDisplayFin) / 100) / 10 + ' s); leer CSV ' + Math.round((tCsvFin - tHojaFin) / 100) / 10 +
+    Logger.log('[Guerra] _syncGuerraCSV: tiempos hasta aquí: leer hoja ' + Math.round((tHojaFin - tIniSync) / 100) / 10 + ' s (getLastRow ' + Math.round((tLastRowFin - tIniSync) / 100) / 10 + ' s; getDisplayValues ' + Math.round((tDisplayFin - tLastRowFin) / 100) / 10 + ' s; valores y fechas ' + Math.round((tHojaFin - tDisplayFin) / 100) / 10 + ' s, de las cuales la lectura de valores (1 llamada) ' + Math.round(msValoresHoja / 100) / 10 + ' s); leer CSV ' + Math.round((tCsvFin - tHojaFin) / 100) / 10 +
                ' s; tamaño de referencia ' + Math.round((tRefFin - tCsvFin) / 100) / 10 + ' s; relectura directa ' + Math.round(msRelectura / 100) / 10 +
                ' s; armar filas ' + Math.round((tParseFin - tRefFin - msRelectura) / 100) / 10 + ' s; total ' + Math.round((tParseFin - tIniSync) / 100) / 10 + ' s.');
 
@@ -45157,9 +45183,12 @@ function _cruceMetaDesdeJsonDrive_(clanOTag, pIdx, temporada) { // PF407: acepta
     var idArch = ent.ids[claveArch];
     // Falta la clave en un índice que viene de la caché: puede ser un archivo creado después de listar. Se relista, con piso de tiempo para no listar en cada consulta de una clave que de verdad no existe.
     if (!idArch && !ent.fresco && (Date.now() - ent.t) > CFG.CRUCE_META_IDX_REFRESCO_MIN_MS) {
+      var _edadIdxMed = Math.round((Date.now() - ent.t) / 1000); // PF627: medidor del re-listado (≈8 s por clan cada hora en el registro del 3-dic-2026)
       ent = _cruceMetaListarIndiceDrive_(nombreClan, nombre);
       _CRUCE_META_JSON_IDX[nombre] = ent;
       idArch = ent.ids[claveArch];
+      Logger.log('[TorneosMed][medidor] re-listado de "' + nombre + '" porque la clave ' + claveArch + ' no estaba en el índice de la caché (edad ' + _edadIdxMed + ' s, mínimo ' +
+                 Math.round(CFG.CRUCE_META_IDX_REFRESCO_MIN_MS / 1000) + ' s): ' + (idArch ? 'ahora SÍ existe en Drive' : 'sigue sin existir (se volverá a listar cada vez que pase el mínimo)') + '.');
     }
     var archivo = idArch ? _cruceMetaAbrirArchivo_(idArch) : null;
     if (idArch && !archivo && !ent.fresco) { // el índice cacheado apunta a un archivo borrado o en la papelera
@@ -52100,6 +52129,7 @@ function _autogenerarParCRListaSiCorrespondeInicioTemporada() {
   if (_existeParCRListaParaTemporada(temporadaQueArranca)) {
     Logger.log('[CR_Lista][Autogeneración] Ya existe un par CR_Lista para la Temporada ' +
       temporadaQueArranca + ', no se crea otro.');
+    _repararVigenteCRSiNoCoincide_(); // PF626: si el par ya existía (p. ej. restaurado de CSV) pero Extra apunta a otro que no está, se corrige
     return { ok: false, motivo: 'Ya existe un par para la Temporada ' + temporadaQueArranca + '.' };
   }
 
@@ -53059,8 +53089,15 @@ function _getIdVigenteExtra(nombreCategoria) {
 
 /**
  * _getIdVigenteExtraCR(tipo) [→ Contexto_Base_Web.md §26B224]
+ * PF626 (3-dic-2026): antes de devolver el id comprueba, una vez por ejecución, que el par vigente de Extra exista en CR_Lista y, si no, lo corrige (_repararVigenteCRSiNoCoincide_). [→ Contexto_Base_Web.md §PF626]
  */
 function _getIdVigenteExtraCR(tipo) {
+  _repararVigenteCRSiNoCoincide_();
+  return _leerIdVigenteExtraCRCrudo_(tipo);
+}
+
+// _leerIdVigenteExtraCRCrudo_(tipo): lo que dice Extra (o Backup_Extra.csv si la hoja no se puede leer), sin validar contra CR_Lista. Es el cuerpo que tenía _getIdVigenteExtraCR(). [→ Contexto_Base_Web.md §PF626]
+function _leerIdVigenteExtraCRCrudo_(tipo) {
   try {
     var ss = _getSs();
     var shExtra = ss.getSheetByName(CFG.SHEETS.EXTRA);
@@ -53071,6 +53108,48 @@ function _getIdVigenteExtraCR(tipo) {
   } catch (e) {
     Logger.log('[VigenteExtra] Error leyendo Extra!Ascenso_Vigente_ID/Descenso_Vigente_ID: ' + e.message);
     return _valorExtraDesdeCsv_((tipo === 'Ascenso') ? ['Ascenso_Vigente_ID'] : ['Descenso_Vigente_ID']); // PF073: respaldo CSV
+  }
+}
+
+var _vigenteCRRevisadoEnEjecucion_ = false; // PF626: la revisión corre una sola vez por ejecución (el dashboard pide el vigente decenas de veces)
+
+/**
+ * _repararVigenteCRSiNoCoincide_() [→ Contexto_Base_Web.md §PF626]
+ * Si Extra!Ascenso_Vigente_ID o Extra!Descenso_Vigente_ID tienen un valor que NO existe en CR_Lista (caso real del 3-dic-2026: Demoler + runAll restauró Extra desde un
+ * Backup_Extra.csv del 31-oct con A_27/D_27, y el par vigente real era A_40/D_40), los reemplaza por el par más reciente de CR_Lista (el mismo que fija la autogeneración al
+ * iniciar el mes) y rehace el respaldo de Extra. No toca un vigente vacío (limpiarlo desde la web es una decisión de la usuaria) ni uno que sí existe (aunque no sea el más reciente:
+ * puede haberlo elegido ella). Si el par más reciente está incompleto no escribe nada. Nunca lanza error. Devuelve { idAscenso, idDescenso } si corrigió, o null.
+ */
+function _repararVigenteCRSiNoCoincide_() {
+  if (_vigenteCRRevisadoEnEjecucion_) return null;
+  _vigenteCRRevisadoEnEjecucion_ = true;
+  try {
+    var idA = _leerIdVigenteExtraCRCrudo_('Ascenso');
+    var idD = _leerIdVigenteExtraCRCrudo_('Descenso');
+    if (!idA && !idD) return null;
+    var faltaA = !!idA && !_getFilaCRListaPorId(idA);
+    var faltaD = !!idD && !_getFilaCRListaPorId(idD);
+    if (!faltaA && !faltaD) return null;
+
+    var ultimo = _getUltimoParCRLista();
+    if (!ultimo || !ultimo.ascenso || !ultimo.descenso) {
+      Logger.log('[VigenteExtra] El vigente de Extra (' + (idA || 'vacío') + ' / ' + (idD || 'vacío') + ') no existe en CR_Lista y no hay un par completo con el que reemplazarlo. No se cambia nada.');
+      return null;
+    }
+    var nuevoA = ultimo.ascenso.idFila, nuevoD = ultimo.descenso.idFila;
+    var shExtra = _getSs().getSheetByName(CFG.SHEETS.EXTRA);
+    if (!shExtra || !nuevoA || !nuevoD) return null;
+
+    shExtra.getRange(2, 22, 1, 2).setValues([[nuevoA, nuevoD]]); // Ascenso_Vigente_ID / Descenso_Vigente_ID, ver _setupExtra()
+    Logger.log('[VigenteExtra] El vigente de Extra (' + (idA || 'vacío') + ' / ' + (idD || 'vacío') + ') no existía en CR_Lista. Se reemplazó por el par más reciente: ' +
+      nuevoA + ' / ' + nuevoD + '.');
+    try { respaldarIndiceYProtegidasCSV('EXTRA'); } catch (eResp) {
+      Logger.log('[VigenteExtra] No se pudo rehacer Backup_Extra.csv tras corregir el vigente: ' + eResp.message);
+    }
+    return { idAscenso: nuevoA, idDescenso: nuevoD };
+  } catch (e) {
+    Logger.log('[VigenteExtra] No se pudo revisar el vigente contra CR_Lista: ' + e.message);
+    return null;
   }
 }
 
@@ -65240,6 +65319,7 @@ function _construirIngresosRecientesUnificado(dataDirPrefetch, ctxPrefetch, data
   // ---- PASO 3: armar la lista final — base Directorio + enriquecimiento ----
   var lista = [];
   var memoDiasOpcionalesIR = {}; // PF225 caso (b): un cálculo por clan
+  var _tIrBucle = Date.now(); // PF627: medidores del tramo sin detalle (≈136 s de los 153 s de «ingresos» en frío el 3-dic-2026): bucle de candidatos y, dentro, lo que puede ir a Drive o al CSV
   for (var i = 0; i < candidatosBase.length; i++) {
     var cand = candidatosBase[i];
     var filaDir = cand.filaDir;
@@ -65327,7 +65407,9 @@ function _construirIngresosRecientesUnificado(dataDirPrefetch, ctxPrefetch, data
       nombresYaRevisadosIR[nombreHistNormIR] = true;
       // §PF400: el nombre solo avisa de una coincidencia; se confirma por Tag con el JSON individual (15_DeteccionInfiltrados.gs). 'no' = otro clan con el mismo nombre: no se avisa. 'sin_dato' = no se puede confirmar: se conserva el aviso, marcado «por nombre».
       var candidatosRivalIR = rivalesPorNombreIR[nombreHistNormIR];
+      var _tIrRival = Date.now(); // PF627
       var confIR = _clanRivalConfirmadoPorTag_(tagLimpio, nombreHistNormIR, candidatosRivalIR.map(function (c) { return c.tag; }));
+      if (tDash) _dashAcum_('ing.rivalPorTag', _tIrRival);
       if (confIR.estado === 'no') continue;
       var elegidoIR = candidatosRivalIR[0];
       if (confIR.estado === 'si') {
@@ -65346,7 +65428,9 @@ function _construirIngresosRecientesUnificado(dataDirPrefetch, ctxPrefetch, data
     // §PF609: la detección de rival de arriba usó solo `historialFila` (lo de «Nuevos»); las semanas viejas del CSV amplían ÚNICAMENTE lo que se dibuja, para no disparar avisos de «clan rival» por clanes de hace años.
     var historialSemanalIR = historialFila;
     if (fuenteHistorial !== 'control2') {
+      var _tIrCsv = Date.now(); // PF627
       historialSemanalIR = _completarHistorialSemanalConCsvNuevos_(historialFila, csvNuevosPorTagIR[tagLimpio], tz);
+      if (tDash) _dashAcum_('ing.historialCsv', _tIrCsv);
       if (historialSemanalIR.length && fuenteHistorial === 'ninguna') fuenteHistorial = 'nuevos-csv';
     }
 
@@ -65369,7 +65453,7 @@ function _construirIngresosRecientesUnificado(dataDirPrefetch, ctxPrefetch, data
       guerraSemana:     guerraSemanaPorTag[tagLimpio] || { ataques: 0, puntaje: 0, barcos: 0 },
       guerraSemanaDias: guerraSemanaDiasFila,
       // PF225 caso (b) (31-oct-2026): campo ADITIVO, 4 booleanos J/V/S/D con los días en que el clan ya había cruzado la meta (atacar era opcional); lo usa solo la pastilla «Ocultar sin pendientes» de directorio.html. [→ Contexto_Base_Web.md §PF225]
-      diasOpcionales:   _webDiasOpcionalesIngresoGuerra_(String(filaDir[DC.CLAN - 1] || '').trim(), refGuerraIR, memoDiasOpcionalesIR),
+      diasOpcionales:   (function () { var _tIrOpc = Date.now(); var rOpc = _webDiasOpcionalesIngresoGuerra_(String(filaDir[DC.CLAN - 1] || '').trim(), refGuerraIR, memoDiasOpcionalesIR); if (tDash) _dashAcum_('ing.diasOpc', _tIrOpc); return rOpc; })(),
       historialSemanal: historialSemanalIR,
       fuenteHistorial:  fuenteHistorial,
       // FASE 7 (Parte A, punto 7 del documento): ver bloque "FASE 7 (Parte A)" más arriba en este mismo archivo para el detalle del cruce (por NOMBRE de clan, no por Tag) y su limitación conocida. [→ Contexto_Base_Web.md §37B274]
@@ -65390,6 +65474,7 @@ function _construirIngresosRecientesUnificado(dataDirPrefetch, ctxPrefetch, data
     });
   }
 
+  if (tDash) { _dashAcum_('ing.bucle', _tIrBucle); _dashTiempoMarca_(tDash, 'ingresos.bucle'); } // PF627
   lista.sort(function (a, b) {
     var tagA = _getClanTagByName(a.clan), tagB = _getClanTagByName(b.clan);
     var oA = CFG.TERNA_TAGS.indexOf(tagA); if (oA === -1) oA = 999;
@@ -71924,7 +72009,9 @@ function _getDatosDashboardCalcular_() {
   _dashTiempoMarca_(_tDash, 'temporadasCSV');
 
   // 'Valores diarios' (antes 'Cuadrícula de Activos (Semana Actual)'). FIX 09-sep-2026: selector año -> temporada(mes) -> semana sobre TODAS las temporadas disponibles; reemplaza controlActivosSemanaActual/semanasControlActivosDisponibles/controlActivosPorSemana; reusa dataDir. [→ Contexto_Base_Web.md §38B137]
+  var _tVdSel = Date.now(); // PF627: medidores de «valoresDiarios» (83 s en frío el 3-dic-2026, sin detalle)
   var valoresDiariosSelectores = dataDir ? _getValoresDiariosSelectores(ctx, temporadasDisponibles) : null;
+  _dashAcum_('vd.selectores', _tVdSel);
   var valoresDiariosPorSemana  = dataDir
     ? _getValoresDiariosPorSemana(dataDir, ctx, valoresDiariosSelectores)
     : {};
@@ -72295,7 +72382,9 @@ function _getControlActivosGridPorTemporada(dataDir, temporada, temporadaReal, s
   if (!semanas.length) return resultado;
 
   // NUEVO 08-oct-2026: el roster sale de quienes PARTICIPARON en la temporada (activos o no). Temporada vigente: ademas siguen los Activos (regla de ingreso de siempre). Temporada pasada: un Activo sin filas en esa temporada NO aparece. Cada fila lleva `activo`. [→ Contexto_Base_Web.md §38B155]
+  var _tVdPart = Date.now(); // PF627
   var participantes = _getParticipantesGuerraTemporada_(temporada, temporadaReal);
+  _dashAcum_('vd.participantes', _tVdPart);
   var esVigenteRoster = String(temporada) === String(temporadaReal);
   var universo = {};
   Object.keys(participantes).forEach(function (t) {
@@ -72311,7 +72400,9 @@ function _getControlActivosGridPorTemporada(dataDir, temporada, temporadaReal, s
   }
   if (Object.keys(universo).length === 0) return resultado;
 
+  var _tVdGd = Date.now(); // PF627
   var guerraData = _getDatosGuerraParaControl({ temporada: temporada }, temporadaReal); // { tag: { sIdx: { dia_0..dia_3 } } }
+  _dashAcum_('vd.guerraData', _tVdGd);
   var LETRAS = ['j', 'v', 's', 'd'];
 
   // FIX 05-oct-2026: un día YA TERMINADO en el que nadie tiene ataques es un día sin registro y se trata como vacío (null) para todos; el día en curso no se toca (ver _diasSinRegistroReal()). [→ Contexto_Base_Web.md §38B157]
