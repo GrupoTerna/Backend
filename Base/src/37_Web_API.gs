@@ -5980,7 +5980,9 @@ function _webSorteoCalificados(token, idSorteoElegido, soloInfo) {
     var trofeos = (semanalPorTag[tag] && semanalPorTag[tag].trofeosProm) || 0;
     var ataques = (semanalPorTag[tag] && semanalPorTag[tag].ataquesProm) || 0;
     var barcosProm = (semanalPorTag[tag] && semanalPorTag[tag].barcosProm) || 0;
-    if (req.minT.activo && trofeos < req.minT.qty) continue;
+    // PF640 (3-dic-2026, pedido de la usuaria): en una semana donde el clan cruzó la meta antes del domingo se exige el 75 % de Min_S; solo esa semana, no las demás evaluadas (ver _factorMedallasPorExentos_(), 28_Torneos_Docs.gs). [→ Contexto_Base_Web.md §PF640]
+    var minSExigido = _medallasExigidas_(req.minT.qty, _factorMedallasPorExentos_(semanalPorTag[tag]));
+    if (req.minT.activo && trofeos < minSExigido) continue;
     // 19-sep-2026: SUMATORIA (no promedio) sobre las semanas evaluadas, con los domingos opcionales exonerados -- ver _ataquesCumplenRequisito(), 28_Torneos_Docs.gs. [→ Contexto_Base_Web.md §37B319]
     if (req.ataques.activo && !_ataquesCumplenRequisito(semanalPorTag[tag], req.ataques.qty)) continue;
     if (req.torneos.activo && (torneosPorTag[tag] || 0) < req.torneos.qty) continue;
@@ -5988,7 +5990,7 @@ function _webSorteoCalificados(token, idSorteoElegido, soloInfo) {
     if (req.barcos.activo && barcosProm > req.barcos.qty) continue;
 
     // Tickets (FASE 10-sep-2026, pedido del usuario, ver consolidado de pendientes sección 1 PASO 2): Min_S es la base (req.minT.qty, mismo valor usado como filtro arriba) y Delta (req.delta, único para los 4 clanes) es el escalón de… [→ Contexto_Base_Web.md §37B321]
-    var minS = req.minT.qty;
+    var minS = minSExigido; // PF640: la base de los tickets es el mínimo ya rebajado, para que el clan que cruzó no quede en desventaja
     var delta = req.delta || 0;
     var tickets;
     if (trofeos < minS) {

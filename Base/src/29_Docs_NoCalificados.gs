@@ -151,6 +151,7 @@ function actualizarDocNoCalificadosTorneo(ctxParam) {
   }
   // 19-sep-2026: exención por día opcional (el clan ya cruzó la meta: se descuentan 4 por día).
   requisitos.push('Ataques de guerra: se descuentan 4 por cada día opcional, cuando el clan ya cruzó la meta.');
+  requisitos.push('Medallas de guerra: en la semana donde el clan ya cruzó la meta (domingo opcional) se exige el 75 % del mínimo; las demás semanas, el 100 %.'); // PF640
 
   // --- Recorrido del padrón ---
   var filas = [['Nombre', 'Clan', 'Ataques semana', 'Medallas de guerra', 'Barcos (prom.)', 'Motivo por el que no califica']];
@@ -307,6 +308,7 @@ function _evaluarCalificacionSorteo_(ctxParam) {
     if (!partes.length)     partes.push('sin requisitos automáticos activos para este clan');
     requisitos.push(c + ' — ' + partes.join('; ') + '.');
   });
+  requisitos.push('Medallas de guerra: en cada semana donde el clan ya cruzó la meta (domingo opcional) se exige el 75 % del mínimo; las demás semanas, el 100 %.'); // PF640
   if (semanas.length) {
     requisitos.push('Semanas evaluadas: ' + semanas.map(function (s) {
       return 'T' + s.temporada + '_S' + s.semana;
@@ -335,8 +337,10 @@ function _evaluarCalificacionSorteo_(ctxParam) {
     var torneos = torneosPorTag[tag] || 0;
 
     var motivos = [];
-    if (req.minT.activo && trofeos < req.minT.qty) {
-      motivos.push('Medallas de guerra: ' + _ncFmtNum(trofeos) + ' de promedio (se piden ' + req.minT.qty + ').');
+    var factorMedallasSorteo = _factorMedallasPorExentos_(semanalPorTag[tag]); // PF640
+    if (req.minT.activo && trofeos < _medallasExigidas_(req.minT.qty, factorMedallasSorteo)) {
+      motivos.push('Medallas de guerra: ' + _ncFmtNum(trofeos) + ' de promedio (se piden ' + _medallasExigidas_(req.minT.qty, factorMedallasSorteo) +
+        (factorMedallasSorteo < 1 ? ', rebajado de ' + req.minT.qty + ' por domingo opcional' : '') + ').');
     }
     // 19-sep-2026: SUMATORIA (no promedio), igual que _webSorteoCalificados() (37_Web_API.gs).
     if (req.ataques.activo && !_ataquesCumplenRequisito(semanalPorTag[tag], req.ataques.qty)) {
