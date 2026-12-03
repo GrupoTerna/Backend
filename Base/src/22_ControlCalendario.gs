@@ -1209,9 +1209,12 @@ function _cruceMetaDesdeJsonDrive_(clanOTag, pIdx, temporada) { // PF407: acepta
     var idArch = ent.ids[claveArch];
     // Falta la clave en un índice que viene de la caché: puede ser un archivo creado después de listar. Se relista, con piso de tiempo para no listar en cada consulta de una clave que de verdad no existe.
     if (!idArch && !ent.fresco && (Date.now() - ent.t) > CFG.CRUCE_META_IDX_REFRESCO_MIN_MS) {
+      var _edadIdxMed = Math.round((Date.now() - ent.t) / 1000); // PF627: medidor del re-listado (≈8 s por clan cada hora en el registro del 3-dic-2026)
       ent = _cruceMetaListarIndiceDrive_(nombreClan, nombre);
       _CRUCE_META_JSON_IDX[nombre] = ent;
       idArch = ent.ids[claveArch];
+      Logger.log('[TorneosMed][medidor] re-listado de "' + nombre + '" porque la clave ' + claveArch + ' no estaba en el índice de la caché (edad ' + _edadIdxMed + ' s, mínimo ' +
+                 Math.round(CFG.CRUCE_META_IDX_REFRESCO_MIN_MS / 1000) + ' s): ' + (idArch ? 'ahora SÍ existe en Drive' : 'sigue sin existir (se volverá a listar cada vez que pase el mínimo)') + '.');
     }
     var archivo = idArch ? _cruceMetaAbrirArchivo_(idArch) : null;
     if (idArch && !archivo && !ent.fresco) { // el índice cacheado apunta a un archivo borrado o en la papelera

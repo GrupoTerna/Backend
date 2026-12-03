@@ -2425,7 +2425,9 @@ function _getDatosDashboardCalcular_() {
   _dashTiempoMarca_(_tDash, 'temporadasCSV');
 
   // 'Valores diarios' (antes 'Cuadrícula de Activos (Semana Actual)'). FIX 09-sep-2026: selector año -> temporada(mes) -> semana sobre TODAS las temporadas disponibles; reemplaza controlActivosSemanaActual/semanasControlActivosDisponibles/controlActivosPorSemana; reusa dataDir. [→ Contexto_Base_Web.md §38B137]
+  var _tVdSel = Date.now(); // PF627: medidores de «valoresDiarios» (83 s en frío el 3-dic-2026, sin detalle)
   var valoresDiariosSelectores = dataDir ? _getValoresDiariosSelectores(ctx, temporadasDisponibles) : null;
+  _dashAcum_('vd.selectores', _tVdSel);
   var valoresDiariosPorSemana  = dataDir
     ? _getValoresDiariosPorSemana(dataDir, ctx, valoresDiariosSelectores)
     : {};
@@ -2796,7 +2798,9 @@ function _getControlActivosGridPorTemporada(dataDir, temporada, temporadaReal, s
   if (!semanas.length) return resultado;
 
   // NUEVO 08-oct-2026: el roster sale de quienes PARTICIPARON en la temporada (activos o no). Temporada vigente: ademas siguen los Activos (regla de ingreso de siempre). Temporada pasada: un Activo sin filas en esa temporada NO aparece. Cada fila lleva `activo`. [→ Contexto_Base_Web.md §38B155]
+  var _tVdPart = Date.now(); // PF627
   var participantes = _getParticipantesGuerraTemporada_(temporada, temporadaReal);
+  _dashAcum_('vd.participantes', _tVdPart);
   var esVigenteRoster = String(temporada) === String(temporadaReal);
   var universo = {};
   Object.keys(participantes).forEach(function (t) {
@@ -2812,7 +2816,9 @@ function _getControlActivosGridPorTemporada(dataDir, temporada, temporadaReal, s
   }
   if (Object.keys(universo).length === 0) return resultado;
 
+  var _tVdGd = Date.now(); // PF627
   var guerraData = _getDatosGuerraParaControl({ temporada: temporada }, temporadaReal); // { tag: { sIdx: { dia_0..dia_3 } } }
+  _dashAcum_('vd.guerraData', _tVdGd);
   var LETRAS = ['j', 'v', 's', 'd'];
 
   // FIX 05-oct-2026: un día YA TERMINADO en el que nadie tiene ataques es un día sin registro y se trata como vacío (null) para todos; el día en curso no se toca (ver _diasSinRegistroReal()). [→ Contexto_Base_Web.md §38B157]

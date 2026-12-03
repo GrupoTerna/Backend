@@ -1252,10 +1252,12 @@ function _loadCSVFromDrive(filename) {
   if (Object.prototype.hasOwnProperty.call(_CSV_MEM_, filename)) return _CSV_MEM_[filename];
 
   // 2) caché entre peticiones
+  var _tCsvMed = Date.now(); // PF627: medidor de la fuente (caché o Drive) y del tiempo de cada CSV; solo escribe en el registro, no cambia resultados
   var cacheado = _csvCacheGet_(filename);
   if (cacheado !== null) {
     if (filename === 'Backup_Guerra.csv') cacheado = _migrarTextoGuerraCsv_(cacheado); // un caché de antes del orden nuevo (TTL 10 min) puede traer 21 columnas
     _CSV_MEM_[filename] = cacheado;
+    _csvMedidorFuente_(filename, 'caché', _tCsvMed, cacheado.length);
     return cacheado;
   }
 
@@ -1278,10 +1280,28 @@ function _loadCSVFromDrive(filename) {
   if (hit) {
     if (filename === 'Backup_Guerra.csv') texto = _migrarTextoGuerraCsv_(texto); // 30-oct-2026 (§PF304): orden viejo de 21 columnas -> orden nuevo; 7-nov-2026: también el de 23 columnas (sin Clan_Tag) -> 24, en memoria
     _CSV_MEM_[filename] = texto;
-    _csvCachePut_(filename, texto);
+    var _tPutMed = Date.now();
+    var _guardado = _csvCachePut_(filename, texto);
+    _csvMedidorFuente_(filename, 'Drive' + (_guardado === false ? ' (no cupo en la caché)' : ''), _tCsvMed, texto ? texto.length : 0, Date.now() - _tPutMed);
     return texto;
   }
   return null; // los archivos inexistentes no se cachean
+}
+
+/**
+ * _csvMedidorFuente_(archivo, fuente, desde, caracteres, msGuardarCache) [→ Contexto_Base_Web.md §PF627]
+ * Medidor (solo Logger y cronómetro del Dashboard): de dónde salió cada CSV, cuánto tardó y, si vino de Drive, cuánto costó guardarlo en la caché. Una línea por lectura que NO vino de memoria
+ * y tardó 1 s o más, o que vino de Drive; así un Dashboard en frío (CSV leído de Drive y vuelto a parsear) se distingue de uno en caliente. Nunca lanza error.
+ */
+function _csvMedidorFuente_(archivo, fuente, desde, caracteres, msGuardarCache) {
+  try {
+    var ms = Date.now() - desde;
+    if (typeof _dashAcum_ === 'function') _dashAcum_('csv.' + (fuente.indexOf('Drive') === 0 ? 'Drive' : 'cache'), desde);
+    if (ms >= 1000 || fuente.indexOf('Drive') === 0) {
+      Logger.log('[CSV][medidor] ' + archivo + ': desde ' + fuente + ' en ' + ms + ' ms (' + caracteres + ' car.' +
+                 (msGuardarCache !== undefined ? '; guardar en la caché ' + msGuardarCache + ' ms' : '') + ').');
+    }
+  } catch (e) { /* un medidor no debe romper la lectura */ }
 }
 
 /**
@@ -1362,13 +1382,14 @@ function _csvCachePut_(filename, text) {
     var bytes = Utilities.gzip(Utilities.newBlob(text, 'text/plain', 'x.txt')).getBytes();
     var b64 = Utilities.base64Encode(bytes);
     var n = Math.ceil(b64.length / CSV_CACHE_CHUNK);
-    if (n < 1 || n > CSV_CACHE_MAX_CHUNK) return;
+    if (n < 1 || n > CSV_CACHE_MAX_CHUNK) return false; // PF627: devuelve false si no cupo (antes, undefined), para el medidor
     var base = _csvCacheKey_(filename);
     var obj = {};
     for (var i = 0; i < n; i++) obj[base + '_' + i] = b64.substr(i * CSV_CACHE_CHUNK, CSV_CACHE_CHUNK);
     obj[base + '_n'] = String(n);
     CacheService.getScriptCache().putAll(obj, CSV_CACHE_TTL_SEG);
-  } catch (e) { /* sin caché: no pasa nada */ }
+    return true;
+  } catch (e) { return false; /* sin caché: no pasa nada */ }
 }
 
 function _csvCacheBorrar_(filename) {

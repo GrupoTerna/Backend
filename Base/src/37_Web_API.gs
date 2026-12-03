@@ -2450,6 +2450,7 @@ function _construirIngresosRecientesUnificado(dataDirPrefetch, ctxPrefetch, data
   // ---- PASO 3: armar la lista final — base Directorio + enriquecimiento ----
   var lista = [];
   var memoDiasOpcionalesIR = {}; // PF225 caso (b): un cálculo por clan
+  var _tIrBucle = Date.now(); // PF627: medidores del tramo sin detalle (≈136 s de los 153 s de «ingresos» en frío el 3-dic-2026): bucle de candidatos y, dentro, lo que puede ir a Drive o al CSV
   for (var i = 0; i < candidatosBase.length; i++) {
     var cand = candidatosBase[i];
     var filaDir = cand.filaDir;
@@ -2537,7 +2538,9 @@ function _construirIngresosRecientesUnificado(dataDirPrefetch, ctxPrefetch, data
       nombresYaRevisadosIR[nombreHistNormIR] = true;
       // §PF400: el nombre solo avisa de una coincidencia; se confirma por Tag con el JSON individual (15_DeteccionInfiltrados.gs). 'no' = otro clan con el mismo nombre: no se avisa. 'sin_dato' = no se puede confirmar: se conserva el aviso, marcado «por nombre».
       var candidatosRivalIR = rivalesPorNombreIR[nombreHistNormIR];
+      var _tIrRival = Date.now(); // PF627
       var confIR = _clanRivalConfirmadoPorTag_(tagLimpio, nombreHistNormIR, candidatosRivalIR.map(function (c) { return c.tag; }));
+      if (tDash) _dashAcum_('ing.rivalPorTag', _tIrRival);
       if (confIR.estado === 'no') continue;
       var elegidoIR = candidatosRivalIR[0];
       if (confIR.estado === 'si') {
@@ -2556,7 +2559,9 @@ function _construirIngresosRecientesUnificado(dataDirPrefetch, ctxPrefetch, data
     // §PF609: la detección de rival de arriba usó solo `historialFila` (lo de «Nuevos»); las semanas viejas del CSV amplían ÚNICAMENTE lo que se dibuja, para no disparar avisos de «clan rival» por clanes de hace años.
     var historialSemanalIR = historialFila;
     if (fuenteHistorial !== 'control2') {
+      var _tIrCsv = Date.now(); // PF627
       historialSemanalIR = _completarHistorialSemanalConCsvNuevos_(historialFila, csvNuevosPorTagIR[tagLimpio], tz);
+      if (tDash) _dashAcum_('ing.historialCsv', _tIrCsv);
       if (historialSemanalIR.length && fuenteHistorial === 'ninguna') fuenteHistorial = 'nuevos-csv';
     }
 
@@ -2579,7 +2584,7 @@ function _construirIngresosRecientesUnificado(dataDirPrefetch, ctxPrefetch, data
       guerraSemana:     guerraSemanaPorTag[tagLimpio] || { ataques: 0, puntaje: 0, barcos: 0 },
       guerraSemanaDias: guerraSemanaDiasFila,
       // PF225 caso (b) (31-oct-2026): campo ADITIVO, 4 booleanos J/V/S/D con los días en que el clan ya había cruzado la meta (atacar era opcional); lo usa solo la pastilla «Ocultar sin pendientes» de directorio.html. [→ Contexto_Base_Web.md §PF225]
-      diasOpcionales:   _webDiasOpcionalesIngresoGuerra_(String(filaDir[DC.CLAN - 1] || '').trim(), refGuerraIR, memoDiasOpcionalesIR),
+      diasOpcionales:   (function () { var _tIrOpc = Date.now(); var rOpc = _webDiasOpcionalesIngresoGuerra_(String(filaDir[DC.CLAN - 1] || '').trim(), refGuerraIR, memoDiasOpcionalesIR); if (tDash) _dashAcum_('ing.diasOpc', _tIrOpc); return rOpc; })(),
       historialSemanal: historialSemanalIR,
       fuenteHistorial:  fuenteHistorial,
       // FASE 7 (Parte A, punto 7 del documento): ver bloque "FASE 7 (Parte A)" más arriba en este mismo archivo para el detalle del cruce (por NOMBRE de clan, no por Tag) y su limitación conocida. [→ Contexto_Base_Web.md §37B274]
@@ -2600,6 +2605,7 @@ function _construirIngresosRecientesUnificado(dataDirPrefetch, ctxPrefetch, data
     });
   }
 
+  if (tDash) { _dashAcum_('ing.bucle', _tIrBucle); _dashTiempoMarca_(tDash, 'ingresos.bucle'); } // PF627
   lista.sort(function (a, b) {
     var tagA = _getClanTagByName(a.clan), tagB = _getClanTagByName(b.clan);
     var oA = CFG.TERNA_TAGS.indexOf(tagA); if (oA === -1) oA = 999;
