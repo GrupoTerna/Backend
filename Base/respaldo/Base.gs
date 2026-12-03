@@ -36,7 +36,7 @@ AVISO PARA CUALQUIER IA O PERSONA QUE EDITE ESTE PROYECTO:
    y es más difícil de manejar en archivos largos.
 */
 
-/* CÓDIGO CONSOLIDADO GENERADO EL 03/12/2026 01:18:14 */
+/* CÓDIGO CONSOLIDADO GENERADO EL 03/12/2026 01:39:33 */
 
 
 
@@ -22580,6 +22580,12 @@ var INDICE_CLANES_CSV = 'Indice_Clanes_Externos.csv';
 // Resumen liviano de clanes externos (§PF378, 19-nov-2026): nombre y jugadores [{ tag, semanas, primera, ultima }] por clan. Lo escribe la corrida del índice al COMPLETARSE y es la fuente de la tarjeta «Clanes externos» (§PF508); reemplaza a Indice_Clanes_Externos.json en esa tarjeta, que queda de respaldo hasta retirarlo.
 var RESUMEN_CLANES_JSON = 'Resumen_Clanes_Externos.json';
 var INDICE_CLANES_PRESUPUESTO_MS = 270000;
+// §PF629: instante en que arrancó la ejecución del índice (lo fija _indiceClanesCorrerProgramado_()). El presupuesto se cuenta desde aquí y no desde el inicio de la pasada: el 1-dic-2026 la pasada empezó 81 s después del arranque, gastó sus 270 s y la ejecución pasó los 361 s.
+var INDICE_CLANES_T0_EJECUCION_ = 0;
+function _indiceClanesTiempoUsado_(inicioPasada) {
+  var desde = (INDICE_CLANES_T0_EJECUCION_ && INDICE_CLANES_T0_EJECUCION_ < inicioPasada) ? INDICE_CLANES_T0_EJECUCION_ : inicioPasada;
+  return Date.now() - desde;
+}
 // Ejecución programada del índice (§PF376): un activador semanal (08_Activadores.gs) llama a generarIndiceClanesExternosProgramado(); si el índice queda incompleto, se programa una continuación a INDICE_CLANES_CONT_ESPERA_MS, hasta INDICE_CLANES_CONT_MAX corridas seguidas.
 var INDICE_CLANES_HANDLER_CONT = '_continuarGenerarIndiceClanesExternos';
 var INDICE_CLANES_CONT_ESPERA_MS = 60000;
@@ -23628,7 +23634,7 @@ function _generarIndiceClanesExternosUnaCorrida_() {
     for (var i = 0; i < tags.length; i++) {
       var tag = tags[i];
       if (estado.procesados[tag]) continue;
-      if (Date.now() - inicio > INDICE_CLANES_PRESUPUESTO_MS) break;
+      if (_indiceClanesTiempoUsado_(inicio) > INDICE_CLANES_PRESUPUESTO_MS) break;
       var registros = null;
       var tLeer = Date.now();
       try {
@@ -23701,6 +23707,7 @@ function _generarIndiceClanesExternosUnaCorrida_() {
  * Corre una pasada del índice (_generarIndiceClanesExternosUnaCorrida_()) una vez. Si el índice queda completo, termina; si queda incompleto y no se llegó al máximo de corridas seguidas, programa la continuación; si falla, lo anota y no reintenta (la próxima corrida semanal sigue donde quedó el índice guardado).
  */
 function _indiceClanesCorrerProgramado_() {
+  INDICE_CLANES_T0_EJECUCION_ = Date.now(); // §PF629
   var props = PropertiesService.getScriptProperties();
   // §PF286 punto 43 (21-nov-2026): el índice NO corre mientras dura una reenumeración. Una pasada en medio leería numeración vieja y, como la lectura nueva pisa la temporada interna de cada semana, devolvería esa numeración a los archivos de clan ya reenumerados. Se retiran la continuación y el activador de seguridad; la próxima corrida semanal (martes) lo retoma. [→ Contexto_Base_Web.md §PF286]
   if (_reenumClanesExternosPendiente_()) { // 22-nov-2026: ver _reenumClanesExternosPendiente_() (47_Migraciones.gs)
@@ -24191,7 +24198,7 @@ function _clanesExternosEscribirPendientes_(estado, inicio, ahoraTxt) {
   var totalPendientes = pendientes.length;
   Logger.log('[IndiceClanes]   Archivos de clan: ' + totalPendientes + ' por fusionar' + (mapa ? ', carpeta listada' : ', cada archivo se busca por nombre') + ' (la pasada lleva ' + Math.round((Date.now() - inicio) / 1000) + ' s).'); // §PF537
   for (var i = 0; i < pendientes.length; i++) {
-    if (Date.now() - inicio > INDICE_CLANES_PRESUPUESTO_MS) break;
+    if (_indiceClanesTiempoUsado_(inicio) > INDICE_CLANES_PRESUPUESTO_MS) break;
     if (res.fallos >= CLANES_EXTERNOS_FALLOS_MAX) break;
     var tag = pendientes[i];
     try {
@@ -35361,24 +35368,86 @@ function _guardarResumenTampermonkey_(boton, lineas, tags) {
 /**
  * _aplicarCorreccionesGuerra(correcciones) [→ Contexto_Base_Web.md §18B099]
  */
-function _aplicarCorreccionesGuerra(correcciones) {
+/**
+ * §PF628 (3-dic-2026): cierre pesado de una corrección de guerra fuera de la petición web. El doPost de corregirGuerra tardaba más de 360 s
+ * (bucle de filas + generarBackupGuerraSemanalCSV + actualizarControl2) y se cortaba; Tampermonkey reenviaba y nada terminaba. Ahora el doPost
+ * guarda el overlay y programa _cgwPropagarCorreccionesPendientes_(), que recalcula el semanal y Control_2 y pasa las filas de «No» a «Sí».
+ * _programarContinuacion() borra el activador anterior del mismo handler: varios envíos seguidos programan UNA sola ejecución (10 s tras el último).
+ */
+var CGW_PROPAGACION_MAX_INTENTOS = 5;
+
+function _cgwProgramarPropagacion_() {
+  try {
+    _programarContinuacion('_cgwPropagarCorreccionesPendientes_');
+    return true;
+  } catch (e) {
+    Logger.log('[CorreccionGuerra] No se pudo programar la continuación (' + (e && e.message ? e.message : e) + '); el cierre se hace dentro de la petición, como antes.');
+    return false;
+  }
+}
+
+function _cgwPropagarCorreccionesPendientes_() {
+  _borrarTriggersDeContinuacion('_cgwPropagarCorreccionesPendientes_');
+  var props = PropertiesService.getScriptProperties();
+  var intentos = Number(props.getProperty('CGW_PROPAGACION_INTENTOS') || 0) + 1;
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(30000)) {
+    if (intentos < CGW_PROPAGACION_MAX_INTENTOS) {
+      props.setProperty('CGW_PROPAGACION_INTENTOS', String(intentos));
+      Logger.log('[CorreccionGuerra][Propagación] Ocupado (intento ' + intentos + ' de ' + CGW_PROPAGACION_MAX_INTENTOS + '); se reintenta en unos segundos.');
+      try { _programarContinuacion('_cgwPropagarCorreccionesPendientes_'); } catch (eProg) { Logger.log('[CorreccionGuerra][Propagación] No se pudo reprogramar: ' + (eProg.message || eProg)); }
+    } else {
+      props.deleteProperty('CGW_PROPAGACION_INTENTOS');
+      Logger.log('[CorreccionGuerra][Propagación] Ocupado tras ' + CGW_PROPAGACION_MAX_INTENTOS + ' intentos: las filas quedan con Implementación «No»; se completan con el próximo envío o con actualizarControl2().');
+    }
+    return;
+  }
+  try {
+    var t0 = Date.now();
+    var falla = false;
+    try { generarBackupGuerraSemanalCSV(); } catch (e1) { falla = true; Logger.log('[CorreccionGuerra][Propagación] generarBackupGuerraSemanalCSV() falló: ' + (e1.message || e1)); }
+    var t1 = Date.now();
+    try { actualizarControl2(); } catch (e2) { falla = true; Logger.log('[CorreccionGuerra][Propagación] actualizarControl2() falló: ' + (e2.message || e2)); }
+    Logger.log('[CorreccionGuerra][Propagación] semanal ' + Math.round((t1 - t0) / 1000) + ' s, Control_2 ' + Math.round((Date.now() - t1) / 1000) + ' s' + (falla ? ' (con fallo)' : '') + '.');
+    if (!falla) {
+      var mapa = _cargarOverlayCorreccionesGuerraPorClan();
+      var n = 0;
+      Object.keys(mapa).forEach(function (k) { if (mapa[k].implementacion === 'No') { mapa[k].implementacion = 'Sí'; n++; } });
+      if (n) _guardarOverlayCorreccionesGuerra(mapa);
+      props.deleteProperty('CGW_PROPAGACION_INTENTOS');
+      Logger.log('[CorreccionGuerra][Propagación] Terminada: ' + n + ' fila(s) pasaron a Implementación «Sí».');
+    } else if (intentos < CGW_PROPAGACION_MAX_INTENTOS) {
+      props.setProperty('CGW_PROPAGACION_INTENTOS', String(intentos));
+      try { _programarContinuacion('_cgwPropagarCorreccionesPendientes_'); } catch (eProg2) { Logger.log('[CorreccionGuerra][Propagación] No se pudo reprogramar: ' + (eProg2.message || eProg2)); }
+    } else {
+      props.deleteProperty('CGW_PROPAGACION_INTENTOS');
+      Logger.log('[CorreccionGuerra][Propagación] Falló ' + CGW_PROPAGACION_MAX_INTENTOS + ' veces: las filas siguen con Implementación «No».');
+    }
+  } finally {
+    _webUltimaGuerraPreviaInvalidar_();
+    lock.releaseLock();
+  }
+}
+
+function _aplicarCorreccionesGuerra(correcciones, opciones) {
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(30000)) {
     return { ok: false, error: 'El sistema está ocupado guardando otra corrección. Intenta de nuevo en unos segundos.', aplicadas: 0 };
   }
   try {
-    return _aplicarCorreccionesGuerraImpl(correcciones);
+    return _aplicarCorreccionesGuerraImpl(correcciones, opciones);
   } finally {
     _webUltimaGuerraPreviaInvalidar_(); // 03-nov-2026: la instantánea de la última guerra previa de «Ingresos recientes» no debe mostrar un valor anterior a la corrección (§PF125)
     lock.releaseLock();
   }
 }
 
-function _aplicarCorreccionesGuerraImpl(correcciones) {
+function _aplicarCorreccionesGuerraImpl(correcciones, opciones) {
   if (!correcciones || !correcciones.length) {
     return { ok: false, error: 'Sin correcciones en el payload.', aplicadas: 0 };
   }
 
+  var tCgIni_ = Date.now(); // §PF628: medidor de tiempo de cada fase (solo registro)
   var mapa = _cargarOverlayCorreccionesGuerraPorClan(); // FIX 29-sep-2026: una fila por clan, no la vista sumada
   var ahora = Utilities.formatDate(new Date(), Session.getScriptTimeZone() || 'GMT-5', 'yyyy-MM-dd HH:mm:ss');
 
@@ -35592,6 +35661,7 @@ function _aplicarCorreccionesGuerraImpl(correcciones) {
     aplicadas++;
   }
 
+  Logger.log('[CorreccionGuerra][t] bucle de ' + correcciones.length + ' fila(s): ' + Math.round((Date.now() - tCgIni_) / 1000) + ' s en total desde el inicio (aplicadas ' + aplicadas + ', sin cambios ' + sinCambios + ').');
   // FIX (29-sep-2026, Fase 15 tanda 1, AVISO 4): jugador-semana del lote con [→ Contexto_Base_Web.md §18B101]
   var revisarManual = [];
   var triples = {};
@@ -35629,7 +35699,14 @@ function _aplicarCorreccionesGuerraImpl(correcciones) {
       Logger.log('[CorreccionGuerra] ' + avisoRevision);
     }
   }
-  if (aplicadas > 0) {
+  var propagacionDiferida = false;
+  if (aplicadas > 0 && opciones && opciones.diferirPropagacion && _cgwProgramarPropagacion_()) {
+    // §PF628: el cierre pesado (generarBackupGuerraSemanalCSV + actualizarControl2) ya no corre dentro de la petición web: pasaba de 2 min y, junto al bucle, cortaba el doPost a los 361 s. Las filas quedan con Implementación «No» y la continuación las pasa a «Sí» al terminar.
+    for (var kd = 0; kd < clavesTocadas.length; kd++) mapa[clavesTocadas[kd]].implementacion = 'No';
+    _guardarOverlayCorreccionesGuerra(mapa);
+    propagacionDiferida = true;
+    Logger.log('[CorreccionGuerra][t] overlay guardado a los ' + Math.round((Date.now() - tCgIni_) / 1000) + ' s; Control_2 y el semanal se recalculan en una continuación aparte.');
+  } else if (aplicadas > 0) {
     _guardarOverlayCorreccionesGuerra(mapa);
     var falloAlgunaPropagacion = false;
     try {
@@ -35666,6 +35743,7 @@ function _aplicarCorreccionesGuerraImpl(correcciones) {
     ' (de ' + correcciones.length + ' recibidas)' + (anterioresT1 ? '; ' + anterioresT1 + ' anterior(es) a T1 (temporada 0 o negativa, a la espera de la reenumeración)' : '') + '.');
 
   var resultado = { ok: true, aplicadas: aplicadas, omitidas: omitidas, sinCambios: sinCambios, total: correcciones.length };
+  if (propagacionDiferida) resultado.propagacionDiferida = true; // §PF628
   if (visitasRes && visitasRes.tags) resultado.visitasPerfil = visitasRes.tags; // §PF552: tags de perfil registrados en este envío
   if (anterioresT1) resultado.anterioresT1 = anterioresT1; // §PF247
   if (contradiccionesExternasIgnoradas) { // §PF343
@@ -71291,9 +71369,14 @@ function doPost(e) {
     }
     try {
       var payload = JSON.parse(e.postData.contents);
-      var resultado = _aplicarCorreccionesGuerra(payload && payload.correcciones);
+      var tCgDoPost_ = Date.now(); // §PF628
+      var resultado = _aplicarCorreccionesGuerra(payload && payload.correcciones, { diferirPropagacion: true }); // §PF628: el semanal y Control_2 se recalculan en una continuación, no dentro de la petición
       // §PF307 (3), piezas 1 y 2: los jugadores del lote que cuentan como nuevos por tag (y los que ya están en «Nuevos») alimentan la hoja «Nuevos»; ver _alimentarNuevosDesdeCorrecciones_() en 14_Nuevos_RoyaleAPI.gs. Va DESPUÉS de _aplicarCorreccionesGuerra() (fuera de su candado) y un fallo aquí no afecta a la corrección, que ya quedó guardada. [→ Contexto_Base_Web.md §PF312]
-      if (resultado && resultado.ok) {
+      if (resultado && resultado.ok && (Date.now() - tCgDoPost_) > 240000) {
+        // §PF628: con más de 240 s gastados, alimentar «Nuevos» (RoyaleAPI, ~50 s) cortaría la petición y perdería la respuesta
+        Logger.log('[CorreccionGuerra] AVISO: «Nuevos» no se alimentó en este envío (la petición ya lleva ' + Math.round((Date.now() - tCgDoPost_) / 1000) + ' s). Reenvía el lote para completarlo.');
+        resultado.nuevosEnHoja = { omitido: 'tiempo' };
+      } else if (resultado && resultado.ok) {
         try {
           var resNuevosCg = _alimentarNuevosDesdeCorrecciones_(payload && payload.correcciones);
           if (resNuevosCg.nuevos.length) resultado.nuevosDetectados = resNuevosCg.nuevos.slice(0, 100);
