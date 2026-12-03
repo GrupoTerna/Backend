@@ -2628,20 +2628,29 @@ function _construirIngresosRecientesUnificado(dataDirPrefetch, ctxPrefetch, data
 
 // AVISOS ABIERTOS — TROFEOS DE GUERRA vs V_GUERRA (27-sep-2026). AVISO 9 RESUELTO: la barra 'Trofeos guerra' de Requisitos usaba DC.V_GUERRA (victorias de guerra, un conteo) en vez de trofeos/fame; ahora recibe `fameSemana` (GC.FAME de la hoja Guerra) y el parámetro se renombró a trofeosGuerra; DC.V_GUERRA no se tocó. AVISO 10 VERIFICACIÓN ABIERTA: el perfil a veces muestra '4 ataques' con '0 trofeos' el mismo día; PENDIENTE capturar Tag, fecha y valores de ATAQUES_HOY/FAME de la hoja Guerra antes de volver a atacar. Detalle en el .md. [→ Contexto_Base_Web.md §37B056]
 // _webProgresoRequisitos(clanNombre, ataquesSemana, trofeosGuerra, torneosTotal, ataquesExentos): PF640: con domingo opcional las medallas exigidas bajan al 75 %; compara ataques de la semana y trofeos de guerra contra CR_Lista (Ascensos y Descensos) de SU clan; FIX 27-sep-2026: tercer parámetro renombrado de vGuerra a trofeosGuerra (llamador pasa fameSemana); MIGRADO 14-sep-2026 a _getRequisitosCambioRangoBloqueCategoria() (par vigente de CR_Lista, sin respaldo a T_Requisitos desde 17-sep); `torneos` y `reaccion` eliminados; ataques pasa a ataquesMiembro/Veterano/Colider (perfil.html aún espera `ataques` plano); NUEVO 19-sep-2026: quinto parámetro ataquesExentos (4 por día opcional) que baja `requerido` y agrega `exentos`. Detalle en el .md. [→ Contexto_Base_Web.md §37B057]
-function _webProgresoRequisitos(clanNombre, ataquesSemana, trofeosGuerra, torneosTotal, ataquesExentos) {
+function _webProgresoRequisitos(clanNombre, ataquesSemana, trofeosGuerra, torneosTotal, ataquesExentos, ataquesEnOpcionales, fameEnOpcionales) {
   var exentos = Math.max(0, Number(ataquesExentos) || 0);
+  // PF641 (3-dic-2026): `actual` es siempre el total real (16/12 si jugó el domingo opcional); `cumple` sale de descontar lo hecho en el día opcional (la exoneración es solo de ese domingo). Quien dejó un día de jueves a sábado y jugó el domingo opcional ve 12/12 pero `cumple:false`. [→ Contexto_Base_Web.md §PF641]
+  var ataquesContables = Math.max(0, (Number(ataquesSemana) || 0) - (Number(ataquesEnOpcionales) || 0));
+  var medallasContables = Math.max(0, (Number(trofeosGuerra) || 0) - (Number(fameEnOpcionales) || 0));
   // PF640 (3-dic-2026, pedido de la usuaria): las medallas exigidas esta semana bajan al 75 % si el clan cruzó la meta antes del domingo (4 ataques exentos = 1 día de 4 = 1/4). [→ Contexto_Base_Web.md §PF640]
   var factorMedallas = Math.max(0, 1 - exentos / 16);
   function medallasRequeridas(q) { return _medallasExigidas_(q, factorMedallas); }
   // Bloque de un requisito de Ataques ({qty, activo} de CR_Lista) con la exención aplicada.
   function bloqueAtaques(req) {
     var q = Number(req.qty);
+    var requerido = (exentos > 0 && isFinite(q) && q > 0) ? Math.max(0, q - exentos) : req.qty;
     return {
-      requerido: (exentos > 0 && isFinite(q) && q > 0) ? Math.max(0, q - exentos) : req.qty,
+      requerido: requerido,
       activo:    req.activo,
       actual:    ataquesSemana,
-      exentos:   exentos
+      exentos:   exentos,
+      cumple:    ataquesContables >= (Number(requerido) || 0) // PF641
     };
+  }
+  function bloqueMedallas(req) { // PF641
+    var requerido = medallasRequeridas(req.qty);
+    return { requerido: requerido, activo: req.activo, actual: trofeosGuerra, cumple: medallasContables >= (Number(requerido) || 0) };
   }
   function bloqueParaCategoria(nombreCategoria) {
     var bloque = _getRequisitosCambioRangoBloqueCategoria(nombreCategoria);
@@ -2654,9 +2663,9 @@ function _webProgresoRequisitos(clanNombre, ataquesSemana, trofeosGuerra, torneo
     }
     if (!deEsteClan) return null;
     return {
-      minTMiembro:     { requerido: medallasRequeridas(deEsteClan.minTMiembro.qty), activo: deEsteClan.minTMiembro.activo, actual: trofeosGuerra },
-      minTVeterano:    { requerido: medallasRequeridas(deEsteClan.minT.qty),         activo: deEsteClan.minT.activo,         actual: trofeosGuerra },
-      minTColider:     { requerido: medallasRequeridas(deEsteClan.minTColider.qty), activo: deEsteClan.minTColider.activo, actual: trofeosGuerra },
+      minTMiembro:     bloqueMedallas(deEsteClan.minTMiembro),
+      minTVeterano:    bloqueMedallas(deEsteClan.minT),
+      minTColider:     bloqueMedallas(deEsteClan.minTColider),
       ataquesMiembro:  bloqueAtaques(deEsteClan.ataquesMiembro),
       ataquesVeterano: bloqueAtaques(deEsteClan.ataquesVeterano),
       ataquesColider:  bloqueAtaques(deEsteClan.ataquesColider),
@@ -2829,8 +2838,8 @@ function _webPerfilJugador(tagBuscado, opciones) {
   }
 
   // FIX 27-sep-2026 (AVISO 9 RESUELTO, confirmado por el usuario): DC.V_GUERRA es "Victorias de guerra" (conteo de batallas ganadas), no trofeos/fame; la barra "Trofeos guerra" de Requisitos compara fameSemana (de GC.FAME, trofeo real de guerra acumulado hasta hoy en la semana en curso) en vez de vGuerra; ver AVISO 9 (37B056). [→ Contexto_Base_Web.md §37B128]
-  // PF641: «actual» de ataques y medallas sin lo hecho en el domingo opcional (si el jugador atacó ese domingo, no se le suma: solo cuenta lo de jueves a sábado contra el requisito rebajado).
-  var progreso = _webProgresoRequisitos(clanNombre, Math.max(0, ataquesSemana - ataquesEnOpcPerfil), Math.max(0, fameSemana - fameEnOpcPerfil), torneos, ataquesExentos);
+  // PF641 (corregido el mismo día): «actual» es el total real (16/12 si atacó el domingo opcional); lo hecho ese domingo solo se descuenta para decidir `cumple` (12/12 con un jueves sin atacar sale incompleto).
+  var progreso = _webProgresoRequisitos(clanNombre, ataquesSemana, fameSemana, torneos, ataquesExentos, ataquesEnOpcPerfil, fameEnOpcPerfil);
   var extendido = _webPerfilExtendido(fila, esAdminPerfil);
   if (historialRanking.length) extendido.historialRanking = historialRanking;
   // 22-nov-2026 (pedido de la usuaria): semanas en clanes externos (total por semana y clan) para las gráficas de perfil.html; solo con sesión de admin. [→ Contexto_Base_Web.md §PF066]
