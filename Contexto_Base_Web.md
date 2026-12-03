@@ -648,6 +648,7 @@ Las secciones `### PFxxx` están repartidas por el archivo (no van en orden de n
 | `PF645` | **Los días en cero de quien no figuraba en el clan seguían en `Backup_Guerra.csv`** (3-dic-2026, Lima; pedido de la usuaria; completa `§PF616`; `Backend` `2ca6dcf1`; probado solo en Node) |
 | `PF646` | **Día en cero de la salida del clan: se quita la fila puntual del 04/07 de `#Q28U0Y9UQ`** (3-dic-2026, Lima; pedido de la usuaria; sin regla general; probado solo en Node) |
 | `PF647` | **«Etiqueta de miembro» solo nombra a quien tiene Celular o Usuario_Wsp** (3-dic-2026, Lima; pedido de la usuaria; probado solo en Node; sin probar en Apps Script real) |
+| `PF648` | **El mensaje «Celular» ya no pide el número a quien tiene Usuario_Wsp** (3-dic-2026, Lima; pedido de la usuaria; corrige `§PF644` punto 4; probado solo en Node; sin probar en Apps Script real) |
 
 
 ## Equivalencias de nombres de archivo `.gs`
@@ -12386,4 +12387,13 @@ Completa `§PF616` puntos 10 a 12.
 2. **Regla.** `_obtenerDatosSinEtiqueta()` (`30_Mensajes.gs`) pide, además de Activo, clan Terna y `Etiqueta` distinta de «Sí», un `Celular` con dígitos (distinto de 0) o un `Usuario_Wsp`. Vale para los bloques Particular y Chat General. Si nadie cumple, no se genera el mensaje. El registro dice cuántas cuentas quedaron fuera por no tener contacto. No mira `WSP(G)`.
 3. **No cambia** el mensaje «Celular» (`§PF644`).
 4. **Prueba (Node, hoja simulada):** entran la cuenta con solo celular y la de solo usuario; quedan fuera la que no tiene nada, la de celular 0 con usuario «@» y la que ya tiene «Sí».
+
+### PF648 — El mensaje «Celular» ya no pide el número a quien tiene Usuario_Wsp (3-dic-2026, Lima; pedido de la usuaria; `Backend` commit `c9572b7`; probado solo en Node; sin probar en Apps Script real)
+
+Corrige `§PF644` punto 4 y la nota «quien solo tiene usuario vuelve a salir en el mensaje «Celular»».
+
+1. **Aclaración de la usuaria.** El mensaje no debe pedir ni incentivar usuarios, pero si alguien ya dejó su usuario y es lo único que se tiene, no se le sigue pidiendo el número: no es lo óptimo, pero con el usuario ya se le puede agregar a los grupos.
+2. **Error anterior, no repetirlo.** «Que pidan solo número» (`§PF644` punto 1) se refiere al **texto** del mensaje, no a **a quién** se nombra.
+3. **Regla.** `_obtenerDatosSinCelular()` (`30_Mensajes.gs`) nombra solo a activos de clanes Terna sin `Celular` y sin `Usuario_Wsp`. El texto no cambia. No mira `WSP(G)`. Siguen igual los contactos (solo con número).
+4. **Prueba (Node, hoja simulada):** quedan en la lista la cuenta sin ningún dato y la de usuario «@» (vacío); salen las que tienen número, usuario o ambos.
 
