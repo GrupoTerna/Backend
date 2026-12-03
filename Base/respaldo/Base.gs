@@ -36,7 +36,7 @@ AVISO PARA CUALQUIER IA O PERSONA QUE EDITE ESTE PROYECTO:
    y es más difícil de manejar en archivos largos.
 */
 
-/* CÓDIGO CONSOLIDADO GENERADO EL 03/12/2026 01:49:17 */
+/* CÓDIGO CONSOLIDADO GENERADO EL 03/12/2026 02:00:39 */
 
 
 
@@ -20036,11 +20036,15 @@ function _refrescarColumnasFijasNuevos_Paso1_FormatoYPurgado() {
   var sh = ss.getSheetByName(CFG.SHEETS.NUEVOS);
   if (!sh) return;
 
+  var tMedN1a_ = _medidorEmpieza_('Nuevos (formato y purgado): ordenar los bloques de fecha y reparar los encabezados'); // §PF630
   _ordenarBloquesFechaNuevos(sh);
   repararFormatoEncabezadosNuevos();
+  _medidorTermina_('Nuevos (formato y purgado): ordenar bloques y reparar encabezados', tMedN1a_);
 
   // FIX (20-ago-2026, pedido usuario): dirPorTag se construye AQUÍ ARRIBA [→ Contexto_Base_Web.md §14B104]
+  var tMedN1b_ = _medidorEmpieza_('Nuevos (formato y purgado): leer el Directorio'); // §PF630
   var dirData = _leerDirectorioFisicoComoDC(ss);
+  _medidorTermina_('Nuevos (formato y purgado): leer el Directorio', tMedN1b_, dirData.length + ' fila(s)');
   var dirPorTag = {};
   for (var j = 0; j < dirData.length; j++) {
     var tg = String(dirData[j][DC.TAG - 1] || '').trim().toUpperCase();
@@ -20048,16 +20052,20 @@ function _refrescarColumnasFijasNuevos_Paso1_FormatoYPurgado() {
   }
 
   // FIX (14-ago-2026, pedido usuario): autolimpieza de candidatos ya [→ Contexto_Base_Web.md §14B105]
+  var tMedN1c_ = _medidorEmpieza_('Nuevos (formato y purgado): purgar establecidos y expulsados'); // §PF630: _purgarNuevosEstablecidos lee la guerra de Terna completa
   var purgadosEstablecidos = _purgarNuevosEstablecidos(sh);
   var purgadosExpulsados = _purgarNuevosExpulsados(sh, dirPorTag);
   if (purgadosEstablecidos > 0 || purgadosExpulsados > 0) _renumerarNuevos(sh);
+  _medidorTermina_('Nuevos (formato y purgado): purgar', tMedN1c_, purgadosEstablecidos + ' establecido(s) y ' + purgadosExpulsados + ' expulsado(s) quitados');
 
   var lastRow = sh.getLastRow();
   // FIX (02-sep-2026, ver docblock de NUEVOS_RESTORE_PROGRESS_FILE más [→ Contexto_Base_Web.md §14B106]
   if (lastRow < NUEVOS_FILA_DATOS_INICIO || _hayRestauracionNuevosPendiente()) {
     // PEDIDO DEL USUARIO (22-ago-2026): antes de rendirse por "no hay [→ Contexto_Base_Web.md §14B107]
     try {
+      var tMedN1d_ = _medidorEmpieza_('Nuevos (formato y purgado): restaurar desde el CSV de respaldo'); // §PF630
       var resultadoRestauracion = _restaurarNuevosDesdeCsvDebug();
+      _medidorTermina_('Nuevos (formato y purgado): restaurar desde el CSV', tMedN1d_);
       if (resultadoRestauracion && resultadoRestauracion.ok) {
         Logger.log('[Nuevos-RoyaleAPI] Restauración desde ' + NOMBRE_CSV_DEBUG_NUEVOS + ': ' +
           (resultadoRestauracion.procesados || 0) + ' candidato(s) en esta corrida' +
@@ -20071,7 +20079,11 @@ function _refrescarColumnasFijasNuevos_Paso1_FormatoYPurgado() {
 
   // §PF575 (24-nov-2026): los ingresos recientes del Directorio que todavía no tienen fila en «Nuevos» se agregan aquí, sin esperar a Tampermonkey. No se siembra mientras una restauración desde el CSV siga a medias. Un fallo no corta el refresco.
   try {
-    if (!_hayRestauracionNuevosPendiente()) _sembrarNuevosDesdeDirectorio_(dirData);
+    if (!_hayRestauracionNuevosPendiente()) {
+      var tMedN1e_ = _medidorEmpieza_('Nuevos (formato y purgado): agregar los ingresos recientes del Directorio'); // §PF630
+      _sembrarNuevosDesdeDirectorio_(dirData);
+      _medidorTermina_('Nuevos (formato y purgado): agregar ingresos recientes', tMedN1e_);
+    }
   } catch (eSembrar) {
     Logger.log('[Nuevos-RoyaleAPI] AVISO: _sembrarNuevosDesdeDirectorio_() falló (' + (eSembrar.message || eSembrar) + '). El refresco de «Nuevos» continúa.');
   }
@@ -20142,13 +20154,16 @@ function _refrescarColumnasFijasNuevos_Paso2_ColumnasFijas() {
   if (lastRow < NUEVOS_FILA_DATOS_INICIO) return; // hoja vacía: nada que refrescar
   var numFilas = lastRow - NUEVOS_FILA_DATOS_INICIO + 1;
 
+  var tMedN2a_ = _medidorEmpieza_('Nuevos (columnas fijas): leer el Directorio'); // §PF630
   var dirData = _leerDirectorioFisicoComoDC(ss);
+  _medidorTermina_('Nuevos (columnas fijas): leer el Directorio', tMedN2a_, dirData.length + ' fila(s)');
   var dirPorTag = {};
   for (var j = 0; j < dirData.length; j++) {
     var tg = String(dirData[j][DC.TAG - 1] || '').trim().toUpperCase();
     if (tg) dirPorTag[tg] = dirData[j];
   }
 
+  var tMedN2b_ = _medidorEmpieza_('Nuevos (columnas fijas): leer las 9 columnas de la hoja Nuevos (' + numFilas + ' fila(s))'); // §PF630
   var tags        = sh.getRange(NUEVOS_FILA_DATOS_INICIO, NC.TAG,         numFilas, 1).getValues();
   var nombres      = sh.getRange(NUEVOS_FILA_DATOS_INICIO, NC.NOMBRE,      numFilas, 1).getValues();
   var nomMultis     = sh.getRange(NUEVOS_FILA_DATOS_INICIO, NC.NOM_MULTI,   numFilas, 1).getValues();
@@ -20159,6 +20174,7 @@ function _refrescarColumnasFijasNuevos_Paso2_ColumnasFijas() {
   var inactividades      = sh.getRange(NUEVOS_FILA_DATOS_INICIO, NC.INACTIVIDAD, numFilas, 1).getValues();
   var celulares = sh.getRange(NUEVOS_FILA_DATOS_INICIO, NC.CELULAR, numFilas, 1).getValues();
   var royaleLinks = [];
+  _medidorTermina_('Nuevos (columnas fijas): leer las columnas', tMedN2b_);
 
   for (var i = 0; i < numFilas; i++) {
     var tag = String(tags[i][0] || '').trim().toUpperCase();
@@ -20178,6 +20194,7 @@ function _refrescarColumnasFijasNuevos_Paso2_ColumnasFijas() {
     royaleLinks.push([makeLink('Link', 'https://royaleapi.com/player/' + cleanTag(tag) + '/')]);
   }
 
+  var tMedN2c_ = _medidorEmpieza_('Nuevos (columnas fijas): escribir las columnas en la hoja (' + numFilas + ' fila(s))'); // §PF630
   sh.getRange(NUEVOS_FILA_DATOS_INICIO, NC.NOMBRE,      numFilas, 1).setValues(nombres);
   sh.getRange(NUEVOS_FILA_DATOS_INICIO, NC.NOM_MULTI,   numFilas, 1).setValues(nomMultis);
   sh.getRange(NUEVOS_FILA_DATOS_INICIO, NC.CLAN,        numFilas, 1).setValues(clanes);
@@ -20195,6 +20212,7 @@ function _refrescarColumnasFijasNuevos_Paso2_ColumnasFijas() {
   sh.getRange(NUEVOS_FILA_DATOS_INICIO, NC.CELULAR, numFilas, 1).setValues(celulares);
   sh.getRange(NUEVOS_FILA_DATOS_INICIO, NC.CELULAR, numFilas, 1).setNumberFormat('### ### ### ###');
   sh.getRange(NUEVOS_FILA_DATOS_INICIO, NC.ROYALE_API, numFilas, 1).setRichTextValues(royaleLinks);
+  _medidorTermina_('Nuevos (columnas fijas): escribir las columnas', tMedN2c_);
 
   Logger.log('[Nuevos-RoyaleAPI] _refrescarColumnasFijasNuevos_Paso2_ColumnasFijas(): Nombre/Nom_Multi/Clan/Nivel/Copas/V_Guerra/Días inactivo/Celular/RoyaleAPI refrescados en ' + numFilas + ' fila(s).');
 }
@@ -20208,11 +20226,21 @@ function _refrescarColumnasFijasNuevos_Paso3_OrdenYFormato() {
   if (lastRow < NUEVOS_FILA_DATOS_INICIO) return; // hoja vacía: nada que ordenar/formatear
 
   // FIX (09-ago-2026): ver docblock de _refrescarColumnasFijasNuevos() más [→ Contexto_Base_Web.md §14B108]
+  var tMedN3_ = _medidorEmpieza_('Nuevos (orden y formato condicional): semana actual'); // §PF630
   _actualizarSemanaActualNuevos(sh);
+  _medidorTermina_('Nuevos (orden y formato condicional): semana actual', tMedN3_);
+  tMedN3_ = _medidorEmpieza_('Nuevos (orden y formato condicional): reordenar las filas por clan y nombre');
   _reordenarFilasNuevosPorClanYNombre(sh);
+  _medidorTermina_('Nuevos (orden y formato condicional): reordenar las filas', tMedN3_);
+  tMedN3_ = _medidorEmpieza_('Nuevos (orden y formato condicional): formato condicional');
   _aplicarTodoFormatoCondicionalNuevos(sh);
+  _medidorTermina_('Nuevos (orden y formato condicional): formato condicional', tMedN3_);
+  tMedN3_ = _medidorEmpieza_('Nuevos (orden y formato condicional): limpiar enlaces accidentales');
   _limpiarLinksAccidentalesEnHoja(sh, NUEVOS_FILA_HEADERS);
+  _medidorTermina_('Nuevos (orden y formato condicional): limpiar enlaces accidentales', tMedN3_);
+  tMedN3_ = _medidorEmpieza_('Nuevos (orden y formato condicional): ajustar el filtro');
   _ajustarFiltroNuevos_(sh); // §PF581
+  _medidorTermina_('Nuevos (orden y formato condicional): ajustar el filtro', tMedN3_);
 
   Logger.log('[Nuevos-RoyaleAPI] _refrescarColumnasFijasNuevos_Paso3_OrdenYFormato(): semana actual/orden/formato reaplicados.');
 }
@@ -20993,7 +21021,9 @@ function _actualizarSemanaActualNuevos(sh) {
 
   var numFilas = lastRow - NUEVOS_FILA_DATOS_INICIO + 1;
   var tags = sh.getRange(NUEVOS_FILA_DATOS_INICIO, NC.TAG, numFilas, 1).getValues();
+  var tMedSa_ = _medidorEmpieza_('Nuevos: leer los datos de guerra de la semana actual'); // §PF630
   var guerraData = _getDatosGuerraParaControl(ctx, ctx.temporada);
+  _medidorTermina_('Nuevos: leer los datos de guerra de la semana actual', tMedSa_);
 
   var salida = [];
   for (var i = 0; i < numFilas; i++) {
@@ -21013,6 +21043,7 @@ function _actualizarSemanaActualNuevos(sh) {
     salida.push(fila);
   }
 
+  var tMedSb_ = _medidorEmpieza_('Nuevos: escribir la semana actual (' + numFilas + ' fila(s))'); // §PF630
   sh.getRange(NUEVOS_FILA_DATOS_INICIO, COL_INICIO_SEMANA_ACTUAL_NUEVOS, numFilas, SEMANA_ACTUAL_ANCHO_NUEVOS)
     .setValues(salida);
 
@@ -21021,6 +21052,7 @@ function _actualizarSemanaActualNuevos(sh) {
     sh.getRange(NUEVOS_FILA_DATOS_INICIO, COL_INICIO_SEMANA_ACTUAL_NUEVOS + OFFSEM.PUN + d2, numFilas, 1).setNumberFormat('#,##0');
     sh.getRange(NUEVOS_FILA_DATOS_INICIO, COL_INICIO_SEMANA_ACTUAL_NUEVOS + OFFSEM.BAR + d2, numFilas, 1).setNumberFormat('#,##0');
   }
+  _medidorTermina_('Nuevos: escribir la semana actual', tMedSb_);
 }
 
 /**
@@ -21052,20 +21084,29 @@ function _cerrarSemanaActualNuevos() {
     return;
   }
   var numFilas = lastRow - NUEVOS_FILA_DATOS_INICIO + 1;
+  var tMedCs_ = _medidorEmpieza_('Nuevos (cierre semanal): leer los Tags de la hoja Nuevos (' + numFilas + ' fila(s))'); // §PF630
   var tags = sh.getRange(NUEVOS_FILA_DATOS_INICIO, NC.TAG, numFilas, 1).getValues();
+  _medidorTermina_('Nuevos (cierre semanal): leer los Tags', tMedCs_);
 
   // Misma fuente que _actualizarSemanaActualNuevos() (ver docblock arriba:
   // no depender del orden entre pasos de PASOS_RUNALL/PASOS_RUNUPDATE).
+  tMedCs_ = _medidorEmpieza_('Nuevos (cierre semanal): leer los datos de guerra de la temporada');
   var guerraData = _getDatosGuerraParaControl(ctx, ctx.temporada);
+  _medidorTermina_('Nuevos (cierre semanal): leer los datos de guerra', tMedCs_);
 
+  tMedCs_ = _medidorEmpieza_('Nuevos (cierre semanal): cargar la fuente de la hoja Guerra');
   var fuente = _cargarFuenteGuerraParaTemporada(temporadaPropia, ctx.temporada);
+  _medidorTermina_('Nuevos (cierre semanal): cargar la fuente de la hoja Guerra', tMedCs_, fuente ? 'cargada' : 'no se pudo cargar');
   if (!fuente) {
     Logger.log('[Nuevos-RoyaleAPI] _cerrarSemanaActualNuevos(): no se pudo cargar la fuente de Guerra (hoja Guerra no encontrada) para temporada ' +
       temporadaPropia + '. Se reintenta en la próxima corrida (no se marca como cerrada).');
     return;
   }
+  tMedCs_ = _medidorEmpieza_('Nuevos (cierre semanal): construir los desplazamientos de la hoja Guerra');
   var offsetsPorClave = _construirOffsetsPorClave(fuente.filas, temporadaPropia);
+  _medidorTermina_('Nuevos (cierre semanal): construir los desplazamientos', tMedCs_);
 
+  var tMedCsB_ = _medidorEmpieza_('Nuevos (cierre semanal): revisar los jugadores y pasar los que faltan a la hoja Guerra'); // §PF630
   var stats = {};
   var candidatosConDatos = 0, migrados = 0, yaExistian = 0;
   var huboCambio = false;
@@ -21109,7 +21150,12 @@ function _cerrarSemanaActualNuevos() {
     migrados++;
   }
 
-  if (huboCambio) _guardarFuenteGuerra(fuente);
+  _medidorTermina_('Nuevos (cierre semanal): revisar los jugadores', tMedCsB_, candidatosConDatos + ' con datos, ' + migrados + ' migrado(s)');
+  if (huboCambio) {
+    var tMedCg_ = _medidorEmpieza_('Nuevos (cierre semanal): guardar la hoja Guerra'); // §PF630
+    _guardarFuenteGuerra(fuente);
+    _medidorTermina_('Nuevos (cierre semanal): guardar la hoja Guerra', tMedCg_);
+  }
 
   props.setProperty(propKey, marcaActual);
 
@@ -23679,7 +23725,9 @@ function _generarIndiceClanesExternosUnaCorrida_() {
 
   // 1) Lectura de los JSON individuales (el avance va a Indice_Clanes_Externos_Parcial.json, nunca al índice completo).
   var tCarga = Date.now();
+  var tMedIc_ = _medidorEmpieza_('Índice de clanes: leer el avance guardado'); // §PF630: las pasadas cortadas no dejaban línea del tramo en curso
   var estado = _indiceClanesCargarParcial_();
+  _medidorTermina_('Índice de clanes: leer el avance guardado', tMedIc_, estado ? 'hay avance' : 'sin avance');
   var continuaba = !!estado;
   Logger.log('[IndiceClanes]   Avance guardado: ' + (estado ? (estado.lecturaCompleta === true ? 'la lectura de jugadores ya terminó' : Object.keys(estado.procesados).length + ' jugadores ya leídos') : 'no hay, se empieza de cero') + ' (cargado en ' + Math.round((Date.now() - tCarga) / 1000) + ' s).');
   var listos = 0;
@@ -23690,7 +23738,9 @@ function _generarIndiceClanesExternosUnaCorrida_() {
   } else {
     var carpeta = DriveApp.getFolderById(DRIVE_FOLDER_ID_ROYALEAPI_INDIVIDUAL);
     var tLista = Date.now();
+    tMedIc_ = _medidorEmpieza_('Índice de clanes: listar la carpeta de los JSON individuales de jugadores'); // §PF630
     var archivos = _getHistorialGuerraDriveIndexPorTag(carpeta);
+    _medidorTermina_('Índice de clanes: listar la carpeta de JSON individuales', tMedIc_, Object.keys(archivos).length + ' jugadores');
     var tags = Object.keys(archivos).sort();
     if (!tags.length) throw new Error('No se encontró ningún JSON individual de RoyaleAPI en Drive: no se genera nada para no pisar el índice anterior.');
     marca('Carpeta de JSON individuales listada: ' + tags.length + ' jugadores', tLista);
@@ -23702,10 +23752,15 @@ function _generarIndiceClanesExternosUnaCorrida_() {
 
     var hechosAhora = 0;
     var tLectura = Date.now();
+    var latidoMedIc_ = Date.now(); // §PF630
     for (var i = 0; i < tags.length; i++) {
       var tag = tags[i];
       if (estado.procesados[tag]) continue;
       if (_indiceClanesTiempoUsado_(inicio) > INDICE_CLANES_PRESUPUESTO_MS) break;
+      if (Date.now() - latidoMedIc_ >= 15000) { // §PF630: cada 15 s deja el jugador que va a leer; si hay un corte, se sabe cuál era
+        latidoMedIc_ = Date.now();
+        Logger.log('[Medidor] Índice de clanes: leyendo el JSON de ' + tag + ' (' + hechosAhora + ' leídos en esta pasada) | ' + _medidorEjec_());
+      }
       var registros = null;
       var tLeer = Date.now();
       try {
@@ -23729,7 +23784,9 @@ function _generarIndiceClanesExternosUnaCorrida_() {
     marca('Lectura de jugadores: ' + hechosAhora + ' leídos ahora, ' + listos + ' de ' + tags.length + ' en total', tLectura);
     if (listos < tags.length) {
       var tGuardarLect = Date.now();
+      tMedIc_ = _medidorEmpieza_('Índice de clanes: guardar el avance de la lectura'); // §PF630
       _indiceClanesGuardarParcial_(estado);
+      _medidorTermina_('Índice de clanes: guardar el avance de la lectura', tMedIc_);
       marca('Avance de la lectura guardado', tGuardarLect);
       Logger.log('[IndiceClanes] INCOMPLETO: ' + listos + ' de ' + tags.length + ' jugadores leídos (' + hechosAhora + ' en esta corrida' + (continuaba ? ', continuando el avance guardado' : '') + '). La siguiente corrida continúa donde se quedó (ver el registro de continuación); los archivos de clan y el índice anterior no se tocaron.');
       return false;
@@ -23741,11 +23798,15 @@ function _generarIndiceClanesExternosUnaCorrida_() {
   // 22-nov-2026: no se escribe en los archivos mientras haya Clanes_Externos aplazado de una reenumeración (47_Migraciones.gs): tendrían semanas con numeración nueva y el delta pendiente se sumaría otra vez.
   if (_reenumClanesExternosPendiente_()) { Logger.log('[IndiceClanes] INCOMPLETO: hay archivos de Clanes_Externos aplazados de la reenumeración; no se fusiona hasta que termine reenumerarClanesExternosPendientes().'); return false; }
   var tFusion = Date.now();
+  tMedIc_ = _medidorEmpieza_('Índice de clanes: fusionar los archivos de clan en la carpeta Clanes_Externos'); // §PF630
   var res = _clanesExternosEscribirPendientes_(estado, inicio, ahoraTxt);
+  _medidorTermina_('Índice de clanes: fusionar los archivos de clan', tMedIc_, res.creados + ' creados, ' + res.actualizados + ' actualizados, ' + res.sinCambios + ' sin cambios, ' + res.pendientes + ' pendientes');
   marca('Archivos de clan: ' + res.creados + ' creados, ' + res.actualizados + ' actualizados, ' + res.sinCambios + ' sin cambios, ' + res.pendientes + ' pendientes', tFusion);
   if (res.pendientes > 0) {
     var tGuardarFus = Date.now();
+    tMedIc_ = _medidorEmpieza_('Índice de clanes: guardar el avance de los archivos de clan'); // §PF630
     _indiceClanesGuardarParcial_(estado);
+    _medidorTermina_('Índice de clanes: guardar el avance de los archivos de clan', tMedIc_);
     marca('Avance de los archivos de clan guardado', tGuardarFus);
     Logger.log('[IndiceClanes] INCOMPLETO: los ' + listos + ' jugadores ya están leídos; faltan ' + res.pendientes + ' de ' + res.total + ' archivos de clan (en esta corrida: ' + res.creados + ' creados, ' + res.actualizados + ' actualizados, ' + res.sinCambios + ' sin cambios' + (res.fallos ? ', ' + res.fallos + ' con error' : '') + '). La siguiente corrida continúa donde se quedó (ver el registro de continuación).');
     return false;
@@ -23754,20 +23815,30 @@ function _generarIndiceClanesExternosUnaCorrida_() {
   // 3) Todo fusionado: se reemplaza el respaldo (índice y CSV), se actualizan las alertas y se retira el avance.
   var tCierre = Date.now();
   var legado = _indiceClanesLegadoDe_(estado);
+  tMedIc_ = _medidorEmpieza_('Índice de clanes (cierre): guardar el índice completo'); // §PF630
   _guardarIndiceClanes_(legado);
+  _medidorTermina_('Índice de clanes (cierre): guardar el índice completo', tMedIc_);
   marca('Cierre: índice completo guardado', tCierre); tCierre = Date.now();
+  tMedIc_ = _medidorEmpieza_('Índice de clanes (cierre): guardar el respaldo en CSV');
   _saveCSVToDrive(INDICE_CLANES_CSV, _encodeCSV(_indiceClanesAFilasCsv_(legado)));
+  _medidorTermina_('Índice de clanes (cierre): guardar el respaldo en CSV', tMedIc_);
   marca('Cierre: respaldo en CSV guardado', tCierre); tCierre = Date.now();
+  tMedIc_ = _medidorEmpieza_('Índice de clanes (cierre): guardar el resumen de clanes');
   _resumenClanesGuardar_(_resumenClanesArmar_(legado)); // §PF378 (19-nov-2026): fuente de la tarjeta «Clanes externos»
+  _medidorTermina_('Índice de clanes (cierre): guardar el resumen de clanes', tMedIc_);
   marca('Cierre: resumen de clanes guardado', tCierre); tCierre = Date.now();
+  tMedIc_ = _medidorEmpieza_('Índice de clanes (cierre): guardar las firmas y retirar el avance');
   res.firmas.ultimaCompleta = ahoraTxt;
   _clanesExternosFirmasGuardar_(res.firmas);
   _clanesExternosListoCache_ = ahoraTxt;
   _indiceClanesBorrarParcial_();
+  _medidorTermina_('Índice de clanes (cierre): guardar las firmas y retirar el avance', tMedIc_);
   marca('Cierre: firmas guardadas y avance retirado', tCierre); tCierre = Date.now();
   // §PF375: con el índice recién completo se actualizan las alertas de clanes sospechosos; si falla, el índice ya quedó guardado. §PF378: las alertas leen los archivos de clan que acaban de quedar completos (no el respaldo).
+  tMedIc_ = _medidorEmpieza_('Índice de clanes (cierre): actualizar las alertas de clanes sospechosos'); // §PF630
   try { _alertasClanesActualizar_('índice'); }
   catch (eAlertas) { Logger.log('[AlertasClanes] No se pudieron actualizar tras generar el índice: ' + eAlertas.message); }
+  _medidorTermina_('Índice de clanes (cierre): actualizar las alertas', tMedIc_);
   marca('Cierre: alertas de clanes sospechosos actualizadas', tCierre);
   Logger.log('[IndiceClanes] COMPLETO: ' + listos + ' jugadores leídos, ' + legado.totalClanes + ' clanes externos' + (estado.ilegibles.length ? ', ' + estado.ilegibles.length + ' JSON ilegibles' : '') + '. Archivos de clan (' + CLANES_EXTERNOS_CARPETA + ' en Otros): ' + res.creados + ' creados, ' + res.actualizados + ' actualizados, ' + res.sinCambios + ' sin cambios' + (res.ilegiblesApartados ? ', ' + res.ilegiblesApartados + ' ilegibles apartados' : '') + '. Respaldo: ' + INDICE_CLANES_JSON + ' (Otros) y ' + INDICE_CLANES_CSV + '.');
   return true;
@@ -23797,8 +23868,10 @@ function _indiceClanesCorrerProgramado_() {
   var completo = false;
   // §PF510: activador de seguridad. Si Apps Script mata la pasada por tiempo (ocurrió el 18-nov-2026 con 7 085 clanes), no hay catch que valga y la cadena se cortaba hasta el martes siguiente; este activador la retoma. Al terminar la pasada se reemplaza (incompleta) o se borra (completa o con error atrapado).
   try {
+    var tMedAc_ = _medidorEmpieza_('Índice de clanes: dejar el activador de seguridad'); // §PF630: ScriptApp puede tardar
     _borrarTriggersDeContinuacion(INDICE_CLANES_HANDLER_CONT);
     ScriptApp.newTrigger(INDICE_CLANES_HANDLER_CONT).timeBased().after(INDICE_CLANES_SEGURIDAD_MS).create();
+    _medidorTermina_('Índice de clanes: dejar el activador de seguridad', tMedAc_);
   } catch (eSeg) {
     Logger.log('[IndiceClanes] No se pudo dejar el activador de seguridad: ' + eSeg.message);
   }
@@ -23825,8 +23898,10 @@ function _indiceClanesCorrerProgramado_() {
     props.deleteProperty(INDICE_CLANES_CONT_PROP);
     return;
   }
+  var tMedAc2_ = _medidorEmpieza_('Índice de clanes: programar la continuación'); // §PF630
   _borrarTriggersDeContinuacion(INDICE_CLANES_HANDLER_CONT);
   ScriptApp.newTrigger(INDICE_CLANES_HANDLER_CONT).timeBased().after(INDICE_CLANES_CONT_ESPERA_MS).create();
+  _medidorTermina_('Índice de clanes: programar la continuación', tMedAc2_);
   Logger.log('[IndiceClanes] Corrida programada: el índice quedó incompleto; continúa en ' + Math.round(INDICE_CLANES_CONT_ESPERA_MS / 1000) + ' s (corrida ' + (n + 2) + ' de ' + INDICE_CLANES_CONT_MAX + ' como máximo).');
 }
 
@@ -24250,7 +24325,9 @@ function _clanExternoBuscar_(carpeta, mapa, tagClan) {
  * Devuelve { total, creados, actualizados, sinCambios, pendientes, fallos, ilegiblesApartados, firmas }: `pendientes` son los clanes que faltan (incluidos los que dieron error); la corrida del índice no se da por completa mientras haya alguno. Se detiene si hay CLANES_EXTERNOS_FALLOS_MAX errores.
  */
 function _clanesExternosEscribirPendientes_(estado, inicio, ahoraTxt) {
+  var tMedCe_ = _medidorEmpieza_('Clanes externos: leer las firmas guardadas'); // §PF630
   var firmas = _clanesExternosFirmasCargar_();
+  _medidorTermina_('Clanes externos: leer las firmas guardadas', tMedCe_, Object.keys(firmas.clanes).length + ' clanes con firma');
   var nuevas = {}, pendientes = [];
   for (var tagC in estado.clanes) {
     var sig = _clanExternoFirma_(estado.clanes[tagC]);
@@ -24261,24 +24338,39 @@ function _clanesExternosEscribirPendientes_(estado, inicio, ahoraTxt) {
   var res = { total: Object.keys(estado.clanes).length, creados: 0, actualizados: 0, sinCambios: 0, pendientes: pendientes.length, fallos: 0, ilegiblesApartados: 0, firmas: firmas };
   if (!pendientes.length) return res;
 
+  tMedCe_ = _medidorEmpieza_('Clanes externos: abrir la carpeta Clanes_Externos'); // §PF630
   var carpeta = _clanesExternosCarpeta_(true);
+  _medidorTermina_('Clanes externos: abrir la carpeta Clanes_Externos', tMedCe_);
   // §PF510: listar la carpeta entera cuesta según los archivos que ya existen (≈ los clanes con firma), no según los pendientes: con 7 000 archivos tardaba minutos en cada corrida, sin tope, y dejaba tiempo para pocos clanes. Solo se lista si hay muchos pendientes y pocos archivos; si no, se busca cada uno por nombre.
   var existentes = Object.keys(firmas.clanes).length;
-  var mapa = (pendientes.length > CLANES_EXTERNOS_LISTAR_DESDE && existentes <= CLANES_EXTERNOS_LISTAR_MAX_EXISTENTES) ? _clanesExternosListar_(carpeta, CLANES_EXTERNOS_LISTAR_LIMITE_MS) : null;
+  var listaraMedCe_ = (pendientes.length > CLANES_EXTERNOS_LISTAR_DESDE && existentes <= CLANES_EXTERNOS_LISTAR_MAX_EXISTENTES);
+  tMedCe_ = listaraMedCe_ ? _medidorEmpieza_('Clanes externos: listar la carpeta (' + existentes + ' archivo(s) existentes)') : 0; // §PF630
+  var mapa = listaraMedCe_ ? _clanesExternosListar_(carpeta, CLANES_EXTERNOS_LISTAR_LIMITE_MS) : null;
+  if (listaraMedCe_) _medidorTermina_('Clanes externos: listar la carpeta', tMedCe_, mapa ? 'listada' : 'abandonada, se busca por nombre');
   var sinGuardar = 0;
   var totalPendientes = pendientes.length;
   Logger.log('[IndiceClanes]   Archivos de clan: ' + totalPendientes + ' por fusionar' + (mapa ? ', carpeta listada' : ', cada archivo se busca por nombre') + ' (la pasada lleva ' + Math.round((Date.now() - inicio) / 1000) + ' s).'); // §PF537
+  var latidoMedCe_ = Date.now(); // §PF630
   for (var i = 0; i < pendientes.length; i++) {
     if (_indiceClanesTiempoUsado_(inicio) > INDICE_CLANES_PRESUPUESTO_MS) break;
     if (res.fallos >= CLANES_EXTERNOS_FALLOS_MAX) break;
     var tag = pendientes[i];
+    var tMedFile_ = Date.now(), tMedBus_ = 0, tMedLee_ = 0, tMedEsc_ = 0; // §PF630: desglose por archivo
+    if (Date.now() - latidoMedCe_ >= 15000) { // cada 15 s deja el clan que va a procesar; si hay un corte, se sabe cuál era
+      latidoMedCe_ = Date.now();
+      Logger.log('[Medidor] Clanes externos: procesando el archivo de ' + tag + ' (' + (totalPendientes - res.pendientes) + ' de ' + totalPendientes + ' hechos en esta pasada) | ' + _medidorEjec_());
+    }
     try {
       var nombreArchivo = _clanExternoNombreArchivo_(tag);
+      var tMedB0_ = Date.now();
       var archivo = _clanExternoBuscar_(carpeta, mapa, tag);
+      tMedBus_ = Date.now() - tMedB0_;
       var previo = null;
       if (archivo) {
         try {
+          var tMedL0_ = Date.now();
           previo = JSON.parse(archivo.getBlob().getDataAsString('UTF-8'));
+          tMedLee_ = Date.now() - tMedL0_;
         } catch (eLeer) {
           var apartado = nombreArchivo.replace(/\.json$/, '') + ' (ilegible ' + Utilities.formatDate(new Date(), 'America/Lima', 'yyyy-MM-dd HH.mm') + ').json';
           archivo.setName(apartado);
@@ -24293,6 +24385,7 @@ function _clanesExternosEscribirPendientes_(estado, inicio, ahoraTxt) {
         res.sinCambios++;
       } else {
         var texto = JSON.stringify(f.datos);
+        var tMedW0_ = Date.now();
         if (archivo) {
           archivo.setContent(texto);
           _asegurarEscrituraCompleta_(archivo, texto, nombreArchivo);
@@ -24303,12 +24396,16 @@ function _clanesExternosEscribirPendientes_(estado, inicio, ahoraTxt) {
           if (mapa) mapa[tag] = creado;
           res.creados++;
         }
+        tMedEsc_ = Date.now() - tMedW0_;
       }
+      if (Date.now() - tMedFile_ >= 5000) Logger.log('[Medidor] Clanes externos: el archivo de ' + tag + ' tardó ' + _medidorSeg_(Date.now() - tMedFile_) + ' s (buscar ' + _medidorSeg_(tMedBus_) + ' s, leer ' + _medidorSeg_(tMedLee_) + ' s, escribir ' + _medidorSeg_(tMedEsc_) + ' s) | ' + _medidorEjec_());
       firmas.clanes[tag] = nuevas[tag];
       res.pendientes--;
       sinGuardar++;
       if (sinGuardar >= 200) {
+        tMedCe_ = _medidorEmpieza_('Clanes externos: guardar las firmas (cada 200 archivos)'); // §PF630
         _clanesExternosFirmasGuardar_(firmas); sinGuardar = 0;
+        _medidorTermina_('Clanes externos: guardar las firmas', tMedCe_);
         Logger.log('[IndiceClanes]   Archivos de clan: ' + (totalPendientes - res.pendientes) + ' de ' + totalPendientes + ' hechos en esta pasada (la pasada lleva ' + Math.round((Date.now() - inicio) / 1000) + ' s).'); // §PF537
       }
     } catch (eClan) {
@@ -24316,7 +24413,9 @@ function _clanesExternosEscribirPendientes_(estado, inicio, ahoraTxt) {
       Logger.log('[IndiceClanes] No se pudo guardar el archivo del clan ' + tag + ': ' + eClan.message);
     }
   }
+  tMedCe_ = _medidorEmpieza_('Clanes externos: guardar las firmas (final de la pasada)'); // §PF630
   _clanesExternosFirmasGuardar_(firmas);
+  _medidorTermina_('Clanes externos: guardar las firmas', tMedCe_);
   return res;
 }
 
@@ -45434,17 +45533,30 @@ function _cruceMetaDesdeJsonDrive_(clanOTag, pIdx, temporada) { // PF407: acepta
       Logger.log('[TorneosMed][medidor] re-listado de "' + nombre + '" porque la clave ' + claveArch + ' no estaba en el índice de la caché (edad ' + _edadIdxMed + ' s, mínimo ' +
                  Math.round(CFG.CRUCE_META_IDX_REFRESCO_MIN_MS / 1000) + ' s): ' + (idArch ? 'ahora SÍ existe en Drive' : 'sigue sin existir (se volverá a listar cada vez que pase el mínimo)') + '.');
     }
+    var etiMedCr_ = 'Control: JSON de currentriverrace de "' + nombre + '", periodo ' + pIdx; // §PF630: el registro callaba entre «índice … tomado de la caché» y la lectura del JSON
+    var tMedAb_ = idArch ? _medidorEmpieza_(etiMedCr_ + ': abrir el archivo en Drive') : 0;
     var archivo = idArch ? _cruceMetaAbrirArchivo_(idArch) : null;
+    if (idArch) _medidorTermina_(etiMedCr_ + ': abrir el archivo en Drive', tMedAb_, archivo ? 'abierto' : 'no existe o está en la papelera');
     if (idArch && !archivo && !ent.fresco) { // el índice cacheado apunta a un archivo borrado o en la papelera
+      var tMedRl_ = _medidorEmpieza_(etiMedCr_ + ': volver a listar Drive porque el archivo del índice ya no está'); // §PF630
       ent = _cruceMetaListarIndiceDrive_(nombreClan, nombre);
+      _medidorTermina_(etiMedCr_ + ': volver a listar Drive', tMedRl_, Object.keys(ent.ids).length + ' archivo(s)');
       _CRUCE_META_JSON_IDX[nombre] = ent;
       idArch = ent.ids[claveArch];
+      var tMedAb2_ = idArch ? _medidorEmpieza_(etiMedCr_ + ': abrir el archivo en Drive (segundo intento)') : 0; // §PF630
       archivo = idArch ? _cruceMetaAbrirArchivo_(idArch) : null;
+      if (idArch) _medidorTermina_(etiMedCr_ + ': abrir el archivo (segundo intento)', tMedAb2_, archivo ? 'abierto' : 'no existe o está en la papelera');
     }
     var res = null;
     if (archivo) {
       var _medTJ = Date.now();
-      var obj = JSON.parse(archivo.getBlob().getDataAsString('UTF-8'));
+      var tMedLe_ = _medidorEmpieza_(etiMedCr_ + ': leer el contenido (getBlob y texto)'); // §PF630
+      var txtMedCr_ = archivo.getBlob().getDataAsString('UTF-8');
+      _medidorTermina_(etiMedCr_ + ': leer el contenido', tMedLe_, txtMedCr_.length + ' caracteres');
+      var tMedPa_ = _medidorEmpieza_(etiMedCr_ + ': interpretar el JSON'); // §PF630
+      var obj = JSON.parse(txtMedCr_);
+      _medidorTermina_(etiMedCr_ + ': interpretar el JSON', tMedPa_);
+      txtMedCr_ = null;
       Logger.log('[TorneosMed] JSON de Drive abierto para cruce de meta (' + nombre + ', periodo ' + pIdx + ') en ' + (Date.now() - _medTJ) + 'ms');
       var miTag = String((obj.clan && obj.clan.tag) || obj.tag || '').toUpperCase();
       var logs = obj.periodLogs || [];
@@ -45472,6 +45584,7 @@ function _cruceMetaDesdeJsonDrive_(clanOTag, pIdx, temporada) { // PF407: acepta
 function _cruceMetaListarIndiceDrive_(nombreClan, nombre) {
   var ids = {};
   var _medT = Date.now(), _medN = 0; // 17-oct-2026 (PF091): medición del listado de Drive (solo Logger.log); [→ Contexto_Base_Web.md §PF091]
+  var tMedLi_ = _medidorEmpieza_('Control: listar la carpeta currentriverrace de "' + nombre + '" en Drive'); // §PF630
   var carpeta = _getSubcarpetaEndpoint_(_getCarpetaParaClan(nombreClan), 'currentriverrace');
   var it = _archivosConSubcarpetas_(carpeta); // PF074: incluye subcarpetas de temporada y semana
   while (it.hasNext()) {
@@ -45481,6 +45594,7 @@ function _cruceMetaListarIndiceDrive_(nombreClan, nombre) {
     if (m) ids[Number(m[1]) + '|' + Number(m[2]) + '|' + Number(m[3])] = f.getId();
   }
   Logger.log('[TorneosMed] listado Drive currentriverrace de "' + nombre + '": ' + _medN + ' archivo(s) en ' + (Date.now() - _medT) + 'ms');
+  _medidorTermina_('Control: listar la carpeta currentriverrace de "' + nombre + '"', tMedLi_, _medN + ' archivo(s)'); // §PF630
   var ent = { t: Date.now(), fresco: true, ids: ids };
   try {
     CacheService.getScriptCache().put(_cruceMetaPrefijoCache_() + nombre, JSON.stringify({ t: ent.t, ids: ids }), CFG.CRUCE_META_IDX_TTL_SEG);
@@ -57741,10 +57855,18 @@ var NC_VEREDICTO = {
  * actualizarDocsNoCalificadosYCambioRango() [→ Contexto_Base_Web.md §29B003]
  */
 function actualizarDocsNoCalificadosYCambioRango() {
+  var tMedDn_ = _medidorEmpieza_('Documentos de no calificados: torneo'); // §PF630: cada documento deja su EMPIEZA y su TERMINÓ
   actualizarDocNoCalificadosTorneo();
+  _medidorTermina_('Documentos de no calificados: torneo', tMedDn_);
+  tMedDn_ = _medidorEmpieza_('Documentos de no calificados: sorteo');
   actualizarDocNoCalificadosSorteo();
+  _medidorTermina_('Documentos de no calificados: sorteo', tMedDn_);
+  tMedDn_ = _medidorEmpieza_('Documentos de no calificados: cambio de rango');
   actualizarDocCambioRango();
+  _medidorTermina_('Documentos de no calificados: cambio de rango', tMedDn_);
+  tMedDn_ = _medidorEmpieza_('Documentos de no calificados: calificados y no calificados de cambio de rango');
   actualizarDocsCalificadosYNoCalificadosCambioRango();
+  _medidorTermina_('Documentos de no calificados: calificados y no calificados de cambio de rango', tMedDn_);
 }
 
 // ----- Parte 2: funciones que no se corren a mano -----
@@ -57775,8 +57897,12 @@ function actualizarDocNoCalificadosTorneo(ctxParam) {
   var temporadaMostrar = _getTemporadaMostrarExtra(ss, ctxReal);
   var ctx = _clonarCtxParaTemporada(ctxReal, temporadaMostrar);
   // 17-oct-2026 (PF091): los datos de Guerra se leen UNA vez y se pasan a los dos helpers (antes cada uno los leía por su cuenta, ~20 s c/u); [→ Contexto_Base_Web.md §PF091]
+  var tMedT_ = _medidorEmpieza_('No calificados (torneo): leer los datos de guerra de la temporada'); // §PF630
   var guerraDataUnica = _getDatosGuerraParaControl(ctx, ctxReal.temporada);
+  _medidorTermina_('No calificados (torneo): leer los datos de guerra', tMedT_);
+  tMedT_ = _medidorEmpieza_('No calificados (torneo): ataques y exentos de la semana actual');
   var ataquesSemanaPorTag = _getAtaquesYExentosSemanaActualPorTag(ctx, ctxReal.temporada, guerraDataUnica); // 19-sep-2026: { ataques, exentos }
+  _medidorTermina_('No calificados (torneo): ataques y exentos de la semana actual', tMedT_);
   var ataquesMinPorTag = _ataquesMinTorneoPorTagClan(); // 19-sep-2026 (pedido del usuario): Ataques de T_Lista por clan (PF409: la clave es el Tag)
 
   var bloqueBarcos = _getConfigMasRecienteCategoria('Torneo');
@@ -57786,9 +57912,11 @@ function actualizarDocNoCalificadosTorneo(ctxParam) {
     Logger.log('[NoCalificados-Torneo] ABORT: Barcos está activo en T_Lista pero falta configurar "Semanas". Se omite.');
     return;
   }
+  var tMedT2_ = reqBarcos.activo ? _medidorEmpieza_('No calificados (torneo): promedio de barcos de las semanas evaluadas') : 0; // §PF630
   var barcosPromPorTag = reqBarcos.activo
     ? _getTrofeosYAtaquesSemanalesPorTag(semanasBarcos, ctxReal)
     : {};
+  if (reqBarcos.activo) _medidorTermina_('No calificados (torneo): promedio de barcos', tMedT2_);
 
   var shDir = ss.getSheetByName(CFG.SHEETS.DIRECTORIO);
   if (!shDir || shDir.getLastRow() < 2) {
@@ -57796,8 +57924,12 @@ function actualizarDocNoCalificadosTorneo(ctxParam) {
     return;
   }
 
+  var tMedT3_ = _medidorEmpieza_('No calificados (torneo): medallas de guerra acumuladas de la temporada'); // §PF630
   var trofeosPorTag = _getTrofeosGuerraAcumuladosPorTagParaTemporada(temporadaMostrar, ctxReal, guerraDataUnica);
+  _medidorTermina_('No calificados (torneo): medallas de guerra acumuladas', tMedT3_);
+  tMedT3_ = _medidorEmpieza_('No calificados (torneo): leer el Directorio');
   var dirData = shDir.getRange(2, 1, shDir.getLastRow() - 1, DIR_SHEET_COLS).getValues();
+  _medidorTermina_('No calificados (torneo): leer el Directorio', tMedT3_, dirData.length + ' fila(s)');
 
   // --- Requisitos, al INICIO del documento ---
   // 23-oct-2026: mismo estilo que el documento del sorteo: una viñeta por clan con sus
@@ -57943,10 +58075,14 @@ function _evaluarCalificacionSorteo_(ctxParam) {
     return null;
   }
 
+  var tMedS_ = _medidorEmpieza_('Calificación del sorteo: medallas, ataques y barcos de las semanas evaluadas'); // §PF630
   var semanalPorTag = (necesitaTrofeos || necesitaAtaques || necesitaBarcos)
     ? _getTrofeosYAtaquesSemanalesPorTag(semanas, ctxReal)
     : {};
+  _medidorTermina_('Calificación del sorteo: medallas, ataques y barcos', tMedS_);
+  tMedS_ = necesitaTorneos ? _medidorEmpieza_('Calificación del sorteo: contar los torneos jugados') : 0;
   var torneosPorTag = necesitaTorneos ? _contarTorneosPorTagEnSemanas(ss, semanas) : {};
+  if (necesitaTorneos) _medidorTermina_('Calificación del sorteo: contar los torneos', tMedS_);
 
   var reqPorClan = {};
   var ordenClanes = [];
@@ -57973,7 +58109,9 @@ function _evaluarCalificacionSorteo_(ctxParam) {
     }).join(', ') + '.');
   }
 
+  var tMedS2_ = _medidorEmpieza_('Calificación del sorteo: leer el Directorio'); // §PF630
   var dataDir = _leerDirectorioFisicoComoDC(ss);
+  _medidorTermina_('Calificación del sorteo: leer el Directorio', tMedS2_, dataDir.length + ' fila(s)');
   var evaluados = [];
 
   for (var i = 0; i < dataDir.length; i++) {
@@ -58274,13 +58412,19 @@ function _evaluarCambioRango_(idAscenso, idDescenso) {
   // FIX (27-sep-2026, pedido del usuario -- mismo arreglo que ya se aplicó en [→ Contexto_Base_Web.md §29B014]
   var mismasSemanasAD = JSON.stringify(filaAscenso.semanas) === JSON.stringify(filaDescenso.semanas);
   // 4-oct-2026 (Fase 14, aviso b): el 4.o parametro (semanas completas por jugador) lo usa el [→ Contexto_Base_Web.md §29B015]
+  var tMedR_ = _medidorEmpieza_('Cambio de rango (evaluación): promedios semanales de las semanas de Ascenso'); // §PF630
   var porTagAscenso = _getTrofeosYAtaquesSemanalesPorTag(filaAscenso.semanas, ctxReal, true, mismasSemanasAD);
+  _medidorTermina_('Cambio de rango (evaluación): promedios de Ascenso', tMedR_);
+  tMedR_ = mismasSemanasAD ? 0 : _medidorEmpieza_('Cambio de rango (evaluación): promedios semanales de las semanas de Descenso');
   var porTagDescenso = mismasSemanasAD
     ? porTagAscenso
     : _getTrofeosYAtaquesSemanalesPorTag(filaDescenso.semanas, ctxReal, true, true);
+  if (!mismasSemanasAD) _medidorTermina_('Cambio de rango (evaluación): promedios de Descenso', tMedR_);
   // 4-oct-2026, P2: ventanas de Historial_I/S (misma lectura unica por corrida que
   // _calcularPropuestasCambioRango(), 26_Torneos_Core.gs).
+  tMedR_ = _medidorEmpieza_('Cambio de rango (evaluación): ventanas del historial para el Descenso'); // §PF630
   var ventanasHist = _ventanasHistorialParaDescensoCR_();
+  _medidorTermina_('Cambio de rango (evaluación): ventanas del historial', tMedR_);
 
   var cachePromedios = {};
   function promediosCache(tag, semanas, sufijoCache) {
@@ -58295,7 +58439,11 @@ function _evaluarCambioRango_(idAscenso, idDescenso) {
   // sola vez por jugador (mismo criterio que miembroVigenteCache() de _calcularPropuestasCambioRango()).
   var cacheMiembroVigente = {};
   function miembroVigenteCache(tag) {
-    if (!(tag in cacheMiembroVigente)) cacheMiembroVigente[tag] = _esMiembroVigenteEnClanesFamilia(tag);
+    if (!(tag in cacheMiembroVigente)) {
+      var tMedMv_ = _medidorEmpieza_('Cambio de rango (evaluación): consultar a la API si ' + tag + ' sigue en los clanes'); // §PF630: una consulta por jugador; sin esta línea un corte no dice cuál era
+      cacheMiembroVigente[tag] = _esMiembroVigenteEnClanesFamilia(tag);
+      _medidorTermina_('Cambio de rango (evaluación): consulta a la API de ' + tag, tMedMv_);
+    }
     return cacheMiembroVigente[tag];
   }
   var ordenClanesCR = filaAscenso.porClan.map(function (b) { return b.clan; });
@@ -58304,10 +58452,18 @@ function _evaluarCambioRango_(idAscenso, idDescenso) {
   var requisitos = _requisitosCambioRango_(par, minGPorNombreClan, { detallePorRol: true, reglasVeredicto: true });
 
   // --- Recorrido del padrón (mismo criterio que _calcularPropuestasCambioRango) ---
+  var tMedR2_ = _medidorEmpieza_('Cambio de rango (evaluación): leer el Directorio'); // §PF630
   var dataDir = _leerDirectorioFisicoComoDC(ss);
+  _medidorTermina_('Cambio de rango (evaluación): leer el Directorio', tMedR2_, dataDir.length + ' fila(s)');
   var evaluados = [];
+  var tMedR3_ = _medidorEmpieza_('Cambio de rango (evaluación): recorrer el padrón (' + dataDir.length + ' fila(s))');
+  var latidoMedR_ = Date.now();
 
   for (var i = 0; i < dataDir.length; i++) {
+    if (Date.now() - latidoMedR_ >= 15000) { // §PF630: latido cada 15 s, para saber por dónde iba si hay un corte
+      latidoMedR_ = Date.now();
+      Logger.log('[Medidor] Cambio de rango (evaluación): recorriendo el padrón, fila ' + (i + 1) + ' de ' + dataDir.length + ', ' + evaluados.length + ' evaluado(s) | ' + _medidorEjec_());
+    }
     var fila = dataDir[i];
     if (String(fila[DC.ESTADO - 1] || '').trim() !== 'Activo') continue;
 
@@ -58365,6 +58521,7 @@ function _evaluarCambioRango_(idAscenso, idDescenso) {
     });
   }
 
+  _medidorTermina_('Cambio de rango (evaluación): recorrer el padrón', tMedR3_, evaluados.length + ' evaluado(s)');
   return {
     idA: idA,
     idD: idD,
@@ -58575,9 +58732,11 @@ function _ncTextoRequisitoVsReal(reqMinCR, reqAtaques, promedios) {
  */
 function _ncEscribirDocumento(nombreDoc, titulo, requisitos, filas, resumen, textoSinFilas, estiloUniforme, idDoc, alAgregarSecciones) {
   var archivo;
+  var tMedEd_ = _medidorEmpieza_('Documento «' + nombreDoc + '»: buscar el archivo en Drive'); // §PF630
   try {
     // Busca el documento existente (caché de ID -> nombre en las 6 carpetas de [→ Contexto_Base_Web.md §29B022]
     archivo = _buscarArchivoEnPlantillas(nombreDoc, idDoc); // idDoc (PF286): primero por id; si falla, por nombre como antes
+    _medidorTermina_('Documento «' + nombreDoc + '»: buscar el archivo', tMedEd_, archivo ? 'encontrado' : 'no encontrado');
   } catch (e) {
     Logger.log('[DocsNoCalificados] Error al buscar "' + nombreDoc + '": ' + e.message);
     return;
@@ -58591,8 +58750,10 @@ function _ncEscribirDocumento(nombreDoc, titulo, requisitos, filas, resumen, tex
   var _ncT0 = Date.now(), _ncT = Date.now(); // PF535: tiempos por tramo, sin cambiar el comportamiento
   function _ncTramo_(nombre) { Logger.log('[DocsNoCalificados][t] ' + nombreDoc + ' | ' + nombre + ': ' + (Date.now() - _ncT) + ' ms'); _ncT = Date.now(); }
   var doc;
+  var tMedEa_ = _medidorEmpieza_('Documento «' + nombreDoc + '»: abrir con DocumentApp'); // §PF630
   try {
     doc = DocumentApp.openById(archivo.getId());
+    _medidorTermina_('Documento «' + nombreDoc + '»: abrir con DocumentApp', tMedEa_);
   } catch (e2) {
     Logger.log('[DocsNoCalificados] Error al abrir "' + nombreDoc + '": ' + e2.message);
     return;
@@ -58600,7 +58761,9 @@ function _ncEscribirDocumento(nombreDoc, titulo, requisitos, filas, resumen, tex
 
   _ncTramo_('abrir documento');
   var body = doc.getBody();
+  var tMedEc_ = _medidorEmpieza_('Documento «' + nombreDoc + '»: vaciar el contenido anterior'); // §PF630
   body.clear();
+  _medidorTermina_('Documento «' + nombreDoc + '»: vaciar el contenido anterior', tMedEc_);
   _ncTramo_('body.clear');
 
   _rdocParrafoTexto(body, titulo, true, DocumentApp.HorizontalAlignment.CENTER);
@@ -58623,6 +58786,7 @@ function _ncEscribirDocumento(nombreDoc, titulo, requisitos, filas, resumen, tex
 
   _ncTramo_('encabezado, requisitos y resumen');
   var hayTabla = !!(filas && filas.length > 1);
+  var tMedEt_ = _medidorEmpieza_('Documento «' + nombreDoc + '»: escribir la tabla (' + (filas ? filas.length : 0) + ' fila(s)) y las secciones finales'); // §PF630
   if (hayTabla) {
     // 23-oct-2026: los dos «No calificados» (torneo y sorteo) usan la tabla de encabezado negro;
     // el de Cambio de rango sigue con la tabla de siempre (estiloUniforme no se le pasa).
@@ -58637,13 +58801,18 @@ function _ncEscribirDocumento(nombreDoc, titulo, requisitos, filas, resumen, tex
     _rdocParrafoTexto(body, '', false);
     alAgregarSecciones(body);
   }
+  _medidorTermina_('Documento «' + nombreDoc + '»: escribir la tabla y las secciones finales', tMedEt_);
   _ncTramo_('tabla (' + (filas ? filas.length : 0) + ' fila(s)) y secciones finales');
 
+  var tMedEg_ = _medidorEmpieza_('Documento «' + nombreDoc + '»: guardar y cerrar'); // §PF630
   doc.saveAndClose();
+  _medidorTermina_('Documento «' + nombreDoc + '»: guardar y cerrar', tMedEg_);
   _ncTramo_('saveAndClose');
 
   // Los bordes de una sola fila no se pueden fijar con DocumentApp: van aparte, con la API de Docs.
+  var tMedEb_ = (hayTabla && estiloUniforme) ? _medidorEmpieza_('Documento «' + nombreDoc + '»: bordes del encabezado con la API de Docs') : 0; // §PF630
   if (hayTabla && estiloUniforme) _ncBordesBlancosEncabezado_(archivo.getId(), filas[0].length);
+  if (hayTabla && estiloUniforme) _medidorTermina_('Documento «' + nombreDoc + '»: bordes del encabezado', tMedEb_);
   _ncTramo_('bordes del encabezado (API de Docs)');
   Logger.log('[DocsNoCalificados][t] ' + nombreDoc + ' | TOTAL escribir: ' + (Date.now() - _ncT0) + ' ms');
 }
@@ -71029,8 +71198,15 @@ function doGet(e) {
 
 // doPost(e): router POST del Web App (webhook de Cloud API de WhatsApp, acciones web* del portal y endpoints Tampermonkey); el envío real a graph.facebook.com necesita token y Phone Number ID. El bot hoy está inactivo (sin chip), código conservado. [→ Contexto_Base_Web.md §38B070]
 function doPost(e) {
+  // §PF630: entrada de doPost. Los 17 cortes de «corregirGuerra» del 30-nov y 2-dic no dejaban ninguna línea antes del primer paso; esta marca dice qué acción llegó (solo el nombre, recortado y sin el token) y cuánto lleva la ejecución.
+  var accionMedPost_ = '';
+  try { accionMedPost_ = String((e && e.parameter && e.parameter.accion) || 'sin acción').slice(0, 40).replace(/[^A-Za-z0-9_.-]/g, '_'); } catch (eAcMed) { accionMedPost_ = 'sin acción'; }
+  _medidorMarca_('doPost: llega la petición «' + accionMedPost_ + '»');
   // PF260 (25-oct-2026): con una reenumeración de temporadas en curso, doPost no escribe nada (Tampermonkey, correcciones, administración web): grabaría con numeración mezclada. Login y logout siguen.
-  if (_reenumeracionEnCurso_() && !(e && e.parameter && (e.parameter.accion === 'webLogin' || e.parameter.accion === 'webAuthLogout'))) {
+  var tMedRe_ = _medidorEmpieza_('doPost «' + accionMedPost_ + '»: comprobar si hay una reenumeración en curso'); // §PF630
+  var reenumMedPost_ = _reenumeracionEnCurso_();
+  _medidorTermina_('doPost «' + accionMedPost_ + '»: comprobar la reenumeración', tMedRe_, reenumMedPost_ ? 'en curso' : 'no hay');
+  if (reenumMedPost_ && !(e && e.parameter && (e.parameter.accion === 'webLogin' || e.parameter.accion === 'webAuthLogout'))) {
     return ContentService
       .createTextOutput(JSON.stringify({ ok: false, error: 'Se están reenumerando las temporadas del sistema. Vuelve a intentarlo en unos minutos.', reenumeracion: true, code: 503 }))
       .setMimeType(ContentService.MimeType.JSON);
@@ -71038,6 +71214,7 @@ function doPost(e) {
   // Portal web público (login, gestión de miembro; ver 37_Web_API.gs) se resuelve ANTES que los demás accion=. Rate limit de POST web* (30-ago-2026; FIX B-30, 18-sep-2026): se aplica antes de cualquier webXxx; el sessionToken viaja en el body JSON, se intenta parsear para contar en el bucket admin; si no es JSON (ej. webLogin) cuenta como público. [→ Contexto_Base_Web.md §38B071]
   if (e && e.parameter && typeof e.parameter.accion === 'string' && e.parameter.accion.indexOf('web') === 0) {
     var esAdminValidoPost = false;
+    var tMedRl_ = _medidorEmpieza_('doPost «' + accionMedPost_ + '»: validar la sesión y registrar la actividad'); // §PF630
     try {
       var payloadRL = JSON.parse(e.postData.contents);
       esAdminValidoPost = !!(payloadRL && payloadRL.sessionToken && _webAuthValidar(payloadRL.sessionToken));
@@ -71045,7 +71222,11 @@ function doPost(e) {
     } catch (eRL) {
       esAdminValidoPost = false;
     }
-    if (_webRateLimitExcedido(esAdminValidoPost)) return _webRespuesta429();
+    _medidorTermina_('doPost «' + accionMedPost_ + '»: validar la sesión', tMedRl_, esAdminValidoPost ? 'sesión válida' : 'sin sesión válida');
+    tMedRl_ = _medidorEmpieza_('doPost «' + accionMedPost_ + '»: límite de peticiones');
+    var excedidoMedPost_ = _webRateLimitExcedido(esAdminValidoPost);
+    _medidorTermina_('doPost «' + accionMedPost_ + '»: límite de peticiones', tMedRl_, excedidoMedPost_ ? 'excedido' : 'dentro del límite');
+    if (excedidoMedPost_) return _webRespuesta429();
   }
   if (e && e.parameter && e.parameter.accion === 'webLogin') {
     try {
@@ -71536,7 +71717,9 @@ function doPost(e) {
     try {
       var payload = JSON.parse(e.postData.contents);
       var tCgDoPost_ = Date.now(); // §PF628
+      var tMedCg1_ = _medidorEmpieza_('doPost «corregirGuerra»: aplicar el lote de correcciones (' + ((payload && payload.correcciones && payload.correcciones.length) || 0) + ' corrección(es))'); // §PF630
       var resultado = _aplicarCorreccionesGuerra(payload && payload.correcciones, { diferirPropagacion: true }); // §PF628: el semanal y Control_2 se recalculan en una continuación, no dentro de la petición
+      _medidorTermina_('doPost «corregirGuerra»: aplicar el lote', tMedCg1_, resultado && resultado.ok ? 'ok' : 'con error');
       // §PF307 (3), piezas 1 y 2: los jugadores del lote que cuentan como nuevos por tag (y los que ya están en «Nuevos») alimentan la hoja «Nuevos»; ver _alimentarNuevosDesdeCorrecciones_() en 14_Nuevos_RoyaleAPI.gs. Va DESPUÉS de _aplicarCorreccionesGuerra() (fuera de su candado) y un fallo aquí no afecta a la corrección, que ya quedó guardada. [→ Contexto_Base_Web.md §PF312]
       if (resultado && resultado.ok && (Date.now() - tCgDoPost_) > 240000) {
         // §PF628: con más de 240 s gastados, alimentar «Nuevos» (RoyaleAPI, ~50 s) cortaría la petición y perdería la respuesta
@@ -71544,7 +71727,9 @@ function doPost(e) {
         resultado.nuevosEnHoja = { omitido: 'tiempo' };
       } else if (resultado && resultado.ok) {
         try {
+          var tMedCg2_ = _medidorEmpieza_('doPost «corregirGuerra»: alimentar la hoja Nuevos con el lote'); // §PF630
           var resNuevosCg = _alimentarNuevosDesdeCorrecciones_(payload && payload.correcciones);
+          _medidorTermina_('doPost «corregirGuerra»: alimentar la hoja Nuevos', tMedCg2_);
           if (resNuevosCg.nuevos.length) resultado.nuevosDetectados = resNuevosCg.nuevos.slice(0, 100);
           if (resNuevosCg.evaluados) {
             resultado.nuevosEnHoja = {
@@ -71560,8 +71745,10 @@ function doPost(e) {
         }
       }
       // FIX (13-ago-2026): log en Drive por botón (_logTampermonkeyADrive(), 05_Backup_CSV.gs); resultado.avisoControl2 (si actualizarControl2() falló a mitad) ahora también viaja en la respuesta, antes solo quedaba en Logger.log. [→ Contexto_Base_Web.md §38B095]
+      var tMedCg3_ = _medidorEmpieza_('doPost «corregirGuerra»: guardar el registro del botón en Drive'); // §PF630
       _logTampermonkeyADrive('CorreccionGuerra', resultado,
         resultado && resultado.avisoControl2 ? resultado.avisoControl2 : null);
+      _medidorTermina_('doPost «corregirGuerra»: guardar el registro del botón', tMedCg3_);
       return ContentService
         .createTextOutput(JSON.stringify(resultado))
         .setMimeType(ContentService.MimeType.JSON);
