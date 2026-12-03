@@ -36,7 +36,7 @@ AVISO PARA CUALQUIER IA O PERSONA QUE EDITE ESTE PROYECTO:
    y es más difícil de manejar en archivos largos.
 */
 
-/* CÓDIGO CONSOLIDADO GENERADO EL 02/12/2026 22:18:51 */
+/* CÓDIGO CONSOLIDADO GENERADO EL 02/12/2026 23:09:41 */
 
 
 
@@ -63455,11 +63455,18 @@ function _webManualSecciones() {
       id: 'sesion', permiso: '', titulo: '1. Iniciar sesión en la web',
       bloques: [
         { t: 'p', x: 'Para entrar al panel de administración necesitas un usuario y una clave.' },
+        { t: 'n', x: [
+          'Abre la web y pulsa «Acceder», el botón de color al final del menú superior (en el celular, primero abre el menú con ☰). Te lleva a admin.html.',
+          'En «Celular» escribe tu número sin el prefijo del país ni espacios.',
+          'En «Clave» escribe la clave que te dieron.',
+          'Pulsa «Ingresar». Se abre el «Panel de administración» y arriba a la derecha aparece «Cerrar sesión».'
+        ] },
         { t: 'l', x: [
           'Tu usuario es tu número de celular sin el prefijo del país. Si tu celular es +51 987 654 321, tu usuario es 987654321.',
           'La clave no la eliges tú: te la da un administrador. Pídesela a uno de ellos.',
           'Solo pueden entrar las personas que figuran como administradores. Si te dicen «Celular o clave incorrectos», revisa los dos datos: el mensaje no dice cuál falló.',
-          'La sesión dura 6 horas. Pasado ese tiempo, vuelve a iniciar sesión. Si entras desde otro aparato, la sesión anterior puede cerrarse.'
+          'La sesión dura 6 horas. Pasado ese tiempo, o si te aparece «Sesión inválida o vencida», vuelve a iniciar sesión. Si entras desde otro aparato, la sesión anterior puede cerrarse.',
+          'Al terminar, pulsa «Cerrar sesión», sobre todo si usas un teléfono o una computadora que no es tuya.'
         ] },
         { t: 'caja', estilo: 'ejemplo', titulo: 'EJEMPLO', filas: [['Usuario de acceso', '987654321', 'Tu celular sin prefijo de país'], ['Contraseña', 'ClaveDeEjemplo-123', 'Proporcionada por un administrador']] },
         { t: 'aviso', r: 'NOTA DE SEGURIDAD', x: 'Estos datos son referenciales para mostrar la estructura de acceso. Nunca compartas tu contraseña ni la escribas en chats grupales.' }
@@ -63497,7 +63504,13 @@ function _webManualSecciones() {
           ['Comunidad', 'comunidad.html', 'Información institucional y normas generales de la comunidad.'],
           ['Administración', 'admin.html', 'Panel privado con las herramientas de gestión según tus permisos asignados.']
         ] },
-        { t: 'p', x: 'Las herramientas que ves dentro del panel dependen de los permisos que te dieron; los siguientes apartados describen solo los tuyos.' }
+        { t: 'p', n: 'Qué hay dentro del panel (admin.html), de arriba hacia abajo:', x: 'Las herramientas que ves dependen de los permisos que te dieron; los siguientes apartados describen solo los tuyos.', sp: 0 },
+        { t: 'l', x: [
+          '«Cuentas a tu cargo»: copas, victorias de guerra y torneos de cada una de tus cuentas, de un vistazo.',
+          '«Buscar miembro»: busca a cualquier jugador con registro en la Familia (activo o inactivo, de cualquier clan) por nombre, Nom_Multi o Tag. Con su ficha abierta ves «Datos de gestión» (prefijo, celular, nombre multicuenta y préstamo) y puedes guardar cambios con «Guardar cambios».',
+          '«Buscar clan»: busca un clan por su Tag (con o sin #) y muestra su ficha, si es rival de esta temporada o si está en la lista de conflicto.',
+          'Después vienen las secciones de Torneos, Sorteos, Cambio de rango y Extras.'
+        ] }
       ]
     },
     {
@@ -63508,6 +63521,7 @@ function _webManualSecciones() {
           'Mensaje de Guerra (Particular): uno por clan, para su grupo de WhatsApp, con el resumen de cupos y quiénes faltan.',
           'Mensaje de Guerra (Chat General): un resumen de los 4 clanes juntos.',
           'Guerra en el juego: una fila por clan, en texto plano y sin emojis, para pegar en el chat del clan dentro del juego.',
+          'En guerra.html, bajo el título, una línea indica cuándo se elaboraron los mensajes. Si ya son viejos, pueden no incluir los últimos ataques (ver «Actualizar roster y datos de guerra»).',
           'Cuentas fuera del clan: cuentas que atacaron hoy pero ya no figuran como activas del clan.',
           'Un clan que ya cruzó la meta no recibe pedidos de ataque ese día; la meta no se cruza antes del sábado, así que el único día que puede salir sin pedidos es el domingo.'
         ] }
@@ -63516,58 +63530,109 @@ function _webManualSecciones() {
     {
       id: 'vetar', permiso: 'Vetar', titulo: 'Vetar miembros',
       bloques: [
-        { t: 'p', x: 'Con este permiso puedes vetar a un jugador desde el panel, solo en los clanes que tienes asignados (ver «Clanes bajo tu administración»).' },
+        { t: 'p', x: 'Con este permiso ves el botón «🚫 Vetar» y puedes vetar a un jugador desde el panel. Solo puedes vetar a miembros de los clanes que tienes asignados (ver «Clanes bajo tu administración»).' },
+        { t: 'p', n: 'Vetar desde «Buscar miembro» (lo más común):', x: '', sp: 0 },
         { t: 'n', x: [
-          'Entra a admin.html con tu usuario y tu clave.',
-          'Busca al jugador con «Buscar miembro».',
-          'En su ficha pulsa el botón «🚫 Vetar» y confirma.'
+          'En admin.html, en la tarjeta «Buscar miembro», escribe el nombre, el Nom_Multi o el Tag del jugador y pulsa «Buscar miembro». También puedes elegir «Buscar en Directorio», escoger el clan y tocar al jugador en la lista (hay filtros por rango y por celular).',
+          'En la ficha del jugador, arriba a la derecha, pulsa «🚫 Vetar». Se abre un formulario titulado «Vetar a (nombre) (Tag)».',
+          'En «Razón» elige una: NARANJA x, Vetado por clan, Incumplimiento de ataques, Conducta inapropiada, Inactividad prolongada o Solicitud propia. Es obligatoria.',
+          'En «Comentario (opcional)» escribe el detalle que quieras dejar en el registro de Comentarios.',
+          'Pulsa «Vetar» y, en el aviso «¿Vetar a (Tag)?», acepta. Si cancelas el aviso, no se veta.',
+          'Verás «Miembro vetado.» y el botón de la ficha cambia a «🚫 Vetado» y queda bloqueado hasta que busques a otro jugador.'
         ] },
-        { t: 'aviso', r: 'RESTRICCIÓN DE VETO', x: 'Solo podrás vetar a miembros pertenecientes a clanes que tengas asignados bajo tu administración. El sistema rechazará vetos a miembros de otros clanes.' }
+        { t: 'p', n: 'Otros lugares donde sale «🚫 Vetar» (mismo permiso):', x: '', sp: 0 },
+        { t: 'l', x: [
+          'En directorio.html, en cada tarjeta de «Ingresos recientes»: pulsa «🚫 Vetar», elige la Razón, escribe el comentario si quieres y pulsa «Confirmar veto». La pastilla pasa a «🚫 Vetado».',
+          'En la vista de cuentas inactivas, en cada fila, con el mismo formulario de Razón y Comentario.',
+          'En «Clanes externos», en la pastilla «Vetar» de un jugador (Razón y Comentario opcional) o de un clan (Motivo).',
+          'En «Buscar clan», el botón «🚫 Vetar» agrega al clan a la hoja «Conflictos»: pide un Motivo y se confirma con «Vetar clan».'
+        ] },
+        { t: 'caja', estilo: 'ejemplo', titulo: 'EJEMPLO', filas: [['Razón', 'Incumplimiento de ataques', 'Elegida de la lista'], ['Comentario', 'No hizo ataques en 3 semanas seguidas.', 'Opcional']] },
+        { t: 'aviso', r: 'NO SE PUEDE DESHACER', x: 'Desde la web no hay «desvetar»: un veto se hace en un solo sentido. Antes de confirmar, revisa que el Tag y la Razón sean los correctos.' },
+        { t: 'aviso', r: 'RESTRICCIÓN DE VETO', x: 'Si el jugador sigue en uno de los clanes de la Familia, solo puedes vetarlo si ese clan figura en tus clanes asignados; si no, verás «No administras el clan …». Si el jugador ya salió o fue expulsado y no está en ningún clan de la Familia, basta con tener este permiso, para que no pueda volver a entrar.' },
+        { t: 'p', n: 'Mensajes que puedes ver:', x: '', sp: 0 },
+        { t: 'l', x: [
+          '«Elige una Razón.»: falta elegir la razón.',
+          '«No tienes permiso para vetar.»: tu cuenta ya no tiene este permiso; pídelo a quien administra los permisos.',
+          '«No encontré ese Tag en Directorio ni en Inactivos.»: el jugador no tiene registro con nosotros; no se puede vetar desde aquí.',
+          '«Sesión inválida o vencida»: vuelve a iniciar sesión.'
+        ] }
       ]
     },
     {
       id: 'registrar', permiso: 'Registrar miembro nuevo', titulo: 'Registrar miembro nuevo',
       bloques: [
-        { t: 'p', x: 'Con este permiso puedes verificar un Tag y registrar un miembro nuevo desde el panel.' },
+        { t: 'p', x: 'Con este permiso puedes registrar en la Familia a un jugador que todavía no tiene ningún registro con nosotros. No hay una pantalla aparte: el registro se hace desde «Buscar miembro».' },
         { t: 'n', x: [
-          'En admin.html, ve a la sección «Registrar miembro nuevo».',
-          'Escribe el Tag del jugador y pulsa «Verificar».',
-          'Revisa los datos que aparecen y, si son los correctos, completa el registro.'
+          'En admin.html, en la tarjeta «Buscar miembro», escribe el Tag del jugador (con o sin #) y pulsa «Buscar miembro».',
+          'Si el Tag no tiene registro con nosotros pero existe en Clash Royale, aparece el aviso «Encontrado en Clash Royale: (nombre) · (clan) · (Tag). Todavía no tiene registro con nosotros.» y se abre el paso «Registrar miembro nuevo».',
+          'En «Nombre multicuenta» elige el nombre de la persona si ya tiene otras cuentas registradas; si es su única cuenta deja «Sin Nombre multicuenta (cuenta única)»; si tiene otras cuentas pero su nombre no está en la lista, elige «Ninguna de las anteriores…» y escribe el nombre de la multicuenta nueva.',
+          'En «Prefijo (país)» escribe el código del país (Perú: 51) y en «Celular» el número sin prefijo.',
+          'Pulsa «Guardar registro». Verás «Miembro registrado correctamente.» y el buscador queda vacío, listo para registrar a otro.'
+        ] },
+        { t: 'caja', estilo: 'ejemplo', titulo: 'EJEMPLO', filas: [['Prefijo (país)', '51', 'Perú'], ['Celular', '987654321', 'Sin el prefijo del país'], ['Nombre multicuenta', 'Sin Nombre multicuenta (cuenta única)', 'O el de una multicuenta ya existente']] },
+        { t: 'l', x: [
+          'Si el Tag no existe en Clash Royale, aparece un aviso de que no se encontró: revisa que esté bien escrito (letras y números tras el #).',
+          'Si el Tag ya tiene registro, no se abre el registro nuevo: aparece su ficha para consultarla o editar sus «Datos de gestión».',
+          'También puedes llegar al jugador con «Buscar en Directorio» (eliges el clan y tocas a la persona en la lista), pero ese modo solo muestra a quienes ya están registrados; un jugador nuevo se busca por Tag.',
+          'Si ves «No tienes permiso para registrar miembros nuevos.», tu cuenta no tiene este permiso.'
         ] }
       ]
     },
     {
       id: 'autor', permiso: WEB_FUNCION_CORREGIR_AUTOR, titulo: 'Corregir autor de ascensos y descensos',
       bloques: [
-        { t: 'p', x: 'Con este permiso puedes cambiar quién figura como responsable (Autor) de un ascenso o un descenso.' },
+        { t: 'p', x: 'Con este permiso puedes cambiar quién figura como responsable (Autor) de un ascenso o un descenso ya registrado.' },
         { t: 'n', x: [
-          'En admin.html, abre el registro de ascensos y descensos.',
+          'En admin.html, baja hasta el final del panel, al apartado «Extras», y abre «Editar autor de ascenso».',
+          'Aparece la lista de los últimos 100 cambios de rango, del más reciente al más antiguo. Cada uno muestra el jugador con su Tag, el tipo (ascenso o descenso), el rango anterior y el nuevo, el clan, la fecha y «Autor actual».',
+          'Para encontrar uno, escribe el nombre o el Tag en «Filtrar por nombre o Tag…». Si acabas de registrar algo y no aparece, pulsa «↻ Refrescar».',
           'En el movimiento que quieres corregir pulsa «Editar autor».',
-          'Elige el autor en «Nuevo autor» o escríbelo, y guarda.'
+          'En «Nuevo autor» elige a un administrador de la lista, o «Ninguna de las anteriores» para escribir el nombre de quien corresponde.',
+          'Pulsa «Guardar». Verás «Autor actualizado.» y la lista se repinta con el autor nuevo. «Cancelar» cierra el formulario sin cambiar nada.'
         ] },
-        { t: 'aviso', r: 'NOTA', x: 'Cada cambio queda anotado en el Comentario del registro, con quién lo hizo.' }
+        { t: 'l', x: [
+          'Si eliges el mismo autor que ya figura, el sistema avisa que ya es el autor actual y no cambia nada.',
+          'Si no eliges ni escribes a nadie, te pide elegir o escribir un autor.',
+          'Solo puedes corregir el autor, no el rango, la fecha ni el clan del movimiento.'
+        ] },
+        { t: 'aviso', r: 'NOTA', x: 'Cada cambio queda anotado en el Comentario del mismo registro, con el autor anterior, el autor nuevo, quién lo hizo y la fecha y hora.' }
       ]
     },
     {
       id: 'roster', permiso: WEB_FUNCION_ACTUALIZAR_ROSTER, titulo: 'Actualizar roster y datos de guerra',
       bloques: [
         { t: 'p', x: 'Con este permiso puedes pedir desde la web la actualización manual del roster, de Pendientes y de los Mensajes de guerra. Esto consulta la API de Clash Royale.' },
+        { t: 'p', n: 'Desde «Ingresos recientes» (directorio.html):', x: '', sp: 0 },
+        { t: 'n', x: [
+          'Inicia sesión como administrador y abre directorio.html; baja a «Ingresos recientes».',
+          'Pulsa «🔄 Actualizar». El botón pasa a «⏳ Actualizando…» y debajo se ve el avance («Consultando el estado…», «Solicitada. Empieza en unos segundos.»).',
+          'Espera sin cerrar la página hasta ver «Actualizado a las (hora)» con un resumen de lo nuevo. Esto actualiza el directorio y la guerra de la semana y vuelve a cargar los ingresos.'
+        ] },
+        { t: 'p', n: 'Desde «Guerra» (guerra.html):', x: '', sp: 0 },
+        { t: 'n', x: [
+          'En guerra.html, bajo el título, mira la línea «🕒 Mensajes elaborados …»: dice cuándo se hicieron los mensajes. Si son viejos añade «Pueden no incluir los últimos ataques».',
+          'Pulsa «↻ Actualizar ahora». Pide datos nuevos del juego y rehace los mensajes; tarda unos minutos y mientras tanto el botón dice «⏳ Actualizando…».',
+          'Si los mensajes pasan de 5 minutos de antigüedad, la página los pide sola una vez al abrirla; no hace falta pulsar el botón.'
+        ] },
         { t: 'l', x: [
-          'En directorio.html, el botón «🔄 Actualizar» de «Ingresos recientes» actualiza el directorio y la guerra de la semana.',
-          'En guerra.html, «Actualizar ahora» regenera los mensajes de guerra.',
-          'No está disponible entre las 3:40 y las 5:00 a. m. (hora de Lima), y hay un tiempo de espera entre una actualización y otra. Si el botón no deja actualizar, el mensaje te dice el motivo.'
+          'No está disponible entre las 3:40 y las 5:00 a. m. (hora de Lima), y hay un tiempo de espera entre una actualización y otra. Si el botón no deja actualizar, el mensaje te dice el motivo.',
+          'Si otro administrador ya pidió una actualización, tu página se engancha a esa en vez de pedir otra: espera a que termine.',
+          'Si la actualización no se completa, el mensaje lo indica; espera unos minutos antes de volver a intentarlo.'
         ] }
       ]
     },
     {
       id: 'vguerra', permiso: WEB_FUNCION_ACTUALIZAR_VGUERRA, titulo: 'Actualizar V. Guerra desde «Actualizar»',
       bloques: [
-        { t: 'p', x: 'Con este permiso, el botón «Actualizar» de «Ingresos recientes» también consulta el perfil de esos jugadores en la API de Clash Royale (V. Guerra y demás datos del perfil).' },
+        { t: 'p', x: 'Este permiso va junto al de «Actualizar roster y datos de guerra»: no cambia dónde pulsas, sino qué hace el botón «🔄 Actualizar» de «Ingresos recientes» (directorio.html). Con él, además del directorio y la guerra, se consulta el perfil de esos jugadores en la API de Clash Royale (V. Guerra y demás datos del perfil).' },
         { t: 'l', x: [
           'Es lo que más gasta de la cuota gratuita: hay un tope de consultas por hora y por día, compartido entre todos los administradores.',
-          'Es todo o nada: si el tope se alcanzó, el botón no consulta ningún perfil y solo actualiza lo demás (clanes, Directorio, Nuevos y Guerra).',
-          'Úsalo cuando lo necesites, no varias veces seguidas.'
-        ] }
+          'Es todo o nada: si el tope se alcanzó, el botón no consulta ningún perfil y solo actualiza lo demás (clanes, Directorio, Nuevos y Guerra). Al terminar, el aviso de la actualización lo dice.',
+          'Úsalo cuando lo necesites, no varias veces seguidas: cada pulsación gasta cuota de todos.',
+          'Sin este permiso, el botón sigue funcionando y actualiza todo lo demás, pero los datos del perfil (V. Guerra, etc.) quedan como estaban.'
+        ] },
+        { t: 'aviso', r: 'NOTA', x: 'Para ver el botón «🔄 Actualizar» necesitas también el permiso «Actualizar roster y datos de guerra».' }
       ]
     },
     {
