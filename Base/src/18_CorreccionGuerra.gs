@@ -1991,6 +1991,8 @@ function _cgwTextoCombinaciones_(lista, max) {
     (lista.length > tope ? ' | y ' + (lista.length - tope) + ' más' : '');
 }
 
+var CGW_MED_ = { jsonN: 0, jsonMs: 0, cierreN: 0, cierreMs: 0 }; // §PF630: contadores de las lecturas de Drive del bucle de _aplicarCorreccionesGuerraImpl (se reinician al empezar el bucle)
+
 /**
  * _cgwClanTerminadoVerificado_(temporadaPropia, semana, clanTag, cache) [→ Contexto_Base_Web.md §PF357]
  * true solo si los currentriverrace de Drive prueban que el clan ya había cruzado la meta al empezar el domingo esa semana (_crrDomingoSinFame_, módulo 56). false = «sin verificar»:
@@ -2000,13 +2002,22 @@ function _cgwTextoCombinaciones_(lista, max) {
 function _cgwClanTerminadoVerificado_(temporadaPropia, semana, clanTag, cache) {
   if (typeof _crrDomingoSinFame_ !== 'function' || !clanTag || !(temporadaPropia >= 1) || !cache) return false;
   var claveSem = temporadaPropia + '|' + semana;
+  var primeraLecturaMed_ = false; // §PF630: la primera consulta de cada semana es la que puede abrir archivos de Drive
   if (!cache.leidas[claveSem]) {
     if (cache.n >= CGW_MAX_SEMANAS_VERIFICAR_CIERRE) return false;
     cache.leidas[claveSem] = true;
     cache.n++;
+    primeraLecturaMed_ = true;
   }
+  var tMedCierre_ = primeraLecturaMed_ ? _medidorEmpieza_('[CorreccionGuerra] _crrDomingoSinFame_ (T' + temporadaPropia + ' semana ' + semana + ' ' + clanTag + ')') : 0;
   try { return !!_crrDomingoSinFame_(temporadaPropia, semana, clanTag); }
   catch (e) { return false; }
+  finally {
+    if (primeraLecturaMed_) {
+      _medidorTermina_('[CorreccionGuerra] _crrDomingoSinFame_', tMedCierre_);
+      if (typeof CGW_MED_ === 'object' && CGW_MED_) { CGW_MED_.cierreN++; CGW_MED_.cierreMs += Date.now() - tMedCierre_; }
+    }
+  }
 }
 
 /**
@@ -2149,10 +2160,16 @@ function _cgwHayAtaqueTernaEnSemana_(indice, cacheJson, temporadaPropia, semana,
   if (indice[temporadaPropia + '|' + semana + '|' + tag]) return true;
   if (cacheJson[tag] === undefined) {
     var registros = [];
+    // §PF630: cada lectura del JSON individual abre un archivo de Drive; se cuenta (CGW_MED_) y las primeras y cada décima dejan «EMPIEZA» en el registro.
+    var nMedJson_ = CGW_MED_.jsonN + 1, tMedJson_ = Date.now();
+    if (nMedJson_ <= 10 || nMedJson_ % 10 === 0) _medidorEmpieza_('[CorreccionGuerra] _cargarHistorialGuerraIndividual (lectura n.º ' + nMedJson_ + ' del lote, ' + tag + ')');
     try {
       var hist = _cargarHistorialGuerraIndividual(tag);
       registros = (hist && hist.registros) ? hist.registros : [];
     } catch (e) { registros = []; }
+    CGW_MED_.jsonN = nMedJson_;
+    CGW_MED_.jsonMs += Date.now() - tMedJson_;
+    if (Date.now() - tMedJson_ >= 3000) Logger.log('[CorreccionGuerra][t] lectura lenta del JSON individual de ' + tag + ': ' + Math.round((Date.now() - tMedJson_) / 100) / 10 + ' s');
     cacheJson[tag] = registros;
   }
   var regs = cacheJson[tag];
@@ -2902,7 +2919,9 @@ function _aplicarCorreccionesGuerraImpl(correcciones, opciones) {
   }
 
   var tCgIni_ = Date.now(); // §PF628: medidor de tiempo de cada fase (solo registro)
+  var tMedOv_ = _medidorEmpieza_('[CorreccionGuerra] _cargarOverlayCorreccionesGuerraPorClan (Correcciones_Guerra.csv)'); // §PF630
   var mapa = _cargarOverlayCorreccionesGuerraPorClan(); // FIX 29-sep-2026: una fila por clan, no la vista sumada
+  _medidorTermina_('[CorreccionGuerra] _cargarOverlayCorreccionesGuerraPorClan', tMedOv_, Object.keys(mapa).length + ' clave(s)');
   var ahora = Utilities.formatDate(new Date(), Session.getScriptTimeZone() || 'GMT-5', 'yyyy-MM-dd HH:mm:ss');
 
   var aplicadas = 0, omitidas = 0, sinCambios = 0;
@@ -2918,12 +2937,25 @@ function _aplicarCorreccionesGuerraImpl(correcciones, opciones) {
   catch (eNomC) { Logger.log('[CorreccionGuerra] Caso C: no se pudieron leer los nombres de los clanes Terna (' + (eNomC.message || eNomC) + '); el caso C no se evalúa en esta corrida.'); }
   var memoPosible = {}; // §PF313: memoria de _cgwSemanaEsPosible_() para no repetir cálculos en un lote grande
   var indiceAtaqueTerna = _cgwIndiceAtaqueTerna_(mapa, correcciones, _getTemporadaOffsetRoyaleApi()); // §PF343
+  _medidorMarca_('[CorreccionGuerra] índice de ataques Terna armado'); // §PF630
   var cacheJsonTerna = {}, contradiccionesExternasIgnoradas = 0; // §PF343
   var visitasPerfil = {}; // §PF552: por tag, filas del perfil recibidas en este envío ({ filas, aplicadas, sinCambios }); se registra en Visitas_Perfil.csv al final
+  var tMedIc_ = _medidorEmpieza_('[CorreccionGuerra] _gdsLeerIndiceComprobadas_ (Guerra_Desglose.csv)'); // §PF630
   var indiceComprobadas = _gdsLeerIndiceComprobadas_(), avisadasComprobadas = {}, nAvisosComprobadas = 0; // §PF437 F4: solo avisa, no protege
+  _medidorTermina_('[CorreccionGuerra] _gdsLeerIndiceComprobadas_', tMedIc_);
   var aceptadasClanTerminado = [], aceptadasClanTerminadoTotal = 0; // §PF357: filas que solo cuadran suponiendo ataques sin fame por clan terminado (sin verificar)
   var aceptadasClanTerminadoVerificadas = 0, cacheCierreCrr = { leidas: {}, n: 0 }; // §PF357: cuántas se verificaron con los currentriverrace de Drive
+  // §PF630: dónde se va el tiempo del bucle. Acumuladores por llamada y un latido cada 15 s (en el registro del 2-dic los doPost pasaban 4 a 6 min aquí sin una sola línea).
+  CGW_MED_ = { jsonN: 0, jsonMs: 0, cierreN: 0, cierreMs: 0 };
+  var medAc_ = { comprobadasMs: 0, posibleMs: 0 }, medUltLatido_ = Date.now(), tMedLoop_ = Date.now(), tMedX_ = 0;
+  _medidorMarca_('[CorreccionGuerra] empieza el bucle de ' + correcciones.length + ' fila(s) (preparación ' + Math.round((Date.now() - tCgIni_) / 100) / 10 + ' s)');
   for (var i = 0; i < correcciones.length; i++) {
+    if (Date.now() - medUltLatido_ >= 15000) {
+      medUltLatido_ = Date.now();
+      Logger.log('[CorreccionGuerra][t] latido: fila ' + i + ' de ' + correcciones.length + ' a los ' + Math.round((medUltLatido_ - tMedLoop_) / 1000) + ' s del bucle | acumulado: días comprobados ' +
+        Math.round(medAc_.comprobadasMs / 100) / 10 + ' s, semana posible ' + Math.round(medAc_.posibleMs / 100) / 10 + ' s, JSON individual ' + CGW_MED_.jsonN + ' lectura(s) ' +
+        Math.round(CGW_MED_.jsonMs / 100) / 10 + ' s, cierre de clan ' + CGW_MED_.cierreN + ' lectura(s) ' + Math.round(CGW_MED_.cierreMs / 100) / 10 + ' s | aplicadas ' + aplicadas + ', sin cambios ' + sinCambios + ' | ' + _medidorEjec_());
+    }
     var c = correcciones[i] || {};
     var tag = String(c.tag || '').trim();
     var temporadaRoyale = Number(c.temporadaRoyaleApi);
@@ -2952,7 +2984,9 @@ function _aplicarCorreccionesGuerraImpl(correcciones, opciones) {
     var existente = mapa[clave];
     if (!avisadasComprobadas[clave]) {   // §PF437 F4: la corrección reemplaza el total de la semana, así que alcanza a los cuatro días
       avisadasComprobadas[clave] = true;
+      tMedX_ = Date.now();
       var tocadasCompr = _gdsDiasComprobadosTocados_(indiceComprobadas, temporadaPropia, semana, tag, clanTag, 0, 3);
+      medAc_.comprobadasMs += Date.now() - tMedX_; // §PF630
       if (tocadasCompr.length) {
         nAvisosComprobadas++;
         if (nAvisosComprobadas <= 20) Logger.log('[Corrección guerra] AVISO: ' + clave + ' toca ' + tocadasCompr.length + ' día(s) comprobado(s) en ' + GDS_CSV_NOMBRE + ' (' + tocadasCompr.map(function (x) { return x.dia + ' ' + x.estado; }).join(', ') + '). Se aplica igual; vuelve a correr generarGuerraDesglose() para recalcular.');
@@ -3022,7 +3056,9 @@ function _aplicarCorreccionesGuerraImpl(correcciones, opciones) {
     var nombreCasoC = String(c.clanPerfilNombre || '').trim();
     var casoC = !!(clanTag === '' && !_normalizarClanTagCorreccion(c.clanPerfil) && nombreCasoC && nombresTernaCasoC[nombreCasoC.toLowerCase()] === true && !yaGuardadaIgual); // clan-por-nombre-ok: caso C = nombre de Terna sin enlace
     // §PF357: antes de decir «no cabe» se prueba el caso del clan que cruzó la meta el domingo (hasta 4 ataques sin fame; _cgwSemanaPosibleClanTerminado_).
+    tMedX_ = Date.now();
     var sinFameG = yaGuardadaIgual ? 0 : _cgwSemanaPosibleClanTerminado_(ataquesSemana, fame, barcosFinal, memoPosible);
+    medAc_.posibleMs += Date.now() - tMedX_; // §PF630
     var noCabeSemana = !yaGuardadaIgual && sinFameG < 0;
     var hayConflicto = mismoNivelDiscrepa || noCabeSemana || casoC || (valoresDistintos && !(clanTag === '' && fuenteGuardada === 'perfil' && fuenteEntrante === 'perfil'));
     // §PF343 (2-nov-2026, regla de la usuaria): la fila del perfil de un clan que NO es Terna solo genera contradicción si hay registro de que el jugador hizo al
@@ -3116,6 +3152,8 @@ function _aplicarCorreccionesGuerraImpl(correcciones, opciones) {
   }
 
   Logger.log('[CorreccionGuerra][t] bucle de ' + correcciones.length + ' fila(s): ' + Math.round((Date.now() - tCgIni_) / 1000) + ' s en total desde el inicio (aplicadas ' + aplicadas + ', sin cambios ' + sinCambios + ').');
+  Logger.log('[CorreccionGuerra][t] bucle, desglose: días comprobados ' + Math.round(medAc_.comprobadasMs / 100) / 10 + ' s; semana posible ' + Math.round(medAc_.posibleMs / 100) / 10 + ' s; JSON individual de Drive ' + CGW_MED_.jsonN + ' lectura(s) en ' +
+    Math.round(CGW_MED_.jsonMs / 100) / 10 + ' s; verificación de cierre de clan ' + CGW_MED_.cierreN + ' lectura(s) en ' + Math.round(CGW_MED_.cierreMs / 100) / 10 + ' s; bucle completo ' + Math.round((Date.now() - tMedLoop_) / 100) / 10 + ' s. ' + _medidorEjec_()); // §PF630
   // FIX (29-sep-2026, Fase 15 tanda 1, AVISO 4): jugador-semana del lote con [→ Contexto_Base_Web.md §18B101]
   var revisarManual = [];
   var triples = {};
@@ -3142,12 +3180,15 @@ function _aplicarCorreccionesGuerraImpl(correcciones, opciones) {
     }
   });
 
+  _medidorMarca_('[CorreccionGuerra] aviso «revisar a mano» armado (' + Object.keys(triples).length + ' jugador(es)-semana)'); // §PF630
   var avisos = [];
   // §PF313: lo que no se resolvió solo va a Revision_Guerra.csv con Estado «Pendiente». Un fallo aquí no afecta a lo ya decidido: se avisa.
   var resultadoRevision = null, avisoRevision = '';
   if (revisionContradicciones.length) {
     try {
+      var tMedRev_ = _medidorEmpieza_('[CorreccionGuerra] _registrarRevisionGuerra_ (' + revisionContradicciones.length + ' fila(s))'); // §PF630
       resultadoRevision = _registrarRevisionGuerra_(revisionContradicciones);
+      _medidorTermina_('[CorreccionGuerra] _registrarRevisionGuerra_', tMedRev_);
     } catch (eRevC) {
       avisoRevision = 'Contradicciones: no se pudo escribir Revision_Guerra.csv (' + (eRevC.message || eRevC) + ').';
       Logger.log('[CorreccionGuerra] ' + avisoRevision);
@@ -3157,14 +3198,20 @@ function _aplicarCorreccionesGuerraImpl(correcciones, opciones) {
   if (aplicadas > 0 && opciones && opciones.diferirPropagacion && _cgwProgramarPropagacion_()) {
     // §PF628: el cierre pesado (generarBackupGuerraSemanalCSV + actualizarControl2) ya no corre dentro de la petición web: pasaba de 2 min y, junto al bucle, cortaba el doPost a los 361 s. Las filas quedan con Implementación «No» y la continuación las pasa a «Sí» al terminar.
     for (var kd = 0; kd < clavesTocadas.length; kd++) mapa[clavesTocadas[kd]].implementacion = 'No';
+    var tMedG1_ = _medidorEmpieza_('[CorreccionGuerra] _guardarOverlayCorreccionesGuerra (envío con propagación diferida)'); // §PF630
     _guardarOverlayCorreccionesGuerra(mapa);
+    _medidorTermina_('[CorreccionGuerra] _guardarOverlayCorreccionesGuerra', tMedG1_);
     propagacionDiferida = true;
     Logger.log('[CorreccionGuerra][t] overlay guardado a los ' + Math.round((Date.now() - tCgIni_) / 1000) + ' s; Control_2 y el semanal se recalculan en una continuación aparte.');
   } else if (aplicadas > 0) {
+    var tMedG2_ = _medidorEmpieza_('[CorreccionGuerra] _guardarOverlayCorreccionesGuerra (cierre dentro de la petición)'); // §PF630
     _guardarOverlayCorreccionesGuerra(mapa);
+    _medidorTermina_('[CorreccionGuerra] _guardarOverlayCorreccionesGuerra', tMedG2_);
     var falloAlgunaPropagacion = false;
     try {
+      var tMedSem_ = _medidorEmpieza_('[CorreccionGuerra] generarBackupGuerraSemanalCSV'); // §PF630
       generarBackupGuerraSemanalCSV(); // 23_Control2_GuerraSemanal.gs — aplica el overlay al recalcular
+      _medidorTermina_('[CorreccionGuerra] generarBackupGuerraSemanalCSV', tMedSem_);
     } catch (e1) {
       falloAlgunaPropagacion = true;
       var avisoCsv = 'Overlay guardado pero generarBackupGuerraSemanalCSV() falló: ' + e1.message;
@@ -3172,7 +3219,9 @@ function _aplicarCorreccionesGuerraImpl(correcciones, opciones) {
       avisos.push(avisoCsv);
     }
     try {
+      var tMedC2_ = _medidorEmpieza_('[CorreccionGuerra] actualizarControl2'); // §PF630
       actualizarControl2(); // 23_Control2_GuerraSemanal.gs — aplica el overlay a la hoja
+      _medidorTermina_('[CorreccionGuerra] actualizarControl2', tMedC2_);
     } catch (e2) {
       falloAlgunaPropagacion = true;
       // FIX (13-ago-2026, pedido del usuario: "Control_2 solo actualiza [→ Contexto_Base_Web.md §18B102]
@@ -3185,12 +3234,15 @@ function _aplicarCorreccionesGuerraImpl(correcciones, opciones) {
     for (var k = 0; k < clavesTocadas.length; k++) {
       mapa[clavesTocadas[k]].implementacion = falloAlgunaPropagacion ? 'No' : 'Sí';
     }
+    var tMedG3_ = _medidorEmpieza_('[CorreccionGuerra] _guardarOverlayCorreccionesGuerra (Implementación Sí/No)'); // §PF630
     _guardarOverlayCorreccionesGuerra(mapa);
+    _medidorTermina_('[CorreccionGuerra] _guardarOverlayCorreccionesGuerra', tMedG3_);
   }
 
   // §PF552: deja constancia de los perfiles visitados, hayan cambiado o no. Un fallo aquí no afecta a lo ya aplicado: se avisa en el registro.
   var visitasRes = null;
-  try { visitasRes = _registrarVisitasPerfil_(visitasPerfil, ahora); }
+  var tMedVis_ = _medidorEmpieza_('[CorreccionGuerra] _registrarVisitasPerfil_'); // §PF630
+  try { visitasRes = _registrarVisitasPerfil_(visitasPerfil, ahora); _medidorTermina_('[CorreccionGuerra] _registrarVisitasPerfil_', tMedVis_); }
   catch (eVisitas) { Logger.log('[CorreccionGuerra] AVISO: no se pudo registrar ' + CGW_VISITAS_PERFIL_CSV + ' (' + (eVisitas.message || eVisitas) + '). La corrección ya se aplicó.'); }
 
   Logger.log('[CorreccionGuerra] Aplicadas: ' + aplicadas + ', sin cambios: ' + sinCambios + ', omitidas: ' + omitidas +
