@@ -127,7 +127,8 @@ function actualizarDocNoCalificadosTorneo(ctxParam) {
   }
 
   var tMedT3_ = _medidorEmpieza_('No calificados (torneo): medallas de guerra acumuladas de la temporada'); // §PF630
-  var trofeosPorTag = _getTrofeosGuerraAcumuladosPorTagParaTemporada(temporadaMostrar, ctxReal, guerraDataUnica);
+  var factorMedallasPorTag = {}; // PF640
+  var trofeosPorTag = _getTrofeosGuerraAcumuladosPorTagParaTemporada(temporadaMostrar, ctxReal, guerraDataUnica, factorMedallasPorTag);
   _medidorTermina_('No calificados (torneo): medallas de guerra acumuladas', tMedT3_);
   tMedT3_ = _medidorEmpieza_('No calificados (torneo): leer el Directorio');
   var dirData = shDir.getRange(2, 1, shDir.getLastRow() - 1, DIR_SHEET_COLS).getValues();
@@ -186,8 +187,10 @@ function actualizarDocNoCalificadosTorneo(ctxParam) {
       motivos.push('Ataques: ' + ataquesSemana + ' de ' + ataquesExigidos + ' exigidos' +
         (infoAtaques.exentos > 0 ? ' (' + ataquesMinClan + ' menos ' + infoAtaques.exentos + ' por día opcional)' : '') + '.');
     }
-    if (trofeos < minTPorTag[clanTag]) {
-      motivos.push('Medallas de guerra: ' + _ncFmtNum(trofeos) + ' (se piden ' + minTPorTag[clanTag] + ').');
+    var minTExigido = _medallasExigidas_(minTPorTag[clanTag], factorMedallasPorTag[tag]); // PF640
+    if (trofeos < minTExigido) {
+      motivos.push('Medallas de guerra: ' + _ncFmtNum(trofeos) + ' (se piden ' + minTExigido +
+        (minTExigido < minTPorTag[clanTag] ? ', rebajado de ' + minTPorTag[clanTag] + ' por domingo opcional' : '') + ').');
     }
     if (reqBarcos.activo && barcosProm > reqBarcos.qty) {
       motivos.push('Barcos: ' + _ncFmtNum(barcosProm) + ' de promedio semanal (el tope es ' + reqBarcos.qty + ').');

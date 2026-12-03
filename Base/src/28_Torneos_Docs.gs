@@ -205,7 +205,8 @@ function actualizarDocParticipantesCalificadosTorneo(ctxParam) {
   var shDir = ss.getSheetByName(CFG.SHEETS.DIRECTORIO);
   if (!shDir || shDir.getLastRow() < 2) { doc.saveAndClose(); return; }
 
-  var trofeosPorTag = _getTrofeosGuerraAcumuladosPorTagParaTemporada(temporadaMostrar, ctxReal, guerraDataUnica);
+  var factorMedallasPorTag = {}; // PF640
+  var trofeosPorTag = _getTrofeosGuerraAcumuladosPorTagParaTemporada(temporadaMostrar, ctxReal, guerraDataUnica, factorMedallasPorTag);
   var dirData = shDir.getRange(2, 1, shDir.getLastRow() - 1, DIR_SHEET_COLS).getValues();
 
   // Un array de calificados por cada clan, con el Tag como clave (mismo orden que tagsOrden).
@@ -228,7 +229,7 @@ function actualizarDocParticipantesCalificadosTorneo(ctxParam) {
     if (!_cumpleAtaquesTorneoClan(ataquesSemanaPorTag[tag], ataquesMinPorTag, clanTag)) continue;
 
     var trofeos = trofeosPorTag[tag] || 0;
-    if (trofeos < minTPorTag[clanTag]) continue;
+    if (trofeos < _medallasExigidas_(minTPorTag[clanTag], factorMedallasPorTag[tag])) continue; // PF640: 75 % en la semana con domingo opcional
 
     // FIX (12-sep-2026, pedido del usuario -- requisito "Barcos", tope [→ Contexto_Base_Web.md §28B018]
     if (reqBarcos.activo) {
@@ -308,7 +309,8 @@ function actualizarDocGanadoresTorneo(ctxParam) {
   // 17-oct-2026 (PF091): los datos de Guerra se leen UNA vez y se pasan a los dos helpers (antes cada uno los leía por su cuenta, ~20 s c/u); [→ Contexto_Base_Web.md §PF091]
   var guerraDataUnica = _getDatosGuerraParaControl(ctx, ctxReal.temporada);
   var ataquesSemanaPorTag = _getAtaquesYExentosSemanaActualPorTag(ctx, ctxReal.temporada, guerraDataUnica); // 19-sep-2026: { ataques, exentos }
-  var trofeosPorTag = _getTrofeosGuerraAcumuladosPorTagParaTemporada(temporadaMostrar, ctxReal, guerraDataUnica);
+  var factorMedallasPorTag = {}; // PF640
+  var trofeosPorTag = _getTrofeosGuerraAcumuladosPorTagParaTemporada(temporadaMostrar, ctxReal, guerraDataUnica, factorMedallasPorTag);
   var minTPorTag = _getMinTClanMaps().byTag;
   var ataquesMinPorTag = _ataquesMinTorneoPorTagClan(); // 19-sep-2026: Ataques de T_Lista por clan (PF409: la clave es el Tag)
 
@@ -317,7 +319,7 @@ function actualizarDocGanadoresTorneo(ctxParam) {
     var clanTag = _clanTagDeFilaORespaldo_(p.clanTag, p.clan); // PF409: por Tag; el nombre solo si la fila no trae Tag
     var trofeos = trofeosPorTag[tag] || 0;
     var minT = minTPorTag[clanTag] !== undefined ? minTPorTag[clanTag] : CFG.MIN_T_DEFAULT;
-    return _cumpleAtaquesTorneoClan(ataquesSemanaPorTag[tag], ataquesMinPorTag, clanTag) && trofeos >= minT; // 19-sep-2026
+    return _cumpleAtaquesTorneoClan(ataquesSemanaPorTag[tag], ataquesMinPorTag, clanTag) && trofeos >= _medallasExigidas_(minT, factorMedallasPorTag[tag]); // 19-sep-2026; PF640: 75 % en la semana con domingo opcional
   }).map(function(p) {
     return {
       puesto: p.puesto,
@@ -987,9 +989,10 @@ function _barcosCumplenRequisito(p, qty) {
 }
 
 /**
- * _getTrofeosGuerraAcumuladosPorTagParaTemporada(temporadaObjetivo, ctxReal) [→ Contexto_Base_Web.md §28B077]
+ * _getTrofeosGuerraAcumuladosPorTagParaTemporada(temporadaObjetivo, ctxReal, guerraDataPrecalculada, factorPorTagSalida) [→ Contexto_Base_Web.md §28B077]
+ * PF640: `factorPorTagSalida` (opcional) es un objeto que la función llena con { Tag: factor de medallas de la semana elegida } (1 sin domingo opcional, 0.75 con uno); ver _medallasExigidas_().
  */
-function _getTrofeosGuerraAcumuladosPorTagParaTemporada(temporadaObjetivo, ctxReal, guerraDataPrecalculada) {
+function _getTrofeosGuerraAcumuladosPorTagParaTemporada(temporadaObjetivo, ctxReal, guerraDataPrecalculada, factorPorTagSalida) {
   var ctx = _clonarCtxParaTemporada(ctxReal, temporadaObjetivo);
   var guerraData = guerraDataPrecalculada || _getDatosGuerraParaControl(ctx, ctxReal.temporada); // 17-oct-2026 (PF091): 3.er parámetro opcional
   var mapa = {};
@@ -1013,7 +1016,19 @@ function _getTrofeosGuerraAcumuladosPorTagParaTemporada(temporadaObjetivo, ctxRe
       }
 
       var totalSemana = _maxOVacio(valoresDia, 0, valoresDia.length);
-      if (totalSemana !== '') { acumuladoUltimaSemana = totalSemana; break; }
+      if (totalSemana !== '') {
+        acumuladoUltimaSemana = totalSemana;
+        // PF640 (3-dic-2026): cada día opcional por cruce de meta de ESA semana vale 1/4 de semana; con el domingo opcional el factor es 0.75. Solo la semana elegida.
+        if (factorPorTagSalida) {
+          var nOpcSemana = 0;
+          for (var dOpc = 0; dOpc < 4; dOpc++) {
+            var ddOpc = semData ? semData['dia_' + dOpc] : null;
+            if (ddOpc && ddOpc.opcional) nOpcSemana++;
+          }
+          factorPorTagSalida[tag] = 1 - nOpcSemana / 4;
+        }
+        break;
+      }
     }
 
     mapa[tag] = acumuladoUltimaSemana === '' ? 0 : (Number(acumuladoUltimaSemana) || 0);
