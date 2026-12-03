@@ -1707,9 +1707,14 @@ function doPost(e) {
     }
     try {
       var payload = JSON.parse(e.postData.contents);
-      var resultado = _aplicarCorreccionesGuerra(payload && payload.correcciones);
+      var tCgDoPost_ = Date.now(); // §PF628
+      var resultado = _aplicarCorreccionesGuerra(payload && payload.correcciones, { diferirPropagacion: true }); // §PF628: el semanal y Control_2 se recalculan en una continuación, no dentro de la petición
       // §PF307 (3), piezas 1 y 2: los jugadores del lote que cuentan como nuevos por tag (y los que ya están en «Nuevos») alimentan la hoja «Nuevos»; ver _alimentarNuevosDesdeCorrecciones_() en 14_Nuevos_RoyaleAPI.gs. Va DESPUÉS de _aplicarCorreccionesGuerra() (fuera de su candado) y un fallo aquí no afecta a la corrección, que ya quedó guardada. [→ Contexto_Base_Web.md §PF312]
-      if (resultado && resultado.ok) {
+      if (resultado && resultado.ok && (Date.now() - tCgDoPost_) > 240000) {
+        // §PF628: con más de 240 s gastados, alimentar «Nuevos» (RoyaleAPI, ~50 s) cortaría la petición y perdería la respuesta
+        Logger.log('[CorreccionGuerra] AVISO: «Nuevos» no se alimentó en este envío (la petición ya lleva ' + Math.round((Date.now() - tCgDoPost_) / 1000) + ' s). Reenvía el lote para completarlo.');
+        resultado.nuevosEnHoja = { omitido: 'tiempo' };
+      } else if (resultado && resultado.ok) {
         try {
           var resNuevosCg = _alimentarNuevosDesdeCorrecciones_(payload && payload.correcciones);
           if (resNuevosCg.nuevos.length) resultado.nuevosDetectados = resNuevosCg.nuevos.slice(0, 100);
