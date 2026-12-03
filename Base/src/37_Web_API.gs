@@ -2954,7 +2954,7 @@ function _semanasRoyaleApiDeJugadorSeguro_(tag) {
   try {
     var tagLimpio = cleanTag(tag);
     if (!tagLimpio) return [];
-    var guardado = _webCacheado('web_semanas_royaleapi_v1_' + tagLimpio, 600, function () {
+    var guardado = _webCacheado('web_semanas_royaleapi_v2_' + tagLimpio, 600, function () {
       var historial = _cargarHistorialGuerraIndividual('#' + tagLimpio);
       if (!historial || !Array.isArray(historial.registros)) return { semanas: [] };
       var tzApi = Session.getScriptTimeZone() || 'America/Lima';
@@ -2966,10 +2966,13 @@ function _semanasRoyaleApiDeJugadorSeguro_(tag) {
         } catch (eDom) { return null; }
       }
       var mejorPorSemana = {};
+      var ceroSinClub = _cgwFilasCeroSinClubSet_(), offsetRoyale = _getTemporadaOffsetRoyaleApi(); // §PF645
       historial.registros.forEach(function (r) {
         if (!r || r.externa === true || r.cerrada === false) return;
         var t = Number(r.temporadaInterna), s = Number(r.semana), atq = _numApi(r.ataques);
         if (!(isFinite(t) && t > 0 && isFinite(s) && s > 0) || atq === null) return;
+        // §PF645: al quitar el detalle diario, esa semana no debe reaparecer como total semanal en cero.
+        if (atq === 0 && !_numApi(r.fame) && !_numApi(r.barcos) && ceroSinClub['#' + tagLimpio + '|' + (t + offsetRoyale) + ':' + s] === true) return;
         var k = t + '|' + s, previo = mejorPorSemana[k];
         if (!previo || atq > previo.ataques || (atq === previo.ataques && (_numApi(r.fame) || 0) > (previo.fame || 0))) {
           mejorPorSemana[k] = { temporada: t, semana: s, clan: String(r.clan || '').split('\n')[0].trim(), ataques: atq, fame: _numApi(r.fame) || 0, barcos: _numApi(r.barcos) || 0 };
