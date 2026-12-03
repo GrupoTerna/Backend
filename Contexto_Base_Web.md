@@ -644,6 +644,7 @@ Las secciones `### PFxxx` están repartidas por el archivo (no van en orden de n
 | `PF641` | **La exoneración de ataques y medallas es solo del domingo opcional: lo hecho ese día no cubre otros días** (3-dic-2026, Lima; pedido de la usuaria; Ascenso/Descenso, torneos, sorteo y perfil; probado solo en Node; sin probar en Apps Script real) |
 | `PF642` | **En semana de coliseo, los mensajes de guerra no dicen nada sobre barcos** (3-dic-2026, Lima; pedido de la usuaria; plantilla «Día de guerra», bot y visor de la web; probado solo en Node; sin probar en Apps Script real) | 
 | `PF643` | **La sincronización de contactos incluye las cuentas con solo usuario de WhatsApp** (3-dic-2026, Lima; pedido de la usuaria; `Base` y `Contactos_Secundario`; probado solo en Node; sin probar en Apps Script real) |
+| `PF644` | **Sin número no se crea contacto, y el mensaje «Celular» pide solo el número** (3-dic-2026, Lima; pedido de la usuaria; corrige `§PF643` y `§PF637`; probado solo en Node; sin probar en Apps Script real) |
 
 
 ## Equivalencias de nombres de archivo `.gs`
@@ -12335,3 +12336,13 @@ Corrige `§PF637` punto 6 y `§PF638` punto 4 en lo que toca a la sincronizació
 7. **Prueba.** Node con las dos funciones reales, People simulado y datos inventados, tres corridas seguidas: alta de solo usuario, unión por usuario, ganar y perder celular, borrado de obsoletos y repetición sin duplicados. Validador de `Base` y `Contactos_Secundario` en verde.
 8. **Probado en Apps Script real (la usuaria, 3-dic-2026, 4:32 p. m.).** `SincronizarContactosNube()`: 66 filas con teléfono y 1 solo con usuario; creó 1 contacto y actualizó 55. **El contacto sin número quedó creado, pero no se asocia al usuario en WhatsApp** (lo vio después de recargar los contactos). Además, el contacto que ella guardó por usuario desde WhatsApp no aparece en Google Contacts. No se encontró documentación de un campo de Google Contacts que WhatsApp lea como usuario; no se inventa uno. Falta que la usuaria decida si se mantienen esos contactos como registro o se dejan de crear.
 
+### PF644 — Sin número no se crea contacto, y el mensaje «Celular» pide solo el número (3-dic-2026, Lima; pedido de la usuaria; `Backend` commits `6234617` y `bfdf826`; probado solo en Node; sin probar en Apps Script real)
+
+Corrige `§PF643` puntos 2 a 4 (ya no se crean contactos sin número) y `§PF637` punto 5 (quien solo tiene usuario vuelve a salir en el mensaje «Celular»).
+
+1. **Pedido (textual).** «Sigue incluyendo el usuario en un contacto con número, solo no crees contactos sin número y en los mensajes que piden número, haz que dejen de pedir usuario, que pidan solo número.»
+2. **Por qué.** Se probó crear contactos sin número y WhatsApp no los asocia al usuario (`§PF643` punto 8). **No volver a crearlos.**
+3. **Contactos** (`16_ContactsSync.gs`; `Contactos_Secundario`, `Código.gs`). Solo hay contacto con número; lleva la línea `USUARIO_WSP:`. Una cuenta con solo usuario se une al contacto del teléfono que tenga ese mismo usuario. El contacto sin número creado antes se elimina como obsoleto en la siguiente sincronización, o recibe el número si ya lo hay con el mismo usuario.
+4. **Mensaje «Celular»** (`_obtenerDatosSinCelular()`, `30_Mensajes.gs`). Lista a todo activo sin número, tenga o no usuario, y el texto dice «dejen su número de WhatsApp por este chat».
+5. **Sin cambios.** La marca «(ω)» (celular o usuario: se le puede etiquetar), la regla de registro del bot y de `admin.html` (celular o usuario) y la agrupación de personas (`§PF638`).
+6. **Prueba.** Node con las dos sincronizaciones y People simulado: no se crea ningún contacto sin número y repetir no duplica. Validadores en verde.
