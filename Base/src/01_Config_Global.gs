@@ -384,6 +384,7 @@ var CFG = {
   // PF144 (21-oct-2026): índice 'T|S|P' -> id de archivo de currentriverrace del cruce de meta, en la caché del script. [→ Contexto_Base_Web.md §PF144]
   CRUCE_META_IDX_TTL_SEG: 6 * 60 * 60, // 6 h (máximo de CacheService)
   CRUCE_META_IDX_REFRESCO_MIN_MS: 5 * 60 * 1000, // mínimo entre dos listados de Drive por una clave que falta
+  CRUCE_META_AUSENTE_TTL_SEG: 6 * 60 * 60, // PF634: cuánto se recuerda que un archivo de un periodo ya pasado no existe en Drive (no se vuelve a listar por él)
 
   // FASE 6 (05-ago-2026, cierre del plan de migración Plantillas -> Menú): [→ Contexto_Base_Web.md §01B055]
 

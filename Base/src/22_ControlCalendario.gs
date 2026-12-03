@@ -1208,11 +1208,12 @@ function _cruceMetaDesdeJsonDrive_(clanOTag, pIdx, temporada) { // PF407: acepta
     var claveArch = Number(temporada) + '|' + (periodIdxToSectionIndex(pIdx) + 1) + '|' + pIdx;
     var idArch = ent.ids[claveArch];
     // Falta la clave en un índice que viene de la caché: puede ser un archivo creado después de listar. Se relista, con piso de tiempo para no listar en cada consulta de una clave que de verdad no existe.
-    if (!idArch && !ent.fresco && (Date.now() - ent.t) > CFG.CRUCE_META_IDX_REFRESCO_MIN_MS) {
+    if (!idArch && !ent.fresco && (Date.now() - ent.t) > CFG.CRUCE_META_IDX_REFRESCO_MIN_MS && !_cruceMetaAusenteConfirmada_(nombre, claveArch, temporada, pIdx)) {
       var _edadIdxMed = Math.round((Date.now() - ent.t) / 1000); // PF627: medidor del re-listado (≈8 s por clan cada hora en el registro del 3-dic-2026)
       ent = _cruceMetaListarIndiceDrive_(nombreClan, nombre);
       _CRUCE_META_JSON_IDX[nombre] = ent;
       idArch = ent.ids[claveArch];
+      if (!idArch) _cruceMetaMarcarAusente_(nombre, claveArch, temporada, pIdx);
       Logger.log('[TorneosMed][medidor] re-listado de "' + nombre + '" porque la clave ' + claveArch + ' no estaba en el índice de la caché (edad ' + _edadIdxMed + ' s, mínimo ' +
                  Math.round(CFG.CRUCE_META_IDX_REFRESCO_MIN_MS / 1000) + ' s): ' + (idArch ? 'ahora SÍ existe en Drive' : 'sigue sin existir (se volverá a listar cada vez que pase el mínimo)') + '.');
     }
@@ -1295,6 +1296,36 @@ function _cruceMetaPrefijoCache_() {
 }
 
 /** PF144: índice guardado en la caché del script, o null si no hay (nunca guardado, vencido o evicto). Devuelve { t, fresco: false, ids }. */
+/**
+ * PF634 (3-dic-2026): memoria de «este archivo no existe en Drive». Sin ella, una clave que falta en el índice (p. ej. T39, semana 1, periodo 6 de GrupoXTerna™3 y Mini乂Ternas™) hacía volver a listar la carpeta (≈10 s por clan) cada vez que el índice cacheado pasaba de 5 min.
+ * Solo se recuerda para periodos que ya no pueden aparecer: de otra temporada o anteriores al periodo anterior al actual; un archivo del periodo en curso o del inmediato sí puede crearse después y se sigue buscando como antes. Dura CFG.CRUCE_META_AUSENTE_TTL_SEG (6 h, el máximo de CacheService); un error de caché equivale a «no confirmada» (se lista como antes).
+ */
+function _cruceMetaAusenteEsAntigua_(temporada, pIdx) {
+  try {
+    var ctx = _getCtx();
+    if (String(Number(temporada)) !== String(Number(ctx.temporada))) return true;
+    return Number(pIdx) < Number(ctx.periodIndex) - 1;
+  } catch (e) {
+    return false;
+  }
+}
+function _cruceMetaAusenteClave_(nombre, claveArch) {
+  return 'CRUCE_META_AUS_' + (_cruceMetaPrefijoCache_().replace('CRUCE_META_IDX_', '')) + nombre + '|' + claveArch;
+}
+function _cruceMetaAusenteConfirmada_(nombre, claveArch, temporada, pIdx) {
+  try {
+    if (!_cruceMetaAusenteEsAntigua_(temporada, pIdx)) return false;
+    return !!CacheService.getScriptCache().get(_cruceMetaAusenteClave_(nombre, claveArch));
+  } catch (e) {
+    return false;
+  }
+}
+function _cruceMetaMarcarAusente_(nombre, claveArch, temporada, pIdx) {
+  try {
+    if (!_cruceMetaAusenteEsAntigua_(temporada, pIdx)) return;
+    CacheService.getScriptCache().put(_cruceMetaAusenteClave_(nombre, claveArch), '1', CFG.CRUCE_META_AUSENTE_TTL_SEG);
+  } catch (e) { /* sin caché: se vuelve a listar como antes */ }
+}
 function _cruceMetaIndiceDesdeCache_(nombre) {
   try {
     var raw = CacheService.getScriptCache().get(_cruceMetaPrefijoCache_() + nombre);
