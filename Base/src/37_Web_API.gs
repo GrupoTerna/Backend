@@ -91,7 +91,7 @@ var WEB_MANUAL_PREFIJO_NOMBRE = 'Manual de la web - ';
 var WEB_MANUAL_FRENO_SEG = 60;
 // §PF613: versión de la web (CACHE_NAME de su sw.js publicado) y formato del manual (súbelo si cambia cómo se dibuja el Doc: _webManualArmarDoc(), _webManualEscribirBloques() o los colores WEB_MANUAL_COLOR). Con cualquiera de los dos distinto, los manuales se regeneran.
 var WEB_MANUAL_URL_SW = 'https://grupoterna.github.io/Web/sw.js';
-var WEB_MANUAL_FORMATO = 4;
+var WEB_MANUAL_FORMATO = 5;
 // Paleta del manual (§PF620; colores tomados del PDF que ajustó la usuaria): la usan _webManualArmarDoc() y _webManualEscribirBloques(), para que todos los manuales salgan con el mismo estilo.
 var WEB_MANUAL_COLOR = {
   titulo: '#8E7CC3', subtitulo: '#999999', encabezado: '#674EA7',
@@ -1079,6 +1079,11 @@ function _webManualArmarDoc(body, admin, catalogo, version) {
     _webManualTextoNormal_(vineta);
     vineta.setGlyphType(DocumentApp.GlyphType.BULLET);
     vineta.setSpacingAfter(3);
+    var corteClan = lineasCuentas[l].indexOf(' — '); // el nombre del clan va en negrita; las cuentas, normales
+    if (corteClan > 0) {
+      var tVineta = vineta.editAsText();
+      tVineta.setBold(0, corteClan - 1, true);
+    }
   }
   if (lineasCuentas.length) {
     var aire = body.appendParagraph('');
