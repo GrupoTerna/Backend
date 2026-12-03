@@ -36,7 +36,7 @@ AVISO PARA CUALQUIER IA O PERSONA QUE EDITE ESTE PROYECTO:
    y es más difícil de manejar en archivos largos.
 */
 
-/* CÓDIGO CONSOLIDADO GENERADO EL 03/12/2026 02:00:39 */
+/* CÓDIGO CONSOLIDADO GENERADO EL 03/12/2026 02:19:47 */
 
 
 
@@ -55960,9 +55960,11 @@ function actualizarDocParticipantesCalificadosTorneo(ctxParam) {
   for (var ci = 0; ci < tagsOrden.length; ci++) porClan[tagsOrden[ci]] = [];
 
   var totalCalificados = 0;
+  var rosterVig = _rosterTernaVigente_(); // §PF632: quien ya salió de los clanes Terna no califica
   for (var i = 0; i < dirData.length; i++) {
     var r = dirData[i];
     if (String(r[IC.ESTADO - 1]) !== 'Activo') continue;
+    if (_yaNoEstaEnTerna_(rosterVig, r[IC.TAG - 1])) continue;
     var clanTag = _clanTagDeFilaORespaldo_(r[IC.CLAN_TAG - 1], r[IC.CLAN - 1]); // PF409: el clan se compara por Tag
     if (CFG.TERNA_TAGS.indexOf(clanTag) < 0) continue;
     if (!minTPorTag.hasOwnProperty(clanTag)) continue; // clan sin Min_T definido (no es Terna), no califica
@@ -57954,9 +57956,11 @@ function actualizarDocNoCalificadosTorneo(ctxParam) {
   var filas = [['Nombre', 'Clan', 'Ataques semana', 'Medallas de guerra', 'Barcos (prom.)', 'Motivo por el que no califica']];
   var totalEvaluados = 0, totalNoCalificados = 0;
 
+  var rosterVig = _rosterTernaVigente_(); // §PF632: quien ya salió de los clanes Terna no se evalúa
   for (var i = 0; i < dirData.length; i++) {
     var r = dirData[i];
     if (String(r[IC.ESTADO - 1]) !== 'Activo') continue;
+    if (_yaNoEstaEnTerna_(rosterVig, r[IC.TAG - 1])) continue;
     var clanTag = _clanTagDeFilaORespaldo_(r[IC.CLAN_TAG - 1], r[IC.CLAN - 1]); // PF409: el clan se compara por Tag
     if (CFG.TERNA_TAGS.indexOf(clanTag) < 0) continue;
 
@@ -58114,9 +58118,11 @@ function _evaluarCalificacionSorteo_(ctxParam) {
   _medidorTermina_('Calificación del sorteo: leer el Directorio', tMedS2_, dataDir.length + ' fila(s)');
   var evaluados = [];
 
+  var rosterVig = _rosterTernaVigente_(); // §PF632
   for (var i = 0; i < dataDir.length; i++) {
     var fila = dataDir[i];
     if (String(fila[DC.ESTADO - 1] || '').trim() !== 'Activo') continue;
+    if (_yaNoEstaEnTerna_(rosterVig, fila[DC.TAG - 1])) continue;
 
     var clan = String(fila[DC.CLAN - 1] || '').trim();
     var req = reqPorClan[clan];
@@ -58459,6 +58465,7 @@ function _evaluarCambioRango_(idAscenso, idDescenso) {
   var tMedR3_ = _medidorEmpieza_('Cambio de rango (evaluación): recorrer el padrón (' + dataDir.length + ' fila(s))');
   var latidoMedR_ = Date.now();
 
+  var rosterVig = _rosterTernaVigente_(); // §PF632
   for (var i = 0; i < dataDir.length; i++) {
     if (Date.now() - latidoMedR_ >= 15000) { // §PF630: latido cada 15 s, para saber por dónde iba si hay un corte
       latidoMedR_ = Date.now();
@@ -58466,6 +58473,7 @@ function _evaluarCambioRango_(idAscenso, idDescenso) {
     }
     var fila = dataDir[i];
     if (String(fila[DC.ESTADO - 1] || '').trim() !== 'Activo') continue;
+    if (_yaNoEstaEnTerna_(rosterVig, fila[DC.TAG - 1])) continue;
 
     var clan = String(fila[DC.CLAN - 1] || '').trim();
     var bloqueAsc  = porClanAscenso[clan];
@@ -59299,11 +59307,7 @@ function generarTodosMensajes() {
     // El Google Doc no se toca: el reemplazo se hace aquí, sobre el texto leído. Si el Doc ya no trae esa frase, el
     // texto queda como está y solo se agrega la línea de generación.
     if (pb.categoria === 'Defensas de barcos' && !ctx.esDiaGuerra) {
-      var nombreDiaEntr = diaLetraANombre(ctx.diaLetra);
-      nombreDiaEntr = nombreDiaEntr.charAt(0).toUpperCase() + nombreDiaEntr.slice(1).toLowerCase();
-      contenidoPlant = String(contenidoPlant || '')
-        .replace(/Estamos en d[ií]as de ENTRENAMIENTO/i, 'Hoy es ' + nombreDiaEntr + ' de ENTRENAMIENTO')
-        .replace(/\s+$/, '') + '\n🕒 Generado: ' + horaGeneracionMsj;
+      contenidoPlant = _textoMensajeEntrenamiento_(contenidoPlant, ctx, horaGeneracionMsj);
     }
     bloques.push({
       categoria: pb.categoria, subcategoria: pb.subcategoria,
@@ -59423,6 +59427,35 @@ function generarTodosMensajes() {
 
 // SECCIÓN 2: RESTO DE FUNCIONES (mensajes, helpers internos) — sin cambios de [→ Contexto_Base_Web.md §30B028]
 
+// --- Tema: mensaje de entrenamiento ---
+
+// _esSemanaColiseoCtx_(ctx): true en la última semana de la temporada, también de lunes a miércoles (la API ahí todavía dice «training»). [→ Contexto_Base_Web.md §PF632]
+function _esSemanaColiseoCtx_(ctx) {
+  return String(ctx.periodType || '') === 'colosseum' || _esPeriodoDeColiseo_(ctx.temporada, ctx.periodIndex);
+}
+
+/**
+ * _textoMensajeEntrenamiento_(textoDoc, ctx, horaGeneracion) [→ Contexto_Base_Web.md §PF380, §PF632]
+ * Mensaje de la categoría «Defensas de barcos» en días de entrenamiento, con el día real y la hora de generación. Semana normal:
+ * el texto del Google Doc. Semana de coliseo: no hay barcos, así que el Doc se reemplaza por el aviso de última semana de la
+ * temporada y evaluación de cambios de rango.
+ */
+function _textoMensajeEntrenamiento_(textoDoc, ctx, horaGeneracion) {
+  var dia = diaLetraANombre(ctx.diaLetra);
+  dia = dia.charAt(0).toUpperCase() + dia.slice(1).toLowerCase();
+  var texto;
+  if (_esSemanaColiseoCtx_(ctx)) {
+    texto = '🏟 ⚠ ATENCIÓN FAMILIA TERNA ⚠ 🏟\n\n' +
+      'Hoy es ' + dia + ' de ENTRENAMIENTO ⚔\n\n' +
+      'Es SEMANA DE COLISEO, la ÚLTIMA de la temporada. Esta semana no hay barcos: no hace falta colocar defensas.\n\n' +
+      '📈 Al terminar la temporada se evaluarán los CAMBIOS DE RANGO.\n' +
+      '💪 Cada ataque y cada medalla cuentan: preparen sus mazos y cierren la temporada con todo. ¡El próximo ascenso puede ser el tuyo! 🏆🔥';
+  } else {
+    texto = String(textoDoc || '').replace(/Estamos en d[ií]as de ENTRENAMIENTO/i, 'Hoy es ' + dia + ' de ENTRENAMIENTO').replace(/\s+$/, '');
+  }
+  return texto + '\n🕒 Generado: ' + horaGeneracion;
+}
+
 // --- Tema: datos de entrada de los mensajes ---
 
 function _obtenerDatosPendientes(ss) {
@@ -59451,10 +59484,10 @@ function _obtenerDatosSinCelular(ss) {
     if (String(data[i][IC.ESTADO    - 1]) === 'Activo' &&
         String(data[i][IC.CELULAR   - 1] || '').trim() === '' &&
         CFG.TERNA_TAGS.indexOf(String(data[i][IC.CLAN_TAG - 1])) >= 0) {
-      filtrado.push({ nombre: data[i][IC.NOMBRE - 1], clan: data[i][IC.CLAN - 1] });
+      filtrado.push({ tag: data[i][IC.TAG - 1], nombre: data[i][IC.NOMBRE - 1], clan: data[i][IC.CLAN - 1], clanTag: data[i][IC.CLAN_TAG - 1] });
     }
   }
-  return filtrado;
+  return _filtrarPorRosterVigente_(filtrado, 'Celular');
 }
 
 function _obtenerDatosSinEtiqueta(ss) {
@@ -59467,10 +59500,63 @@ function _obtenerDatosSinEtiqueta(ss) {
     if (String(data[i][IC.ESTADO    - 1]) === 'Activo' &&
         String(data[i][IC.ETIQUETA  - 1]) !== 'Sí' &&
         CFG.TERNA_TAGS.indexOf(String(data[i][IC.CLAN_TAG - 1])) >= 0) {
-      filtrado.push({ nombre: data[i][IC.NOMBRE - 1], clan: data[i][IC.CLAN - 1] });
+      filtrado.push({ tag: data[i][IC.TAG - 1], nombre: data[i][IC.NOMBRE - 1], clan: data[i][IC.CLAN - 1], clanTag: data[i][IC.CLAN_TAG - 1] });
     }
   }
-  return filtrado;
+  return _filtrarPorRosterVigente_(filtrado, 'Etiqueta de miembro');
+}
+
+/**
+ * _rosterTernaVigente_() [→ Contexto_Base_Web.md §PF631, §PF632]
+ * Miembros actuales de los clanes Terna (memberList de la API): { completo, porTag: { TAG: { clanTag, clan } } }. Usa el cache de
+ * clanes de la ejecución y, si no está cargado, lee el checkpoint de Drive (máximo CLANES_SIN_API_MAX_EDAD_MS) sin llamar a la API
+ * ni llenar CACHE_CLAN_DATA, para no cambiar lo que haga después la misma ejecución. `completo` es false si falta algún clan.
+ */
+function _rosterTernaVigente_() {
+  var datos = CACHE_CLAN_DATA;
+  if (!datos) {
+    var cp = _leerProgresoClanesConEdad_();
+    datos = (cp && cp.edadMs <= CLANES_SIN_API_MAX_EDAD_MS) ? cp.clanes : {};
+  }
+  var porTag = {};
+  var completo = true;
+  for (var i = 0; i < CFG.TERNA_TAGS.length; i++) {
+    var cd = datos[CFG.TERNA_TAGS[i]];
+    var miembros = (cd && cd.members) || [];
+    if (!miembros.length) { completo = false; continue; }
+    for (var m = 0; m < miembros.length; m++) {
+      porTag[cleanTag(miembros[m].tag)] = { clanTag: CFG.TERNA_TAGS[i], clan: (cd.info && cd.info.name) || '' };
+    }
+  }
+  return { completo: completo, porTag: porTag };
+}
+
+// _yaNoEstaEnTerna_(roster, tag): true solo si se conocen los miembros de todos los clanes Terna y el tag no está en ninguno (las cuentas ocultas a mano no vienen en memberList y no cuentan como salidas). [→ Contexto_Base_Web.md §PF632]
+function _yaNoEstaEnTerna_(roster, tag) {
+  return roster.completo && !roster.porTag[cleanTag(tag)] && !esTagOculto(tag);
+}
+
+/**
+ * _filtrarPorRosterVigente_(filas, etiquetaLog) [→ Contexto_Base_Web.md §PF631]
+ * La hoja Directorio solo se actualiza con runUpdate() / runGuerraRapido(): runPendientesYMensajes() no la toca. Por eso
+ * las listas de «Celular» y «Etiqueta de miembro» se contrastan con los miembros actuales de los clanes Terna: quien ya no
+ * está en ninguno sale de la lista y quien cambió de clan Terna aparece en el actual. Si faltan los miembros de algún clan,
+ * no se descarta a nadie que no se haya encontrado (se conserva el dato del Directorio).
+ */
+function _filtrarPorRosterVigente_(filas, etiquetaLog) {
+  if (!filas.length) return filas;
+  var roster = _rosterTernaVigente_();
+  if (!roster.completo) Logger.log('[Mensajes] ' + etiquetaLog + ': faltan los miembros de al menos un clan; no se descarta a quien no se encuentre.');
+  var salida = [];
+  var fuera = [];
+  filas.forEach(function(f) {
+    if (_yaNoEstaEnTerna_(roster, f.tag)) { fuera.push(String(f.tag)); return; }
+    var a = roster.porTag[cleanTag(f.tag)];
+    if (a && cleanTag(a.clanTag) !== cleanTag(f.clanTag)) { f.clanTag = a.clanTag; if (a.clan) f.clan = a.clan; }
+    salida.push(f);
+  });
+  if (fuera.length) Logger.log('[Mensajes] ' + etiquetaLog + ': ' + fuera.length + ' cuenta(s) «Activo» en el Directorio que ya no están en ningún clan Terna, fuera de la lista: ' + fuera.slice(0, 30).join(', ') + (fuera.length > 30 ? ' ...' : ''));
+  return salida;
 }
 
 /**
@@ -76828,11 +76914,23 @@ function _obtenerOpcionesClanCategoria(categoria) {
   }
 
   // 1) Índice de contenido (caché -> Drive -> reconstrucción).
-  var indice = _getIndiceContenido();
-  for (var k = 0; k < indice.length; k++) {
-    var e = indice[k];
-    agregar(String(e.categoria || '').trim(), e.subcategoria, e.clan, e.contenido, e.docId);
+  function agregarDelIndice() {
+    var indice = _getIndiceContenido();
+    // §PF632: el mensaje de entrenamiento del índice es el Google Doc tal cual (pide defensas de barcos); en semana de coliseo se reemplaza.
+    var ctxColiseo = null;
+    if (categoria === 'Defensas de barcos') {
+      var ctxE = _getCtx();
+      if (!ctxE.esDiaGuerra && _esSemanaColiseoCtx_(ctxE)) ctxColiseo = ctxE;
+    }
+    for (var k = 0; k < indice.length; k++) {
+      var e = indice[k];
+      var texto = ctxColiseo ? _textoMensajeEntrenamiento_(e.contenido, ctxColiseo, _horaLimaMensaje12h(new Date())) : e.contenido;
+      agregar(String(e.categoria || '').trim(), e.subcategoria, e.clan, texto, ctxColiseo ? '' : e.docId);
+    }
   }
+  // §PF632: en «Defensas de barcos» manda lo generado en la hoja Mensajes (día real, coliseo y hora); el índice queda de respaldo.
+  var indiceAlFinal = (categoria === 'Defensas de barcos');
+  if (!indiceAlFinal) agregarDelIndice();
 
   // 2) Hojas en vivo (Mensajes), con fallback a Backup_Mensajes.csv (24-sep-2026,
   // pedido del usuario) si Sheets no está disponible o la hoja está vacía --
@@ -76855,6 +76953,7 @@ function _obtenerOpcionesClanCategoria(categoria) {
       );
     }
   }
+  if (indiceAlFinal) agregarDelIndice();
   return opciones;
 }
 
@@ -85893,6 +85992,7 @@ function _adminDocLeerEquipo_() {
     if (nombresPorTag[tg].length > 0) porClan[tg].nombre = nombresPorTag[tg][0];
   }
 
+  var rosterVig = _rosterTernaVigente_(); // §PF632: quien ya salió no figura como líder, colíder ni veterano
   for (var i = 0; i < data.length; i++) {
     var f = data[i];
     var tagClan = String(f[IC.CLAN_TAG - 1] || '').trim();
@@ -85913,7 +86013,7 @@ function _adminDocLeerEquipo_() {
       tag: String(f[IC.TAG - 1] || '').trim(),
       clanTag: tagClan,
       rango: rango,
-      activo: estado === 'Activo',
+      activo: estado === 'Activo' && !_yaNoEstaEnTerna_(rosterVig, f[IC.TAG - 1]), // §PF632
       copas: copasPorTag[String(f[IC.TAG - 1] || '').trim()] || 0
     };
     if (cuenta.tag) cuentaPorTag[cuenta.tag] = cuenta;
