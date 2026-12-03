@@ -36,7 +36,7 @@ AVISO PARA CUALQUIER IA O PERSONA QUE EDITE ESTE PROYECTO:
    y es más difícil de manejar en archivos largos.
 */
 
-/* CÓDIGO CONSOLIDADO GENERADO EL 02/12/2026 18:37:09 */
+/* CÓDIGO CONSOLIDADO GENERADO EL 02/12/2026 19:04:24 */
 
 
 
@@ -63452,10 +63452,29 @@ function _webManualArchivoVigente_(carpeta, nombre, mime) {
   return null;
 }
 
+// _webManualVaciar_(body): deja el cuerpo del Doc con UN solo párrafo vacío y lo devuelve (el título del manual se escribe ahí). Reemplaza a body.clear(), que en un Doc ya generado (cuyo cuerpo termina en tabla o lista) falla con «No se puede eliminar el último párrafo en una sección del documento» (PF615). Un Doc siempre debe terminar en un párrafo: si el último hijo no lo es, se agrega uno antes de quitar nada, y el último párrafo nunca se quita, solo se vacía. [→ Contexto_Base_Web.md §PF615]
+function _webManualVaciar_(body) {
+  var n = body.getNumChildren();
+  if (n === 0 || body.getChild(n - 1).getType() !== DocumentApp.ElementType.PARAGRAPH) body.appendParagraph('');
+  for (var i = body.getNumChildren() - 2; i >= 0; i--) {
+    var hijo = body.getChild(i);
+    try {
+      body.removeChild(hijo);
+    } catch (eQuitar) {
+      if (hijo.getType() === DocumentApp.ElementType.PARAGRAPH) hijo.asParagraph().clear();
+      else throw eQuitar;
+    }
+  }
+  var ultimo = body.getChild(0).asParagraph();
+  ultimo.clear();
+  ultimo.setHeading(DocumentApp.ParagraphHeading.NORMAL).setBold(false).setSpacingAfter(0);
+  return ultimo;
+}
+
 // _webManualArmarDoc(body, admin, catalogo, version): arma TODO el manual de UN administrador: portada, «Tu cuenta» (sus permisos de hoy), las secciones comunes y las de cada permiso que tiene habilitado, en el orden de _webManualSecciones(). Las secciones de función sin texto propio (un permiso nuevo) salen igual, con la etiqueta y descripción del catálogo. [→ Contexto_Base_Web.md §PF607]
 function _webManualArmarDoc(body, admin, catalogo, version) {
-  body.clear();
-  body.appendParagraph('Manual de la web — Familia Terna').setHeading(DocumentApp.ParagraphHeading.TITLE);
+  var primero = _webManualVaciar_(body);
+  primero.setText('Manual de la web — Familia Terna').setHeading(DocumentApp.ParagraphHeading.TITLE);
   body.appendParagraph('Para: ' + admin.nombre).setHeading(DocumentApp.ParagraphHeading.SUBTITLE);
   var ahora = Utilities.formatDate(new Date(), 'America/Lima', 'dd/MM/yyyy HH:mm');
   body.appendParagraph(version).setHeading(DocumentApp.ParagraphHeading.NORMAL).setBold(true);
@@ -63513,17 +63532,29 @@ function _webManualGenerar(admin, catalogo, versionWeb, forzar) {
     pdfBlob = pdfArchivo.getBlob();
   } else {
     var doc = docArchivo ? DocumentApp.openById(docArchivo.getId()) : null;
-    if (!doc) {
-      doc = DocumentApp.create(nombre);
-      var archivoNuevo = DriveApp.getFileById(doc.getId());
+    var crearDoc = function () {
+      var nuevo = DocumentApp.create(nombre);
+      var archivoNuevo = DriveApp.getFileById(nuevo.getId());
       try {
         archivoNuevo.moveTo(carpeta);
       } catch (eMover) {
         carpeta.addFile(archivoNuevo);
         DriveApp.getRootFolder().removeFile(archivoNuevo);
       }
+      return nuevo;
+    };
+    if (!doc) doc = crearDoc();
+    try {
+      _webManualArmarDoc(doc.getBody(), admin, catalogo, version);
+    } catch (eArmar) {
+      // Respaldo (PF615): si un Doc ya generado no se deja vaciar, se manda a la papelera y se arma uno nuevo; el manual es 100 % regenerable.
+      if (!docArchivo) throw eArmar;
+      Logger.log('[Manual] El Doc de ' + admin.id + ' no se pudo vaciar (' + eArmar.message + '); se crea uno nuevo.');
+      try { doc.saveAndClose(); } catch (eCerrar) { /* ya cerrado */ }
+      docArchivo.setTrashed(true);
+      doc = crearDoc();
+      _webManualArmarDoc(doc.getBody(), admin, catalogo, version);
     }
-    _webManualArmarDoc(doc.getBody(), admin, catalogo, version);
     doc.saveAndClose();
 
     docId = doc.getId();
