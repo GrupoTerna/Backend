@@ -36,7 +36,7 @@ AVISO PARA CUALQUIER IA O PERSONA QUE EDITE ESTE PROYECTO:
    y es más difícil de manejar en archivos largos.
 */
 
-/* CÓDIGO CONSOLIDADO GENERADO EL 03/12/2026 18:29:04 */
+/* CÓDIGO CONSOLIDADO GENERADO EL 03/12/2026 18:57:11 */
 
 
 
@@ -5598,7 +5598,7 @@ function _definicionNotasColumnas_() {
     { col: IC.PREFIJO, enc: 'Prefijo', texto: 'Prefijo telefónico del país del celular, solo dígitos.' + dirManual + ' Si queda vacío se usa el prefijo por defecto de la configuración (CFG.PREFIJO_DEFAULT).' },
     { col: IC.CELULAR, enc: 'Celular', texto: 'Celular de la cuenta, solo dígitos (mínimo 7; si tiene menos, se descarta). Se escribe a mano. Si queda vacío se intenta restaurar desde Backup_Directorio.csv y, si tampoco está allí, desde la propiedad de respaldo CELULARES_RESPALDO_MANUAL_JSON. Con él se detectan las multicuentas y se arma el enlace de WhatsApp. Hay que llenar al menos uno de los dos: Celular o Usuario_Wsp.' },
     { col: IC.WSP_G, enc: 'WSP(G)', texto: 'Sí si el jugador está en el grupo de WhatsApp de su clan; No si no está. Se escribe a mano (lista Sí/No); el sistema solo acepta Sí o No y la conserva.' + dirCsv },
-    { col: IC.ETIQUETA, enc: 'Etiqueta', texto: 'Sí si la cuenta ya puso su nombre de Clash Royale como etiqueta de miembro en el grupo de WhatsApp. Se escribe a mano (lista Sí/No). Los mensajes piden la etiqueta a las cuentas activas de los clanes Terna que no tienen Sí.' + dirCsv },
+    { col: IC.ETIQUETA, enc: 'Etiqueta', texto: 'Sí si la cuenta ya puso su nombre de Clash Royale como etiqueta de miembro en el grupo de WhatsApp. Se escribe a mano (lista Sí/No). Los mensajes piden la etiqueta a las cuentas activas de los clanes Terna que no tienen Sí y que tienen Celular o Usuario_Wsp.' + dirCsv },
     { col: IC.PERMISO, enc: 'Permiso', texto: 'Sí o No, a mano (lista desplegable). El sistema la conserva y otras hojas (Control e Historial_A/D) la copian de aquí.' + dirCsv },
     { col: IC.INICIALES, enc: 'Iniciales', texto: 'Sí si el nombre de la cuenta empieza con el prefijo de los clanes Terna; No en los demás casos. La calcula el sistema aunque la celda tenga lista Sí/No: no sirve cambiarla a mano.' },
     { col: IC.ESTADO, enc: 'Estado', texto: 'Activo si la cuenta está hoy en la lista de miembros de un clan que el sistema sigue; Inactivo si es un administrador que ya no está. Las cuentas inactivas que no son administradoras no se muestran aquí: quedan en la hoja Inactivos.' },
@@ -59927,7 +59927,7 @@ function generarTodosMensajes() {
     }
   }
 
-  // 3. CELULAR (activos sin número, aunque tengan usuario de WhatsApp) [→ Contexto_Base_Web.md §PF644]
+  // 3. CELULAR (activos sin número ni usuario de WhatsApp; el texto pide solo el número) [→ Contexto_Base_Web.md §PF648]
   if (sinCelular.length > 0) {
     var clanesCel = _agruparPorClanOrdenado(sinCelular, clanOrden);
     var msjCelBase  = '⚠ AVISO IMPORTANTE ⚠\n' +
@@ -60222,6 +60222,7 @@ function _obtenerDatosSinCelular(ss) {
   for (var i = 0; i < data.length; i++) {
     if (String(data[i][IC.ESTADO    - 1]) === 'Activo' &&
         String(data[i][IC.CELULAR   - 1] || '').trim() === '' &&
+        !_limpiarUsuarioWsp_(data[i][IC.USUARIO_WSP - 1]) && // con usuario ya se le puede agregar al grupo [→ Contexto_Base_Web.md §PF648]
         CFG.TERNA_TAGS.indexOf(String(data[i][IC.CLAN_TAG - 1])) >= 0) {
       filtrado.push({ tag: data[i][IC.TAG - 1], nombre: data[i][IC.NOMBRE - 1], clan: data[i][IC.CLAN - 1], clanTag: data[i][IC.CLAN_TAG - 1] });
     }
@@ -60234,14 +60235,19 @@ function _obtenerDatosSinEtiqueta(ss) {
   if (!sh || sh.getLastRow() < 2) return [];
   var data = sh.getRange(2, 1, sh.getLastRow() - 1, DIR_SHEET_COLS).getValues();
   var filtrado = [];
+  var sinContacto = 0;
   for (var i = 0; i < data.length; i++) {
     // NOTA: "Iniciales" ya NO se exige aquí. Es un campo distinto (identificación/ [→ Contexto_Base_Web.md §30B040]
     if (String(data[i][IC.ESTADO    - 1]) === 'Activo' &&
         String(data[i][IC.ETIQUETA  - 1]) !== 'Sí' &&
         CFG.TERNA_TAGS.indexOf(String(data[i][IC.CLAN_TAG - 1])) >= 0) {
+      // Solo se pide la etiqueta a quien se puede agregar al grupo: con Celular o Usuario_Wsp [→ Contexto_Base_Web.md §PF647]
+      var cel = soloDigitos(data[i][IC.CELULAR - 1]);
+      if ((cel === '' || cel === '0') && !_limpiarUsuarioWsp_(data[i][IC.USUARIO_WSP - 1])) { sinContacto++; continue; }
       filtrado.push({ tag: data[i][IC.TAG - 1], nombre: data[i][IC.NOMBRE - 1], clan: data[i][IC.CLAN - 1], clanTag: data[i][IC.CLAN_TAG - 1] });
     }
   }
+  if (sinContacto) Logger.log('[Mensajes] Etiqueta de miembro: ' + sinContacto + ' cuenta(s) sin etiqueta fuera de la lista por no tener Celular ni Usuario_Wsp.');
   return _filtrarPorRosterVigente_(filtrado, 'Etiqueta de miembro');
 }
 
