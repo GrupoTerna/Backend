@@ -1488,6 +1488,9 @@ function _quitarFilasCeroSinClub_(aplicar) {
   }
 }
 
+// Días en cero del día de la salida que la usuaria pidió quitar, uno por uno (clave «#TAG|#CLANTAG|dd/mm/aaaa»). No es una regla general: un cero el día de salida puede ser real. [→ Contexto_Base_Web.md §PF646]
+var CGW_DIAS_CERO_SALIDA_CONFIRMADOS_ = { '#Q28U0Y9UQ|#GCRG8L00|04/07/2026': true };
+
 /**
  * _diasCeroSinClubGuerraPlan_(filas, set)  [→ Contexto_Base_Web.md §PF645]
  * Función pura. filas: filas de Backup_Guerra.csv sin encabezado. set: claves «#TAG|temporadaRoyale:semana». Elige las filas diarias «Reconstruido» en cero de esas
@@ -1505,6 +1508,12 @@ function _diasCeroSinClubGuerraPlan_(filas, set) {
   var borrar = {}, semanas = {}, n = 0, protegidas = 0;
   filas.forEach(function (f, idx) {
     var k = claveDe(f);
+    var claveSalida = celda(f, GC.TAG).toUpperCase() + '|' + celda(f, GC.CLAN_TAG).toUpperCase() + '|' + celda(f, GC.FECHA).slice(0, 10);
+    if (CGW_DIAS_CERO_SALIDA_CONFIRMADOS_[claveSalida] === true) { // §PF646: cualquier Origen, pero solo si sigue en cero
+      if ([GC.ATAQUES_HOY, GC.BARCOS].some(function (c) { return Number(celda(f, c)) > 0; })) protegidas++;
+      else { borrar[idx] = true; semanas[k] = true; n++; }
+      return;
+    }
     if (set[k] !== true) return;
     if (!_origenGuerraEs_(celda(f, GC.ORIGEN), 'Reconstruido') || conActividad[k + '|' + celda(f, GC.CLAN_TAG)]) { protegidas++; return; }
     borrar[idx] = true; semanas[k] = true; n++;
