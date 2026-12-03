@@ -928,14 +928,51 @@ function _ataquesCumplenRequisito(p, qty) {
 }
 
 /**
+ * _medallasExigidas_(minimo, factor) [→ Contexto_Base_Web.md §PF640]
+ * 3-dic-2026 (pedido de la usuaria): el mínimo de medallas que se exige en una semana donde el clan cruzó la meta antes del domingo. El domingo opcional es 1 de los 4 días
+ * de guerra, así que se exige el 75 % (factor 0.75). `factor` 1 o ausente = sin rebaja. Se redondea hacia arriba (sin decimales en medallas).
+ */
+function _medallasExigidas_(minimo, factor) {
+  var m = Number(minimo) || 0;
+  var f = (factor === undefined || factor === null || !isFinite(Number(factor))) ? 1 : Math.max(0, Math.min(1, Number(factor)));
+  if (f >= 1) return m;
+  return Math.ceil(m * f - 1e-9);
+}
+
+/**
+ * _factorMedallasPorExentos_(p) [→ Contexto_Base_Web.md §PF640]
+ * `p` = { semanasEval, ataquesExentos } (lo que devuelve _getTrofeosYAtaquesSemanalesPorTag()). Cada día opcional por cruce de meta suma 4 en ataquesExentos y vale 1/4 de semana
+ * (4 exentos = 1 día = 0.25 semanas → exentos / 16). Factor = (semanas − exentos/16) / semanas: solo rebaja las semanas donde hubo domingo opcional y deja las demás completas.
+ * 1 si no hay semanas evaluadas ni exentos.
+ */
+function _factorMedallasPorExentos_(p) {
+  var n = Number(p && p.semanasEval) || 0;
+  var ex = Number(p && p.ataquesExentos) || 0;
+  if (!(n > 0) || !(ex > 0)) return 1;
+  return Math.max(0, (n - ex / 16) / n);
+}
+
+/**
+ * _notaMedallasRebajadas_(qty, factor) [→ Contexto_Base_Web.md §PF640]
+ * Texto para los avisos: '' sin rebaja; con rebaja, ', rebajado a N por domingo opcional'.
+ */
+function _notaMedallasRebajadas_(qty, factor) {
+  var f = (factor === undefined || factor === null) ? 1 : Number(factor);
+  if (!(f < 1)) return '';
+  return ', rebajado a ' + _medallasExigidas_(qty, f) + ' por domingo opcional';
+}
+
+/**
  * _fameCumpleRequisito(p, qty) [→ Contexto_Base_Web.md §28B087]
+ * PF640 (3-dic-2026): las semanas con domingo opcional por cruce de meta exigen el 75 % (ver _factorMedallasPorExentos_()); las demás, el 100 %.
  */
 function _fameCumpleRequisito(p, qty) {
   var q = Number(qty) || 0;
   if (p && Number(p.semanasEval) > 0 && p.fameSuma !== undefined && p.fameSuma !== null) {
-    return (Number(p.fameSuma) || 0) >= q * Number(p.semanasEval);
+    var semanasExigidas = Number(p.semanasEval) - (Number(p.ataquesExentos) || 0) / 16; // PF640
+    return (Number(p.fameSuma) || 0) >= q * semanasExigidas - 1e-9;
   }
-  return (p ? (Number(p.fameProm) || 0) : 0) >= q;
+  return (p ? (Number(p.fameProm) || 0) : 0) >= q * _factorMedallasPorExentos_(p) - 1e-9;
 }
 
 /**

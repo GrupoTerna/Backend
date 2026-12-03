@@ -925,7 +925,7 @@ function _ncTextoRequisito(reqMinCR, reqAtaques) {
 function _ncTextoRequisitoVsReal(reqMinCR, reqAtaques, promedios) {
   var partes = [];
   if (reqMinCR && reqMinCR.activo) {
-    partes.push('Medallas ' + _ncFmtNum(promedios.fameProm) + ' (se pide ' + reqMinCR.qty + ')');
+    partes.push('Medallas ' + _ncFmtNum(promedios.fameProm) + ' (se pide ' + reqMinCR.qty + _notaMedallasRebajadas_(reqMinCR.qty, _factorMedallasPorExentos_(promedios)) + ')'); // PF640
   }
   if (reqAtaques && reqAtaques.activo) {
     // 19-sep-2026: aviso de exoneración por domingo opcional, mismo criterio y [→ Contexto_Base_Web.md §29B025]

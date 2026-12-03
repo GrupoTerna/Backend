@@ -1437,7 +1437,7 @@ function _requisitosIncumplidosCR_(bloque, rolKey, glob, prom, miembroVigente, w
   glob = glob || {};
   function num(n) { return String(Math.round((Number(n) || 0) * 10) / 10); }
   if (minCR && minCR.activo && !_fameCumpleRequisito(prom, minCR.qty)) {
-    out.push('Medallas ' + num(prom.fameProm) + ' (se pide ' + minCR.qty + ')');
+    out.push('Medallas ' + num(prom.fameProm) + ' (se pide ' + minCR.qty + _notaMedallasRebajadas_(minCR.qty, _factorMedallasPorExentos_(prom)) + ')'); // PF640
   }
   if (atq && atq.activo && !_ataquesCumplenRequisito(prom, atq.qty)) {
     var exentos = Number(prom.ataquesExentos) > 0 ? ', ' + prom.ataquesExentos + ' exonerados por domingo opcional' : '';
