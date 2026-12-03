@@ -79,13 +79,22 @@ function SincronizarDesdeWebAPI() {
     return;
   }
 
-  // 2. Mapear e indexar acumulando por teléfono (Garantiza consistencia multi-cuenta)
+  // 2. Mapear e indexar acumulando por teléfono o, si no hay, por usuario de WhatsApp (Garantiza consistencia multi-cuenta)
   var grupos = {};
-  for (var i = 0; i < contactosAPI.length; i++) {
-    var c = contactosAPI[i];
+  function telefonoDe(c) { return String(c.telefono_completo || c.phone || '').replace(/[^\d+]/g, ''); }
+  // Primero los que tienen teléfono: una cuenta con solo usuario se une al contacto del teléfono con ese mismo usuario.
+  var ordenados = contactosAPI.filter(function(c) { return telefonoDe(c); })
+    .concat(contactosAPI.filter(function(c) { return !telefonoDe(c); }));
+  var telefonoPorUsuario = {};
+  for (var i = 0; i < ordenados.length; i++) {
+    var c = ordenados[i];
 
-    var phone = String(c.telefono_completo || c.phone || '').replace(/[^\d+]/g, '');
-    if (!phone) continue;
+    var phone = telefonoDe(c);
+    var usuario = String(c.usuario_wsp || '').trim().replace(/^@+/, '').trim();
+    var usuarioMin = usuario.toLowerCase();
+    if (!phone && !usuario) continue;
+    var clave = phone || telefonoPorUsuario[usuarioMin] || ('u:' + usuarioMin);
+    if (phone && usuario && !telefonoPorUsuario[usuarioMin]) telefonoPorUsuario[usuarioMin] = phone;
 
     // Prioridad absoluta a la columna 'jugador' que envía tu Web App principal
     var jugadorTexto = String(c.jugador || c.nombre || 'Sin Nombre').trim();
@@ -96,9 +105,10 @@ function SincronizarDesdeWebAPI() {
     // Puede venir null/undefined si el clan todavía no tiene código asignado.
     var codigoClanItem = (c.codigo_clan !== undefined && c.codigo_clan !== null) ? Number(c.codigo_clan) : null;
 
-    if (!grupos[phone]) {
-      grupos[phone] = {
+    if (!grupos[clave]) {
+      grupos[clave] = {
         phone: phone,
+        usuarios: [],
         listaJugadores: [],
         clan: String(c.clan || 'Sin Clan').trim(),
         rango: String(c.rango || c.rango_puest || 'Miembro').trim(),
@@ -110,14 +120,15 @@ function SincronizarDesdeWebAPI() {
       };
     }
 
-    var g = grupos[phone];
+    var g = grupos[clave];
+    if (usuario && !g.usuarios.some(function(u) { return u.toLowerCase() === usuarioMin; })) g.usuarios.push(usuario);
     // Acumulamos de manera única para evitar nombres duplicados en la cadena
     if (jugadorTexto && g.listaJugadores.indexOf(jugadorTexto) < 0) g.listaJugadores.push(jugadorTexto);
     if (tagItem && g.tags.indexOf(tagItem) < 0) g.tags.push(tagItem);
     if (codigoClanItem !== null && g.codigosClan.indexOf(codigoClanItem) < 0) g.codigosClan.push(codigoClanItem);
   }
 
-  Logger.log('[SecundarioSync] Total números de teléfono únicos a procesar: ' + Object.keys(grupos).length);
+  Logger.log('[SecundarioSync] Total contactos únicos a procesar (por teléfono o usuario): ' + Object.keys(grupos).length);
 
   // 3. Caché de Etiquetas (ContactGroups) en el Correo Secundario
   var groupMap = {};
@@ -176,6 +187,9 @@ function SincronizarDesdeWebAPI() {
             var ph = person.phoneNumbers[0].canonicalForm || person.phoneNumbers[0].value;
             ph = String(ph).replace(/[^\d+]/g, '');
             existingContacts[ph] = person;
+          } else {
+            var usuariosBio = _usuariosWspDeBioSec_(bio);
+            if (usuariosBio.length) existingContacts['u:' + usuariosBio[0].toLowerCase()] = person;
           }
         }
       }
@@ -187,13 +201,15 @@ function SincronizarDesdeWebAPI() {
 
   Logger.log('[SecundarioSync] Contactos CR previos en cuenta secundaria: ' + Object.keys(existingContacts).length);
 
+  var asignados = _emparejarContactosSec_(grupos, existingContacts);
+
   // 5. Crear o Actualizar en la cuenta secundaria
   var creados = 0;
   var actualizados = 0;
   // Acumuladores para el resumen por clan del final (mismo esquema que Base).
   var resumen = { creados: [], actualizados: [], eliminados: [], fallidos: [], noEliminados: [] };
 
-  for (var phone in grupos) {
+  for (var clave in grupos) {
     if (Date.now() - startTime > MAX_TIME) {
       Logger.log('[SecundarioSync] Tiempo límite alcanzado. Guardando lo avanzado. No se elimina ningún contacto en esta ejecución.');
       Logger.log('[SecundarioSync] Procesados -> Creados: ' + creados + ', Actualizados: ' + actualizados);
@@ -202,7 +218,8 @@ function SincronizarDesdeWebAPI() {
       return;
     }
 
-    var g = grupos[phone];
+    var g = grupos[clave];
+    var existente = asignados[clave];
     // El nombre unificado usando la columna Jugador
     var contactName = g.listaJugadores.join(' / ');
 
@@ -217,12 +234,13 @@ function SincronizarDesdeWebAPI() {
       contactName = contactName + ' (C-' + codigosOrdenados.join(',') + ')';
     }
 
-    var bioText = '[CLASH ROYALE DATA]\nTEL: ' + phone + '\nTAGS: ' + g.tags.join(', ') + '\nCLAN: ' + g.clan + '\nRANGO: ' + g.rango;
+    var bioText = '[CLASH ROYALE DATA]' + (g.phone ? '\nTEL: ' + g.phone : '') +
+      (g.usuarios.length ? '\nUSUARIO_WSP: ' + g.usuarios.join(', ') : '') + '\nTAGS: ' + g.tags.join(', ') + '\nCLAN: ' + g.clan + '\nRANGO: ' + g.rango;
     var clanGroupRes = getOrCreateGroup(g.clan);
 
     var personObj = {
       names: [{ givenName: contactName }],
-      phoneNumbers: [{ value: phone }],
+      phoneNumbers: g.phone ? [{ value: g.phone }] : [],
       biographies: [{ value: bioText }]
     };
 
@@ -231,9 +249,9 @@ function SincronizarDesdeWebAPI() {
     }
 
     try {
-      if (existingContacts[phone]) {
-        var resourceName = existingContacts[phone].resourceName;
-        var etag = existingContacts[phone].etag;
+      if (existente) {
+        var resourceName = existente.resourceName;
+        var etag = existente.etag;
         personObj.etag = etag;
         People.People.updateContact(personObj, resourceName, { updatePersonFields: 'names,phoneNumbers,biographies,memberships' });
         actualizados++;
@@ -264,8 +282,8 @@ function SincronizarDesdeWebAPI() {
         for (var intento = 1; intento <= 3 && !reintentoOk; intento++) {
           Utilities.sleep(2000 * intento);
           try {
-            if (existingContacts[phone]) {
-              People.People.updateContact(personObj, existingContacts[phone].resourceName, { updatePersonFields: 'names,phoneNumbers,biographies,memberships' });
+            if (existente) {
+              People.People.updateContact(personObj, existente.resourceName, { updatePersonFields: 'names,phoneNumbers,biographies,memberships' });
               actualizados++;
               resumen.actualizados.push({ nombre: contactName, clan: g.clan });
             } else {
@@ -304,9 +322,11 @@ function SincronizarDesdeWebAPI() {
   // ejecución. Esto es independiente de si la escritura de ese contacto tuvo
   // éxito o falló más arriba: un fallo temporal de cuota nunca provoca un
   // borrado, porque el teléfono sigue en "grupos" y nunca se considera huérfano.
+  var usados = {};
+  for (var aKey in asignados) usados[asignados[aKey].resourceName] = true;
   var orphanPhones = [];
   for (var ePhone in existingContacts) {
-    if (!grupos[ePhone]) orphanPhones.push(ePhone);
+    if (!usados[existingContacts[ePhone].resourceName]) orphanPhones.push(ePhone);
   }
 
   var eliminados = 0;
@@ -435,4 +455,42 @@ function _agruparPorClanSec_(lista) {
     mapa[clanKey].push(item.nombre);
   }
   return { mapa: mapa, orden: orden };
+}
+
+// _usuariosWspDeBioSec_(bio): usuarios de WhatsApp anotados en la biografía de un contacto ('USUARIO_WSP: a, b'). [→ Contexto_Base_Web.md §PF641]
+function _usuariosWspDeBioSec_(bio) {
+  var m = String(bio || '').match(/USUARIO_WSP:[ \t]*([^\n]*)/);
+  if (!m) return [];
+  return m[1].split(',').map(function(u) { return u.trim(); }).filter(function(u) { return u; });
+}
+
+// _emparejarContactosSec_(grupos, existentes): PURA. Devuelve { clave del grupo: contacto existente que le toca actualizar }.
+// Primero por clave exacta (teléfono o 'u:usuario'); si no hay, por usuario, para que quien gana o pierde el celular
+// conserve su contacto en vez de borrarse y crearse otro. [→ Contexto_Base_Web.md §PF641]
+function _emparejarContactosSec_(grupos, existentes) {
+  var asignados = {};
+  var usados = {};
+  var clave;
+  for (clave in grupos) {
+    if (existentes[clave]) {
+      asignados[clave] = existentes[clave];
+      usados[existentes[clave].resourceName] = true;
+    }
+  }
+  for (clave in grupos) {
+    if (asignados[clave]) continue;
+    var buscados = grupos[clave].usuarios.map(function(u) { return u.toLowerCase(); });
+    if (!buscados.length) continue;
+    for (var k in existentes) {
+      var p = existentes[k];
+      if (grupos[k] || usados[p.resourceName]) continue;
+      var bio = (p.biographies && p.biographies[0]) ? p.biographies[0].value : '';
+      if (_usuariosWspDeBioSec_(bio).some(function(u) { return buscados.indexOf(u.toLowerCase()) >= 0; })) {
+        asignados[clave] = p;
+        usados[p.resourceName] = true;
+        break;
+      }
+    }
+  }
+  return asignados;
 }
