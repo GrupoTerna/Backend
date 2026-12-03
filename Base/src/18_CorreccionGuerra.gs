@@ -1271,6 +1271,218 @@ function _quitarPerfilSinClan_(aplicar) {
   }
 }
 
+// ----- §PF616: filas de perfil en 0 de quien no figuraba en el clan -----
+
+/**
+ * CGW_FILAS_CERO_SIN_CLUB_PF616 [→ Contexto_Base_Web.md §PF616]
+ * Filas del perfil de RoyaleAPI con 0 ataques y 0 fame de quien no figuraba en ninguna foto de miembros del clan esa semana (semanas con 6 o más fotos,
+ * temporadas RoyaleAPI 133 a 137; 213 filas de 114 jugadores, sacadas con «Consolidados de cambios/analizar_filas_cero.py --lista» el 3-dic-2026).
+ * Formato: tag del jugador -> «temporadaRoyaleAPI:semana» separados por coma. La temporada es la de RoyaleAPI, no la propia.
+ */
+var CGW_FILAS_CERO_SIN_CLUB_PF616 = {
+  '#200RPCYV8L': '133:2,133:3,133:4,133:5',
+  '#200U29J9C9': '133:4,133:5',
+  '#2082RCRLPP': '133:4,133:5',
+  '#208GCR8UYQ': '133:4,133:5',
+  '#208QVCUPU9': '133:5',
+  '#208VQYJVPV': '133:2,133:3,133:4,133:5',
+  '#20GCYPPCRJ': '133:4,133:5',
+  '#20L289JUJJ': '133:5',
+  '#20LRGJP0G2': '133:4',
+  '#20P8CC9G02': '133:3,133:4,133:5',
+  '#20PR89LUGR': '133:3,133:4,133:5',
+  '#20RRJ82CLR': '135:1',
+  '#20UU2PU0QG': '133:5',
+  '#20UUCVQPU8': '133:4,133:5',
+  '#20VLPP2QLU': '133:3,133:4,133:5',
+  '#20YQGJVCR0': '133:4,133:5',
+  '#2200GJV0G': '135:1',
+  '#222PCLQQY2': '135:1',
+  '#228GPYUPUQ': '133:5',
+  '#29PYG2V8Q': '135:1',
+  '#2Q8GJVR8V': '135:3',
+  '#2RVP2J0U8': '133:5',
+  '#8Y90PPQYP': '133:2,133:3,133:4',
+  '#920L08LQP': '133:5',
+  '#928CYUQ9Y': '133:2,133:3',
+  '#98YCLV0RV': '133:3,133:5',
+  '#99899RJ9Y': '133:5',
+  '#9CV0P9UV9': '133:5',
+  '#9GJ8UVJ2J': '133:2,133:3,133:4,133:5',
+  '#9LPLJJV22': '133:3',
+  '#9RCYR9J8V': '133:2',
+  '#9Y88C8U8Y': '133:2,133:3,133:4,133:5',
+  '#C09000VLQ': '133:2,133:3,133:4,133:5',
+  '#C8RJJ8R22': '133:5',
+  '#C8V200V2': '135:1',
+  '#C92GJYP82': '133:3,133:4',
+  '#CC9JP9QQJ': '133:4,133:5',
+  '#CCR20VCVC': '133:3,133:4',
+  '#CRU8CCU2Q': '133:5',
+  '#CRV9J8C9L': '133:4,133:5',
+  '#CV80P2RYP': '133:3,133:4,133:5',
+  '#CVU00C9LV': '133:4,133:5',
+  '#G2CY9RL8R': '133:4,133:5',
+  '#GJQGRC9P': '133:3,133:4,133:5',
+  '#GU2QYVY99': '135:1',
+  '#GVG990CG0': '133:5',
+  '#J2CV9QVL0': '133:4,133:5',
+  '#J9LY0U8JG': '133:4,133:5',
+  '#JCGU28VJV': '133:5',
+  '#JLU999JRU': '133:3,133:5',
+  '#JQ8U8GPCG': '133:2,133:4,133:5',
+  '#JR88CULJ0': '133:5',
+  '#JUJRGR8YL': '133:2,133:3,133:4,133:5',
+  '#JUYLCJGRL': '133:4,133:5',
+  '#JV0UPRQY': '135:1',
+  '#JY9V20C2U': '133:4',
+  '#L8V2GCRCQ': '133:3',
+  '#LPJY28VVU': '133:5',
+  '#LUCQUJJUJ': '135:1',
+  '#LVV2JRRQU': '133:3,133:4,133:5',
+  '#P2Q0QCUPV': '133:4,133:5',
+  '#P9RLYPQCG': '134:1',
+  '#PCV8GCRQ2': '133:4,133:5',
+  '#PGQCPGUGR': '134:1',
+  '#PL0J20JUP': '135:1',
+  '#PR8GJCL0J': '133:3,133:4,133:5',
+  '#Q28U0Y9UQ': '133:2',
+  '#Q8R0YQC2G': '133:4,133:5',
+  '#QGY220UCU': '133:5',
+  '#RQULULJVY': '133:2,133:4,133:5',
+  '#RRVUG2PRQ': '135:1',
+  '#RYQ9UJQ0P': '133:3,133:4,133:5',
+  '#U0RVGYJUJ': '133:5',
+  '#U2229YUJQ': '133:5',
+  '#U8JJGGUGC': '133:3,133:4,133:5',
+  '#U8UU2GL82': '133:4,133:5',
+  '#U8Y2PC20G': '133:5',
+  '#U98RJ28PG': '135:1',
+  '#U9RCY9U28': '133:4,133:5',
+  '#UCCRR9G2G': '135:1',
+  '#UCVP89PJQ': '133:2,133:3',
+  '#UGC2089U2': '133:4,133:5',
+  '#UGURJ0RUJ': '133:4,133:5',
+  '#UP8JYLRYG': '133:5',
+  '#UR98R0VJY': '135:1',
+  '#UU2JVLLLP': '135:1',
+  '#UUPRQJC88': '133:3,133:4,133:5',
+  '#UUR9GLVQG': '133:3,133:4,133:5',
+  '#UUYQ29RCV': '133:4,133:5',
+  '#UVLQ0RC2G': '133:2,133:3,133:4,133:5',
+  '#V99Q89C09': '133:4',
+  '#V9QCYQLLC': '135:1',
+  '#VG2RYYVP': '135:1',
+  '#VGCLGQ0RV': '133:5',
+  '#VGVGCY0R9': '133:4,133:5',
+  '#VJQ8LRLPU': '133:2',
+  '#VJU9PYL2U': '133:5',
+  '#VLGU200JQ': '133:2',
+  '#VLL0QC8UQ': '133:5',
+  '#VLUGPVQ9R': '133:2,133:3,133:4,133:5',
+  '#VQ8G8GJJ9': '133:3,133:4,133:5',
+  '#VQL2JJC0Q': '133:5',
+  '#VQPVV2J2Q': '133:4,133:5',
+  '#VQVLYJQ99': '133:4,133:5',
+  '#VRJYL89RL': '133:2,133:3,133:4,133:5',
+  '#VRL8R022Y': '133:3,133:4,133:5',
+  '#VRRPCJR22': '133:3,133:4,133:5',
+  '#VULPQJC8L': '133:4,133:5',
+  '#VUVC9P8VL': '133:5',
+  '#YLVLU28JJ': '133:5',
+  '#YPQQP8GLL': '133:3,133:4',
+  '#YQQUVQL0P': '133:3,133:4,133:5',
+  '#YVGJ9LGL0': '133:4,133:5',
+  '#YVL882QP9': '133:2,133:3,133:4,133:5'
+};
+var CGW_FILAS_CERO_SIN_CLUB_SET_ = null;
+
+function _cgwFilasCeroSinClubSet_() {
+  if (CGW_FILAS_CERO_SIN_CLUB_SET_) return CGW_FILAS_CERO_SIN_CLUB_SET_;
+  var set = {};
+  Object.keys(CGW_FILAS_CERO_SIN_CLUB_PF616).forEach(function (tg) {
+    CGW_FILAS_CERO_SIN_CLUB_PF616[tg].split(',').forEach(function (ts) { set[tg + '|' + ts] = true; });
+  });
+  CGW_FILAS_CERO_SIN_CLUB_SET_ = set;
+  return set;
+}
+
+/**
+ * _cgwEsFilaCeroSinClubPF616_(tag, temporadaRoyale, semana, ataques, fame, fuente, clanTag)
+ * true si es una fila del perfil (sin ClanTag, origen «perfil») con 0 ataques y 0 fame de la lista de arriba. Sirve para borrarla y para no volver a guardarla
+ * cuando Tampermonkey la reenvíe. Una fila con algún ataque o fame no coincide nunca, aunque esté en la lista.
+ */
+function _cgwEsFilaCeroSinClubPF616_(tag, temporadaRoyale, semana, ataques, fame, fuente, clanTag) {
+  if (_normalizarClanTagCorreccion(clanTag) !== '') return false;
+  if (String(fuente || '').trim().toLowerCase() !== CGW_ORIGEN_PERFIL) return false;
+  if (Number(ataques) !== 0 || Number(fame) !== 0) return false;
+  return _cgwFilasCeroSinClubSet_()[String(tag).trim().toUpperCase() + '|' + Number(temporadaRoyale) + ':' + Number(semana)] === true;
+}
+
+/**
+ * quitarFilasCeroSinClubRevisar() y quitarFilasCeroSinClub()  (§PF616; se corren a mano desde el editor)
+ * Borran de Correcciones_Guerra.csv las filas de perfil de la lista CGW_FILAS_CERO_SIN_CLUB_PF616 que siguen con 0 ataques y 0 fame. Solo se quita la parte del
+ * perfil: si el jugador-semana trae datos de un clan (Log o Analytics), esos se conservan; la fila desaparece solo cuando no le queda ninguna entrada.
+ * La versión «Revisar» solo cuenta y no escribe nada. Antes de escribir guarda una copia exacta del archivo
+ * (Correcciones_Guerra_antes_quitar_ceros_sin_club_AAAAMMDD_HHmmss.csv) para poder devolverlo. Usa el mismo candado que las correcciones.
+ * Después de borrar, _aplicarCorreccionesGuerraImpl() descarta esas mismas filas si Tampermonkey las vuelve a enviar.
+ */
+function quitarFilasCeroSinClubRevisar() { _quitarFilasCeroSinClub_(false); }
+function quitarFilasCeroSinClub() { _quitarFilasCeroSinClub_(true); }
+
+function _quitarFilasCeroSinClub_(aplicar) {
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(30000)) { Logger.log('[CerosSinClub] Ocupado guardando otra corrección; intenta de nuevo en unos segundos.'); return; }
+  try {
+    var texto = _loadCSVFromDrive(CORRECCIONES_GUERRA_CSV);
+    if (!texto) { Logger.log('[CerosSinClub] ' + CORRECCIONES_GUERRA_CSV + ' no existe o está vacío: nada que hacer.'); return; }
+    var mapa = _cgwLeerOverlayDeTexto_(texto);
+    var claves = Object.keys(mapa);
+    var enLista = Object.keys(_cgwFilasCeroSinClubSet_()).length;
+
+    var gruposConClan = {}; // temporada|semana|tag con alguna entrada de clan
+    claves.forEach(function (k) {
+      var p = k.split('|'); // temporada propia | semana | clantag | tag
+      if (p[2] !== '') gruposConClan[p[0] + '|' + p[1] + '|' + p[3]] = true;
+    });
+
+    var quitar = [], conDatosClan = 0, soloPerfil = 0, yaConValores = [], noPerfil = 0, tagsQuitados = {};
+    claves.forEach(function (k) {
+      var p = k.split('|');
+      if (p[2] !== '') return;
+      var e = mapa[k];
+      var royale = _getTemporadaRoyaleApiDesdePropia(p[0]);
+      var tsKey = String(p[3]).toUpperCase() + '|' + royale + ':' + Number(p[1]);
+      if (_cgwFilasCeroSinClubSet_()[tsKey] !== true) return;
+      if (e.origenPerfil !== CGW_ORIGEN_PERFIL) { noPerfil++; return; }
+      if (Number(e.ataquesSemana) !== 0 || Number(e.fame) !== 0 || Number(e.barcos) > 0) { yaConValores.push(tsKey); return; }
+      quitar.push(k);
+      tagsQuitados[p[3]] = true;
+      if (gruposConClan[p[0] + '|' + p[1] + '|' + p[3]]) conDatosClan++; else soloPerfil++;
+    });
+
+    Logger.log('[CerosSinClub] La lista trae ' + enLista + ' fila(s). En el archivo hay ' + quitar.length + ' para quitar (de ' + Object.keys(tagsQuitados).length + ' jugador(es)): ' +
+      conDatosClan + ' comparten fila con datos de clan (esos datos se conservan) y ' + soloPerfil + ' son solo perfil (la fila desaparece). ' +
+      'No se tocan: ' + yaConValores.length + ' que ya tienen ataques, fame o barcos y ' + noPerfil + ' cuyo origen no es «perfil».' +
+      (yaConValores.length ? ' Con valores: ' + yaConValores.slice(0, 20).join(', ') + (yaConValores.length > 20 ? '…' : '') : ''));
+    if (!quitar.length) return;
+
+    if (!aplicar) {
+      Logger.log('[CerosSinClub] SIMULACIÓN: no se escribió nada. Para aplicar corre quitarFilasCeroSinClub().');
+      return;
+    }
+    quitar.forEach(function (k) { delete mapa[k]; });
+    var sello = Utilities.formatDate(new Date(), Session.getScriptTimeZone() || 'GMT-5', 'yyyyMMdd_HHmmss');
+    var copia = 'Correcciones_Guerra_antes_quitar_ceros_sin_club_' + sello + '.csv';
+    _saveCSVToDrive(copia, texto);
+    _guardarOverlayCorreccionesGuerra(mapa);
+    if (typeof _webUltimaGuerraPreviaInvalidar_ === 'function') _webUltimaGuerraPreviaInvalidar_();
+    Logger.log('[CerosSinClub] LISTO: se quitó la parte de perfil de ' + quitar.length + ' fila(s). Copia previa en ' + copia + '. Para devolverlas, restaura esa copia como Correcciones_Guerra.csv.');
+  } finally {
+    lock.releaseLock();
+  }
+}
+
 // ----- Auditorías de la guerra reconstruida -----
 
 /**
@@ -2971,6 +3183,12 @@ function _aplicarCorreccionesGuerraImpl(correcciones, opciones) {
     var fame = Number(c.fame);
 
     if (!tag || !temporadaRoyale || !semana || isNaN(ataquesSemana) || isNaN(fame)) {
+      omitidas++;
+      continue;
+    }
+
+    // §PF616: fila del perfil en 0 de quien no figuraba en el clan esa semana (ya borrada con quitarFilasCeroSinClub()): no se vuelve a guardar.
+    if (_cgwEsFilaCeroSinClubPF616_(tag, temporadaRoyale, semana, ataquesSemana, fame, c.fuente, c.clanTag)) {
       omitidas++;
       continue;
     }

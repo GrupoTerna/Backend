@@ -82,3 +82,15 @@ for k,v in casos.items():
         for tg,w,t,c in v:
             if tg not in primera or w<primera[tg]: r2[tg].add(w)
 print('tags con filas en 0 sin ser miembro y antes de su primera foto:',len(r2),'con 2+ semanas:',sum(len(s)>1 for s in r2.values()))
+
+# --lista: escribe las filas en 0 de quien no figura en ninguna foto de una semana bien cubierta (>=6 fotos), una por línea: tag,temporadaRoyaleAPI,semana. [→ Contexto_Base_Web.md §PF616]
+import sys
+if '--lista' in sys.argv:
+    filas=[]
+    for k,v in casos.items():
+        if k[0]!='no miembro': continue
+        for tg,w,t,c in v:
+            filas.append((tg,int(w[0][2:])+OFF,int(w[1][2:])))
+    filas=sorted(set(filas))
+    print('LISTA',len(filas))
+    for tg,te,se in filas: print('FILA',tg,te,se,sep=',')
