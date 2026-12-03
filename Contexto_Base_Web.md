@@ -637,6 +637,7 @@ Las secciones `### PFxxx` están repartidas por el archivo (no van en orden de n
 | `PF634` | **Registro de `runGuerra` del 3-dic-2026: fechas del respaldo (paso 7) y archivo de Drive que no existe (paso 4) sin repetir trabajo** (3-dic-2026, Lima; `05_Backup_CSV.gs`, `22_ControlCalendario.gs`, `01_Config_Global.gs`; probado solo en Node; sin probar en Apps Script real) |
 | `PF635` | **Dashboard: `CR_Lista` se lee una vez por ejecución y `Min_G` anota sus tramos lentos** (3-dic-2026, Lima; `26_Torneos_Core.gs`, `10_ClanSheet.gs`; commit `b3d8fd99`; probado solo con `node --check` y el validador; sin probar en Apps Script real) |
 | `PF636` | **README de cada página de `Web`: qué hay en cada sección** (3-dic-2026, Lima; pedido de la usuaria; `Web` `scripts/generar-paginas.js`, commits `9cd5f25` y `591d774`; probado con `npm test` y en jsdom) |
+| `PF637` | **Usuario de WhatsApp como alternativa al celular** (3-dic-2026, Lima; pedido de la usuaria; columna `Usuario_Wsp` en Directorio e Inactivos; bot, web y Mensajes; probado solo en Node y en navegador emulado; sin probar en Apps Script real) |
 
 
 ## Equivalencias de nombres de archivo `.gs`
@@ -12256,3 +12257,14 @@ La usuaria pidió escribir en el contexto el pendiente y la confirmación **ante
 4. **Límite conocido.** Lo que dibuja el JavaScript sale de leer los textos de sus funciones: lo armado con piezas sueltas o que viene de la hoja puede faltar. El README lo avisa. Los README viejos estaban desactualizados (`permisos.html` y `pdf-temporada.js` se añadieron después del 30-nov).
 5. **Prueba.** `test/generar-paginas.test.js` genera en una carpeta temporal (`GENERAR_PAGINAS_SALIDA`) y cuida la forma del resultado y el fallo del `h1` de `index.html`.
 6. **Numeración.** Se empezó como `§PF626`, número que ya usaba otro cambio del `Backend`; el commit `9cd5f25` conserva ese texto y el código usa `§PF636`.
+
+### PF637 — Usuario de WhatsApp como alternativa al celular (3-dic-2026, Lima; pedido de la usuaria; `Backend` commits `8b307aae`, `24ec278`, `eb48781` y `7824252e`; `Web` `6bcde50` y `a0127f6`; sin probar en Apps Script real)
+
+1. **Dato.** Columna nueva `Usuario_Wsp`, al final de Directorio e Inactivos (`IC.USUARIO_WSP` 30, `DC.USUARIO_WSP` 61), para no mover ninguna columna existente. También va en el CSV y el JSON de respaldo. Se guarda sin `@` inicial y como texto (un usuario solo con dígitos no debe volverse número). `migrarAgregarUsuarioWsp()` (`47_Migraciones.gs`) crea la columna; es idempotente.
+2. **Regla de contacto** (`_errorContactoWsp_()`, `01_Config_Global.gs`): hace falta al menos uno de los dos, Celular o Usuario_Wsp. El usuario se valida de forma laxa (3 a 35 caracteres, sin espacios). «Datos de gestión» de la web no la exige a una cuenta que ya no tenía ninguno.
+3. **Bot** (`44_BotWhatsApp.gs`): pregunta primero el usuario; si lo hay, Prefijo y Celular son opcionales.
+4. **Web** (`37_Web_API.gs`, `admin.html`): campo en «Registrar miembro nuevo» y «Datos de gestión»; filtro, lista e ícono de WhatsApp cuentan celular o usuario.
+5. **Mensajes** (`30_Mensajes.gs`, `_obtenerDatosSinCelular()`, `_obtenerCelularPorTag()`): faltaba en las 4 primeras partes. Quien tiene usuario ya no sale en la lista «Celular» y lleva «(ω)», cuya leyenda dice «celular o usuario de WhatsApp».
+6. **Lo que sigue solo por celular.** La lista de contactos con teléfono (`_generarJsonContactos()`, sincronización de contactos), el inicio de sesión de administradores y la agrupación de varias cuentas de una misma persona (multicuenta, documentos de administración). Los dos primeros necesitan un número; agrupar por usuario queda por decidir.
+7. **Prueba.** Validador de `Base` y `npm test` de `Web` (1426 pruebas). En navegador emulado (iPhone 13, 390 px), los campos `nmUsuarioWsp` y `fUsuarioWsp` de `admin.html`, mostrados a la fuerza y sin sesión, no ensanchan la página.
+8. **Numeración.** El comentario de `admin.html` decía `§PF636`, número que ya es del README de las páginas; se corrigió a `§PF637`. El mensaje del commit y el código anterior no cambian.
