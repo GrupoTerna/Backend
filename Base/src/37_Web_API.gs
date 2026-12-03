@@ -869,14 +869,18 @@ function _webManualVaciar_(body) {
   }
   var ultimo = body.getChild(0).asParagraph();
   ultimo.clear();
-  ultimo.setHeading(DocumentApp.ParagraphHeading.NORMAL).setBold(false).setSpacingAfter(0);
+  ultimo.setHeading(DocumentApp.ParagraphHeading.NORMAL);
+  ultimo.setBold(false);
+  ultimo.setSpacingAfter(0);
   return ultimo;
 }
 
 // _webManualArmarDoc(body, admin, catalogo, version): arma TODO el manual de UN administrador: portada, «Tu cuenta» (sus permisos de hoy), las secciones comunes y las de cada permiso que tiene habilitado, en el orden de _webManualSecciones(). Las secciones de función sin texto propio (un permiso nuevo) salen igual, con la etiqueta y descripción del catálogo. [→ Contexto_Base_Web.md §PF607]
 function _webManualArmarDoc(body, admin, catalogo, version) {
   var primero = _webManualVaciar_(body);
-  primero.setText('Manual de la web — Familia Terna').setHeading(DocumentApp.ParagraphHeading.TITLE);
+  // setText() devuelve null en Apps Script: no se encadena (PF615).
+  primero.setText('Manual de la web — Familia Terna');
+  primero.setHeading(DocumentApp.ParagraphHeading.TITLE);
   body.appendParagraph('Para: ' + admin.nombre).setHeading(DocumentApp.ParagraphHeading.SUBTITLE);
   var ahora = Utilities.formatDate(new Date(), 'America/Lima', 'dd/MM/yyyy HH:mm');
   body.appendParagraph(version).setHeading(DocumentApp.ParagraphHeading.NORMAL).setBold(true);
