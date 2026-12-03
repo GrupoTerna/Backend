@@ -624,6 +624,7 @@ Las secciones `### PFxxx` están repartidas por el archivo (no van en orden de n
 | `PF619` | **`permisos.html`: alineación de la tabla «Accesos y actividad»** (2-dic-2026, Lima; `Web`) |
 | `PF620` | **Manual en PDF: paleta y textos de la usuaria en todos los manuales, y «Tu cuenta» con las cuentas por clan** (2-dic-2026, Lima; `Base/src/37_Web_API.gs`) |
 | `PF621` | **`permisos.html`: funciones una por fila, casilla a la izquierda y descripción debajo; las doradas al final** (3-dic-2026, Lima; repo `Web`) |
+| `PF622` | **Funciones doradas que se desmarcan solas: las cuentas de un mismo celular heredan sus permisos al reconstruir `Administradores`** (3-dic-2026, Lima; `11_DirectorioSheet.gs`, `37_Web_API.gs`; repo `Web`) |
 | `PF589` | **«Guerra en el juego»: un solo mensaje por clan, sin partirlo por límite de caracteres** (27-nov-2026, Lima; pedido de la usuaria; `30_Mensajes.gs`; corrige `§PF588` puntos 2 a 4; probado en Node, sin probar en Apps Script real) |
 
 ## Equivalencias de nombres de archivo `.gs`
@@ -12106,4 +12107,17 @@ La usuaria pidió escribir en el contexto el pendiente y la confirmación **ante
 1. **Diseño.** En cada tarjeta de administrador (`pintarCardAdmin()`), la lista «Funciones» pasó de 5 columnas a una sola: cada función es una fila con dos columnas, la casilla a la izquierda (20 px) y a la derecha el nombre con su descripción debajo (`.permisos-grid.funciones` en el CSS de `permisos.html`). Los clanes y las categorías conservan su rejilla.
 2. **Orden.** Las funciones sensibles (las doradas: «Corregir autor» y «Actualizar V. Guerra», `§PF347`) se dibujan al final, detrás de las demás, que conservan el orden del catálogo. Solo cambia el orden en pantalla: al guardar se leen las casillas marcadas (`.chk-funcion:checked`), así que no afecta lo que se guarda.
 3. **Por probar:** mirar la tarjeta en escritorio y en celular (navegador o celular real).
+
+### PF622 — Funciones doradas que se desmarcaban solas en el usuario de la usuaria (3-dic-2026, Lima; pregunta de la usuaria; `Backend` `9248d679`, `Web` `8b382eb`, sw.js v358; **causa por lectura del código, sin ver la hoja real; sin probar en Apps Script real**)
+
+1. **Causa probable.** Quien administra los permisos tiene varias cuentas (una fila por cuenta, mismo Celular). El login (`_webBuscarAdminPorCelular()`) y el panel (`_webPermisosListadoCompleto()`) leen las funciones de la **primera fila** del grupo. La hoja `Administradores` se reconstruye en cada refresco (`11_DirectorioSheet.gs`), ordenada por grupo, clan y copas, y las funciones se conservaban **solo por Tag**. Una cuenta que aparecía como nueva (por ejemplo una de «Sin clan» que sale o entra del clan) quedaba con Funciones vacías, y `actualizarDropdownCatDisp()` rellenaba lo vacío con «Vetar», «Registrar miembro nuevo» y «Actualizar roster y datos de guerra», sin «Corregir autor» ni «Actualizar V. Guerra» (`§PF347`: no se dan por defecto). Si esa fila pasaba a ser la primera del grupo, el panel y el acceso mostraban las doradas sin marcar hasta volver a guardar (el guardado escribe en todas las filas del Celular).
+2. **Protecciones (todas por lectura de código y prueba en Node, no en Apps Script real):**
+   - Al reconstruir, una cuenta sin Funciones, Cat_disp o Clanes_Admin propios hereda lo de la primera cuenta con valor de su mismo Celular (`_permisoHeredado_()`, `_permisoRecordarPorCelular_()`); lo propio nunca se pisa.
+   - Si la hoja no trae el permiso de una cuenta (hoja demolida, fila nueva), se recupera de `Backup_Administradores.csv`, primero por Tag y después por Celular.
+   - El relleno por defecto de `_aplicarFuncionesMultiSelect()` y `_aplicarCatDispMultiSelect()` usa primero lo de las otras cuentas del mismo Celular y solo después el valor por defecto.
+   - `_avisarPermisosDistintosPorCelular_()` deja en el registro un `AVISO` (con los últimos 3 dígitos del Celular) si las cuentas de un Celular quedaron con Funciones, Clanes_Admin o Cat_disp distintos.
+   - `_webPermisosListadoCompleto()` devuelve `permisosDistintos` por administrador y `permisos.html` (`pintarCardAdmin()`) muestra un aviso en la tarjeta; guardar iguala todas las filas.
+3. **No se hizo (a propósito):** que el login lea la unión de las filas del Celular, porque cambiaría quién tiene qué permiso sin que nadie lo decida. Si el aviso aparece con frecuencia, se revisa.
+4. **Prueba:** `Consolidados de cambios/prueba_permisos_hermanas.js` (herencia por celular y aviso) y `test/permisos-aviso-distintos-dom.test.js` en `Web`.
+5. **Por probar en Apps Script real:** tras `subirBaseDesdeGithub()`, correr el refresco y comprobar que las filas de la usuaria conservan las cinco funciones, y mirar el registro por líneas `[Administradores] AVISO`.
 
