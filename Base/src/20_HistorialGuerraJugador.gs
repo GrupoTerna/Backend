@@ -322,7 +322,15 @@ function _aplicarHistorialGuerra(candidatosPayload) {
   var itemsGrupal = []; // se escriben todos juntos al final (un solo CSV grupal por petición) [→ Contexto_Base_Web.md §PF068]
   var tagsConExternas = []; // §PF397: jugadores de este lote con filas de un clan externo; después del guardado se revisan contra las alertas de clanes sospechosos
 
+  // §PF630: el 30-nov los doPost de este endpoint pasaron 5 min en silencio (cada JSON individual es una lectura y una escritura de Drive, y el conteo de «[Archivo]» se apaga a los 20 s).
+  var tHgIni_ = _medidorEmpieza_('[HistorialGuerra][Endpoint] _aplicarHistorialGuerra: ' + candidatosPayload.length + ' jugador(es) con JSON individual');
+  var hgUltLatido_ = Date.now(), hgMsIndividual_ = 0, hgLentoMax_ = 0, hgLentoTag_ = '';
   for (var c = 0; c < candidatosPayload.length; c++) {
+    if (Date.now() - hgUltLatido_ >= 15000) {
+      hgUltLatido_ = Date.now();
+      Logger.log('[HistorialGuerra][t] latido: jugador ' + c + ' de ' + candidatosPayload.length + ' a los ' + Math.round((hgUltLatido_ - tHgIni_) / 1000) + ' s | JSON individual acumulado ' +
+        Math.round(hgMsIndividual_ / 100) / 10 + ' s (más lento ' + Math.round(hgLentoMax_ / 100) / 10 + ' s: ' + hgLentoTag_ + ') | ' + _medidorEjec_());
+    }
     var cand = candidatosPayload[c] || {};
     var tag = String(cand.tag || '').trim().toUpperCase();
     if (!tag) continue;
@@ -384,7 +392,11 @@ function _aplicarHistorialGuerra(candidatosPayload) {
         registrosGuardados++;
       }
       // JSON individual: una lectura y, si cambió algo, una escritura por jugador.
+      var tHgJ_ = Date.now(); // §PF630
       _guardarRegistrosHistorialGuerraIndividual(tag, nombre, clanDelJugador || clanExternoDelJugador, registrosDelJugador);
+      var msHgJ_ = Date.now() - tHgJ_;
+      hgMsIndividual_ += msHgJ_;
+      if (msHgJ_ > hgLentoMax_) { hgLentoMax_ = msHgJ_; hgLentoTag_ = tag; }
       procesados++;
     } catch (e) {
       errores.push({ tag: tag, error: e.message });
@@ -392,12 +404,16 @@ function _aplicarHistorialGuerra(candidatosPayload) {
     }
   }
 
+  _medidorTermina_('[HistorialGuerra][Endpoint] bucle de JSON individual', tHgIni_, procesados + ' jugador(es); lectura+escritura de Drive ' + Math.round(hgMsIndividual_ / 100) / 10 + ' s; el más lento ' + Math.round(hgLentoMax_ / 100) / 10 + ' s (' + hgLentoTag_ + ')'); // §PF630
   // CSV grupal: una lectura y una escritura para toda la petición.
+  var tHgGr_ = _medidorEmpieza_('[HistorialGuerra][Endpoint] CSV grupal (' + itemsGrupal.length + ' registro(s))'); // §PF630
   var grupal = _actualizarFilasHistorialGuerraGrupalLote(itemsGrupal);
+  _medidorTermina_('[HistorialGuerra][Endpoint] CSV grupal', tHgGr_, grupal.sinLock ? 'sin lock' : ('cambios ' + grupal.cambios));
 
   // JSON grupal por clan (§PF321): solo lo que viene del Log; un fallo aquí no afecta a lo ya guardado.
   var jsonGrupal = { guardados: 0, cambios: 0, conflictos: 0, ignorados: 0, sinLock: false };
-  try { jsonGrupal = _actualizarJsonGrupalClanesLote(itemsGrupal); }
+  var tHgJg_ = _medidorEmpieza_('[HistorialGuerra][Endpoint] JSON grupal por clan'); // §PF630
+  try { jsonGrupal = _actualizarJsonGrupalClanesLote(itemsGrupal); _medidorTermina_('[HistorialGuerra][Endpoint] JSON grupal por clan', tHgJg_); }
   catch (eJg) { Logger.log('[HistorialGuerra][JSON grupal] Error: ' + eJg.message); }
 
   // §PF397 (6-nov-2026): si el lote trajo filas de un clan externo, se suman al archivo del clan y a las alertas los jugadores que estuvieron en un clan sospechoso (rival, Conflictos o vetado), para que el ⚠️ salga sin esperar a la corrida semanal del índice. Va después de los demás locks y nunca hace fallar el guardado.
@@ -627,15 +643,20 @@ function _actualizarFilasHistorialGuerraGrupalLote(items) {
   if (!items || !items.length) return res;
 
   var lock = LockService.getScriptLock();
-  if (!lock.tryLock(30000)) {
+  var tHgLock_ = _medidorEmpieza_('[HistorialGuerra][Grupal] esperar el candado de script (hasta 30 s)'); // §PF630
+  var obtuvoLockHg_ = lock.tryLock(30000);
+  _medidorTermina_('[HistorialGuerra][Grupal] espera del candado', tHgLock_, obtuvoLockHg_ ? 'obtenido' : 'NO obtenido');
+  if (!obtuvoLockHg_) {
     Logger.log('[HistorialGuerra][Grupal] No se pudo obtener el lock — se omiten ' + items.length +
                ' actualización(es) del CSV grupal para evitar pisar otra escritura en curso.');
     res.sinLock = true;
     return res;
   }
   try {
+    var tHgLee_ = _medidorEmpieza_('[HistorialGuerra][Grupal] leer y parsear HistorialGuerra_Grupal.csv'); // §PF630
     var csvText = _loadHistorialGuerraGrupalCSV();
     var filas = csvText ? _parseCSV(csvText) : [HISTORIAL_GUERRA_GRUPAL_ENCABEZADOS.slice()];
+    _medidorTermina_('[HistorialGuerra][Grupal] leer y parsear el CSV', tHgLee_, filas.length + ' fila(s)');
     if (!filas.length) filas = [HISTORIAL_GUERRA_GRUPAL_ENCABEZADOS.slice()];
 
     for (var i = 0; i < items.length; i++) {
@@ -650,7 +671,9 @@ function _actualizarFilasHistorialGuerraGrupalLote(items) {
     }
 
     if (res.cambios > 0) {
+      var tHgSv_ = _medidorEmpieza_('[HistorialGuerra][Grupal] guardar HistorialGuerra_Grupal.csv (' + res.cambios + ' cambio(s))'); // §PF630
       _saveHistorialGuerraGrupalCSV(_encodeCSV(filas));
+      _medidorTermina_('[HistorialGuerra][Grupal] guardar el CSV', tHgSv_);
       res.guardado = true;
     }
   } catch (e) {

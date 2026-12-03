@@ -2862,7 +2862,10 @@ function _cgwPropagarCorreccionesPendientes_() {
   var props = PropertiesService.getScriptProperties();
   var intentos = Number(props.getProperty('CGW_PROPAGACION_INTENTOS') || 0) + 1;
   var lock = LockService.getScriptLock();
-  if (!lock.tryLock(30000)) {
+  var tMedLk_ = _medidorEmpieza_('[CorreccionGuerra][Propagación] esperar el candado de script (hasta 30 s; intento ' + intentos + ')'); // §PF630
+  var obtuvoLkProp_ = lock.tryLock(30000);
+  _medidorTermina_('[CorreccionGuerra][Propagación] espera del candado', tMedLk_, obtuvoLkProp_ ? 'obtenido' : 'NO obtenido');
+  if (!obtuvoLkProp_) {
     if (intentos < CGW_PROPAGACION_MAX_INTENTOS) {
       props.setProperty('CGW_PROPAGACION_INTENTOS', String(intentos));
       Logger.log('[CorreccionGuerra][Propagación] Ocupado (intento ' + intentos + ' de ' + CGW_PROPAGACION_MAX_INTENTOS + '); se reintenta en unos segundos.');
@@ -2876,15 +2879,19 @@ function _cgwPropagarCorreccionesPendientes_() {
   try {
     var t0 = Date.now();
     var falla = false;
+    _medidorEmpieza_('[CorreccionGuerra][Propagación] generarBackupGuerraSemanalCSV'); // §PF630
     try { generarBackupGuerraSemanalCSV(); } catch (e1) { falla = true; Logger.log('[CorreccionGuerra][Propagación] generarBackupGuerraSemanalCSV() falló: ' + (e1.message || e1)); }
     var t1 = Date.now();
+    _medidorEmpieza_('[CorreccionGuerra][Propagación] actualizarControl2 (el semanal tardó ' + Math.round((t1 - t0) / 1000) + ' s)'); // §PF630
     try { actualizarControl2(); } catch (e2) { falla = true; Logger.log('[CorreccionGuerra][Propagación] actualizarControl2() falló: ' + (e2.message || e2)); }
     Logger.log('[CorreccionGuerra][Propagación] semanal ' + Math.round((t1 - t0) / 1000) + ' s, Control_2 ' + Math.round((Date.now() - t1) / 1000) + ' s' + (falla ? ' (con fallo)' : '') + '.');
     if (!falla) {
+      var tMedImpl_ = _medidorEmpieza_('[CorreccionGuerra][Propagación] pasar las filas «No» a «Sí» (leer y guardar el overlay)'); // §PF630
       var mapa = _cargarOverlayCorreccionesGuerraPorClan();
       var n = 0;
       Object.keys(mapa).forEach(function (k) { if (mapa[k].implementacion === 'No') { mapa[k].implementacion = 'Sí'; n++; } });
       if (n) _guardarOverlayCorreccionesGuerra(mapa);
+      _medidorTermina_('[CorreccionGuerra][Propagación] pasar las filas a «Sí»', tMedImpl_, n + ' fila(s)'); // §PF630
       props.deleteProperty('CGW_PROPAGACION_INTENTOS');
       Logger.log('[CorreccionGuerra][Propagación] Terminada: ' + n + ' fila(s) pasaron a Implementación «Sí».');
     } else if (intentos < CGW_PROPAGACION_MAX_INTENTOS) {
