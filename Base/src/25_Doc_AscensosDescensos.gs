@@ -84,7 +84,7 @@ function _formatearQtyCelda(requisito, esTrofeos) {
 /**
  * _clanesSinGuerraRegistrada_(filasGuerra, temporada, clanes) — función pura (se prueba en Node, sin hojas).
  * `clanes` = [{ tag, nombre }]. Devuelve los NOMBRES de los clanes que no tienen ninguna fila de la hoja Guerra en la `temporada` dada (la columna Temporada de GC, comparada como texto), es decir, que no han empezado guerra en ella; el clan se reconoce por GC.CLAN_TAG y, si la fila no lo trae, por el nombre en GC.CLAN.
- * Si la temporada no tiene ninguna fila en toda la hoja (recién empezó o la lectura salió vacía), no hay con qué comparar y devuelve [] para no omitir a nadie. [→ Contexto_Base_Web.md §PF627]
+ * Si la temporada no tiene ninguna fila en toda la hoja (recién empezó o la lectura salió vacía), no hay con qué comparar y devuelve [] para no omitir a nadie. [→ Contexto_Base_Web.md §PF633]
  */
 function _clanesSinGuerraRegistrada_(filasGuerra, temporada, clanes) {
   var tagsConFilas = {};
@@ -109,7 +109,7 @@ var _CLANES_SIN_GUERRA_CR_MEMO_ = null; // memo de una ejecución: los documento
 
 /**
  * _clanesSinGuerraEnTemporadaVigente_()
- * Nombres de los clanes Terna que no han registrado guerra en la temporada vigente (hoja Guerra o Backup_Guerra.csv). Los usan los documentos de Cambio de rango para no escribir sus filas (listas por clan, requisitos y tablas); la evaluación de los jugadores y el orden de clanes del Ascenso de clan NO cambian. Ante cualquier error devuelve [] (todo se escribe como antes). [→ Contexto_Base_Web.md §PF627]
+ * Nombres de los clanes Terna que no han registrado guerra en la temporada vigente (hoja Guerra o Backup_Guerra.csv). Los usan los documentos de Cambio de rango para no escribir sus filas (listas por clan, requisitos y tablas); la evaluación de los jugadores y el orden de clanes del Ascenso de clan NO cambian. Ante cualquier error devuelve [] (todo se escribe como antes). [→ Contexto_Base_Web.md §PF633]
  */
 function _clanesSinGuerraEnTemporadaVigente_() {
   if (_CLANES_SIN_GUERRA_CR_MEMO_) return _CLANES_SIN_GUERRA_CR_MEMO_;
