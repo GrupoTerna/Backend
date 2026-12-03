@@ -258,7 +258,7 @@ function generarTodosMensajes() {
     }
   }
 
-  // 3. CELULAR (activos sin número, aunque tengan usuario de WhatsApp) [→ Contexto_Base_Web.md §PF644]
+  // 3. CELULAR (activos sin número ni usuario de WhatsApp; el texto pide solo el número) [→ Contexto_Base_Web.md §PF648]
   if (sinCelular.length > 0) {
     var clanesCel = _agruparPorClanOrdenado(sinCelular, clanOrden);
     var msjCelBase  = '⚠ AVISO IMPORTANTE ⚠\n' +
@@ -553,6 +553,7 @@ function _obtenerDatosSinCelular(ss) {
   for (var i = 0; i < data.length; i++) {
     if (String(data[i][IC.ESTADO    - 1]) === 'Activo' &&
         String(data[i][IC.CELULAR   - 1] || '').trim() === '' &&
+        !_limpiarUsuarioWsp_(data[i][IC.USUARIO_WSP - 1]) && // con usuario ya se le puede agregar al grupo [→ Contexto_Base_Web.md §PF648]
         CFG.TERNA_TAGS.indexOf(String(data[i][IC.CLAN_TAG - 1])) >= 0) {
       filtrado.push({ tag: data[i][IC.TAG - 1], nombre: data[i][IC.NOMBRE - 1], clan: data[i][IC.CLAN - 1], clanTag: data[i][IC.CLAN_TAG - 1] });
     }
