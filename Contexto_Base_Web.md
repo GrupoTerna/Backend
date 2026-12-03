@@ -626,6 +626,7 @@ Las secciones `### PFxxx` están repartidas por el archivo (no van en orden de n
 | `PF621` | **`permisos.html`: funciones una por fila, casilla a la izquierda y descripción debajo; las doradas al final** (3-dic-2026, Lima; repo `Web`) |
 | `PF622` | **Funciones doradas que se desmarcan solas: las cuentas de un mismo celular heredan sus permisos al reconstruir `Administradores`** (3-dic-2026, Lima; `11_DirectorioSheet.gs`, `37_Web_API.gs`; repo `Web`) |
 | `PF623` | **Administrador nuevo: valores por defecto una sola vez (funciones no doradas, todas las categorías, clanes donde es Colíder)** (3-dic-2026, Lima; `11_DirectorioSheet.gs`) |
+| `PF624` | **«Ingresos recientes»: los clics dentro del bloque «🚫 Vetar» de la tarjeta ya no abren el perfil en otra pestaña** (2-dic-2026, Lima; `directorio.html`; repo `Web`) |
 | `PF589` | **«Guerra en el juego»: un solo mensaje por clan, sin partirlo por límite de caracteres** (27-nov-2026, Lima; pedido de la usuaria; `30_Mensajes.gs`; corrige `§PF588` puntos 2 a 4; probado en Node, sin probar en Apps Script real) |
 
 ## Equivalencias de nombres de archivo `.gs`
@@ -12130,3 +12131,10 @@ La usuaria pidió escribir en el contexto el pendiente y la confirmación **ante
 4. **Primera corrida.** Todo celular admin que no estuviera marcado recibe los valores por defecto solo en las celdas vacías; los que ya tenían todo no cambian.
 5. **Prueba:** `Consolidados de cambios/prueba_permisos_hermanas.js` (herencia, Colíder por Tag, una sola vez y reinicio al quitar la administración). **Por probar en Apps Script real:** marcar `Admin = Sí` a una cuenta de prueba, correr el refresco y mirar las tres columnas; quitar una función y volver a correr, que no se reponga.
 
+
+### PF624 — «Ingresos recientes»: el bloque «🚫 Vetar» ya no abre el perfil con cada clic (2-dic-2026, Lima; pedido de la usuaria; `Web` `934bec2`; sw.js v359; **sin probar en navegador real**)
+
+1. **Síntoma.** En `directorio.html`, «Ingresos recientes», al pulsar «🚫 Vetar» el formulario se abría en la misma tarjeta, pero cada clic dentro de él (pastilla, lista de Razón, Comentario, «Confirmar veto») abría además `perfil.html?tag=…` en una pestaña nueva.
+2. **Causa.** La pastilla y su formulario (`.nc-vetar`, §PF592) viven dentro de `.js-nuevo-card`, y el clic de la tarjeta (`renderNuevoGrid()`) abre el perfil con `window.open(…, '_blank')` salvo que el clic caiga en `a, .btn-hist-jugador, .btn-alerta-clanes`. `.nc-vetar` no estaba en esa excepción.
+3. **Arreglo.** El clic de la tarjeta sale sin abrir nada si `e.target.closest('.nc-vetar')`. **No se usa `stopPropagation()` en `.nc-vetar`**: el clic de la pastilla (`.js-ing-vetar-btn`) se escucha en el `document` (las tarjetas se repintan) y cortar la propagación lo dejaría sin efecto. La pastilla sigue sin abrir el perfil por sí sola.
+4. **Prueba:** `test/directorio-ingreso-vetar-dom.test.js` (último caso: lee el código real de `directorio.html`; no es un navegador). Suite completa de `Web`: 1421 pruebas sin fallos y `eslint assets` sin avisos. **Por probar en navegador o celular:** `Pendientes.md`, grupo C, `PF624`.
