@@ -356,6 +356,11 @@ function generarTodosMensajes() {
     if (pb.categoria === 'Defensas de barcos' && !ctx.esDiaGuerra) {
       contenidoPlant = _textoMensajeEntrenamiento_(contenidoPlant, ctx, horaGeneracionMsj);
     }
+    // 3-dic-2026 (pedido de la usuaria, §PF642): en semana de coliseo la plantilla «Día de guerra» sale sin las líneas que nombran barcos (no hay barcos). El Google Doc no se toca.
+    if (pb.categoria === 'Día de guerra') {
+      contenidoPlant = _textoMensajeDiaGuerra_(contenidoPlant, ctx);
+      if (!String(contenidoPlant).trim()) continue;
+    }
     bloques.push({
       categoria: pb.categoria, subcategoria: pb.subcategoria,
       clan: pb.clan, contenido: contenidoPlant, tipo: 'Estático'
@@ -501,6 +506,24 @@ function _textoMensajeEntrenamiento_(textoDoc, ctx, horaGeneracion) {
     texto = String(textoDoc || '').replace(/Estamos en d[ií]as de ENTRENAMIENTO/i, 'Hoy es ' + dia + ' de ENTRENAMIENTO').replace(/\s+$/, '');
   }
   return texto + '\n🕒 Generado: ' + horaGeneracion;
+}
+
+// --- Tema: mensaje «Día de guerra» ---
+
+/**
+ * _textoMensajeDiaGuerra_(textoDoc, ctx) [→ Contexto_Base_Web.md §PF642]
+ * 3-dic-2026 (pedido de la usuaria): en semana de coliseo no hay barcos, así que los mensajes de guerra de esa semana no deben decir nada sobre ellos. La plantilla «Día de guerra» (Google Doc)
+ * trae la línea «Prohibido atacar barcos…»: en coliseo se quita del texto leído esa línea y cualquier otra que nombre barcos; el Doc no se edita. Fuera de coliseo devuelve el texto tal cual.
+ * Función pura. Quita las líneas que contienen «barco» (con cualquier mayúscula) o un emoji de barco; si al quitarlas quedan 3 o más saltos de línea seguidos, los reduce a 2. Si no queda texto, devuelve ''.
+ * Los demás textos de guerra (los que arma el código: Mensaje de Guerra, Guerra en el juego, Guerra fuera del clan) no nombran barcos.
+ */
+function _textoMensajeDiaGuerra_(textoDoc, ctx) {
+  var texto = String(textoDoc === undefined || textoDoc === null ? '' : textoDoc);
+  if (!ctx || !_esSemanaColiseoCtx_(ctx)) return texto;
+  var lineas = texto.split(/\r?\n/);
+  var quedan = lineas.filter(function(l) { return !/barco|🚤|⛵|🚢|⛴/i.test(l); });
+  if (quedan.length === lineas.length) return texto;
+  return quedan.join('\n').replace(/\n{3,}/g, '\n\n').replace(/^\s+|\s+$/g, '');
 }
 
 // --- Tema: datos de entrada de los mensajes ---
