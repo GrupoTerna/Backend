@@ -36,7 +36,7 @@ AVISO PARA CUALQUIER IA O PERSONA QUE EDITE ESTE PROYECTO:
    y es más difícil de manejar en archivos largos.
 */
 
-/* CÓDIGO CONSOLIDADO GENERADO EL 03/12/2026 04:57:01 */
+/* CÓDIGO CONSOLIDADO GENERADO EL 03/12/2026 13:36:40 */
 
 
 
@@ -3735,6 +3735,34 @@ function _limpiarUsuarioWsp_(v) {
   return String(v === undefined || v === null ? '' : v).trim().replace(/^@+/, '').trim();
 }
 
+// _agruparCuentasPorContacto_(cuentas): PURA. `cuentas` = [{ tag, celular, usuarioWsp }]. Devuelve { tag: clavePersona } para las cuentas que tienen algún contacto: comparten clave las que
+// tienen el mismo celular o el mismo Usuario_Wsp (sin distinguir mayúsculas), también en cadena (A y B por celular, B y C por usuario). Sin ningún contacto, el tag no aparece. [→ Contexto_Base_Web.md §PF638]
+function _agruparCuentasPorContacto_(cuentas) {
+  var padre = {};
+  function raiz(n) {
+    if (padre[n] === undefined) padre[n] = n;
+    while (padre[n] !== n) { padre[n] = padre[padre[n]]; n = padre[n]; }
+    return n;
+  }
+  var nodoPorTag = {};
+  (cuentas || []).forEach(function (c) {
+    var cel = soloDigitos(c.celular);
+    if (cel === '0') cel = '';
+    var usu = _limpiarUsuarioWsp_(c.usuarioWsp).toLowerCase();
+    var nodos = [];
+    if (cel) nodos.push('c:' + cel);
+    if (usu) nodos.push('u:' + usu);
+    if (!nodos.length) return;
+    // un mismo tag puede venir varias veces: se une con lo que ya tenía
+    if (nodoPorTag[c.tag] !== undefined) nodos.push(nodoPorTag[c.tag]);
+    for (var i = 1; i < nodos.length; i++) padre[raiz(nodos[i])] = raiz(nodos[0]);
+    nodoPorTag[c.tag] = nodos[0];
+  });
+  var claves = {};
+  for (var tag in nodoPorTag) claves[tag] = raiz(nodoPorTag[tag]);
+  return claves;
+}
+
 // Devuelve true si el texto (ya limpio) puede ser un usuario de WhatsApp: sin espacios y de 3 a 35 caracteres. Es una validación laxa a propósito: la regla de «al menos uno de los dos» (Celular o Usuario_Wsp) es lo que importa, y no se quiere rechazar un usuario válido por un detalle de formato.
 function _usuarioWspValido_(v) {
   var u = _limpiarUsuarioWsp_(v);
@@ -5562,7 +5590,7 @@ function _definicionNotasColumnas_() {
     { col: IC.JUGADOR, enc: 'Jugador', texto: 'Lo calcula el sistema: el Nom_Multi con el nombre de la cuenta entre paréntesis, o solo el nombre si no hay Nom_Multi. Si varias cuentas comparten celular, junta los nombres del grupo.' + dirBorra },
     { col: IC.NOM_MULTI, enc: 'Nom_Multi', texto: 'Nombre de la persona dueña de varias cuentas.' + dirManual + dirCsv },
     { col: IC.PRESTAMO, enc: 'Préstamo', texto: 'A quién se prestó la cuenta.' + dirManual + ' Si borras el dato a propósito, se respeta (solo se restaura desde el CSV cuando la cuenta no tiene fila en la hoja).' },
-    { col: IC.MULTICUENTA, enc: 'Multicuenta', texto: 'Sí si otra cuenta comparte el mismo celular; No en los demás casos. La calcula el sistema aunque la celda tenga lista Sí/No: no sirve cambiarla a mano.' },
+    { col: IC.MULTICUENTA, enc: 'Multicuenta', texto: 'Sí si otra cuenta comparte el mismo celular o el mismo Usuario_Wsp; No en los demás casos. La calcula el sistema aunque la celda tenga lista Sí/No: no sirve cambiarla a mano.' },
     { col: IC.CLAN, enc: 'Clan', texto: 'Nombre del clan donde está la cuenta hoy (API). En un administrador que ya no está en un clan del sistema queda vacío.' + dirBorra },
     { col: IC.CLAN_TAG, enc: 'ClanTag', texto: 'Tag del clan donde está la cuenta hoy (API). Con este Tag, y no con el nombre, se identifica al clan. En un administrador que ya no está en un clan del sistema queda vacío.' + dirBorra },
     { col: IC.RANGO, enc: 'Rango', texto: 'Rango en el clan según la API: Líder, Colíder, Veterano o Miembro. Para cambiarlo hay que hacerlo en el juego; aquí se refleja en la siguiente actualización.' + dirBorra },
@@ -5673,7 +5701,7 @@ function _notasColumnasDerivadasDirectorio_(defs) {
     { enc: 'Jugador', texto: 'Nom_Multi con el nombre de la cuenta entre paréntesis, o solo el nombre si no hay Nom_Multi. Lo calcula el Directorio.' + inaCopia },
     { enc: 'Nom_Multi', texto: 'Nombre de la persona dueña de varias cuentas.' + inaCopia + inaManual },
     { enc: 'Préstamo', texto: 'A quién se prestó la cuenta.' + inaCopia + inaManual },
-    { enc: 'Multicuenta', texto: 'Sí si otra cuenta comparte el mismo celular; No en los demás casos. La calcula el sistema.' + inaCopia },
+    { enc: 'Multicuenta', texto: 'Sí si otra cuenta comparte el mismo celular o el mismo Usuario_Wsp; No en los demás casos. La calcula el sistema.' + inaCopia },
     { enc: 'Clan', texto: 'Último clan registrado de la cuenta.' + inaCopia },
     { enc: 'ClanTag', texto: 'Tag del clan de la columna Clan. Con este Tag, y no con el nombre, se identifica al clan.' + inaCopia },
     { enc: 'Rango', texto: 'Último rango registrado de la cuenta en ese clan.' + inaCopia },
@@ -16984,23 +17012,9 @@ function _detectarMulticuentas(existingRows, csvMap, activosPorTag, colIdxMap, i
   // FIX (07-ago-2026): la agrupación por Celular solo consideraba tags [→ Contexto_Base_Web.md §11B057]
   inactivosPorTag = inactivosPorTag || {};
 
-  var celMap = {};
-  var celData = {};
+  var idxUsuario  = (colIdxMap && colIdxMap.usuarioWsp !== undefined) ? colIdxMap.usuarioWsp : (DC.USUARIO_WSP - 1);
 
-  var procesarTag = function(tag, cel, nom, nomMulti) {
-    if (!cel || cel === '0' || cel === '') return;
-    var celLimpio = String(cel).replace(/\D/g,'');
-    if (!celLimpio) return;
-
-    if (!celMap[celLimpio]) {
-      celMap[celLimpio] = [];
-      celData[celLimpio] = { nomMulti: '', nombres: [] };
-    }
-    if (celMap[celLimpio].indexOf(tag) < 0) celMap[celLimpio].push(tag);
-
-    if (nomMulti && !celData[celLimpio].nomMulti) celData[celLimpio].nomMulti = nomMulti;
-    if (nom && celData[celLimpio].nombres.indexOf(nom) < 0) celData[celLimpio].nombres.push(nom);
-  };
+  var cuentas = [];
 
   var tagsToProcess = {};
   for (var tag in activosPorTag) tagsToProcess[tag] = true;
@@ -17009,9 +17023,10 @@ function _detectarMulticuentas(existingRows, csvMap, activosPorTag, colIdxMap, i
   for (var tag in inactivosPorTag) tagsToProcess[tag] = true;
 
   for (var tag in tagsToProcess) {
-    var cel = '', nom = '', nomMulti = '';
+    var cel = '', nom = '', nomMulti = '', usuario = '';
 
     if (csvMap[tag]) {
+      usuario = csvMap[tag].usuario_wsp || usuario;
       cel = csvMap[tag].celular || cel;
       nom = csvMap[tag].nombre || nom;
       nomMulti = csvMap[tag].nom_multi || nomMulti;
@@ -17019,11 +17034,14 @@ function _detectarMulticuentas(existingRows, csvMap, activosPorTag, colIdxMap, i
     if (inactivosPorTag[tag] && inactivosPorTag[tag].ic) {
       var icInactivo = inactivosPorTag[tag].ic;
       cel = icInactivo[IC.CELULAR - 1] || cel;
+      usuario = icInactivo[IC.USUARIO_WSP - 1] || usuario;
       nom = icInactivo[IC.NOMBRE  - 1] || nom;
       nomMulti = icInactivo[IC.NOM_MULTI - 1] || nomMulti;
     }
     if (existingRows[tag]) {
       cel = existingRows[tag][idxCel]      || cel;
+      // El usuario borrado a mano en la hoja no se recupera del respaldo (mismo criterio que _construirFila)
+      if (existingRows[tag][idxUsuario] !== undefined) usuario = existingRows[tag][idxUsuario];
       nom = existingRows[tag][idxNombre]   || nom;
       nomMulti = existingRows[tag][idxNomMulti] || nomMulti;
     }
@@ -17031,10 +17049,28 @@ function _detectarMulticuentas(existingRows, csvMap, activosPorTag, colIdxMap, i
       nom = activosPorTag[tag].member.name || nom;
     }
 
-    procesarTag(tag, cel, nom, nomMulti);
+    cuentas.push({ tag: tag, celular: cel, usuarioWsp: usuario, nombre: nom, nomMulti: nomMulti });
   }
 
-  return { tagsPorCel: celMap, dataPorCel: celData };
+  // 3-dic-2026: una persona = cuentas con el mismo celular o el mismo Usuario_Wsp. [→ Contexto_Base_Web.md §PF638]
+  var claveDeTag = _agruparCuentasPorContacto_(cuentas);
+  var tagsPorPersona = {};
+  var dataPorPersona = {};
+  cuentas.forEach(function (c) {
+    var k = claveDeTag[c.tag];
+    if (!k) return;
+    if (!tagsPorPersona[k]) {
+      tagsPorPersona[k] = [];
+      dataPorPersona[k] = { nomMulti: '', nombres: [], celulares: [] };
+    }
+    var d = dataPorPersona[k];
+    if (tagsPorPersona[k].indexOf(c.tag) < 0) tagsPorPersona[k].push(c.tag);
+    if (c.nomMulti && !d.nomMulti) d.nomMulti = c.nomMulti;
+    if (c.nombre && d.nombres.indexOf(c.nombre) < 0) d.nombres.push(c.nombre);
+    if (soloDigitos(c.celular)) d.celulares.push(soloDigitos(c.celular));
+  });
+
+  return { claveDeTag: claveDeTag, tagsPorPersona: tagsPorPersona, dataPorPersona: dataPorPersona };
 }
 
 function _construirFilasDirectorio(activosPorTag, existingRows, csvMap, multiData, ss, colIdxMap, inactivosPorTag, playersPorTag, linksPorTag) {
@@ -17067,9 +17103,9 @@ function _construirFilasDirectorio(activosPorTag, existingRows, csvMap, multiDat
   var filasVetadoActivoNoAdmin = [];
 
   var tagMulticuenta = {};
-  for (var cel in multiData.tagsPorCel) {
-    if (multiData.tagsPorCel[cel].length > 1) {
-      for (var k = 0; k < multiData.tagsPorCel[cel].length; k++) tagMulticuenta[multiData.tagsPorCel[cel][k]] = true;
+  for (var persona in multiData.tagsPorPersona) {
+    if (multiData.tagsPorPersona[persona].length > 1) {
+      for (var k = 0; k < multiData.tagsPorPersona[persona].length; k++) tagMulticuenta[multiData.tagsPorPersona[persona][k]] = true;
     }
   }
 
@@ -17647,21 +17683,18 @@ function _parseStringDate(str) {
  */
 function _calcJugador(tag, nombre, nomMulti, celular, multiData) {
   var celLimpio = String(celular || '').replace(/\D/g,'');
+  var persona = (multiData && multiData.claveDeTag) ? multiData.claveDeTag[tag] : '';
+  var data = persona ? multiData.dataPorPersona[persona] : null;
   var celFundador = _getFundadorCelular_();
-  if (celFundador && celLimpio === celFundador) return CFG.FUNDADOR.jugador;
+  if (celFundador && (celLimpio === celFundador || (data && data.celulares.indexOf(celFundador) >= 0))) return CFG.FUNDADOR.jugador;
 
   var finalNomMulti = nomMulti || '';
 
-  // Detectar si es multicuenta real (>1 tag con el mismo celular)
-  var esMultiReal = celLimpio &&
-                    multiData &&
-                    multiData.tagsPorCel &&
-                    multiData.tagsPorCel[celLimpio] &&
-                    multiData.tagsPorCel[celLimpio].length > 1;
+  // Detectar si es multicuenta real (>1 tag de la misma persona: mismo celular o mismo Usuario_Wsp) [→ Contexto_Base_Web.md §PF638]
+  var esMultiReal = !!persona && multiData.tagsPorPersona[persona].length > 1;
 
   if (esMultiReal) {
     // Multicuenta: usar todos los nombres del grupo
-    var data = multiData.dataPorCel[celLimpio];
     if (!finalNomMulti && data && data.nomMulti) finalNomMulti = data.nomMulti;
     var nombresGrupo = (data && data.nombres.length > 0) ? data.nombres : (nombre ? [nombre] : []);
     var nombresStr = nombresGrupo.join(' ');
@@ -19513,13 +19546,18 @@ function _updateMulticuentas(ss, dirData) {
   }
 
   // Por Celular, ¿el grupo tiene al menos una cuenta Activa en un clan [→ Contexto_Base_Web.md §13B048]
-  var celularTieneActivoTerna = {};
+  // 3-dic-2026: la persona se reconoce por Celular o Usuario_Wsp. [→ Contexto_Base_Web.md §PF638]
+  var cuentasContacto = dirData.concat(Object.keys(inactivosMap).filter(function (t) { return !dirMap[t]; }).map(function (t) { return inactivosMap[t]; })).map(function (r) {
+    return { tag: String(r[DC.TAG - 1] || '').trim(), celular: r[DC.CELULAR - 1], usuarioWsp: r[DC.USUARIO_WSP - 1] };
+  });
+  var personaDeTag = _agruparCuentasPorContacto_(cuentasContacto);
+  var personaTieneActivoTerna = {};
   for (var i = 0; i < dirData.length; i++) {
     var rAct = dirData[i];
-    var celAct = String(rAct[DC.CELULAR - 1] || '').replace(/\D/g, '');
-    if (!celAct) continue;
+    var persAct = personaDeTag[String(rAct[DC.TAG - 1] || '').trim()];
+    if (!persAct) continue;
     var clanTagAct = String(rAct[DC.CLAN_TAG - 1] || '').trim();
-    if (CFG.TERNA_TAGS.indexOf(clanTagAct) >= 0) celularTieneActivoTerna[celAct] = true;
+    if (CFG.TERNA_TAGS.indexOf(clanTagAct) >= 0) personaTieneActivoTerna[persAct] = true;
   }
 
   var candidatos = dirData.slice();
@@ -19537,8 +19575,8 @@ function _updateMulticuentas(ss, dirData) {
 
     if (!esActivoFila) {
       // Cuenta Inactiva: solo se muestra si su Celular tiene al menos una [→ Contexto_Base_Web.md §13B050]
-      var celFila = String(r[DC.CELULAR - 1] || '').replace(/\D/g, '');
-      return !!(celFila && celularTieneActivoTerna[celFila]);
+      var persFila = personaDeTag[String(r[DC.TAG - 1] || '').trim()];
+      return !!(persFila && personaTieneActivoTerna[persFila]);
     }
 
     var vet = String(r[DC.VETADO - 1] || '').trim().toLowerCase();
@@ -68787,44 +68825,32 @@ function _webAdminOtrasCuentas(token, tag) {
   }
   // A partir de aquí, dataInact puede venir en formato IC (29 cols, hoja viva) o DC (60 cols, CSV de respaldo) según dataInactOrigen -- los dos usos de abajo (búsqueda de Celular y recorrido final) ya distinguen ambos casos en vez de… [→ Contexto_Base_Web.md §37B308]
 
-  // 1) Ubicar la fila del jugador consultado (Directorio primero, luego Inactivos) para sacar su Celular. [→ Contexto_Base_Web.md §37B309]
-  var celularObjetivo = '';
-  for (var i = 0; i < dataDir.length && !celularObjetivo; i++) {
-    if (cleanTag(dataDir[i][DC.TAG - 1]) === tagNorm) {
-      celularObjetivo = String(dataDir[i][DC.CELULAR - 1] || '').replace(/\D/g, '');
+  // 3-dic-2026: «otras cuentas» = las de la misma persona (mismo Celular o mismo Usuario_Wsp), en Directorio e Inactivos. [→ Contexto_Base_Web.md §37B309, §PF638]
+  var colInact = (dataInactOrigen === 'csv') ? DC : IC;
+  var todas = [];
+  function juntar(filas, C) {
+    for (var i = 0; i < filas.length; i++) {
+      var f = filas[i];
+      var tagLimpio = cleanTag(f[C.TAG - 1]);
+      if (!tagLimpio) continue;
+      todas.push({ tag: tagLimpio, celular: f[C.CELULAR - 1], usuarioWsp: f[C.USUARIO_WSP - 1],
+        salida: { tag: String(f[C.TAG - 1] || ''), nombre: String(f[C.NOMBRE - 1] || ''), clan: String(f[C.CLAN - 1] || ''), clanTag: String(f[C.CLAN_TAG - 1] || '') } }); // PF405: clanTag aditivo, junto a clan
     }
   }
-  var colInactTag     = (dataInactOrigen === 'csv') ? (DC.TAG     - 1) : (IC.TAG     - 1);
-  var colInactCelular = (dataInactOrigen === 'csv') ? (DC.CELULAR - 1) : (IC.CELULAR - 1);
-  if (!celularObjetivo) {
-    for (var j = 0; j < dataInact.length && !celularObjetivo; j++) {
-      if (cleanTag(dataInact[j][colInactTag]) === tagNorm) {
-        celularObjetivo = String(dataInact[j][colInactCelular] || '').replace(/\D/g, '');
-      }
-    }
-  }
-  if (!celularObjetivo) return { ok: true, cuentas: [] };
+  juntar(dataDir, DC);
+  juntar(dataInact, colInact);
 
-  // 2) Recorrer Directorio + Inactivos buscando ese mismo Celular, excluyendo al propio Tag consultado y sin duplicar por Tag. [→ Contexto_Base_Web.md §37B310]
+  var personaDeTag = _agruparCuentasPorContacto_(todas);
+  var persona = personaDeTag[tagNorm];
+  if (!persona) return { ok: true, cuentas: [] };
+
   var vistos = {};
   var cuentas = [];
-  function agregarSiCoincide(tagFila, nombreFila, clanFila, celularFila, clanTagFila) {
-    var celLimpio = String(celularFila || '').replace(/\D/g, '');
-    if (!celLimpio || celLimpio !== celularObjetivo) return;
-    var tagLimpio = cleanTag(tagFila);
-    if (!tagLimpio || tagLimpio === tagNorm || vistos[tagLimpio]) return;
-    vistos[tagLimpio] = true;
-    cuentas.push({ tag: String(tagFila || ''), nombre: String(nombreFila || ''), clan: String(clanFila || ''), clanTag: String(clanTagFila || '') }); // PF405: aditivo, junto a clan
-  }
-  for (var k = 0; k < dataDir.length; k++) {
-    agregarSiCoincide(dataDir[k][DC.TAG - 1], dataDir[k][DC.NOMBRE - 1], dataDir[k][DC.CLAN - 1], dataDir[k][DC.CELULAR - 1], dataDir[k][DC.CLAN_TAG - 1]);
-  }
-  var colInactNombre = (dataInactOrigen === 'csv') ? (DC.NOMBRE - 1) : (IC.NOMBRE - 1);
-  var colInactClan   = (dataInactOrigen === 'csv') ? (DC.CLAN   - 1) : (IC.CLAN   - 1);
-  var colInactClanTag = (dataInactOrigen === 'csv') ? (DC.CLAN_TAG - 1) : (IC.CLAN_TAG - 1); // PF405
-  for (var m = 0; m < dataInact.length; m++) {
-    agregarSiCoincide(dataInact[m][colInactTag], dataInact[m][colInactNombre], dataInact[m][colInactClan], dataInact[m][colInactCelular], dataInact[m][colInactClanTag]);
-  }
+  todas.forEach(function (c) {
+    if (c.tag === tagNorm || vistos[c.tag] || personaDeTag[c.tag] !== persona) return;
+    vistos[c.tag] = true;
+    cuentas.push(c.salida);
+  });
 
   cuentas.sort(function (a, b) { return a.nombre.localeCompare(b.nombre); });
   return { ok: true, cuentas: cuentas };
@@ -86270,6 +86296,12 @@ function _adminDocLeerEquipo_() {
   }
 
   var rosterVig = _rosterTernaVigente_(); // §PF632: quien ya salió no figura como líder, colíder ni veterano
+  // 3-dic-2026: misma persona = mismo celular (prefijo + número) o mismo Usuario_Wsp. [→ Contexto_Base_Web.md §PF638]
+  var personaDeTag = _agruparCuentasPorContacto_(data.map(function (r) {
+    var celR = soloDigitos(r[IC.CELULAR - 1]);
+    return { tag: String(r[IC.TAG - 1] || '').trim(), celular: celR ? soloDigitos(r[IC.PREFIJO - 1]) + celR : '', usuarioWsp: r[IC.USUARIO_WSP - 1] };
+  }));
+
   for (var i = 0; i < data.length; i++) {
     var f = data[i];
     var tagClan = String(f[IC.CLAN_TAG - 1] || '').trim();
@@ -86281,9 +86313,9 @@ function _adminDocLeerEquipo_() {
 
     var rango = _adminDocNorm_(f[IC.RANGO - 1]);
     var esAdmin = String(f[IC.ADMIN - 1] || '').trim() === 'Sí';
-    // Persona = mismo celular (prefijo + número); sin celular, la cuenta cuenta como una persona sola.
-    var cel = soloDigitos(f[IC.PREFIJO - 1]) + soloDigitos(f[IC.CELULAR - 1]);
-    var clavePersona = cel || ('tag:' + String(f[IC.TAG - 1] || '').trim());
+    // Sin ningún contacto, la cuenta cuenta como una persona sola.
+    var tagPersona = String(f[IC.TAG - 1] || '').trim();
+    var clavePersona = personaDeTag[tagPersona] || ('tag:' + tagPersona);
     var cuenta = {
       persona: clavePersona,
       nombre: nombre,
@@ -86320,7 +86352,7 @@ function _adminDocLeerEquipo_() {
     if (cp) {
       preferidas[cp.persona] = cp;
     } else {
-      Logger.log('[AdminDoc] La cuenta indicada ' + tp + ' (' + ADMIN_DOC_CUENTAS_PREFERIDAS[tp] + ') no está en Directorio: no se puede ubicar a su persona por celular.');
+      Logger.log('[AdminDoc] La cuenta indicada ' + tp + ' (' + ADMIN_DOC_CUENTAS_PREFERIDAS[tp] + ') no está en Directorio: no se puede ubicar a su persona.');
     }
   }
 
