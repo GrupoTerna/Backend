@@ -565,14 +565,19 @@ function _obtenerDatosSinEtiqueta(ss) {
   if (!sh || sh.getLastRow() < 2) return [];
   var data = sh.getRange(2, 1, sh.getLastRow() - 1, DIR_SHEET_COLS).getValues();
   var filtrado = [];
+  var sinContacto = 0;
   for (var i = 0; i < data.length; i++) {
     // NOTA: "Iniciales" ya NO se exige aquí. Es un campo distinto (identificación/ [→ Contexto_Base_Web.md §30B040]
     if (String(data[i][IC.ESTADO    - 1]) === 'Activo' &&
         String(data[i][IC.ETIQUETA  - 1]) !== 'Sí' &&
         CFG.TERNA_TAGS.indexOf(String(data[i][IC.CLAN_TAG - 1])) >= 0) {
+      // Solo se pide la etiqueta a quien se puede agregar al grupo: con Celular o Usuario_Wsp [→ Contexto_Base_Web.md §PF647]
+      var cel = soloDigitos(data[i][IC.CELULAR - 1]);
+      if ((cel === '' || cel === '0') && !_limpiarUsuarioWsp_(data[i][IC.USUARIO_WSP - 1])) { sinContacto++; continue; }
       filtrado.push({ tag: data[i][IC.TAG - 1], nombre: data[i][IC.NOMBRE - 1], clan: data[i][IC.CLAN - 1], clanTag: data[i][IC.CLAN_TAG - 1] });
     }
   }
+  if (sinContacto) Logger.log('[Mensajes] Etiqueta de miembro: ' + sinContacto + ' cuenta(s) sin etiqueta fuera de la lista por no tener Celular ni Usuario_Wsp.');
   return _filtrarPorRosterVigente_(filtrado, 'Etiqueta de miembro');
 }
 
