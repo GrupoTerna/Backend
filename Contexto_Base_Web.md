@@ -627,6 +627,7 @@ Las secciones `### PFxxx` están repartidas por el archivo (no van en orden de n
 | `PF622` | **Funciones doradas que se desmarcan solas: las cuentas de un mismo celular heredan sus permisos al reconstruir `Administradores`** (3-dic-2026, Lima; `11_DirectorioSheet.gs`, `37_Web_API.gs`; repo `Web`) |
 | `PF623` | **Administrador nuevo: valores por defecto una sola vez (funciones no doradas, todas las categorías, clanes donde es Colíder)** (3-dic-2026, Lima; `11_DirectorioSheet.gs`) |
 | `PF624` | **«Ingresos recientes»: los clics dentro del bloque «🚫 Vetar» de la tarjeta ya no abren el perfil en otra pestaña** (2-dic-2026, Lima; `directorio.html`; repo `Web`) |
+| `PF625` | **Manual de la web en PDF: pasos y mensajes exactos en cada sección** (2-dic-2026, Lima; `37_Web_API.gs`, `_webManualSecciones()`) |
 | `PF589` | **«Guerra en el juego»: un solo mensaje por clan, sin partirlo por límite de caracteres** (27-nov-2026, Lima; pedido de la usuaria; `30_Mensajes.gs`; corrige `§PF588` puntos 2 a 4; probado en Node, sin probar en Apps Script real) |
 
 ## Equivalencias de nombres de archivo `.gs`
@@ -12138,3 +12139,12 @@ La usuaria pidió escribir en el contexto el pendiente y la confirmación **ante
 2. **Causa.** La pastilla y su formulario (`.nc-vetar`, §PF592) viven dentro de `.js-nuevo-card`, y el clic de la tarjeta (`renderNuevoGrid()`) abre el perfil con `window.open(…, '_blank')` salvo que el clic caiga en `a, .btn-hist-jugador, .btn-alerta-clanes`. `.nc-vetar` no estaba en esa excepción.
 3. **Arreglo.** El clic de la tarjeta sale sin abrir nada si `e.target.closest('.nc-vetar')`. **No se usa `stopPropagation()` en `.nc-vetar`**: el clic de la pastilla (`.js-ing-vetar-btn`) se escucha en el `document` (las tarjetas se repintan) y cortar la propagación lo dejaría sin efecto. La pastilla sigue sin abrir el perfil por sí sola.
 4. **Prueba:** `test/directorio-ingreso-vetar-dom.test.js` (último caso: lee el código real de `directorio.html`; no es un navegador). Suite completa de `Web`: 1421 pruebas sin fallos y `eslint assets` sin avisos. **Por probar en navegador o celular:** `Pendientes.md`, grupo C, `PF624`.
+
+### PF625 — Manual de la web: cada sección con los pasos y mensajes reales de la pantalla (2-dic-2026, Lima; pedido de la usuaria; `Backend` en el commit de este número; **sin probar en Apps Script real**)
+
+1. **Pedido.** «Haz más específico el manual de la web, por cada sección.» Solo cambia el texto fijo de `_webManualSecciones()` (`Base/src/37_Web_API.gs`); no cambió el generador ni los tipos de bloque.
+2. **Cómo se redactó.** Cada paso se tomó de `admin.html`, `directorio.html`, `guerra.html` y de los endpoints (`_webAdminVetar`, `_webAdminRegistrarNuevo`, `_webAdminEditarAutorAscenso`), con los nombres de botones, campos y avisos tal como salen en pantalla. Lo que no se pudo comprobar en el código no se afirma.
+3. **Qué se corrigió del texto anterior.** «Registrar miembro nuevo» decía «Verificar»; ya no existe ese botón: se busca el Tag en «Buscar miembro» y, si no tiene registro, se abre el paso de registro (Nombre multicuenta, Prefijo, Celular, «Guardar registro»). «Corregir autor» decía «abre el registro de ascensos»: está en «Extras» > «Editar autor de ascenso». «Vetar» decía solo «Buscar miembro»: ahora lista también los otros lugares (Ingresos recientes, inactivos, Clanes externos, Buscar clan) y el hecho de que no se puede deshacer.
+4. **Secciones tocadas:** 1 (iniciar sesión, con los pasos), 3 (mapa del panel), 4 (línea de antigüedad de los mensajes), Vetar, Registrar, Corregir autor, Actualizar roster (directorio y guerra), Actualizar V. Guerra. No cambiaron «El correo comunitario» ni «Si algo no cuadra».
+5. **Regla para el futuro.** Si cambia un botón o un aviso de esas pantallas, se actualiza la sección del manual en la misma tanda; `verificar_manual.py` solo vigila que haya sección por cada función y página, no que el texto siga siendo exacto.
+6. **Por probar en Apps Script real:** `Pendientes.md`, grupo B, `PF625`.
