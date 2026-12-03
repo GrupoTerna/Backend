@@ -34,6 +34,12 @@ var INDICE_CLANES_CSV = 'Indice_Clanes_Externos.csv';
 // Resumen liviano de clanes externos (§PF378, 19-nov-2026): nombre y jugadores [{ tag, semanas, primera, ultima }] por clan. Lo escribe la corrida del índice al COMPLETARSE y es la fuente de la tarjeta «Clanes externos» (§PF508); reemplaza a Indice_Clanes_Externos.json en esa tarjeta, que queda de respaldo hasta retirarlo.
 var RESUMEN_CLANES_JSON = 'Resumen_Clanes_Externos.json';
 var INDICE_CLANES_PRESUPUESTO_MS = 270000;
+// §PF629: instante en que arrancó la ejecución del índice (lo fija _indiceClanesCorrerProgramado_()). El presupuesto se cuenta desde aquí y no desde el inicio de la pasada: el 1-dic-2026 la pasada empezó 81 s después del arranque, gastó sus 270 s y la ejecución pasó los 361 s.
+var INDICE_CLANES_T0_EJECUCION_ = 0;
+function _indiceClanesTiempoUsado_(inicioPasada) {
+  var desde = (INDICE_CLANES_T0_EJECUCION_ && INDICE_CLANES_T0_EJECUCION_ < inicioPasada) ? INDICE_CLANES_T0_EJECUCION_ : inicioPasada;
+  return Date.now() - desde;
+}
 // Ejecución programada del índice (§PF376): un activador semanal (08_Activadores.gs) llama a generarIndiceClanesExternosProgramado(); si el índice queda incompleto, se programa una continuación a INDICE_CLANES_CONT_ESPERA_MS, hasta INDICE_CLANES_CONT_MAX corridas seguidas.
 var INDICE_CLANES_HANDLER_CONT = '_continuarGenerarIndiceClanesExternos';
 var INDICE_CLANES_CONT_ESPERA_MS = 60000;
@@ -1082,7 +1088,7 @@ function _generarIndiceClanesExternosUnaCorrida_() {
     for (var i = 0; i < tags.length; i++) {
       var tag = tags[i];
       if (estado.procesados[tag]) continue;
-      if (Date.now() - inicio > INDICE_CLANES_PRESUPUESTO_MS) break;
+      if (_indiceClanesTiempoUsado_(inicio) > INDICE_CLANES_PRESUPUESTO_MS) break;
       var registros = null;
       var tLeer = Date.now();
       try {
@@ -1155,6 +1161,7 @@ function _generarIndiceClanesExternosUnaCorrida_() {
  * Corre una pasada del índice (_generarIndiceClanesExternosUnaCorrida_()) una vez. Si el índice queda completo, termina; si queda incompleto y no se llegó al máximo de corridas seguidas, programa la continuación; si falla, lo anota y no reintenta (la próxima corrida semanal sigue donde quedó el índice guardado).
  */
 function _indiceClanesCorrerProgramado_() {
+  INDICE_CLANES_T0_EJECUCION_ = Date.now(); // §PF629
   var props = PropertiesService.getScriptProperties();
   // §PF286 punto 43 (21-nov-2026): el índice NO corre mientras dura una reenumeración. Una pasada en medio leería numeración vieja y, como la lectura nueva pisa la temporada interna de cada semana, devolvería esa numeración a los archivos de clan ya reenumerados. Se retiran la continuación y el activador de seguridad; la próxima corrida semanal (martes) lo retoma. [→ Contexto_Base_Web.md §PF286]
   if (_reenumClanesExternosPendiente_()) { // 22-nov-2026: ver _reenumClanesExternosPendiente_() (47_Migraciones.gs)
@@ -1645,7 +1652,7 @@ function _clanesExternosEscribirPendientes_(estado, inicio, ahoraTxt) {
   var totalPendientes = pendientes.length;
   Logger.log('[IndiceClanes]   Archivos de clan: ' + totalPendientes + ' por fusionar' + (mapa ? ', carpeta listada' : ', cada archivo se busca por nombre') + ' (la pasada lleva ' + Math.round((Date.now() - inicio) / 1000) + ' s).'); // §PF537
   for (var i = 0; i < pendientes.length; i++) {
-    if (Date.now() - inicio > INDICE_CLANES_PRESUPUESTO_MS) break;
+    if (_indiceClanesTiempoUsado_(inicio) > INDICE_CLANES_PRESUPUESTO_MS) break;
     if (res.fallos >= CLANES_EXTERNOS_FALLOS_MAX) break;
     var tag = pendientes[i];
     try {
