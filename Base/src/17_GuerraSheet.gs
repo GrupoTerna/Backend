@@ -6651,16 +6651,19 @@ function _syncGuerraCSV(sh, forzar) {
 
     // NO se usa _extraerValoresConLinksReales() aquí (17-jul-2026): esa [→ Contexto_Base_Web.md §17B174]
     Logger.log('[Guerra] _syncGuerraCSV: leyendo la hoja (' + (lastRow - 1) + ' fila(s) de dato).'); // PF311 parte A: en las colas cortadas el registro callaba antes de «CSV leído»
+    var tMedDisp = _medidorEmpieza_('_syncGuerraCSV: getDisplayValues de la hoja Guerra (' + lastRow + ' fila(s) × ' + GUERRA_TOTAL_COLS + ' columnas)'); // §PF630: si el corte llega aquí, el registro dice que la lectura de la hoja era la llamada en curso
     var data = sh.getRange(1, 1, lastRow, GUERRA_TOTAL_COLS).getDisplayValues();
+    _medidorTermina_('_syncGuerraCSV: getDisplayValues de la hoja Guerra', tMedDisp);
     var tDisplayFin = Date.now();
     var valoresHoja = null, msValoresHoja = 0; // PF627: lectura única de valores (antes, cuatro lecturas de una columna cada una)
 
     // FASE 1 (Lista_de_cambios.md, 18-jul-2026): getDisplayValues() sobre [→ Contexto_Base_Web.md §17B175]
     if (lastRow >= 2) {
       // PF627 (3-dic-2026): UNA sola llamada getValues() del rango completo. El registro del 3-dic mostró 31,6 s en las cuatro lecturas de una columna (fecha, día de guerra, fame y copas) frente a 1,4 s de getDisplayValues() de toda la hoja. Si la nueva lectura tampoco baja, el registro lo dice en «lectura de valores».
-      var tValIni = Date.now();
+      var tValIni = _medidorEmpieza_('_syncGuerraCSV: getValues de la hoja Guerra (lectura única, ' + (lastRow - 1) + ' fila(s))'); // §PF630
       valoresHoja = sh.getRange(2, 1, lastRow - 1, GUERRA_TOTAL_COLS).getValues();
       msValoresHoja = Date.now() - tValIni;
+      _medidorTermina_('_syncGuerraCSV: getValues de la hoja Guerra', tValIni);
       var colFechaGuerra     = valoresHoja.map(function (rV) { return [rV[GC.FECHA - 1]]; });
       var colDiaGuerraGuerra = valoresHoja.map(function (rV) { return [rV[GC.DIA_GUERRA - 1]]; });
       for (var rg = 0; rg < colFechaGuerra.length; rg++) {
@@ -6686,7 +6689,9 @@ function _syncGuerraCSV(sh, forzar) {
     // --- FUSIÓN con el CSV existente ---
     var tHojaFin = Date.now();
     Logger.log('[Guerra] _syncGuerraCSV: hoja leída en ' + Math.round((tHojaFin - tIniSync) / 100) / 10 + ' s; leyendo Backup_Guerra.csv de Drive.'); // PF311 parte A
+    var tMedCsv = _medidorEmpieza_('_syncGuerraCSV: _loadCSVFromDrive(Backup_Guerra.csv)'); // §PF630
     var csvExistente  = _loadCSVFromDrive('Backup_Guerra.csv');
+    _medidorTermina_('_syncGuerraCSV: _loadCSVFromDrive(Backup_Guerra.csv)', tMedCsv, (csvExistente ? csvExistente.length : 0) + ' caracteres');
     var tCsvFin = Date.now();
     // PF289: tamaño de referencia = el mayor entre el peso real del archivo en Drive y el último tamaño que esta función dejó escrito. Si la lectura (memoria, caché o Drive) vino vacía o mucho más chica, se relee directo de Drive; si sigue chica, no se escribe nada.
     var refTam = forzar ? null : _guerraCsvTamRef_();
@@ -6714,7 +6719,9 @@ function _syncGuerraCSV(sh, forzar) {
     var mapaFusion      = {}; // id -> índice en filasFusion
 
     if (csvExistente) {
+      var tMedParse = _medidorEmpieza_('_syncGuerraCSV: _parseCSV(Backup_Guerra.csv)'); // §PF630
       var parsedExistente = _parseCSV(csvExistente);
+      _medidorTermina_('_syncGuerraCSV: _parseCSV(Backup_Guerra.csv)', tMedParse, parsedExistente.length + ' fila(s)');
       if (parsedExistente.length > 0) encabezado = parsedExistente[0]; // preferir el encabezado ya persistido
       if (encabezado.length < GUERRA_TOTAL_COLS) encabezado = data[0]; // 12-oct-2026: CSV viejo de 20 columnas; se toma el encabezado de la hoja (trae «Copas»)
       for (var pi = 1; pi < parsedExistente.length; pi++) {
@@ -6741,6 +6748,7 @@ function _syncGuerraCSV(sh, forzar) {
                ' s; tamaño de referencia ' + Math.round((tRefFin - tCsvFin) / 100) / 10 + ' s; relectura directa ' + Math.round(msRelectura / 100) / 10 +
                ' s; armar filas ' + Math.round((tParseFin - tRefFin - msRelectura) / 100) / 10 + ' s; total ' + Math.round((tParseFin - tIniSync) / 100) / 10 + ' s.');
 
+    var tMedFusion = _medidorEmpieza_('_syncGuerraCSV: fusión de ' + (data.length - 1) + ' fila(s) de la hoja con el CSV'); // §PF630
     for (var si = 1; si < data.length; si++) {
       var filaHoja = data[si];
       var idHoja = _idFilaGuerraCSV(filaHoja);
@@ -6763,6 +6771,7 @@ function _syncGuerraCSV(sh, forzar) {
       }
     }
 
+    _medidorTermina_('_syncGuerraCSV: fusión de filas', tMedFusion, nuevasDesdeHoja + ' nueva(s)'); // §PF630
     // Blindaje: la fusión nunca debe reducir el conteo de filas del CSV,
     // salvo que forzar===true (ver comentario de la función más arriba).
     if (!forzar && filasFusion.length < csvRowsAntes) {
@@ -6782,14 +6791,18 @@ function _syncGuerraCSV(sh, forzar) {
     if (mermaCambiadas > 0) Logger.log('[Guerra] _syncGuerraCSV: merma recalculada en ' + mermaCambiadas + ' fila(s).');
 
     var salida = [encabezado].concat(filasFusion);
+    var tMedEnc = _medidorEmpieza_('_syncGuerraCSV: _encodeCSV de ' + salida.length + ' fila(s)'); // §PF630
     var textoSalida = _encodeCSV(salida);
+    _medidorTermina_('_syncGuerraCSV: _encodeCSV', tMedEnc, textoSalida.length + ' caracteres');
     // PF289: aunque la fusión no pierda filas respecto de la lectura, el resultado no puede pesar mucho menos que el archivo real.
     if (refTam && refTam.ref > GUERRA_CSV_BLINDAJE_MIN_BYTES && textoSalida.length < refTam.ref * GUERRA_CSV_BLINDAJE_RATIO) {
       Logger.log('[ALERTA PROTECCIÓN] SKIP fusión de Backup_Guerra.csv: el resultado tendría ' + textoSalida.length + ' caracteres y la referencia es de ' +
                  refTam.ref + ' bytes. No se escribe nada.');
       return;
     }
+    var tMedSave = _medidorEmpieza_('_syncGuerraCSV: _saveCSVToDrive(Backup_Guerra.csv, ' + textoSalida.length + ' caracteres)'); // §PF630
     _saveCSVToDrive('Backup_Guerra.csv', textoSalida);
+    _medidorTermina_('_syncGuerraCSV: _saveCSVToDrive(Backup_Guerra.csv)', tMedSave);
     _guerraCsvRegistrarTamBueno_(textoSalida.length);
     Logger.log('[Guerra] Backup_Guerra.csv fusionado (' + (salida.length - 1) + ' filas totales; ' +
       nuevasDesdeHoja + ' nueva(s) desde la hoja, el resto actualizadas o intactas de temporadas anteriores). Clan_Tag conservado del CSV (la hoja lo traía vacío): ' + tagsConservadosDelCsv + ' fila(s).');
