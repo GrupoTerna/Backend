@@ -91,7 +91,7 @@ var WEB_MANUAL_PREFIJO_NOMBRE = 'Manual de la web - ';
 var WEB_MANUAL_FRENO_SEG = 60;
 // §PF613: versión de la web (CACHE_NAME de su sw.js publicado) y formato del manual (súbelo si cambia cómo se dibuja el Doc: _webManualArmarDoc(), _webManualEscribirBloques() o los colores WEB_MANUAL_COLOR). Con cualquiera de los dos distinto, los manuales se regeneran.
 var WEB_MANUAL_URL_SW = 'https://grupoterna.github.io/Web/sw.js';
-var WEB_MANUAL_FORMATO = 3;
+var WEB_MANUAL_FORMATO = 4;
 // Paleta del manual (§PF620; colores tomados del PDF que ajustó la usuaria): la usan _webManualArmarDoc() y _webManualEscribirBloques(), para que todos los manuales salgan con el mismo estilo.
 var WEB_MANUAL_COLOR = {
   titulo: '#8E7CC3', subtitulo: '#999999', encabezado: '#674EA7',
@@ -100,6 +100,8 @@ var WEB_MANUAL_COLOR = {
   avisoFondo: '#D9D2E9', avisoBorde: '#9900FF'
 };
 // Ancho (en puntos) de las dos columnas de cada tabla del manual: suman 450, lo que cabe entre los márgenes de una hoja A4.
+// Letra del texto del manual (§PF620): Arial 12; los títulos conservan el tamaño de su estilo.
+var WEB_MANUAL_LETRA = { familia: 'Arial', tamano: 12 };
 var WEB_MANUAL_ANCHOS = { perfil: [160, 290], paginas: [160, 290], ejemplo: [150, 300] };
 var WEB_MANUAL_PROP_VERSION_WEB = 'MANUAL_WEB_VERSION';
 var WEB_MANUAL_PROP_TURNOS = 'MANUAL_PROG_TURNOS';
@@ -804,14 +806,15 @@ function _webManualEncabezado_(body, texto) {
   return p;
 }
 
-// _webManualTextoNormal_(el): deja un párrafo o una viñeta en texto normal (negro, sin negrita ni cursiva, 11 pt, a la izquierda), para que no herede el color ni la negrita del elemento anterior. [→ Contexto_Base_Web.md §PF620]
+// _webManualTextoNormal_(el): deja un párrafo o una viñeta en texto normal (negro, sin negrita ni cursiva, Arial 12, a la izquierda), para que no herede el color ni la negrita del elemento anterior. [→ Contexto_Base_Web.md §PF620]
 function _webManualTextoNormal_(el) {
   if (el.setHeading) el.setHeading(DocumentApp.ParagraphHeading.NORMAL);
   if (el.setAlignment) el.setAlignment(DocumentApp.HorizontalAlignment.LEFT);
   el.setBold(false);
   el.setItalic(false);
   el.setForegroundColor('#000000');
-  el.setFontSize(11);
+  el.setFontFamily(WEB_MANUAL_LETRA.familia);
+  el.setFontSize(WEB_MANUAL_LETRA.tamano);
 }
 
 // _webManualCuentasLineas_(admin): una línea por clan con las cuentas del administrador, «Clan — Cuenta 1, Cuenta 2». Orden: primero los clanes de CFG.CLAN_TAGS (C-1 a C-4 y luego el vetado), después cualquier otro clan y al final «Sin clan». Agrupa por Tag del clan; solo si la fila no lo trae, por el nombre. [→ Contexto_Base_Web.md §PF620]
@@ -878,6 +881,13 @@ function _webManualEscribirCaja_(body, b) {
   var anchos = WEB_MANUAL_ANCHOS[estilo] || WEB_MANUAL_ANCHOS.perfil;
   tabla.setColumnWidth(0, anchos[0]);
   tabla.setColumnWidth(1, anchos[1]);
+  for (var fr = 0; fr < celdas.length; fr++) {
+    for (var fc = 0; fc < 2; fc++) {
+      var cb = tabla.getCell(fr, fc);
+      cb.setFontFamily(WEB_MANUAL_LETRA.familia);
+      cb.setFontSize(WEB_MANUAL_LETRA.tamano);
+    }
+  }
   var desde = conCabecera ? 1 : 0;
   if (conCabecera) {
     for (var h = 0; h < 2; h++) {
@@ -927,6 +937,8 @@ function _webManualEscribirAviso_(body, b) {
   var caja = body.appendTable([[b.r ? rotulo + ' ' + b.x : rotulo + b.x]]);
   caja.setBorderColor(C.avisoBorde);
   var cel = caja.getCell(0, 0);
+  cel.setFontFamily(WEB_MANUAL_LETRA.familia);
+  cel.setFontSize(WEB_MANUAL_LETRA.tamano);
   cel.setBackgroundColor(C.avisoFondo);
   var t = cel.editAsText();
   if (b.r) t.setBold(0, rotulo.length - 1, true);
