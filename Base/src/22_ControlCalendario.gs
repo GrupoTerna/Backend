@@ -1216,17 +1216,30 @@ function _cruceMetaDesdeJsonDrive_(clanOTag, pIdx, temporada) { // PF407: acepta
       Logger.log('[TorneosMed][medidor] re-listado de "' + nombre + '" porque la clave ' + claveArch + ' no estaba en el índice de la caché (edad ' + _edadIdxMed + ' s, mínimo ' +
                  Math.round(CFG.CRUCE_META_IDX_REFRESCO_MIN_MS / 1000) + ' s): ' + (idArch ? 'ahora SÍ existe en Drive' : 'sigue sin existir (se volverá a listar cada vez que pase el mínimo)') + '.');
     }
+    var etiMedCr_ = 'Control: JSON de currentriverrace de "' + nombre + '", periodo ' + pIdx; // §PF630: el registro callaba entre «índice … tomado de la caché» y la lectura del JSON
+    var tMedAb_ = idArch ? _medidorEmpieza_(etiMedCr_ + ': abrir el archivo en Drive') : 0;
     var archivo = idArch ? _cruceMetaAbrirArchivo_(idArch) : null;
+    if (idArch) _medidorTermina_(etiMedCr_ + ': abrir el archivo en Drive', tMedAb_, archivo ? 'abierto' : 'no existe o está en la papelera');
     if (idArch && !archivo && !ent.fresco) { // el índice cacheado apunta a un archivo borrado o en la papelera
+      var tMedRl_ = _medidorEmpieza_(etiMedCr_ + ': volver a listar Drive porque el archivo del índice ya no está'); // §PF630
       ent = _cruceMetaListarIndiceDrive_(nombreClan, nombre);
+      _medidorTermina_(etiMedCr_ + ': volver a listar Drive', tMedRl_, Object.keys(ent.ids).length + ' archivo(s)');
       _CRUCE_META_JSON_IDX[nombre] = ent;
       idArch = ent.ids[claveArch];
+      var tMedAb2_ = idArch ? _medidorEmpieza_(etiMedCr_ + ': abrir el archivo en Drive (segundo intento)') : 0; // §PF630
       archivo = idArch ? _cruceMetaAbrirArchivo_(idArch) : null;
+      if (idArch) _medidorTermina_(etiMedCr_ + ': abrir el archivo (segundo intento)', tMedAb2_, archivo ? 'abierto' : 'no existe o está en la papelera');
     }
     var res = null;
     if (archivo) {
       var _medTJ = Date.now();
-      var obj = JSON.parse(archivo.getBlob().getDataAsString('UTF-8'));
+      var tMedLe_ = _medidorEmpieza_(etiMedCr_ + ': leer el contenido (getBlob y texto)'); // §PF630
+      var txtMedCr_ = archivo.getBlob().getDataAsString('UTF-8');
+      _medidorTermina_(etiMedCr_ + ': leer el contenido', tMedLe_, txtMedCr_.length + ' caracteres');
+      var tMedPa_ = _medidorEmpieza_(etiMedCr_ + ': interpretar el JSON'); // §PF630
+      var obj = JSON.parse(txtMedCr_);
+      _medidorTermina_(etiMedCr_ + ': interpretar el JSON', tMedPa_);
+      txtMedCr_ = null;
       Logger.log('[TorneosMed] JSON de Drive abierto para cruce de meta (' + nombre + ', periodo ' + pIdx + ') en ' + (Date.now() - _medTJ) + 'ms');
       var miTag = String((obj.clan && obj.clan.tag) || obj.tag || '').toUpperCase();
       var logs = obj.periodLogs || [];
@@ -1254,6 +1267,7 @@ function _cruceMetaDesdeJsonDrive_(clanOTag, pIdx, temporada) { // PF407: acepta
 function _cruceMetaListarIndiceDrive_(nombreClan, nombre) {
   var ids = {};
   var _medT = Date.now(), _medN = 0; // 17-oct-2026 (PF091): medición del listado de Drive (solo Logger.log); [→ Contexto_Base_Web.md §PF091]
+  var tMedLi_ = _medidorEmpieza_('Control: listar la carpeta currentriverrace de "' + nombre + '" en Drive'); // §PF630
   var carpeta = _getSubcarpetaEndpoint_(_getCarpetaParaClan(nombreClan), 'currentriverrace');
   var it = _archivosConSubcarpetas_(carpeta); // PF074: incluye subcarpetas de temporada y semana
   while (it.hasNext()) {
@@ -1263,6 +1277,7 @@ function _cruceMetaListarIndiceDrive_(nombreClan, nombre) {
     if (m) ids[Number(m[1]) + '|' + Number(m[2]) + '|' + Number(m[3])] = f.getId();
   }
   Logger.log('[TorneosMed] listado Drive currentriverrace de "' + nombre + '": ' + _medN + ' archivo(s) en ' + (Date.now() - _medT) + 'ms');
+  _medidorTermina_('Control: listar la carpeta currentriverrace de "' + nombre + '"', tMedLi_, _medN + ' archivo(s)'); // §PF630
   var ent = { t: Date.now(), fresco: true, ids: ids };
   try {
     CacheService.getScriptCache().put(_cruceMetaPrefijoCache_() + nombre, JSON.stringify({ t: ent.t, ids: ids }), CFG.CRUCE_META_IDX_TTL_SEG);
