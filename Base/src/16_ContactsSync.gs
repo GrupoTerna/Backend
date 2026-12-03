@@ -70,7 +70,7 @@ function SincronizarContactosNube() {
   var data = shDir.getRange(2, 1, shDir.getLastRow() - 1, headers.length).getValues();
   Logger.log('[ContactsSync] Total filas leídas del Directorio: ' + data.length);
 
-  // 3. Agrupar por teléfono o, si no hay, por Usuario_Wsp (solo activos) [→ Contexto_Base_Web.md §PF641]
+  // 3. Agrupar por teléfono o, si no hay, por Usuario_Wsp (solo activos) [→ Contexto_Base_Web.md §PF643]
   var grupos = {};
   var contActivos = 0;
   var contConTelefono = 0;
@@ -511,7 +511,7 @@ function SincronizarContactosNube() {
 
 // ----- Sincronización con Google Contacts: ayudas -----
 
-// _usuariosWspDeBio_(bio): usuarios de WhatsApp anotados en la biografía de un contacto ('USUARIO_WSP: a, b'). [→ Contexto_Base_Web.md §PF641]
+// _usuariosWspDeBio_(bio): usuarios de WhatsApp anotados en la biografía de un contacto ('USUARIO_WSP: a, b'). [→ Contexto_Base_Web.md §PF643]
 function _usuariosWspDeBio_(bio) {
   var m = String(bio || '').match(/USUARIO_WSP:[ \t]*([^\n]*)/);
   if (!m) return [];
@@ -520,7 +520,7 @@ function _usuariosWspDeBio_(bio) {
 
 // _emparejarContactosNube_(grupos, existentes): PURA. Devuelve { clave del grupo: contacto existente que le toca actualizar }.
 // Primero por clave exacta (teléfono o 'u:usuario'); si no hay, por usuario, para que quien gana o pierde el celular
-// conserve su contacto en vez de borrarse y crearse otro. [→ Contexto_Base_Web.md §PF641]
+// conserve su contacto en vez de borrarse y crearse otro. [→ Contexto_Base_Web.md §PF643]
 function _emparejarContactosNube_(grupos, existentes) {
   var asignados = {};
   var usados = {};

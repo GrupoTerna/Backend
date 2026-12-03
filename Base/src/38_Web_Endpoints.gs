@@ -2026,7 +2026,7 @@ function _generarJsonContactos() {
     if (CFG.TERNA_TAGS.indexOf(clanTag) < 0) continue;
     var celLimpio = cel.replace(/\D/g, '');
     if (celLimpio === '0') celLimpio = '';
-    var usuarioWsp = _limpiarUsuarioWsp_(data[i][DC.USUARIO_WSP - 1]); // [→ Contexto_Base_Web.md §PF641]
+    var usuarioWsp = _limpiarUsuarioWsp_(data[i][DC.USUARIO_WSP - 1]); // [→ Contexto_Base_Web.md §PF643]
     if (!celLimpio && !usuarioWsp) continue;
 
     var prefijo   = String(data[i][DC.PREFIJO - 1] || CFG.PREFIJO_DEFAULT || '51').replace(/\D/g, '');
