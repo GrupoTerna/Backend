@@ -36,7 +36,7 @@ AVISO PARA CUALQUIER IA O PERSONA QUE EDITE ESTE PROYECTO:
    y es más difícil de manejar en archivos largos.
 */
 
-/* CÓDIGO CONSOLIDADO GENERADO EL 03/12/2026 17:34:55 */
+/* CÓDIGO CONSOLIDADO GENERADO EL 03/12/2026 18:12:34 */
 
 
 
@@ -34349,13 +34349,17 @@ var CGW_FILAS_CERO_SIN_CLUB_PF616 = {
   '#YVGJ9LGL0': '133:4,133:5',
   '#YVL882QP9': '133:2,133:3,133:4,133:5'
 };
+// Semanas que la usuaria confirmó a mano, fuera de la lista del análisis (3-dic-2026: la semana 1 de la 133 solo tenía 2 fotos de miembros). [→ Contexto_Base_Web.md §PF645]
+var CGW_FILAS_CERO_SIN_CLUB_CONFIRMADAS_ = { '#Q28U0Y9UQ': '133:1' };
 var CGW_FILAS_CERO_SIN_CLUB_SET_ = null;
 
 function _cgwFilasCeroSinClubSet_() {
   if (CGW_FILAS_CERO_SIN_CLUB_SET_) return CGW_FILAS_CERO_SIN_CLUB_SET_;
   var set = {};
-  Object.keys(CGW_FILAS_CERO_SIN_CLUB_PF616).forEach(function (tg) {
-    CGW_FILAS_CERO_SIN_CLUB_PF616[tg].split(',').forEach(function (ts) { set[tg + '|' + ts] = true; });
+  [CGW_FILAS_CERO_SIN_CLUB_PF616, CGW_FILAS_CERO_SIN_CLUB_CONFIRMADAS_].forEach(function (lista) {
+    Object.keys(lista).forEach(function (tg) {
+      lista[tg].split(',').forEach(function (ts) { set[tg + '|' + ts] = true; });
+    });
   });
   CGW_FILAS_CERO_SIN_CLUB_SET_ = set;
   return set;
@@ -34433,6 +34437,66 @@ function _quitarFilasCeroSinClub_(aplicar) {
     _guardarOverlayCorreccionesGuerra(mapa);
     if (typeof _webUltimaGuerraPreviaInvalidar_ === 'function') _webUltimaGuerraPreviaInvalidar_();
     Logger.log('[CerosSinClub] LISTO: se quitó la parte de perfil de ' + quitar.length + ' fila(s). Copia previa en ' + copia + '. Para devolverlas, restaura esa copia como Correcciones_Guerra.csv.');
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/**
+ * _diasCeroSinClubGuerraPlan_(filas, set)  [→ Contexto_Base_Web.md §PF645]
+ * Función pura. filas: filas de Backup_Guerra.csv sin encabezado. set: claves «#TAG|temporadaRoyale:semana». Elige las filas diarias «Reconstruido» en cero de esas
+ * semanas. Si algún día de ese jugador, semana y clan trae ataques, barcos o fame, no se toca ninguno de esos días. Las filas con otro Origen nunca se tocan.
+ */
+function _diasCeroSinClubGuerraPlan_(filas, set) {
+  var celda = function (f, col) { return String(f[col - 1] === undefined || f[col - 1] === null ? '' : f[col - 1]).trim(); };
+  var claveDe = function (f) { return celda(f, GC.TAG).toUpperCase() + '|' + Number(celda(f, GC.TEMPORADA_2)) + ':' + Number(celda(f, GC.SEMANA)); };
+  var conActividad = {};
+  filas.forEach(function (f) {
+    if (set[claveDe(f)] !== true) return;
+    var activa = [GC.ATAQUES_HOY, GC.ATAQUES_SEM, GC.BARCOS, GC.FAME].some(function (c) { return Number(celda(f, c)) > 0; });
+    if (activa) conActividad[claveDe(f) + '|' + celda(f, GC.CLAN_TAG)] = true;
+  });
+  var borrar = {}, semanas = {}, n = 0, protegidas = 0;
+  filas.forEach(function (f, idx) {
+    var k = claveDe(f);
+    if (set[k] !== true) return;
+    if (!_origenGuerraEs_(celda(f, GC.ORIGEN), 'Reconstruido') || conActividad[k + '|' + celda(f, GC.CLAN_TAG)]) { protegidas++; return; }
+    borrar[idx] = true; semanas[k] = true; n++;
+  });
+  return { borrar: borrar, filas: n, semanas: Object.keys(semanas).length, protegidas: protegidas };
+}
+
+/**
+ * quitarDiasCeroSinClubGuerraRevisar() y quitarDiasCeroSinClubGuerra()  (se corren a mano desde el editor) [→ Contexto_Base_Web.md §PF645]
+ * Complemento de quitarFilasCeroSinClub(): esa limpia Correcciones_Guerra.csv; estas quitan de Backup_Guerra.csv los días «Reconstruido» en cero de las mismas semanas.
+ * «Revisar» solo cuenta. Antes de escribir guarda una copia exacta (Backup_Guerra_antes_quitar_dias_cero_sin_club_AAAAMMDD_HHmmss.csv).
+ */
+function quitarDiasCeroSinClubGuerraRevisar() { _quitarDiasCeroSinClubGuerra_(false); }
+function quitarDiasCeroSinClubGuerra() { _quitarDiasCeroSinClubGuerra_(true); }
+
+function _quitarDiasCeroSinClubGuerra_(aplicar) {
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(30000)) { Logger.log('[DiasCeroSinClub] Hay otra ejecución en curso; intenta de nuevo en unos minutos.'); return; }
+  try {
+    var texto = _loadCSVFromDrive('Backup_Guerra.csv');
+    if (!texto) { Logger.log('[DiasCeroSinClub] Backup_Guerra.csv no existe o está vacío: nada que hacer.'); return; }
+    var parsed = _parseCSV(texto);
+    if (!parsed || parsed.length < 2) { Logger.log('[DiasCeroSinClub] Backup_Guerra.csv no tiene filas de datos.'); return; }
+    var encabezado = parsed[0], filas = parsed.slice(1);
+    if (String(encabezado[GC.TAG - 1] || '').trim() !== 'Tag' || String(encabezado[GC.TEMPORADA_2 - 1] || '').trim() !== 'Temporada_2' || String(encabezado[GC.ORIGEN - 1] || '').trim() !== 'Origen') {
+      Logger.log('[DiasCeroSinClub] El encabezado de Backup_Guerra.csv no tiene el orden actual de columnas; no se toca nada.');
+      return;
+    }
+    var plan = _diasCeroSinClubGuerraPlan_(filas, _cgwFilasCeroSinClubSet_());
+    Logger.log('[DiasCeroSinClub] Días para quitar: ' + plan.filas + ' (de ' + plan.semanas + ' semana(s) de jugador). Filas de esas semanas que no se tocan (con actividad o sin Origen Reconstruido): ' + plan.protegidas + '.');
+    if (!plan.filas) return;
+    if (!aplicar) { Logger.log('[DiasCeroSinClub] SIMULACIÓN: no se escribió nada. Para aplicar corre quitarDiasCeroSinClubGuerra().'); return; }
+    var sello = Utilities.formatDate(new Date(), Session.getScriptTimeZone() || 'GMT-5', 'yyyyMMdd_HHmmss');
+    var copia = 'Backup_Guerra_antes_quitar_dias_cero_sin_club_' + sello + '.csv';
+    _saveCSVToDrive(copia, texto);
+    _saveCSVToDrive('Backup_Guerra.csv', _encodeCSV([encabezado].concat(filas.filter(function (f, idx) { return !plan.borrar[idx]; }))));
+    if (typeof _webUltimaGuerraPreviaInvalidar_ === 'function') _webUltimaGuerraPreviaInvalidar_();
+    Logger.log('[DiasCeroSinClub] LISTO: se quitaron ' + plan.filas + ' día(s). Copia previa en ' + copia + '. Para devolverlos, restaura esa copia como Backup_Guerra.csv.');
   } finally {
     lock.releaseLock();
   }
@@ -37804,6 +37868,12 @@ function _reconstruirSemanaDesdeCero(fuente, temporadaPropia, semana, tag, valor
     opciones.sinPresenciaReconstruccion = true;
     opciones.detallePresenciaReconstruccion = presencia.texto;
     Logger.log('[CorreccionGuerra] No se reconstruye T' + temporadaPropia + ' S' + semana + ' ' + tag + ' en ' + clanReconstruccion + ': no hay evidencia de que estuviera en el clan (' + presencia.texto + '). No se crearon filas.');
+    return null;
+  }
+  // §PF645: una semana en cero de la lista de quien no figuraba en el clan no se vuelve a crear.
+  if (!(Number(valores.ataquesSemana) > 0) && !(Number(valores.fame) > 0) && !(Number(valores.barcos) > 0) &&
+      _cgwFilasCeroSinClubSet_()[String(tag).trim().toUpperCase() + '|' + Number(temporadaRoyaleApi) + ':' + Number(semana)] === true) {
+    Logger.log('[CorreccionGuerra] No se reconstruye T' + temporadaPropia + ' S' + semana + ' ' + tag + ': semana en cero sin pertenencia al clan (§PF645).');
     return null;
   }
   var inicioSemanaPeriodIndex = (Number(semana) - 1) * 7;
@@ -66982,7 +67052,7 @@ function _semanasRoyaleApiDeJugadorSeguro_(tag) {
   try {
     var tagLimpio = cleanTag(tag);
     if (!tagLimpio) return [];
-    var guardado = _webCacheado('web_semanas_royaleapi_v1_' + tagLimpio, 600, function () {
+    var guardado = _webCacheado('web_semanas_royaleapi_v2_' + tagLimpio, 600, function () {
       var historial = _cargarHistorialGuerraIndividual('#' + tagLimpio);
       if (!historial || !Array.isArray(historial.registros)) return { semanas: [] };
       var tzApi = Session.getScriptTimeZone() || 'America/Lima';
@@ -66994,10 +67064,13 @@ function _semanasRoyaleApiDeJugadorSeguro_(tag) {
         } catch (eDom) { return null; }
       }
       var mejorPorSemana = {};
+      var ceroSinClub = _cgwFilasCeroSinClubSet_(), offsetRoyale = _getTemporadaOffsetRoyaleApi(); // §PF645
       historial.registros.forEach(function (r) {
         if (!r || r.externa === true || r.cerrada === false) return;
         var t = Number(r.temporadaInterna), s = Number(r.semana), atq = _numApi(r.ataques);
         if (!(isFinite(t) && t > 0 && isFinite(s) && s > 0) || atq === null) return;
+        // §PF645: al quitar el detalle diario, esa semana no debe reaparecer como total semanal en cero.
+        if (atq === 0 && !_numApi(r.fame) && !_numApi(r.barcos) && ceroSinClub['#' + tagLimpio + '|' + (t + offsetRoyale) + ':' + s] === true) return;
         var k = t + '|' + s, previo = mejorPorSemana[k];
         if (!previo || atq > previo.ataques || (atq === previo.ataques && (_numApi(r.fame) || 0) > (previo.fame || 0))) {
           mejorPorSemana[k] = { temporada: t, semana: s, clan: String(r.clan || '').split('\n')[0].trim(), ataques: atq, fame: _numApi(r.fame) || 0, barcos: _numApi(r.barcos) || 0 };
