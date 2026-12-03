@@ -57,10 +57,18 @@ var NC_VEREDICTO = {
  * actualizarDocsNoCalificadosYCambioRango() [→ Contexto_Base_Web.md §29B003]
  */
 function actualizarDocsNoCalificadosYCambioRango() {
+  var tMedDn_ = _medidorEmpieza_('Documentos de no calificados: torneo'); // §PF630: cada documento deja su EMPIEZA y su TERMINÓ
   actualizarDocNoCalificadosTorneo();
+  _medidorTermina_('Documentos de no calificados: torneo', tMedDn_);
+  tMedDn_ = _medidorEmpieza_('Documentos de no calificados: sorteo');
   actualizarDocNoCalificadosSorteo();
+  _medidorTermina_('Documentos de no calificados: sorteo', tMedDn_);
+  tMedDn_ = _medidorEmpieza_('Documentos de no calificados: cambio de rango');
   actualizarDocCambioRango();
+  _medidorTermina_('Documentos de no calificados: cambio de rango', tMedDn_);
+  tMedDn_ = _medidorEmpieza_('Documentos de no calificados: calificados y no calificados de cambio de rango');
   actualizarDocsCalificadosYNoCalificadosCambioRango();
+  _medidorTermina_('Documentos de no calificados: calificados y no calificados de cambio de rango', tMedDn_);
 }
 
 // ----- Parte 2: funciones que no se corren a mano -----
@@ -91,8 +99,12 @@ function actualizarDocNoCalificadosTorneo(ctxParam) {
   var temporadaMostrar = _getTemporadaMostrarExtra(ss, ctxReal);
   var ctx = _clonarCtxParaTemporada(ctxReal, temporadaMostrar);
   // 17-oct-2026 (PF091): los datos de Guerra se leen UNA vez y se pasan a los dos helpers (antes cada uno los leía por su cuenta, ~20 s c/u); [→ Contexto_Base_Web.md §PF091]
+  var tMedT_ = _medidorEmpieza_('No calificados (torneo): leer los datos de guerra de la temporada'); // §PF630
   var guerraDataUnica = _getDatosGuerraParaControl(ctx, ctxReal.temporada);
+  _medidorTermina_('No calificados (torneo): leer los datos de guerra', tMedT_);
+  tMedT_ = _medidorEmpieza_('No calificados (torneo): ataques y exentos de la semana actual');
   var ataquesSemanaPorTag = _getAtaquesYExentosSemanaActualPorTag(ctx, ctxReal.temporada, guerraDataUnica); // 19-sep-2026: { ataques, exentos }
+  _medidorTermina_('No calificados (torneo): ataques y exentos de la semana actual', tMedT_);
   var ataquesMinPorTag = _ataquesMinTorneoPorTagClan(); // 19-sep-2026 (pedido del usuario): Ataques de T_Lista por clan (PF409: la clave es el Tag)
 
   var bloqueBarcos = _getConfigMasRecienteCategoria('Torneo');
@@ -102,9 +114,11 @@ function actualizarDocNoCalificadosTorneo(ctxParam) {
     Logger.log('[NoCalificados-Torneo] ABORT: Barcos está activo en T_Lista pero falta configurar "Semanas". Se omite.');
     return;
   }
+  var tMedT2_ = reqBarcos.activo ? _medidorEmpieza_('No calificados (torneo): promedio de barcos de las semanas evaluadas') : 0; // §PF630
   var barcosPromPorTag = reqBarcos.activo
     ? _getTrofeosYAtaquesSemanalesPorTag(semanasBarcos, ctxReal)
     : {};
+  if (reqBarcos.activo) _medidorTermina_('No calificados (torneo): promedio de barcos', tMedT2_);
 
   var shDir = ss.getSheetByName(CFG.SHEETS.DIRECTORIO);
   if (!shDir || shDir.getLastRow() < 2) {
@@ -112,8 +126,12 @@ function actualizarDocNoCalificadosTorneo(ctxParam) {
     return;
   }
 
+  var tMedT3_ = _medidorEmpieza_('No calificados (torneo): medallas de guerra acumuladas de la temporada'); // §PF630
   var trofeosPorTag = _getTrofeosGuerraAcumuladosPorTagParaTemporada(temporadaMostrar, ctxReal, guerraDataUnica);
+  _medidorTermina_('No calificados (torneo): medallas de guerra acumuladas', tMedT3_);
+  tMedT3_ = _medidorEmpieza_('No calificados (torneo): leer el Directorio');
   var dirData = shDir.getRange(2, 1, shDir.getLastRow() - 1, DIR_SHEET_COLS).getValues();
+  _medidorTermina_('No calificados (torneo): leer el Directorio', tMedT3_, dirData.length + ' fila(s)');
 
   // --- Requisitos, al INICIO del documento ---
   // 23-oct-2026: mismo estilo que el documento del sorteo: una viñeta por clan con sus
@@ -259,10 +277,14 @@ function _evaluarCalificacionSorteo_(ctxParam) {
     return null;
   }
 
+  var tMedS_ = _medidorEmpieza_('Calificación del sorteo: medallas, ataques y barcos de las semanas evaluadas'); // §PF630
   var semanalPorTag = (necesitaTrofeos || necesitaAtaques || necesitaBarcos)
     ? _getTrofeosYAtaquesSemanalesPorTag(semanas, ctxReal)
     : {};
+  _medidorTermina_('Calificación del sorteo: medallas, ataques y barcos', tMedS_);
+  tMedS_ = necesitaTorneos ? _medidorEmpieza_('Calificación del sorteo: contar los torneos jugados') : 0;
   var torneosPorTag = necesitaTorneos ? _contarTorneosPorTagEnSemanas(ss, semanas) : {};
+  if (necesitaTorneos) _medidorTermina_('Calificación del sorteo: contar los torneos', tMedS_);
 
   var reqPorClan = {};
   var ordenClanes = [];
@@ -289,7 +311,9 @@ function _evaluarCalificacionSorteo_(ctxParam) {
     }).join(', ') + '.');
   }
 
+  var tMedS2_ = _medidorEmpieza_('Calificación del sorteo: leer el Directorio'); // §PF630
   var dataDir = _leerDirectorioFisicoComoDC(ss);
+  _medidorTermina_('Calificación del sorteo: leer el Directorio', tMedS2_, dataDir.length + ' fila(s)');
   var evaluados = [];
 
   for (var i = 0; i < dataDir.length; i++) {
@@ -590,13 +614,19 @@ function _evaluarCambioRango_(idAscenso, idDescenso) {
   // FIX (27-sep-2026, pedido del usuario -- mismo arreglo que ya se aplicó en [→ Contexto_Base_Web.md §29B014]
   var mismasSemanasAD = JSON.stringify(filaAscenso.semanas) === JSON.stringify(filaDescenso.semanas);
   // 4-oct-2026 (Fase 14, aviso b): el 4.o parametro (semanas completas por jugador) lo usa el [→ Contexto_Base_Web.md §29B015]
+  var tMedR_ = _medidorEmpieza_('Cambio de rango (evaluación): promedios semanales de las semanas de Ascenso'); // §PF630
   var porTagAscenso = _getTrofeosYAtaquesSemanalesPorTag(filaAscenso.semanas, ctxReal, true, mismasSemanasAD);
+  _medidorTermina_('Cambio de rango (evaluación): promedios de Ascenso', tMedR_);
+  tMedR_ = mismasSemanasAD ? 0 : _medidorEmpieza_('Cambio de rango (evaluación): promedios semanales de las semanas de Descenso');
   var porTagDescenso = mismasSemanasAD
     ? porTagAscenso
     : _getTrofeosYAtaquesSemanalesPorTag(filaDescenso.semanas, ctxReal, true, true);
+  if (!mismasSemanasAD) _medidorTermina_('Cambio de rango (evaluación): promedios de Descenso', tMedR_);
   // 4-oct-2026, P2: ventanas de Historial_I/S (misma lectura unica por corrida que
   // _calcularPropuestasCambioRango(), 26_Torneos_Core.gs).
+  tMedR_ = _medidorEmpieza_('Cambio de rango (evaluación): ventanas del historial para el Descenso'); // §PF630
   var ventanasHist = _ventanasHistorialParaDescensoCR_();
+  _medidorTermina_('Cambio de rango (evaluación): ventanas del historial', tMedR_);
 
   var cachePromedios = {};
   function promediosCache(tag, semanas, sufijoCache) {
@@ -611,7 +641,11 @@ function _evaluarCambioRango_(idAscenso, idDescenso) {
   // sola vez por jugador (mismo criterio que miembroVigenteCache() de _calcularPropuestasCambioRango()).
   var cacheMiembroVigente = {};
   function miembroVigenteCache(tag) {
-    if (!(tag in cacheMiembroVigente)) cacheMiembroVigente[tag] = _esMiembroVigenteEnClanesFamilia(tag);
+    if (!(tag in cacheMiembroVigente)) {
+      var tMedMv_ = _medidorEmpieza_('Cambio de rango (evaluación): consultar a la API si ' + tag + ' sigue en los clanes'); // §PF630: una consulta por jugador; sin esta línea un corte no dice cuál era
+      cacheMiembroVigente[tag] = _esMiembroVigenteEnClanesFamilia(tag);
+      _medidorTermina_('Cambio de rango (evaluación): consulta a la API de ' + tag, tMedMv_);
+    }
     return cacheMiembroVigente[tag];
   }
   var ordenClanesCR = filaAscenso.porClan.map(function (b) { return b.clan; });
@@ -620,10 +654,18 @@ function _evaluarCambioRango_(idAscenso, idDescenso) {
   var requisitos = _requisitosCambioRango_(par, minGPorNombreClan, { detallePorRol: true, reglasVeredicto: true });
 
   // --- Recorrido del padrón (mismo criterio que _calcularPropuestasCambioRango) ---
+  var tMedR2_ = _medidorEmpieza_('Cambio de rango (evaluación): leer el Directorio'); // §PF630
   var dataDir = _leerDirectorioFisicoComoDC(ss);
+  _medidorTermina_('Cambio de rango (evaluación): leer el Directorio', tMedR2_, dataDir.length + ' fila(s)');
   var evaluados = [];
+  var tMedR3_ = _medidorEmpieza_('Cambio de rango (evaluación): recorrer el padrón (' + dataDir.length + ' fila(s))');
+  var latidoMedR_ = Date.now();
 
   for (var i = 0; i < dataDir.length; i++) {
+    if (Date.now() - latidoMedR_ >= 15000) { // §PF630: latido cada 15 s, para saber por dónde iba si hay un corte
+      latidoMedR_ = Date.now();
+      Logger.log('[Medidor] Cambio de rango (evaluación): recorriendo el padrón, fila ' + (i + 1) + ' de ' + dataDir.length + ', ' + evaluados.length + ' evaluado(s) | ' + _medidorEjec_());
+    }
     var fila = dataDir[i];
     if (String(fila[DC.ESTADO - 1] || '').trim() !== 'Activo') continue;
 
@@ -681,6 +723,7 @@ function _evaluarCambioRango_(idAscenso, idDescenso) {
     });
   }
 
+  _medidorTermina_('Cambio de rango (evaluación): recorrer el padrón', tMedR3_, evaluados.length + ' evaluado(s)');
   return {
     idA: idA,
     idD: idD,
@@ -891,9 +934,11 @@ function _ncTextoRequisitoVsReal(reqMinCR, reqAtaques, promedios) {
  */
 function _ncEscribirDocumento(nombreDoc, titulo, requisitos, filas, resumen, textoSinFilas, estiloUniforme, idDoc, alAgregarSecciones) {
   var archivo;
+  var tMedEd_ = _medidorEmpieza_('Documento «' + nombreDoc + '»: buscar el archivo en Drive'); // §PF630
   try {
     // Busca el documento existente (caché de ID -> nombre en las 6 carpetas de [→ Contexto_Base_Web.md §29B022]
     archivo = _buscarArchivoEnPlantillas(nombreDoc, idDoc); // idDoc (PF286): primero por id; si falla, por nombre como antes
+    _medidorTermina_('Documento «' + nombreDoc + '»: buscar el archivo', tMedEd_, archivo ? 'encontrado' : 'no encontrado');
   } catch (e) {
     Logger.log('[DocsNoCalificados] Error al buscar "' + nombreDoc + '": ' + e.message);
     return;
@@ -907,8 +952,10 @@ function _ncEscribirDocumento(nombreDoc, titulo, requisitos, filas, resumen, tex
   var _ncT0 = Date.now(), _ncT = Date.now(); // PF535: tiempos por tramo, sin cambiar el comportamiento
   function _ncTramo_(nombre) { Logger.log('[DocsNoCalificados][t] ' + nombreDoc + ' | ' + nombre + ': ' + (Date.now() - _ncT) + ' ms'); _ncT = Date.now(); }
   var doc;
+  var tMedEa_ = _medidorEmpieza_('Documento «' + nombreDoc + '»: abrir con DocumentApp'); // §PF630
   try {
     doc = DocumentApp.openById(archivo.getId());
+    _medidorTermina_('Documento «' + nombreDoc + '»: abrir con DocumentApp', tMedEa_);
   } catch (e2) {
     Logger.log('[DocsNoCalificados] Error al abrir "' + nombreDoc + '": ' + e2.message);
     return;
@@ -916,7 +963,9 @@ function _ncEscribirDocumento(nombreDoc, titulo, requisitos, filas, resumen, tex
 
   _ncTramo_('abrir documento');
   var body = doc.getBody();
+  var tMedEc_ = _medidorEmpieza_('Documento «' + nombreDoc + '»: vaciar el contenido anterior'); // §PF630
   body.clear();
+  _medidorTermina_('Documento «' + nombreDoc + '»: vaciar el contenido anterior', tMedEc_);
   _ncTramo_('body.clear');
 
   _rdocParrafoTexto(body, titulo, true, DocumentApp.HorizontalAlignment.CENTER);
@@ -939,6 +988,7 @@ function _ncEscribirDocumento(nombreDoc, titulo, requisitos, filas, resumen, tex
 
   _ncTramo_('encabezado, requisitos y resumen');
   var hayTabla = !!(filas && filas.length > 1);
+  var tMedEt_ = _medidorEmpieza_('Documento «' + nombreDoc + '»: escribir la tabla (' + (filas ? filas.length : 0) + ' fila(s)) y las secciones finales'); // §PF630
   if (hayTabla) {
     // 23-oct-2026: los dos «No calificados» (torneo y sorteo) usan la tabla de encabezado negro;
     // el de Cambio de rango sigue con la tabla de siempre (estiloUniforme no se le pasa).
@@ -953,13 +1003,18 @@ function _ncEscribirDocumento(nombreDoc, titulo, requisitos, filas, resumen, tex
     _rdocParrafoTexto(body, '', false);
     alAgregarSecciones(body);
   }
+  _medidorTermina_('Documento «' + nombreDoc + '»: escribir la tabla y las secciones finales', tMedEt_);
   _ncTramo_('tabla (' + (filas ? filas.length : 0) + ' fila(s)) y secciones finales');
 
+  var tMedEg_ = _medidorEmpieza_('Documento «' + nombreDoc + '»: guardar y cerrar'); // §PF630
   doc.saveAndClose();
+  _medidorTermina_('Documento «' + nombreDoc + '»: guardar y cerrar', tMedEg_);
   _ncTramo_('saveAndClose');
 
   // Los bordes de una sola fila no se pueden fijar con DocumentApp: van aparte, con la API de Docs.
+  var tMedEb_ = (hayTabla && estiloUniforme) ? _medidorEmpieza_('Documento «' + nombreDoc + '»: bordes del encabezado con la API de Docs') : 0; // §PF630
   if (hayTabla && estiloUniforme) _ncBordesBlancosEncabezado_(archivo.getId(), filas[0].length);
+  if (hayTabla && estiloUniforme) _medidorTermina_('Documento «' + nombreDoc + '»: bordes del encabezado', tMedEb_);
   _ncTramo_('bordes del encabezado (API de Docs)');
   Logger.log('[DocsNoCalificados][t] ' + nombreDoc + ' | TOTAL escribir: ' + (Date.now() - _ncT0) + ' ms');
 }
