@@ -70,7 +70,7 @@ function SincronizarContactosNube() {
   var data = shDir.getRange(2, 1, shDir.getLastRow() - 1, headers.length).getValues();
   Logger.log('[ContactsSync] Total filas leídas del Directorio: ' + data.length);
 
-  // 3. Agrupar por teléfono o, si no hay, por Usuario_Wsp (solo activos) [→ Contexto_Base_Web.md §PF643]
+  // 3. Agrupar por teléfono (solo activos); una cuenta con solo Usuario_Wsp se une al teléfono que tenga ese usuario [→ Contexto_Base_Web.md §PF644]
   var grupos = {};
   var contActivos = 0;
   var contConTelefono = 0;
@@ -92,7 +92,7 @@ function SincronizarContactosNube() {
   }
 
   // Primero las filas con teléfono: una cuenta con solo usuario se une al contacto
-  // del teléfono que ya tenga ese mismo usuario.
+  // del teléfono que ya tenga ese mismo usuario; si no hay ninguno, no genera contacto.
   var filas = data.filter(function(f) { return celularDeFila(f); })
     .concat(data.filter(function(f) { return !celularDeFila(f); }));
   var telefonoPorUsuario = {};
@@ -113,7 +113,8 @@ function SincronizarContactosNube() {
     if (phone) contConTelefono++;
     else contSoloUsuario++;
 
-    var clave = phone || telefonoPorUsuario[usuarioMin] || ('u:' + usuarioMin);
+    var clave = phone || telefonoPorUsuario[usuarioMin];
+    if (!clave) continue; // sin número no se crea contacto: WhatsApp no lo asocia al usuario
     if (phone && usuario && !telefonoPorUsuario[usuarioMin]) telefonoPorUsuario[usuarioMin] = phone;
 
     if (!grupos[clave]) {
@@ -155,7 +156,7 @@ function SincronizarContactosNube() {
   Logger.log('[ContactsSync] Resumen de lectura: ' + contActivos + ' activos encontrados, ' + contConTelefono + ' con teléfono, ' + contSoloUsuario + ' solo con usuario de WhatsApp.');
 
   var totalAgrupados = Object.keys(grupos).length;
-  Logger.log('[ContactsSync] Total contactos únicos a procesar (por teléfono o usuario): ' + totalAgrupados);
+  Logger.log('[ContactsSync] Total números de teléfono únicos a procesar: ' + totalAgrupados);
 
   if (totalAgrupados === 0) {
     Logger.log('[ContactsSync] No hay contactos para sincronizar. Terminando temprano.');
@@ -519,8 +520,8 @@ function _usuariosWspDeBio_(bio) {
 }
 
 // _emparejarContactosNube_(grupos, existentes): PURA. Devuelve { clave del grupo: contacto existente que le toca actualizar }.
-// Primero por clave exacta (teléfono o 'u:usuario'); si no hay, por usuario, para que quien gana o pierde el celular
-// conserve su contacto en vez de borrarse y crearse otro. [→ Contexto_Base_Web.md §PF643]
+// Primero por clave exacta (teléfono); si no hay, por usuario, para que quien cambia de número (o tenía un contacto sin
+// número) conserve su contacto en vez de borrarse y crearse otro. [→ Contexto_Base_Web.md §PF644]
 function _emparejarContactosNube_(grupos, existentes) {
   var asignados = {};
   var usados = {};

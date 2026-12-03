@@ -79,7 +79,7 @@ function SincronizarDesdeWebAPI() {
     return;
   }
 
-  // 2. Mapear e indexar acumulando por teléfono o, si no hay, por usuario de WhatsApp (Garantiza consistencia multi-cuenta)
+  // 2. Mapear e indexar acumulando por teléfono (Garantiza consistencia multi-cuenta). Sin número no se crea contacto.
   var grupos = {};
   function telefonoDe(c) { return String(c.telefono_completo || c.phone || '').replace(/[^\d+]/g, ''); }
   // Primero los que tienen teléfono: una cuenta con solo usuario se une al contacto del teléfono con ese mismo usuario.
@@ -93,7 +93,8 @@ function SincronizarDesdeWebAPI() {
     var usuario = String(c.usuario_wsp || '').trim().replace(/^@+/, '').trim();
     var usuarioMin = usuario.toLowerCase();
     if (!phone && !usuario) continue;
-    var clave = phone || telefonoPorUsuario[usuarioMin] || ('u:' + usuarioMin);
+    var clave = phone || telefonoPorUsuario[usuarioMin];
+    if (!clave) continue; // sin número no se crea contacto: WhatsApp no lo asocia al usuario
     if (phone && usuario && !telefonoPorUsuario[usuarioMin]) telefonoPorUsuario[usuarioMin] = phone;
 
     // Prioridad absoluta a la columna 'jugador' que envía tu Web App principal
@@ -128,7 +129,7 @@ function SincronizarDesdeWebAPI() {
     if (codigoClanItem !== null && g.codigosClan.indexOf(codigoClanItem) < 0) g.codigosClan.push(codigoClanItem);
   }
 
-  Logger.log('[SecundarioSync] Total contactos únicos a procesar (por teléfono o usuario): ' + Object.keys(grupos).length);
+  Logger.log('[SecundarioSync] Total números de teléfono únicos a procesar: ' + Object.keys(grupos).length);
 
   // 3. Caché de Etiquetas (ContactGroups) en el Correo Secundario
   var groupMap = {};
