@@ -36,7 +36,7 @@ AVISO PARA CUALQUIER IA O PERSONA QUE EDITE ESTE PROYECTO:
    y es más difícil de manejar en archivos largos.
 */
 
-/* CÓDIGO CONSOLIDADO GENERADO EL 03/12/2026 04:22:26 */
+/* CÓDIGO CONSOLIDADO GENERADO EL 03/12/2026 04:46:05 */
 
 
 
@@ -28284,7 +28284,7 @@ function _getParticipacionHoyGuerra(ctx) {
   for (var k = 0; k < dataDir.length; k++) {
     var filaDir = dataDir[k];
     var tagCelDir = cleanTag(filaDir[DC.TAG - 1]);
-    if (tagCelDir && soloDigitos(filaDir[DC.CELULAR - 1])) tieneCelPorTag[tagCelDir] = true;
+    if (tagCelDir && (soloDigitos(filaDir[DC.CELULAR - 1]) || _limpiarUsuarioWsp_(filaDir[DC.USUARIO_WSP - 1]))) tieneCelPorTag[tagCelDir] = true; // 3-dic-2026: el Usuario_Wsp también cuenta como contacto de WhatsApp
     if (String(filaDir[DC.ESTADO - 1] || '').trim() !== 'Activo') continue;
     if (tagCelDir) { activoPorTag[tagCelDir] = true; activoClanPorTag[tagCelDir] = String(filaDir[DC.CLAN - 1] || ''); } // §PF344: para saber si hoy es Activo en otro clan
     var clanNombreDir = String(filaDir[DC.CLAN - 1] || '');
@@ -28399,11 +28399,11 @@ function _leerInactivosParaParticipacion_(ss, dataDir, tieneCelPorTag) {
       filas = (lectura.origen === 'csv') ? lectura.filas : [];
       esCsv = true;
     }
-    var iTag = (esCsv ? DC.TAG : IC.TAG) - 1, iNombre = (esCsv ? DC.NOMBRE : IC.NOMBRE) - 1, iCel = (esCsv ? DC.CELULAR : IC.CELULAR) - 1;
+    var iTag = (esCsv ? DC.TAG : IC.TAG) - 1, iNombre = (esCsv ? DC.NOMBRE : IC.NOMBRE) - 1, iCel = (esCsv ? DC.CELULAR : IC.CELULAR) - 1, iUsuWsp = (esCsv ? DC.USUARIO_WSP : IC.USUARIO_WSP) - 1; // 3-dic-2026: Usuario_Wsp
     for (var j = 0; j < filas.length; j++) {
       var tagI = cleanTag(filas[j][iTag]);
       if (!tagI) continue;
-      var conCel = !!soloDigitos(filas[j][iCel]) || !!tieneCelPorTag[tagI];
+      var conCel = !!soloDigitos(filas[j][iCel]) || !!_limpiarUsuarioWsp_(filas[j][iUsuWsp]) || !!tieneCelPorTag[tagI];
       mapa[tagI] = { tag: String(filas[j][iTag] || ''), nombre: String(filas[j][iNombre] || ''), tieneWsp: conCel };
     }
   } catch (e) {
@@ -66167,7 +66167,7 @@ function _construirIngresosRecientesUnificado(dataDirPrefetch, ctxPrefetch, data
       esRivalTemporada: esRivalTemporadaIR,
       esCuentaAdmin: (function () { var celIR = soloDigitos(filaDir[DC.CELULAR - 1]); return !!(celIR && celularesAdminIR[celIR]); })(),
       // 22-oct-2026 (pedido de la usuaria, ícono de WhatsApp en las tarjetas de ingresos recientes): solo confirma SI tenemos el celular de la cuenta (true/false). NUNCA se manda el número ni el link de WhatsApp. Igual que esCuentaAdmin, _webIngresosRecientes() lo quita de la respuesta pública: solo llega con sesión de admin.
-      tieneWsp: !!soloDigitos(filaDir[DC.CELULAR - 1]),
+      tieneWsp: !!soloDigitos(filaDir[DC.CELULAR - 1]) || !!_limpiarUsuarioWsp_(filaDir[DC.USUARIO_WSP - 1]), // 3-dic-2026: el Usuario_Wsp también cuenta
       clanRivalDetectado: clanRivalDetectadoIR ? {
         nombre:  clanRivalDetectadoIR.nombre || '',
         fuente:  clanRivalDetectadoIR.fuente || '',
@@ -68218,8 +68218,9 @@ function _webAdminBuscarMiembro(token, tagBuscado) {
     prefijo:  String(fila[DC.PREFIJO   - 1] || ''),
     celular:  String(fila[DC.CELULAR   - 1] || ''),
     nomMulti: String(fila[DC.NOM_MULTI - 1] || ''),
-    prestamo: String(fila[DC.PRESTAMO  - 1] || '')
-  } : { prefijo: '', celular: '', nomMulti: '', prestamo: '' };
+    prestamo: String(fila[DC.PRESTAMO  - 1] || ''),
+    usuarioWsp: _limpiarUsuarioWsp_(fila[DC.USUARIO_WSP - 1]) // 3-dic-2026
+  } : { prefijo: '', celular: '', nomMulti: '', prestamo: '', usuarioWsp: '' };
   return perfil;
 }
 
@@ -68308,7 +68309,11 @@ function _webAdminBuscarMiembroSugerencias(token, q) {
 function _webAdminGuardarGestion(token, datos) {
   if (!_webAuthValidar(token)) return { ok: false, error: 'Sesión inválida o vencida. Vuelve a iniciar sesión.' };
   if (!datos || !datos.tag) return { ok: false, error: 'Falta el Tag del jugador.' };
-  return _guardarRegistroNuevoMiembro(datos);
+  // 3-dic-2026 (Usuario_Wsp): «Datos de gestión» exige Celular o Usuario_Wsp, salvo que la cuenta ya no tuviera ninguno de los dos (para no bloquear un cambio de Préstamo o Nom_Multi). La bandera la pone el servidor, no el navegador.
+  var datosGestion = {};
+  for (var kG in datos) datosGestion[kG] = datos[kG];
+  datosGestion.soloSiTeniaContacto = true;
+  return _guardarRegistroNuevoMiembro(datosGestion);
 }
 
 // _webAdminVerificarTag(token, tag): FASE 4 web (arquitectura-web-familia-terna.md, Sección 7.4, Paso 1); verifica el Tag contra la API de Clash Royale antes de completar el registro; única fuente: proxy de Supercell con un solo intento (_webApiGetRapido(), no _apiGet() con 3 reintentos); FIX 09-sep-2026: se quitó el respaldo HTML contra royaleapi.com (Cloudflare devuelve 403 y solo agregaba demora; mismo criterio que _webPerfilJugadorSinRegistro()); requiere la Función "Registrar miembro nuevo". @returns {{ok, error?, fuente?, jugador?:{tag,nombre,clan}}} [→ Contexto_Base_Web.md §37B194]
@@ -68352,6 +68357,7 @@ function _webAdminRegistrarNuevo(token, datos) {
     return { ok: false, error: 'No tienes permiso para registrar miembros nuevos.' };
   }
   if (!datos || !datos.tag) return { ok: false, error: 'Falta el Tag del jugador.' };
+  datos.soloSiTeniaContacto = false; // 3-dic-2026 (Usuario_Wsp): un registro nuevo siempre exige Celular o Usuario_Wsp; esa bandera no la decide el navegador
   return _guardarRegistroNuevoMiembro(datos);
 }
 
@@ -68409,7 +68415,8 @@ function _webAdminListaMiembrosClan(token, clan) {
       tag:     tag,
       nombre:  String(fila[DC.NOMBRE - 1] || ''),
       rango:   _rangoCanonico(fila[DC.RANGO - 1]),
-      celular: String(fila[DC.CELULAR - 1] || '').trim()
+      celular: String(fila[DC.CELULAR - 1] || '').trim(),
+      usuarioWsp: _limpiarUsuarioWsp_(fila[DC.USUARIO_WSP - 1]) // 3-dic-2026
     });
   }
 
@@ -68742,7 +68749,7 @@ function _webAdminTagsConWsp(token) {
   for (var iw = 0; iw < dataDirWsp.length; iw++) {
     var filaWsp = dataDirWsp[iw];
     var tagWsp = cleanTag(filaWsp[DC.TAG - 1]);
-    if (tagWsp && !vistosWsp[tagWsp] && soloDigitos(filaWsp[DC.CELULAR - 1])) {
+    if (tagWsp && !vistosWsp[tagWsp] && (soloDigitos(filaWsp[DC.CELULAR - 1]) || _limpiarUsuarioWsp_(filaWsp[DC.USUARIO_WSP - 1]))) { // 3-dic-2026: celular o Usuario_Wsp
       vistosWsp[tagWsp] = true;
       tagsWsp.push(tagWsp);
     }
@@ -76161,10 +76168,12 @@ function _reconstruirMensajeDePaso(telefono, estadoDestino) {
       return _conOpciones(_msgElegirClanInfo(estadoDestino.opcionesClan), _opcionesDesdeClanInfo(estadoDestino.opcionesClan));
     case 'GESTION_MIEMBRO':
       return _msgGestionElegirMiembro(estadoDestino.miembros);
+    case 'GESTION_USUARIO':
+      return _msgGestionPedirUsuario();
     case 'GESTION_PREFIJO':
-      return _msgRegistrarPedirPrefijo();
+      return _msgRegistrarPedirPrefijo(_gestionContactoOpcional_(estadoDestino));
     case 'GESTION_CELULAR':
-      return _msgRegistrarPedirCelular();
+      return _msgRegistrarPedirCelular(_gestionContactoOpcional_(estadoDestino));
     case 'GESTION_NOMMULTI':
       return _msgGestionPedirNomMulti();
     case 'GESTION_PRESTAMO':
@@ -76755,17 +76764,17 @@ function _iniciarRespuestaCategoria(telefono, categoria, estado) {
 // -----------------------------------------------------------------------
 // FASE 12 — "GESTIONAR INFORMACIÓN DE MIEMBROS" (solo administradores)
 // -----------------------------------------------------------------------
-// Flujo Gestionar información de miembros: acción → clan → miembro → Prefijo → Celular → Nom_Multi → Préstamo; guarda con _guardarRegistroNuevoMiembro() usando el tag de la lista real del clan. [→ Contexto_Base_Web.md §44B035]
+// Flujo Gestionar información de miembros: acción → clan → miembro → Usuario de WhatsApp → Prefijo → Celular (opcionales si hay usuario; si no hay usuario son obligatorios) → Nom_Multi → Préstamo; guarda con _guardarRegistroNuevoMiembro() usando el tag de la lista real del clan. [→ Contexto_Base_Web.md §44B035]
 function _msgGestionAccion() {
-  return '👥 Gestionar información de miembros\n\n¿Qué necesitas hacer?\n1️⃣ Ingresar celular\n2️⃣ Actualizar celular' + PIE_NAVEGACION;
+  return '👥 Gestionar información de miembros\n\n¿Qué necesitas hacer?\n1️⃣ Ingresar contacto (miembros sin celular ni usuario de WhatsApp)\n2️⃣ Actualizar contacto (miembros con celular o usuario)' + PIE_NAVEGACION;
 }
 
 function _opcionesDesdeGestionAccion() {
-  return [{ id: '1', titulo: 'Ingresar celular' }, { id: '2', titulo: 'Actualizar celular' }];
+  return [{ id: '1', titulo: 'Ingresar contacto' }, { id: '2', titulo: 'Actualizar contacto' }];
 }
 
-// _getCelularesActualesPorTag(): mapa Tag → Celular (solo tags con celular) desde Directorio. [→ Contexto_Base_Web.md §44B036]
-function _getCelularesActualesPorTag() {
+// _getContactosActualesPorTag(): mapa Tag → true para los tags que ya tienen contacto en Directorio: Celular o Usuario_Wsp (3-dic-2026; antes solo Celular, función _getCelularesActualesPorTag). [→ Contexto_Base_Web.md §44B036]
+function _getContactosActualesPorTag() {
   var ss = _getSs();
   var sh = ss.getSheetByName(CFG.SHEETS.DIRECTORIO);
   var mapa = {};
@@ -76774,7 +76783,8 @@ function _getCelularesActualesPorTag() {
   for (var i = 0; i < data.length; i++) {
     var tagFila = String(data[i][IC.TAG - 1] || '').trim();
     var celFila = String(data[i][IC.CELULAR - 1] || '').trim();
-    if (tagFila && celFila) mapa[tagFila] = celFila;
+    var usuFila = _limpiarUsuarioWsp_(data[i][IC.USUARIO_WSP - 1]);
+    if (tagFila && (celFila || usuFila)) mapa[tagFila] = true;
   }
   return mapa;
 }
@@ -76784,11 +76794,11 @@ function _listarMiembrosClanParaGestion(clanTag, accion) {
   capturarApiClanes_(CFG.CLANES_PROGRESO_MAX_EDAD_MS, 'BotWhatsApp');
   var clanData = _getClanCache(clanTag);
   if (!clanData) return [];
-  var celularesPorTag = _getCelularesActualesPorTag();
+  var contactosPorTag = _getContactosActualesPorTag();
   return (clanData.members || [])
     .filter(function(m) {
-      var tieneCelular = !!celularesPorTag[m.tag];
-      return accion === 'ingresar' ? !tieneCelular : tieneCelular;
+      var tieneContacto = !!contactosPorTag[m.tag];
+      return accion === 'ingresar' ? !tieneContacto : tieneContacto;
     })
     .map(function(m) { return { tag: m.tag, nombre: m.name }; });
 }
@@ -76815,6 +76825,16 @@ function _matchMiembroGestion(texto, miembros) {
   return null;
 }
 
+// _gestionContactoOpcional_(estado): true si ya se registró un Usuario de WhatsApp en este flujo; entonces Prefijo y Celular son opcionales (basta con uno de los dos datos de contacto). 3-dic-2026.
+function _gestionContactoOpcional_(estado) {
+  return !!(estado && estado.nuevo && estado.nuevo.usuarioWsp);
+}
+
+function _msgGestionPedirUsuario() {
+  return 'Escribe el Usuario de WhatsApp de esta cuenta (sin espacios; el @ del inicio no hace falta). Si lo registras, el Prefijo y el Celular pasan a ser opcionales; si no, el Celular es obligatorio:\n\n' +
+    '1️⃣ ' + OPCION_VACIA_REGISTRO + ' (si no tiene usuario)' + PIE_NAVEGACION;
+}
+
 function _msgGestionPedirNomMulti() {
   return 'Ingresa el nombre del jugador (dueño de la cuenta) — solo si es multicuenta o si el nombre del juego no es legible. Se guardará en la columna Nom_Multi:\n\n' +
     '1️⃣ ' + OPCION_VACIA_REGISTRO + ' (si no aplica)' + PIE_NAVEGACION;
@@ -76822,9 +76842,9 @@ function _msgGestionPedirNomMulti() {
 
 function _procesarPasoGestion(telefono, estado, texto) {
   if (estado.paso === 'GESTION_ACCION') {
-    var accionElegida = _matchOpcion(texto, ['Ingresar celular', 'Actualizar celular']);
+    var accionElegida = _matchOpcion(texto, ['Ingresar contacto', 'Actualizar contacto']);
     if (!accionElegida) return _conOpciones(_msgGestionAccion(), _opcionesDesdeGestionAccion());
-    var accion = accionElegida === 'Ingresar celular' ? 'ingresar' : 'actualizar';
+    var accion = accionElegida === 'Ingresar contacto' ? 'ingresar' : 'actualizar';
     var opcionesClanG = _clanTernaOpciones();
     _avanzarEstado(telefono, { paso: 'GESTION_CLAN', esAdmin: estado.esAdmin, tag: estado.tag, accion: accion, opcionesClan: opcionesClanG }, estado);
     return _conOpciones(_msgElegirClanInfo(opcionesClanG), _opcionesDesdeClanInfo(opcionesClanG));
@@ -76847,27 +76867,58 @@ function _procesarPasoGestion(telefono, estado, texto) {
   if (estado.paso === 'GESTION_MIEMBRO') {
     var miembroElegido = _matchMiembroGestion(texto, estado.miembros);
     if (!miembroElegido) return _msgGestionElegirMiembro(estado.miembros);
-    _avanzarEstado(telefono, { paso: 'GESTION_PREFIJO', esAdmin: estado.esAdmin, tag: estado.tag, tagElegido: miembroElegido.tag, nombreElegido: miembroElegido.nombre, nuevo: {} }, estado);
-    return _msgRegistrarPedirPrefijo();
+    _avanzarEstado(telefono, { paso: 'GESTION_USUARIO', esAdmin: estado.esAdmin, tag: estado.tag, tagElegido: miembroElegido.tag, nombreElegido: miembroElegido.nombre, nuevo: {} }, estado);
+    return _msgGestionPedirUsuario();
+  }
+
+  if (estado.paso === 'GESTION_USUARIO') {
+    var nuevoU = estado.nuevo || {};
+    if (_esRespuestaVacia(texto)) {
+      nuevoU.usuarioWsp = '';
+    } else {
+      var usuarioEscrito = _limpiarUsuarioWsp_(texto);
+      if (!_usuarioWspValido_(usuarioEscrito)) {
+        return '⚠️ El Usuario de WhatsApp debe tener entre 3 y 35 caracteres y no puede llevar espacios.\n\nEscríbelo nuevamente, o responde 1️⃣ si no tiene:';
+      }
+      nuevoU.usuarioWsp = usuarioEscrito;
+    }
+    _avanzarEstado(telefono, { paso: 'GESTION_PREFIJO', esAdmin: estado.esAdmin, tag: estado.tag, tagElegido: estado.tagElegido, nombreElegido: estado.nombreElegido, nuevo: nuevoU }, estado);
+    return _msgRegistrarPedirPrefijo(!!nuevoU.usuarioWsp);
   }
 
   if (estado.paso === 'GESTION_PREFIJO') {
+    var opcionalP = _gestionContactoOpcional_(estado);
+    var nuevoG = estado.nuevo || {};
+    if (opcionalP && _esRespuestaVacia(texto)) {
+      // Con usuario registrado, el número es opcional: sin Prefijo no se pide Celular.
+      nuevoG.prefijo = '';
+      nuevoG.celular = '';
+      _avanzarEstado(telefono, { paso: 'GESTION_NOMMULTI', esAdmin: estado.esAdmin, tag: estado.tag, tagElegido: estado.tagElegido, nombreElegido: estado.nombreElegido, nuevo: nuevoG }, estado);
+      return _msgGestionPedirNomMulti();
+    }
     var prefijoDigitosG = soloDigitos(texto);
     if (!prefijoDigitosG || prefijoDigitosG.length > 4) {
-      return '⚠️ El Prefijo debe ser solo números (código de país, ej. 51), de hasta 4 dígitos.\n\nEscribe el Prefijo nuevamente:';
+      return '⚠️ El Prefijo debe ser solo números (código de país, ej. 51), de hasta 4 dígitos' + (opcionalP ? ', o responde 1️⃣ si no aplica' : '') + '.\n\nEscribe el Prefijo nuevamente:';
     }
-    var nuevoG = estado.nuevo || {};
     nuevoG.prefijo = prefijoDigitosG;
     _avanzarEstado(telefono, { paso: 'GESTION_CELULAR', esAdmin: estado.esAdmin, tag: estado.tag, tagElegido: estado.tagElegido, nombreElegido: estado.nombreElegido, nuevo: nuevoG }, estado);
-    return _msgRegistrarPedirCelular();
+    return _msgRegistrarPedirCelular(opcionalP);
   }
 
   if (estado.paso === 'GESTION_CELULAR') {
+    var opcionalC = _gestionContactoOpcional_(estado);
+    var nuevoG2 = estado.nuevo || {};
+    if (opcionalC && _esRespuestaVacia(texto)) {
+      // Sin Celular no queda Prefijo suelto.
+      nuevoG2.prefijo = '';
+      nuevoG2.celular = '';
+      _avanzarEstado(telefono, { paso: 'GESTION_NOMMULTI', esAdmin: estado.esAdmin, tag: estado.tag, tagElegido: estado.tagElegido, nombreElegido: estado.nombreElegido, nuevo: nuevoG2 }, estado);
+      return _msgGestionPedirNomMulti();
+    }
     var celularDigitosG = soloDigitos(texto);
     if (!celularDigitosG || celularDigitosG.length < 6 || celularDigitosG.length > 12) {
-      return '⚠️ El Celular debe ser solo números, entre 6 y 12 dígitos (sin el prefijo de país).\n\nEscribe el Celular nuevamente:';
+      return '⚠️ El Celular debe ser solo números, entre 6 y 12 dígitos (sin el prefijo de país)' + (opcionalC ? ', o responde 1️⃣ si no aplica' : '') + '.\n\nEscribe el Celular nuevamente:';
     }
-    var nuevoG2 = estado.nuevo || {};
     nuevoG2.celular = celularDigitosG;
     _avanzarEstado(telefono, { paso: 'GESTION_NOMMULTI', esAdmin: estado.esAdmin, tag: estado.tag, tagElegido: estado.tagElegido, nombreElegido: estado.nombreElegido, nuevo: nuevoG2 }, estado);
     return _msgGestionPedirNomMulti();
@@ -76899,8 +76950,9 @@ function _procesarPasoGestion(telefono, estado, texto) {
       return _conOpciones('❌ No se pudo guardar: ' + resultadoG.error + '\n\n' + _msgElegirCategoria(estado.esAdmin, telefono), _opcionesDesdeCategorias(categoriasFinG));
     }
     return _conOpciones('✅ Datos actualizados para ' + estado.nombreElegido + ' (' + estado.tagElegido + '):\n\n' +
-      'Prefijo: ' + nuevoG4.prefijo + '\n' +
-      'Celular: ' + nuevoG4.celular + '\n' +
+      'Usuario de WhatsApp: ' + (nuevoG4.usuarioWsp || '(vacío)') + '\n' +
+      'Prefijo: ' + (nuevoG4.prefijo || '(vacío)') + '\n' +
+      'Celular: ' + (nuevoG4.celular || '(vacío)') + '\n' +
       'Nom_Multi: ' + (nuevoG4.nomMulti || '(vacío)') + '\n' +
       'Préstamo: ' + (nuevoG4.prestamo || '(vacío)') + '\n\n' +
       _msgElegirCategoria(estado.esAdmin, telefono), _opcionesDesdeCategorias(categoriasFinG));
@@ -76917,12 +76969,15 @@ function _esRespuestaVacia(texto) {
   return !!_matchOpcion(t, [OPCION_VACIA_REGISTRO]);
 }
 
-function _msgRegistrarPedirPrefijo() {
-  return 'Ahora escribe el Prefijo (código de país, ej. 51):' + PIE_NAVEGACION;
+// `opcional` (3-dic-2026): true cuando ya hay Usuario de WhatsApp; el Prefijo y el Celular se pueden dejar vacíos.
+function _msgRegistrarPedirPrefijo(opcional) {
+  return 'Ahora escribe el Prefijo (código de país, ej. 51):' +
+    (opcional ? '\n\n1️⃣ ' + OPCION_VACIA_REGISTRO + ' (ya hay usuario; el número es opcional)' : '') + PIE_NAVEGACION;
 }
 
-function _msgRegistrarPedirCelular() {
-  return 'Ahora escribe el Celular (sin el prefijo, sin espacios):' + PIE_NAVEGACION;
+function _msgRegistrarPedirCelular(opcional) {
+  return 'Ahora escribe el Celular (sin el prefijo, sin espacios):' +
+    (opcional ? '\n\n1️⃣ ' + OPCION_VACIA_REGISTRO + ' (ya hay usuario; el número es opcional)' : '') + PIE_NAVEGACION;
 }
 
 function _msgRegistrarPedirPrestamo() {
