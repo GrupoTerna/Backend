@@ -646,6 +646,7 @@ Las secciones `### PFxxx` están repartidas por el archivo (no van en orden de n
 | `PF643` | **La sincronización de contactos incluye las cuentas con solo usuario de WhatsApp** (3-dic-2026, Lima; pedido de la usuaria; `Base` y `Contactos_Secundario`; probado solo en Node; sin probar en Apps Script real) |
 | `PF644` | **Sin número no se crea contacto, y el mensaje «Celular» pide solo el número** (3-dic-2026, Lima; pedido de la usuaria; corrige `§PF643` y `§PF637`; probado solo en Node; sin probar en Apps Script real) |
 | `PF645` | **Los días en cero de quien no figuraba en el clan seguían en `Backup_Guerra.csv`** (3-dic-2026, Lima; pedido de la usuaria; completa `§PF616`; `Backend` `2ca6dcf1`; probado solo en Node) |
+| `PF646` | **Día en cero de la salida del clan: se quita la fila puntual del 04/07 de `#Q28U0Y9UQ`** (3-dic-2026, Lima; pedido de la usuaria; sin regla general; probado solo en Node) |
 
 
 ## Equivalencias de nombres de archivo `.gs`
@@ -12366,4 +12367,11 @@ Completa `§PF616` puntos 10 a 12.
 4. **Que no reaparezcan.** `_reconstruirSemanaDesdeCero()` no crea esas semanas en 0, y `_semanasRoyaleApiDeJugadorSeguro_()` (`37_Web_API.gs`; caché `v2`) no las manda como total semanal en 0 al quitar el detalle diario.
 5. **Semana 1 de `#Q28U0Y9UQ`.** `§PF616` la dejó por tener solo 2 fotos; la usuaria confirmó que tampoco debe salir (`CGW_FILAS_CERO_SIN_CLUB_CONFIRMADAS_`). Las semanas 1 de otros jugadores no se agregaron.
 6. **Prueba.** Node con la copia de `Backup_Guerra.csv` de la descarga del 3-dic: 804 días de 201 semanas de jugador; de `#Q28U0Y9UQ` no queda ninguna fila de la temporada 133. `prueba_filas_cero_sin_club.js`, validador de `Base`, idioma y clanes por Tag en verde.
+
+### PF646 — Día en cero de la salida del clan: se quita la fila puntual del 04/07 de `#Q28U0Y9UQ` (3-dic-2026, Lima; pedido de la usuaria con captura; probado solo en Node, sin correr en Apps Script)
+
+1. **Pedido.** Tras correr `§PF645` las filas antiguas desaparecieron, pero seguía el sábado 04/07/2026 en 0 (temporada 34, semana 5).
+2. **Evidencia.** `Backup_Historial_I-S.csv`: «Salida» de Grupo乂Terna™ ese sábado. Figura en la foto de miembros del 04/07 a las 02:58 (aún viernes de guerra) y no en las del 05/07; `CurrentRiverRace` lo deja en 8 mazos, 0 el sábado. El Historial no guarda hora: no se sabe cuánto del sábado estuvo en el clan.
+3. **Cambio** (`18_CorreccionGuerra.gs`): `CGW_DIAS_CERO_SALIDA_CONFIRMADOS_`, que `quitarDiasCeroSinClubGuerra()` borra si sigue sin ataques ni barcos (la fame de la fila es el acumulado de la semana).
+4. **Por qué no es regla general.** Un cero el día de la salida puede ser real (por ejemplo, expulsado por no atacar; ver `§PF567` punto 5). En la copia del 3-dic hay unas 70 filas en 0 el día de guerra de una salida; no se tocan sin decisión de la usuaria.
 
