@@ -45,7 +45,8 @@ var DC_HEADERS_60_COLS = [
   'WSP','RoyaleAPI','Mazo','Mazo2','CWStats','Render',
   'Fecha_ing','Fecha_lim','Vigencia','Inactividad(d)',
   'Alerta','Estado','Comentario','Vetado','Razón','Admin','Cat_disp',
-  'Clanes_Admin'
+  'Clanes_Admin',
+  'Usuario_Wsp' // 3-dic-2026 (pedido de la usuaria): columna 61 del modelo DC (DC.USUARIO_WSP); al final para no mover ninguna columna del CSV existente
 ];
 
 // CACHÉ DE CSV (08-oct-2026): memoria por ejecución + CacheService (10 min); _saveCSVToDrive la invalida.
@@ -422,6 +423,7 @@ function exportarBackupCelulares() {
   var iVetado  = H['Vetado']   !== undefined ? H['Vetado']   : (DC.VETADO   - 1);
   var iRazon   = H['Razón']    !== undefined ? H['Razón']    :
                 (H['Razon']    !== undefined ? H['Razon']    : (DC.RAZON    - 1));
+  var iUsuarioWsp = H['Usuario_Wsp'] !== undefined ? H['Usuario_Wsp'] : (IC.USUARIO_WSP - 1); // 3-dic-2026
 
   var data = sh.getRange(2, 1, sh.getLastRow() - 1, numCols).getValues();
   var backupData = [];
@@ -437,7 +439,8 @@ function exportarBackupCelulares() {
         etiqueta:  String(data[i][iEtiqueta] || ''), // Etiqueta
         fecha_ing: data[i][iFechaIng]        || '',  // Fecha_ing
         vetado:    String(data[i][iVetado]   || ''), // Vetado
-        razon:     String(data[i][iRazon]    || '')  // Razón
+        razon:     String(data[i][iRazon]    || ''), // Razón
+        usuario_wsp: _limpiarUsuarioWsp_(data[i][iUsuarioWsp]) // Usuario_Wsp (3-dic-2026)
       });
     }
   }

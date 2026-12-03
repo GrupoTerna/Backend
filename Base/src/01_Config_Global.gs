@@ -1106,6 +1106,27 @@ function soloDigitos(v) {
   return String(v || '').replace(/\D/g, '');
 }
 
+// Usuario de WhatsApp (3-dic-2026, pedido de la usuaria): alternativa al Celular en Directorio e Inactivos (columna Usuario_Wsp). Se guarda tal como lo escribe la persona, sin '@' inicial ni espacios en los extremos.
+function _limpiarUsuarioWsp_(v) {
+  return String(v === undefined || v === null ? '' : v).trim().replace(/^@+/, '').trim();
+}
+
+// Devuelve true si el texto (ya limpio) puede ser un usuario de WhatsApp: sin espacios y de 3 a 35 caracteres. Es una validación laxa a propósito: la regla de «al menos uno de los dos» (Celular o Usuario_Wsp) es lo que importa, y no se quiere rechazar un usuario válido por un detalle de formato.
+function _usuarioWspValido_(v) {
+  var u = _limpiarUsuarioWsp_(v);
+  return u.length >= 3 && u.length <= 35 && !/\s/.test(u);
+}
+
+// Regla de contacto (3-dic-2026): una cuenta necesita al menos uno de los dos datos, Celular (6 a 12 dígitos, sin el prefijo) o Usuario_Wsp. Devuelve un texto de error si no cumple ninguno, o '' si cumple. Si hay Usuario_Wsp, el Celular es opcional (y viceversa).
+function _errorContactoWsp_(celular, usuarioWsp) {
+  var cel = soloDigitos(celular);
+  var usu = _limpiarUsuarioWsp_(usuarioWsp);
+  if (!cel && !usu) return 'Falta el contacto: llena al menos uno de los dos, el Celular o el Usuario de WhatsApp.';
+  if (cel && (cel.length < 6 || cel.length > 12)) return 'El Celular debe ser solo números, entre 6 y 12 dígitos (sin el prefijo de país).';
+  if (usu && !_usuarioWspValido_(usu)) return 'El Usuario de WhatsApp debe tener entre 3 y 35 caracteres y no puede llevar espacios.';
+  return '';
+}
+
 function _getPropPrivada_(clave) {
   if (Object.prototype.hasOwnProperty.call(_propPrivadaCache_, clave)) return _propPrivadaCache_[clave];
   var v = '';

@@ -34,10 +34,11 @@ var IC = {
   CLAN:8, CLAN_TAG:9, RANGO:10, LIDER:11, PREFIJO:12, CELULAR:13, WSP_G:14,
   ETIQUETA:15, PERMISO:16, INICIALES:17, ESTADO:18, ADMIN:19, VETADO:20,
   RAZON:21, FECHA_ING:22, FECHA_LIM:23, VIGENCIA:24,
-  INACTIVIDAD:25, ALERTA:26, RANKING:27, RANKING_P:28, COMENTARIO:29
+  INACTIVIDAD:25, ALERTA:26, RANKING:27, RANKING_P:28, COMENTARIO:29,
+  USUARIO_WSP:30 // 3-dic-2026 (pedido de la usuaria): usuario de WhatsApp; va AL FINAL de la hoja ya existente, para no mover ninguna columna (como Clan_Tag en Vetados)
 };
 
-var INACTIVOS_TOTAL_COLS = 29;
+var INACTIVOS_TOTAL_COLS = 30; // 29 -> 30 con Usuario_Wsp
 
 // Índices de columna (1-based) de la hoja "Players" — ver _setupPlayers(). [→ Contexto_Base_Web.md §02B003]
 var PC = {
@@ -277,13 +278,15 @@ function _setupDirectorio(ss) {
     'Clan','ClanTag','Rango','Líder','Prefijo','Celular','WSP(G)','Etiqueta',
     'Permiso','Iniciales','Estado','Admin','Vetado','Razón',
     'Fecha_ing','Fecha_lim','Vigencia','Inactividad(d)','Alerta','Ranking','Ranking_p',
-    'Comentario'
+    'Comentario','Usuario_Wsp' // 3-dic-2026: Usuario_Wsp al final
   ];
+  // 3-dic-2026: la hoja puede tener todavia 29 columnas; se agrega la que falta antes de escribir la fila 1
+  if (sh.getMaxColumns() < headers.length) sh.insertColumnsAfter(sh.getMaxColumns(), headers.length - sh.getMaxColumns());
   // Siempre actualizar fila 1 para reflejar columnas nuevas
   sh.getRange(1, 1, 1, headers.length).setValues([headers]);
   applyHeaderStyle(sh, headers.length);
   _aplicarNotasColumnasHoja_(sh, _definicionNotasColumnas_()[CFG.SHEETS.DIRECTORIO]); // 21-nov-2026 (PF286 punto 17 b)
-  Logger.log('[Setup] Directorio OK (29 cols, mismo layout que Inactivos)');
+  Logger.log('[Setup] Directorio OK (30 cols, mismo layout que Inactivos)');
 }
 
 function _setupGuerra(ss) {
@@ -560,20 +563,21 @@ function _setupComentarios(ss) {
 
 function _setupInactivos(ss) {
   var sh = _getOrCreateSheet(ss, CFG.SHEETS.INACTIVOS);
-  // Inactivos: 29 columnas propias (ver IC arriba), el mismo set de campos [→ Contexto_Base_Web.md §02B045]
+  // Inactivos: 30 columnas propias (ver IC arriba), el mismo set de campos [→ Contexto_Base_Web.md §02B045]
   var headers = [
     'N°','Tag','Nombre','Jugador','Nom_Multi','Préstamo','Multicuenta',
     'Clan','ClanTag','Rango','Líder','Prefijo','Celular','WSP(G)','Etiqueta',
     'Permiso','Iniciales','Estado','Admin','Vetado','Razón',
     'Fecha_ing','Fecha_lim','Vigencia','Inactividad(d)','Alerta','Ranking','Ranking_p',
-    'Comentario'
+    'Comentario','Usuario_Wsp' // 3-dic-2026: Usuario_Wsp al final
   ];
+  if (sh.getMaxColumns() < headers.length) sh.insertColumnsAfter(sh.getMaxColumns(), headers.length - sh.getMaxColumns()); // 3-dic-2026: la hoja puede tener aun 29 columnas
   sh.getRange(1, 1, 1, headers.length).setValues([headers]);
   applyHeaderStyle(sh, headers.length);
   // Jugador (col 4): se oculta automáticamente (el dato se sigue guardando
   // en la hoja, solo se oculta la columna visualmente).
   sh.hideColumns(IC.JUGADOR);
-  Logger.log('[Setup] Inactivos OK (29 cols, Jugador oculta)');
+  Logger.log('[Setup] Inactivos OK (30 cols, Jugador oculta)');
 }
 
 function _setupVetados(ss) {
@@ -1355,7 +1359,7 @@ function _definicionNotasColumnas_() {
     { col: IC.RANGO, enc: 'Rango', texto: 'Rango en el clan según la API: Líder, Colíder, Veterano o Miembro. Para cambiarlo hay que hacerlo en el juego; aquí se refleja en la siguiente actualización.' + dirBorra },
     { col: IC.LIDER, enc: 'Líder', texto: 'Líder del clan de la cuenta, tomado de la lista de miembros del clan en la API.' + dirBorra },
     { col: IC.PREFIJO, enc: 'Prefijo', texto: 'Prefijo telefónico del país del celular, solo dígitos.' + dirManual + ' Si queda vacío se usa el prefijo por defecto de la configuración (CFG.PREFIJO_DEFAULT).' },
-    { col: IC.CELULAR, enc: 'Celular', texto: 'Celular de la cuenta, solo dígitos (mínimo 7; si tiene menos, se descarta). Se escribe a mano. Si queda vacío se intenta restaurar desde Backup_Directorio.csv y, si tampoco está allí, desde la propiedad de respaldo CELULARES_RESPALDO_MANUAL_JSON. Con él se detectan las multicuentas y se arma el enlace de WhatsApp.' },
+    { col: IC.CELULAR, enc: 'Celular', texto: 'Celular de la cuenta, solo dígitos (mínimo 7; si tiene menos, se descarta). Se escribe a mano. Si queda vacío se intenta restaurar desde Backup_Directorio.csv y, si tampoco está allí, desde la propiedad de respaldo CELULARES_RESPALDO_MANUAL_JSON. Con él se detectan las multicuentas y se arma el enlace de WhatsApp. Hay que llenar al menos uno de los dos: Celular o Usuario_Wsp.' },
     { col: IC.WSP_G, enc: 'WSP(G)', texto: 'Sí si el jugador está en el grupo de WhatsApp de su clan; No si no está. Se escribe a mano (lista Sí/No); el sistema solo acepta Sí o No y la conserva.' + dirCsv },
     { col: IC.ETIQUETA, enc: 'Etiqueta', texto: 'Sí si la cuenta ya puso su nombre de Clash Royale como etiqueta de miembro en el grupo de WhatsApp. Se escribe a mano (lista Sí/No). Los mensajes piden la etiqueta a las cuentas activas de los clanes Terna que no tienen Sí.' + dirCsv },
     { col: IC.PERMISO, enc: 'Permiso', texto: 'Sí o No, a mano (lista desplegable). El sistema la conserva y otras hojas (Control e Historial_A/D) la copian de aquí.' + dirCsv },
@@ -1371,7 +1375,8 @@ function _definicionNotasColumnas_() {
     { col: IC.ALERTA, enc: 'Alerta', texto: 'Lo calcula el sistema y puede juntar varias separadas por coma: «Candidato a expulsión» (cuenta activa con 3 o más días de inactividad), «Reactivado» (estaba Inactivo y ahora está Activo) y «Pendiente» (sin celular o sin iniciales).' + dirBorra },
     { col: IC.RANKING, enc: 'Ranking', texto: 'Puesto de la cuenta dentro de su clan según la API.' + dirBorra },
     { col: IC.RANKING_P, enc: 'Ranking_p', texto: 'Puesto anterior de la cuenta dentro de su clan (campo previousClanRank de la API).' + dirBorra },
-    { col: IC.COMENTARIO, enc: 'Comentario', texto: 'Escribe aquí un comentario sobre la cuenta. Al guardar la celda, el sistema lo copia a la hoja Comentarios (con fecha, Tag, nombre, clan, rango y líder) y deja esta celda vacía.' }
+    { col: IC.COMENTARIO, enc: 'Comentario', texto: 'Escribe aquí un comentario sobre la cuenta. Al guardar la celda, el sistema lo copia a la hoja Comentarios (con fecha, Tag, nombre, clan, rango y líder) y deja esta celda vacía.' },
+    { col: IC.USUARIO_WSP, enc: 'Usuario_Wsp', texto: 'Usuario de WhatsApp de la cuenta, tal como lo escribe la persona (sin espacios). Es una alternativa al Celular: hay que llenar al menos uno de los dos, y si la cuenta tiene Usuario_Wsp el Celular es opcional.' + dirManual + ' Si la cuenta no tiene fila en la hoja y Backup_Directorio.csv todavía tiene el dato, el sistema lo restaura; si borras la celda a propósito, se respeta.' }
   ];
 
   // 29-nov-2026 (PF591 A.2): el resto de las hojas, una función por tema; las notas sin `col` buscan su columna por el encabezado.
@@ -1481,7 +1486,8 @@ function _notasColumnasDerivadasDirectorio_(defs) {
     { enc: 'Alerta', texto: 'Alerta calculada por el Directorio (por ejemplo «Candidato a expulsión» o «Pendiente»).' + inaCopia },
     { enc: 'Ranking', texto: 'Puesto de la cuenta dentro de su clan la última vez que se vio, según la API.' + inaCopia },
     { enc: 'Ranking_p', texto: 'Puesto anterior de la cuenta dentro de su clan (campo previousClanRank de la API).' + inaCopia },
-    { enc: 'Comentario', texto: 'Comentario de la cuenta, tal como lo tenía el Directorio.' + inaCopia }
+    { enc: 'Comentario', texto: 'Comentario de la cuenta, tal como lo tenía el Directorio.' + inaCopia },
+    { enc: 'Usuario_Wsp', texto: 'Usuario de WhatsApp de la cuenta; alternativa al Celular (hay que tener al menos uno de los dos).' + inaCopia + inaManual }
   ];
 
   var vetCopia = ' Se copia del Directorio cada vez que se actualiza la hoja (o de Inactivos si la cuenta está allí).';

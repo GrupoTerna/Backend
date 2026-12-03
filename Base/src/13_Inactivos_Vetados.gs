@@ -56,6 +56,7 @@ var _cacheVetadosConfirmados_ = null;
 function _updateInactivos(ss, dirData) {
   var sh = ss.getSheetByName(CFG.SHEETS.INACTIVOS);
   if (!sh) return;
+  _asegurarColumnaUsuarioWsp_(sh); // 3-dic-2026: Inactivos pasa a 30 columnas (Usuario_Wsp al final); si la hoja aun tiene 29, se agrega
 
   // Inactivos: tiene su PROPIA estructura reducida de 29 columnas (ver [→ Contexto_Base_Web.md §13B021]
 
@@ -132,7 +133,7 @@ function _updateInactivos(ss, dirData) {
         tagsCelularConservado.push(tg);
       }
     }
-    if (soloDigitos(filaCand[IC.CELULAR - 1]).length < 7) tagsSinCelular.push(tg);
+    if (soloDigitos(filaCand[IC.CELULAR - 1]).length < 7 && !_limpiarUsuarioWsp_(filaCand[IC.USUARIO_WSP - 1])) tagsSinCelular.push(tg); // 3-dic-2026: con Usuario_Wsp no falta contacto
     filasFinalesPorTag[tg] = filaCand;
   }
   if (tagsCelularConservado.length > 0) {
@@ -158,6 +159,7 @@ function _updateInactivos(ss, dirData) {
       .setFontColor(null);
   }
   if (filas.length > 0) {
+    sh.getRange(2, IC.USUARIO_WSP, filas.length, 1).setNumberFormat('@'); // 3-dic-2026: un usuario solo con dígitos no debe volverse número
     sh.getRange(2, 1, filas.length, INACTIVOS_TOTAL_COLS).setValues(filas);
     applyBorderCenter(sh.getRange(2, 1, filas.length, INACTIVOS_TOTAL_COLS));
     // Fix: la hoja Inactivos nunca reaplicaba el formato de Celular al [→ Contexto_Base_Web.md §13B026]
@@ -169,7 +171,7 @@ function _updateInactivos(ss, dirData) {
 // PF601: columnas escritas a mano (o por la web) que una fila nueva de Inactivos nunca debe borrar: si la candidata llega vacia y la hoja ya tenia valor, se conserva.
 // Celular y Prefijo se tratan aparte en _updateInactivos().
 function _conservarDatosPreviosInactivo_(filaNueva, filaPrevia) {
-  var campos = ['NOM_MULTI', 'PRESTAMO', 'WSP_G', 'ETIQUETA', 'PERMISO', 'INICIALES', 'VETADO', 'RAZON', 'FECHA_ING', 'FECHA_LIM', 'VIGENCIA', 'COMENTARIO'];
+  var campos = ['NOM_MULTI', 'PRESTAMO', 'WSP_G', 'ETIQUETA', 'PERMISO', 'INICIALES', 'VETADO', 'RAZON', 'FECHA_ING', 'FECHA_LIM', 'VIGENCIA', 'COMENTARIO', 'USUARIO_WSP'];
   for (var i = 0; i < campos.length; i++) {
     var col = IC[campos[i]] - 1;
     var nuevo = filaNueva[col];
@@ -223,6 +225,7 @@ function _proyectarInactivos(r) {
   fila[IC.RANKING     - 1] = r[DC.RANKING     - 1];
   fila[IC.RANKING_P   - 1] = r[DC.RANKING_P   - 1];
   fila[IC.COMENTARIO  - 1] = r[DC.COMENTARIO  - 1];
+  fila[IC.USUARIO_WSP - 1] = r[DC.USUARIO_WSP - 1] === undefined ? '' : r[DC.USUARIO_WSP - 1]; // 3-dic-2026
   return fila;
 }
 
@@ -255,6 +258,8 @@ function _construirFilaInactiva(tag, existing, csvRow, tagMulticuenta, multiData
     if (!celExist  && csvRow && csvRow.celular) celExist  = soloDigitos(csvRow.celular);
     fila[DC.PREFIJO - 1] = prefExist ? Number(prefExist) : '';
     fila[DC.CELULAR - 1] = celExist  ? Number(celExist)  : '';
+    // Usuario_Wsp (3-dic-2026): igual que el Celular, si la fila no lo trae se toma del CSV
+    if (!_limpiarUsuarioWsp_(fila[DC.USUARIO_WSP - 1]) && csvRow && csvRow.usuario_wsp) fila[DC.USUARIO_WSP - 1] = _limpiarUsuarioWsp_(csvRow.usuario_wsp);
     // Razón: si la celda ya tenía un valor inválido heredado ('Sí'/'No'/
     // texto cruzado), se limpia aquí mismo (autocorrección).
     if (!esRazonValida(fila[DC.RAZON - 1])) fila[DC.RAZON - 1] = '';
@@ -267,6 +272,7 @@ function _construirFilaInactiva(tag, existing, csvRow, tagMulticuenta, multiData
       fila[DC.PERMISO - 1]    = csvRow.permiso || '';
       fila[DC.PREFIJO - 1]    = soloDigitos(csvRow.prefijo) ? Number(soloDigitos(csvRow.prefijo)) : '';
       fila[DC.CELULAR - 1]    = soloDigitos(csvRow.celular) ? Number(soloDigitos(csvRow.celular)) : '';
+      fila[DC.USUARIO_WSP - 1] = _limpiarUsuarioWsp_(csvRow.usuario_wsp); // 3-dic-2026
       fila[DC.WSP_G - 1]      = csvRow.wsp_g || '';
       fila[DC.ETIQUETA - 1]   = csvRow.etiqueta || '';
       fila[DC.VETADO - 1]     = csvRow.vetado || '';
@@ -332,6 +338,10 @@ function _construirFilaInactiva(tag, existing, csvRow, tagMulticuenta, multiData
     var rawCelInact = soloDigitos(inactivoPropio[IC.CELULAR - 1]);
     if (!fila[DC.CELULAR - 1] && rawCelInact.length >= 7) {
       fila[DC.CELULAR - 1] = Number(rawCelInact);
+    }
+    var rawUsuarioInact = _limpiarUsuarioWsp_(inactivoPropio[IC.USUARIO_WSP - 1]); // 3-dic-2026
+    if (!_limpiarUsuarioWsp_(fila[DC.USUARIO_WSP - 1]) && rawUsuarioInact) {
+      fila[DC.USUARIO_WSP - 1] = rawUsuarioInact;
     }
     var rawNomMultiInact = String(inactivoPropio[IC.NOM_MULTI - 1] || '').trim();
     if (!fila[DC.NOM_MULTI - 1] && rawNomMultiInact) {

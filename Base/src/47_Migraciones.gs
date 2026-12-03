@@ -385,6 +385,19 @@ function migrarDirectorioColumnaPrestamo() {
   _migrarColumnaPrestamoEnHoja(ss.getSheetByName(CFG.SHEETS.ADMINISTRADORES), 'Administradores', headers);
 }
 
+// migrarAgregarUsuarioWsp(): 3-dic-2026 (pedido de la usuaria). Agrega la columna Usuario_Wsp (col. 30, al final) a Directorio e Inactivos. Es idempotente: si ya está, no hace nada. Correrla UNA vez justo después de subir el código de Base, antes de cualquier descarga o actualización. No mueve ni borra datos.
+function migrarAgregarUsuarioWsp() {
+  var ss = _getSs();
+  var nombres = [CFG.SHEETS.DIRECTORIO, CFG.SHEETS.INACTIVOS];
+  for (var i = 0; i < nombres.length; i++) {
+    var sh = ss.getSheetByName(nombres[i]);
+    if (!sh) { Logger.log('[Migración Usuario_Wsp] Hoja ' + nombres[i] + ' no encontrada, se omite.'); continue; }
+    var ok = _asegurarColumnaUsuarioWsp_(sh);
+    if (ok) sh.getRange(2, IC.USUARIO_WSP, Math.max(sh.getMaxRows() - 1, 1), 1).setNumberFormat('@');
+    Logger.log('[Migración Usuario_Wsp] ' + nombres[i] + ': ' + (ok ? 'columna lista' : 'NO se pudo, revisa el encabezado de la col. ' + IC.USUARIO_WSP));
+  }
+}
+
 // migrarQuitarCatDispClanesAdminDeDirectorio(): UNA vez (12/07/2026); Cat_disp y Clanes_Admin dejan Directorio (queda en 58 columnas). [→ Contexto_Base_Web.md §47B004]
 function migrarQuitarCatDispClanesAdminDeDirectorio() {
   var ss = _getSs();
