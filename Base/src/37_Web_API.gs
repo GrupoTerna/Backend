@@ -89,9 +89,18 @@ var WEB_PERMISOS_MSG_HOJA_NO_DISPONIBLE = 'La hoja Administradores no está disp
 // Manual de la web en PDF por administrador (§PF607): prefijo del nombre de cada Doc y PDF, y segundos de freno contra el doble clic en permisos.html. [→ Contexto_Base_Web.md §PF607]
 var WEB_MANUAL_PREFIJO_NOMBRE = 'Manual de la web - ';
 var WEB_MANUAL_FRENO_SEG = 60;
-// §PF613: versión de la web (CACHE_NAME de su sw.js publicado) y formato del manual (súbelo si cambia cómo se dibuja el Doc: _webManualArmarDoc() o _webManualEscribirBloques()). Con cualquiera de los dos distinto, los manuales se regeneran.
+// §PF613: versión de la web (CACHE_NAME de su sw.js publicado) y formato del manual (súbelo si cambia cómo se dibuja el Doc: _webManualArmarDoc(), _webManualEscribirBloques() o los colores WEB_MANUAL_COLOR). Con cualquiera de los dos distinto, los manuales se regeneran.
 var WEB_MANUAL_URL_SW = 'https://grupoterna.github.io/Web/sw.js';
-var WEB_MANUAL_FORMATO = 2;
+var WEB_MANUAL_FORMATO = 3;
+// Paleta del manual (§PF620; colores tomados del PDF que ajustó la usuaria): la usan _webManualArmarDoc() y _webManualEscribirBloques(), para que todos los manuales salgan con el mismo estilo.
+var WEB_MANUAL_COLOR = {
+  titulo: '#8E7CC3', subtitulo: '#999999', encabezado: '#674EA7',
+  tablaCabecera: '#8E7CC3', tablaCabeceraTexto: '#FFFFFF', tablaBorde: '#4A154B', tablaPrimeraCol: '#EFEFEF', tablaPrimeraColTexto: '#4A154B', tablaNota: '#616061',
+  ejemploBorde: '#616061', ejemploPrimeraCol: '#F8F8F8', ejemploPrimeraColTexto: '#333333', ejemploValor: '#B4A7D6',
+  avisoFondo: '#D9D2E9', avisoBorde: '#9900FF'
+};
+// Ancho (en puntos) de las dos columnas de cada tabla del manual: suman 450, lo que cabe entre los márgenes de una hoja A4.
+var WEB_MANUAL_ANCHOS = { perfil: [160, 290], paginas: [160, 290], ejemplo: [150, 300] };
 var WEB_MANUAL_PROP_VERSION_WEB = 'MANUAL_WEB_VERSION';
 var WEB_MANUAL_PROP_TURNOS = 'MANUAL_PROG_TURNOS';
 var WEB_MANUAL_TURNOS_MAX = 12;
@@ -656,17 +665,18 @@ function _webManualSecciones() {
           'Solo pueden entrar las personas que figuran como administradores. Si te dicen «Celular o clave incorrectos», revisa los dos datos: el mensaje no dice cuál falló.',
           'La sesión dura 6 horas. Pasado ese tiempo, vuelve a iniciar sesión. Si entras desde otro aparato, la sesión anterior puede cerrarse.'
         ] },
-        { t: 'caja', titulo: 'EJEMPLO (datos inventados)', filas: [['Usuario', '987654321'], ['Clave', 'ClaveDeEjemplo-123']] },
-        { t: 'aviso', x: 'Estos datos no son reales; solo muestran cómo se ve. Nunca compartas tu clave ni la escribas en un chat de grupo.' }
+        { t: 'caja', estilo: 'ejemplo', titulo: 'EJEMPLO', filas: [['Usuario de acceso', '987654321', 'Tu celular sin prefijo de país'], ['Contraseña', 'ClaveDeEjemplo-123', 'Proporcionada por un administrador']] },
+        { t: 'aviso', r: 'NOTA DE SEGURIDAD', x: 'Estos datos son referenciales para mostrar la estructura de acceso. Nunca compartas tu contraseña ni la escribas en chats grupales.' }
       ]
     },
     {
       id: 'correo', permiso: '', titulo: '2. El correo comunitario y los contactos del teléfono',
       bloques: [
         { t: 'p', x: 'Un administrador te indicará un correo comunitario y su clave. Con esa cuenta se sincronizan en el teléfono los contactos de los 4 clanes. Úsala solo para eso y no la compartas fuera del clan.' },
-        { t: 'caja', titulo: 'EJEMPLO (datos inventados)', filas: [['Correo comunitario', 'correo.comunitario@ejemplo.com'], ['Clave del correo', 'OtraClaveDeEjemplo-456']] },
-        { t: 'aviso', x: 'El correo y la clave reales te los da un administrador; estos son solo un ejemplo. La clave del correo no es la misma que la de la web.' },
-        { t: 'p', x: 'Cómo se lee el nombre de un contacto: Jugador (C-1,3). Hay un solo contacto por teléfono, aunque la persona juegue con varias cuentas. El sufijo C-n dice en qué clan está: C-1 es Grupo乂Terna™, C-2 es GrupoXTerna™2, C-3 es GrupoXTerna™3 y C-4 es Mini乂Ternas™. Si tiene cuentas en dos clanes salen los dos números, por ejemplo C-1,4.' },
+        { t: 'caja', estilo: 'ejemplo', titulo: 'EJEMPLO', filas: [['Correo comunitario', 'correo.comunitario@ejemplo.com'], ['Clave del correo', 'OtraClaveDeEjemplo-456']] },
+        { t: 'aviso', r: 'NOTA IMPORTANTE', x: 'El correo y la clave reales los proporciona un administrador. Ten en cuenta que la clave del correo comunitario es totalmente independiente de tu clave de acceso a la web.' },
+        { t: 'p', n: 'Cómo se lee el nombre de un contacto:', x: 'Jugador (C-1,3). Hay un solo contacto por teléfono, aunque la persona juegue con varias cuentas.', sp: 0 },
+        { t: 'p', x: 'El sufijo C-n dice en qué clan está: C-1 es Grupo乂Terna™, C-2 es GrupoXTerna™2, C-3 es GrupoXTerna™3 y C-4 es Mini乂Ternas™. Si tiene cuentas en dos clanes salen los dos números, por ejemplo C-1,4.' },
         { t: 'l', x: [
           'Solo hay contacto de las cuentas Activas, de uno de los 4 clanes y con celular. Si alguien no aparece, revisa esas tres cosas en el Directorio.',
           'No borres ni edites a mano la marca [CLASH ROYALE DATA] de las notas: la próxima sincronización la reescribe.',
@@ -678,18 +688,18 @@ function _webManualSecciones() {
       id: 'uso', permiso: '', titulo: '3. Cómo se usa la web',
       bloques: [
         { t: 'p', x: 'La web tiene varias páginas. Las públicas se ven sin iniciar sesión; el panel de administración (admin.html) exige tu usuario y tu clave.' },
-        { t: 'caja', titulo: 'Páginas principales', filas: [
-          ['Inicio (index.html)', 'Portada de la comunidad Clash Royale de la Familia Terna.'],
-          ['Directorio (directorio.html)', 'Lista de jugadores de los clanes. Con sesión de administrador muestra «Ingresos recientes».'],
-          ['Guerra en Vivo (guerra.html)', 'Avance de la guerra de la semana y los mensajes de guerra para copiar.'],
-          ['Clan (clan.html)', 'Página de cada clan.'],
-          ['Perfil de jugador (perfil.html)', 'Datos, historial y batallas de un jugador.'],
-          ['Mensajes (mensajes.html)', 'Mensajes del clan.'],
-          ['Noticias (noticias.html)', 'Noticias de la comunidad.'],
-          ['Torneos (torneos.html)', 'Torneos de la Familia Terna.'],
-          ['Sorteo (sorteo.html)', 'Ruleta de sorteo.'],
-          ['Comunidad (comunidad.html)', 'Información de la comunidad.'],
-          ['Administración (admin.html)', 'Panel con las herramientas de los administradores (según tus permisos).']
+        { t: 'caja', estilo: 'paginas', titulo: 'Páginas principales', cabecera: ['Página / Archivo', 'Descripción y Función'], filas: [
+          ['Inicio', 'index.html', 'Portada principal de la comunidad Clash Royale de la Familia Terna.'],
+          ['Directorio', 'directorio.html', 'Lista general de jugadores. En modo administrador habilita la sección «Ingresos recientes».'],
+          ['Guerra en Vivo', 'guerra.html', 'Seguimiento del avance semanal de guerra y generación de mensajes listos para copiar.'],
+          ['Clan', 'clan.html', 'Vista detallada y estado de cada clan de la familia.'],
+          ['Perfil', 'perfil.html', 'Información detallada, historial de actividad y batallas del jugador seleccionado.'],
+          ['Mensajes', 'mensajes.html', 'Centro de mensajes oficiales del clan.'],
+          ['Noticias', 'noticias.html', 'Novedades, avisos e información relevante de la comunidad.'],
+          ['Torneos', 'torneos.html', 'Organización, fechas y reglas de los torneos organizados por la Familia Terna.'],
+          ['Sorteo', 'sorteo.html', 'Ruleta interactiva para realizar sorteos comunitarios.'],
+          ['Comunidad', 'comunidad.html', 'Información institucional y normas generales de la comunidad.'],
+          ['Administración', 'admin.html', 'Panel privado con las herramientas de gestión según tus permisos asignados.']
         ] },
         { t: 'p', x: 'Las herramientas que ves dentro del panel dependen de los permisos que te dieron; los siguientes apartados describen solo los tuyos.' }
       ]
@@ -710,13 +720,13 @@ function _webManualSecciones() {
     {
       id: 'vetar', permiso: 'Vetar', titulo: 'Vetar miembros',
       bloques: [
-        { t: 'p', x: 'Con este permiso puedes vetar a un jugador desde el panel, solo en los clanes que tienes asignados (ver «Tus clanes»).' },
+        { t: 'p', x: 'Con este permiso puedes vetar a un jugador desde el panel, solo en los clanes que tienes asignados (ver «Clanes bajo tu administración»).' },
         { t: 'n', x: [
           'Entra a admin.html con tu usuario y tu clave.',
           'Busca al jugador con «Buscar miembro».',
           'En su ficha pulsa el botón «🚫 Vetar» y confirma.'
         ] },
-        { t: 'aviso', x: 'Si el jugador es de un clan que no administras, el sistema no te deja vetarlo.' }
+        { t: 'aviso', r: 'RESTRICCIÓN DE VETO', x: 'Solo podrás vetar a miembros pertenecientes a clanes que tengas asignados bajo tu administración. El sistema rechazará vetos a miembros de otros clanes.' }
       ]
     },
     {
@@ -739,7 +749,7 @@ function _webManualSecciones() {
           'En el movimiento que quieres corregir pulsa «Editar autor».',
           'Elige el autor en «Nuevo autor» o escríbelo, y guarda.'
         ] },
-        { t: 'aviso', x: 'Cada cambio queda anotado en el Comentario del registro, con quién lo hizo.' }
+        { t: 'aviso', r: 'NOTA', x: 'Cada cambio queda anotado en el Comentario del registro, con quién lo hizo.' }
       ]
     },
     {
@@ -784,31 +794,169 @@ function _webManualNombreArchivo(admin) {
   return WEB_MANUAL_PREFIJO_NOMBRE + nombre + ' (' + String(admin.id || '').trim() + ')';
 }
 
-// _webManualEscribirBloques(body, bloques): dibuja los bloques de una sección en el Doc (p = párrafo, l = viñetas, n = pasos numerados, caja = tabla de 2 columnas con título, aviso = recuadro). [→ Contexto_Base_Web.md §PF607]
+// _webManualEncabezado_(body, texto): título de sección (Heading 1) con el color del manual. Nada se encadena después de editAsText() ni de setText() (PF615). [→ Contexto_Base_Web.md §PF620]
+function _webManualEncabezado_(body, texto) {
+  var p = body.appendParagraph(texto);
+  p.setHeading(DocumentApp.ParagraphHeading.HEADING1);
+  var t = p.editAsText();
+  t.setForegroundColor(WEB_MANUAL_COLOR.encabezado);
+  t.setBold(true);
+  return p;
+}
+
+// _webManualTextoNormal_(el): deja un párrafo o una viñeta en texto normal (negro, sin negrita ni cursiva, 11 pt, a la izquierda), para que no herede el color ni la negrita del elemento anterior. [→ Contexto_Base_Web.md §PF620]
+function _webManualTextoNormal_(el) {
+  if (el.setHeading) el.setHeading(DocumentApp.ParagraphHeading.NORMAL);
+  if (el.setAlignment) el.setAlignment(DocumentApp.HorizontalAlignment.LEFT);
+  el.setBold(false);
+  el.setItalic(false);
+  el.setForegroundColor('#000000');
+  el.setFontSize(11);
+}
+
+// _webManualCuentasLineas_(admin): una línea por clan con las cuentas del administrador, «Clan — Cuenta 1, Cuenta 2». Orden: primero los clanes de CFG.CLAN_TAGS (C-1 a C-4 y luego el vetado), después cualquier otro clan y al final «Sin clan». Agrupa por Tag del clan; solo si la fila no lo trae, por el nombre. [→ Contexto_Base_Web.md §PF620]
+function _webManualCuentasLineas_(admin) {
+  var normTag = function (t) {
+    var x = String(t || '').trim().toUpperCase();
+    return x ? (x.charAt(0) === '#' ? x : '#' + x) : '';
+  };
+  var orden = (CFG.CLAN_TAGS || []).map(normTag);
+  var cuentas = admin.cuentas || [];
+  var grupos = [];
+  var porClave = {};
+  for (var i = 0; i < cuentas.length; i++) {
+    var c = cuentas[i];
+    var tagClan = normTag(c.clanTag);
+    var nombreClan = String(c.clan || '').trim();
+    var clave = tagClan || (nombreClan ? 'n:' + nombreClan : ''); // clan-por-nombre-ok: respaldo cuando la fila de Administradores no trae el Tag del clan
+    var g = porClave[clave];
+    if (!g) {
+      var pos = tagClan ? orden.indexOf(tagClan) : -1;
+      g = porClave[clave] = {
+        etiqueta: nombreClan || tagClan || 'Sin clan',
+        peso: clave === '' ? 2000 : (pos !== -1 ? pos : 1000 + grupos.length),
+        cuentas: []
+      };
+      grupos.push(g);
+    }
+    var nombre = String(c.nombre || '').trim() || String(c.tag || '').trim();
+    if (nombre && g.cuentas.indexOf(nombre) === -1) g.cuentas.push(nombre);
+  }
+  grupos.sort(function (a, b) { return a.peso - b.peso; });
+  var lineas = [];
+  for (var k = 0; k < grupos.length; k++) {
+    if (grupos[k].cuentas.length) lineas.push(grupos[k].etiqueta + ' — ' + grupos[k].cuentas.join(', '));
+  }
+  return lineas;
+}
+
+// _webManualEscribirCaja_(body, b): dibuja una tabla de 2 columnas. `estilo`: 'perfil' (cabecera morada + primera columna gris, la de «Tu cuenta»), 'paginas' (igual, con «Nombre (archivo.html)» en la primera columna: nombre en negrita y archivo en cursiva gris; cada fila trae [nombre, archivo, descripción]) o 'ejemplo' (borde gris; cada fila trae [etiqueta, dato, nota opcional]: dato en negrita lila y nota en cursiva gris). Con `cabecera` ([texto1, texto2]) lleva una primera fila de títulos. [→ Contexto_Base_Web.md §PF620]
+function _webManualEscribirCaja_(body, b) {
+  var C = WEB_MANUAL_COLOR;
+  var estilo = b.estilo || 'perfil';
+  var esEjemplo = estilo === 'ejemplo';
+  if (b.titulo) {
+    var pt = body.appendParagraph(b.titulo);
+    _webManualTextoNormal_(pt);
+    pt.setSpacingBefore(6);
+    pt.setSpacingAfter(3);
+    var tt = pt.editAsText();
+    tt.setBold(true);
+    if (esEjemplo) tt.setFontSize(9);
+  }
+  var celdas = [];
+  var conCabecera = !!b.cabecera;
+  if (conCabecera) celdas.push(b.cabecera);
+  for (var r = 0; r < b.filas.length; r++) {
+    var f = b.filas[r];
+    if (estilo === 'paginas') celdas.push([f[0] + ' (' + f[1] + ')', f[2]]);
+    else if (esEjemplo) celdas.push([f[0], f[2] ? f[1] + ' (' + f[2] + ')' : f[1]]);
+    else celdas.push([f[0], f[1]]);
+  }
+  var tabla = body.appendTable(celdas);
+  tabla.setBorderColor(esEjemplo ? C.ejemploBorde : C.tablaBorde);
+  var anchos = WEB_MANUAL_ANCHOS[estilo] || WEB_MANUAL_ANCHOS.perfil;
+  tabla.setColumnWidth(0, anchos[0]);
+  tabla.setColumnWidth(1, anchos[1]);
+  var desde = conCabecera ? 1 : 0;
+  if (conCabecera) {
+    for (var h = 0; h < 2; h++) {
+      var ch = tabla.getCell(0, h);
+      ch.setBackgroundColor(C.tablaCabecera);
+      ch.setForegroundColor(C.tablaCabeceraTexto);
+      ch.setBold(true);
+      ch.getChild(0).asParagraph().setAlignment(DocumentApp.HorizontalAlignment.CENTER);
+    }
+  }
+  for (var q = desde; q < celdas.length; q++) {
+    var fila = b.filas[q - desde];
+    var c0 = tabla.getCell(q, 0);
+    var c1 = tabla.getCell(q, 1);
+    c0.setBackgroundColor(esEjemplo ? C.ejemploPrimeraCol : C.tablaPrimeraCol);
+    c0.setVerticalAlignment(DocumentApp.VerticalAlignment.CENTER);
+    var t0 = c0.editAsText();
+    t0.setBold(true);
+    t0.setForegroundColor(esEjemplo ? C.ejemploPrimeraColTexto : C.tablaPrimeraColTexto);
+    if (estilo === 'paginas') {
+      var ini = fila[0].length; // « (archivo.html)» empieza justo después del nombre
+      var finTxt = t0.getText().length - 1;
+      t0.setBold(ini, finTxt, false);
+      t0.setItalic(ini, finTxt, true);
+      t0.setForegroundColor(ini, finTxt, C.tablaNota);
+    }
+    if (esEjemplo) {
+      var t1 = c1.editAsText();
+      var largo = String(fila[1]).length;
+      t1.setBold(0, largo - 1, true);
+      t1.setForegroundColor(0, largo - 1, C.ejemploValor);
+      if (fila[2]) {
+        var finDato = t1.getText().length - 1;
+        t1.setItalic(largo, finDato, true);
+        t1.setForegroundColor(largo, finDato, C.tablaNota);
+      }
+    }
+  }
+  var sep = body.appendParagraph('');
+  sep.setSpacingAfter(4);
+}
+
+// _webManualEscribirAviso_(body, b): recuadro lila con borde morado y «⚠️ RÓTULO:» en negrita (`r` es opcional) seguido del texto `x`. [→ Contexto_Base_Web.md §PF620]
+function _webManualEscribirAviso_(body, b) {
+  var C = WEB_MANUAL_COLOR;
+  var rotulo = '⚠️ ' + (b.r ? b.r + ':' : '');
+  var caja = body.appendTable([[b.r ? rotulo + ' ' + b.x : rotulo + b.x]]);
+  caja.setBorderColor(C.avisoBorde);
+  var cel = caja.getCell(0, 0);
+  cel.setBackgroundColor(C.avisoFondo);
+  var t = cel.editAsText();
+  if (b.r) t.setBold(0, rotulo.length - 1, true);
+  var sep = body.appendParagraph('');
+  sep.setSpacingAfter(4);
+}
+
+// _webManualEscribirBloques(body, bloques): dibuja los bloques de una sección en el Doc (p = párrafo, con `n` = comienzo en negrita y `sp` = espacio posterior; l = viñetas; n = pasos numerados; caja = tabla de 2 columnas, ver _webManualEscribirCaja_(); aviso = recuadro, ver _webManualEscribirAviso_()). [→ Contexto_Base_Web.md §PF607, §PF620]
 function _webManualEscribirBloques(body, bloques) {
   for (var i = 0; i < bloques.length; i++) {
     var b = bloques[i];
     if (b.t === 'p') {
-      body.appendParagraph(b.x).setHeading(DocumentApp.ParagraphHeading.NORMAL).setSpacingAfter(6);
+      var par = body.appendParagraph(b.n ? b.n + ' ' + b.x : b.x);
+      _webManualTextoNormal_(par);
+      par.setSpacingAfter(b.sp === undefined ? 6 : b.sp);
+      if (b.n) {
+        var tp = par.editAsText();
+        tp.setBold(0, b.n.length - 1, true);
+      }
     } else if (b.t === 'l' || b.t === 'n') {
       for (var k = 0; k < b.x.length; k++) {
         var it = body.appendListItem(b.x[k]);
+        _webManualTextoNormal_(it);
         it.setGlyphType(b.t === 'n' ? DocumentApp.GlyphType.NUMBER : DocumentApp.GlyphType.BULLET);
         it.setSpacingAfter(3);
       }
     } else if (b.t === 'caja') {
-      if (b.titulo) body.appendParagraph(b.titulo).setHeading(DocumentApp.ParagraphHeading.NORMAL).setBold(true).setSpacingBefore(6).setSpacingAfter(3);
-      var tabla = body.appendTable(b.filas);
-      tabla.setBorderColor('#B39DDB');
-      for (var r = 0; r < b.filas.length; r++) {
-        tabla.getCell(r, 0).setBackgroundColor('#EDE7F6').setBold(true);
-      }
-      body.appendParagraph('').setSpacingAfter(4);
+      _webManualEscribirCaja_(body, b);
     } else if (b.t === 'aviso') {
-      var caja = body.appendTable([[b.x]]);
-      caja.setBorderColor('#FFB300');
-      caja.getCell(0, 0).setBackgroundColor('#FFF8E1');
-      body.appendParagraph('').setSpacingAfter(4);
+      _webManualEscribirAviso_(body, b);
     }
   }
 }
@@ -830,13 +978,14 @@ function _webManualVersionWeb_() {
   return props.getProperty(WEB_MANUAL_PROP_VERSION_WEB) || '';
 }
 
-// _webManualEdicion_(admin, catalogo, versionWeb): huella de TODO lo que cambia el manual de un administrador: versión de la web, formato, su nombre, funciones, categorías, clanes, y el texto de las secciones y funciones que le tocan. La fecha no entra. [→ Contexto_Base_Web.md §PF613]
+// _webManualEdicion_(admin, catalogo, versionWeb): huella de TODO lo que cambia el manual de un administrador: versión de la web, formato, su nombre, funciones, categorías, clanes, sus cuentas (PF620), y el texto de las secciones y funciones que le tocan. La fecha no entra. [→ Contexto_Base_Web.md §PF613]
 function _webManualEdicion_(admin, catalogo, versionWeb) {
   var tiene = function (id) { return admin.funciones.indexOf(id) !== -1; };
   var datos = JSON.stringify([
     versionWeb, WEB_MANUAL_FORMATO, admin.nombre,
     admin.funciones.slice().sort(), (admin.categorias || []).slice().sort(),
     String(admin.clanesAdmin || '').split(',').map(function (c) { return c.trim(); }).sort(),
+    _webManualCuentasLineas_(admin),
     _webManualSecciones().filter(function (s) { return !s.permiso || tiene(s.permiso); }),
     catalogo.filter(function (c) { return tiene(c.id); })
   ]);
@@ -875,29 +1024,60 @@ function _webManualVaciar_(body) {
   return ultimo;
 }
 
-// _webManualArmarDoc(body, admin, catalogo, version): arma TODO el manual de UN administrador: portada, «Tu cuenta» (sus permisos de hoy), las secciones comunes y las de cada permiso que tiene habilitado, en el orden de _webManualSecciones(). Las secciones de función sin texto propio (un permiso nuevo) salen igual, con la etiqueta y descripción del catálogo. [→ Contexto_Base_Web.md §PF607]
+// _webManualArmarDoc(body, admin, catalogo, version): arma TODO el manual de UN administrador: portada, «Tu cuenta» (sus cuentas por clan y sus permisos de hoy), las secciones comunes y las de cada permiso que tiene habilitado, en el orden de _webManualSecciones(). Los colores salen de WEB_MANUAL_COLOR, iguales para todos. Las secciones de función sin texto propio (un permiso nuevo) salen igual, con la etiqueta y descripción del catálogo. [→ Contexto_Base_Web.md §PF607, §PF620]
 function _webManualArmarDoc(body, admin, catalogo, version) {
+  var C = WEB_MANUAL_COLOR;
   var primero = _webManualVaciar_(body);
   // setText() devuelve null en Apps Script: no se encadena (PF615).
-  primero.setText('Manual de la web — Familia Terna');
+  primero.setText('Manual de la Web — Familia Terna');
   primero.setHeading(DocumentApp.ParagraphHeading.TITLE);
-  body.appendParagraph('Para: ' + admin.nombre).setHeading(DocumentApp.ParagraphHeading.SUBTITLE);
-  var ahora = Utilities.formatDate(new Date(), 'America/Lima', 'dd/MM/yyyy HH:mm');
-  body.appendParagraph(version).setHeading(DocumentApp.ParagraphHeading.NORMAL).setBold(true);
-  body.appendParagraph('Generado el ' + ahora + ' (hora de Lima). Este manual se arma con tus permisos de ese momento y se vuelve a generar cuando cambian tus permisos o la web.').setSpacingAfter(8);
+  primero.setAlignment(DocumentApp.HorizontalAlignment.CENTER);
+  var tTitulo = primero.editAsText();
+  tTitulo.setForegroundColor(C.titulo);
+  tTitulo.setBold(true);
+  var sub = body.appendParagraph('Manual de administración para: ' + admin.nombre);
+  sub.setHeading(DocumentApp.ParagraphHeading.SUBTITLE);
+  sub.setAlignment(DocumentApp.HorizontalAlignment.CENTER);
+  var tSub = sub.editAsText();
+  tSub.setForegroundColor(C.subtitulo);
+  tSub.setBold(true);
 
-  // Tu cuenta: permisos de hoy.
+  var ahora = Utilities.formatDate(new Date(), 'America/Lima', 'dd/MM/yyyy HH:mm');
+  var pVersion = body.appendParagraph(version);
+  _webManualTextoNormal_(pVersion);
+  pVersion.setSpacingAfter(0);
+  var corte = String(version).indexOf(':');
+  if (corte > 0) {
+    var tVersion = pVersion.editAsText();
+    tVersion.setBold(0, corte, true); // solo «Versión del manual:» va en negrita
+  }
+  var pGenerado = body.appendParagraph('Generado el ' + ahora + ' (hora de Lima). Este manual se arma con tus permisos de ese momento y se vuelve a generar cuando cambian tus permisos o la web.');
+  _webManualTextoNormal_(pGenerado);
+  pGenerado.setSpacingAfter(8);
+
+  // Tu cuenta: sus cuentas por clan y sus permisos de hoy.
   var etiquetas = [];
   for (var c = 0; c < catalogo.length; c++) {
     if (admin.funciones.indexOf(catalogo[c].id) !== -1) etiquetas.push(catalogo[c].etiqueta);
   }
-  body.appendParagraph('Tu cuenta').setHeading(DocumentApp.ParagraphHeading.HEADING1);
+  _webManualEncabezado_(body, 'Tu cuenta');
+  var lineasCuentas = _webManualCuentasLineas_(admin);
+  for (var l = 0; l < lineasCuentas.length; l++) {
+    var vineta = body.appendListItem(lineasCuentas[l]);
+    _webManualTextoNormal_(vineta);
+    vineta.setGlyphType(DocumentApp.GlyphType.BULLET);
+    vineta.setSpacingAfter(3);
+  }
+  if (lineasCuentas.length) {
+    var aire = body.appendParagraph('');
+    aire.setSpacingAfter(4);
+  }
   var clanes = String(admin.clanesAdmin || '').trim();
   var categorias = admin.categorias && admin.categorias.length ? admin.categorias.join(', ') : 'Sin restricción (ves todas las categorías).';
   _webManualEscribirBloques(body, [
-    { t: 'caja', filas: [
-      ['Funciones habilitadas', etiquetas.length ? etiquetas.join('; ') : 'Ninguna: puedes consultar la web, pero no usar las herramientas con permiso.'],
-      ['Clanes donde puedes tomar decisiones', clanes || 'Ninguno marcado: no podrás tomar decisiones sobre jugadores de ningún clan.'],
+    { t: 'caja', estilo: 'perfil', cabecera: ['Información del Perfil', 'Detalles Asignados'], filas: [
+      ['Funciones habilitadas', etiquetas.length ? etiquetas.join(' • ') : 'Ninguna: puedes consultar la web, pero no usar las herramientas con permiso.'],
+      ['Clanes bajo tu administración', clanes || 'Ninguno marcado: no podrás tomar decisiones sobre jugadores de ningún clan.'],
       ['Categorías disponibles', categorias]
     ] }
   ]);
@@ -910,14 +1090,16 @@ function _webManualArmarDoc(body, admin, catalogo, version) {
       conTexto[sec.permiso] = true;
       if (admin.funciones.indexOf(sec.permiso) === -1) continue;
     }
-    body.appendParagraph(sec.titulo).setHeading(DocumentApp.ParagraphHeading.HEADING1);
+    _webManualEncabezado_(body, sec.titulo);
     _webManualEscribirBloques(body, sec.bloques);
   }
   // Permiso del catálogo que todavía no tiene sección propia: sale con su descripción, para que el manual no lo omita.
   for (var f = 0; f < catalogo.length; f++) {
     if (conTexto[catalogo[f].id] || admin.funciones.indexOf(catalogo[f].id) === -1) continue;
-    body.appendParagraph(catalogo[f].etiqueta).setHeading(DocumentApp.ParagraphHeading.HEADING1);
-    body.appendParagraph(catalogo[f].descripcion).setSpacingAfter(6);
+    _webManualEncabezado_(body, catalogo[f].etiqueta);
+    var pDesc = body.appendParagraph(catalogo[f].descripcion);
+    _webManualTextoNormal_(pDesc);
+    pDesc.setSpacingAfter(6);
   }
 }
 
