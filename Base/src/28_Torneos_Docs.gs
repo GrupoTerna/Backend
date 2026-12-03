@@ -213,9 +213,11 @@ function actualizarDocParticipantesCalificadosTorneo(ctxParam) {
   for (var ci = 0; ci < tagsOrden.length; ci++) porClan[tagsOrden[ci]] = [];
 
   var totalCalificados = 0;
+  var rosterVig = _rosterTernaVigente_(); // §PF632: quien ya salió de los clanes Terna no califica
   for (var i = 0; i < dirData.length; i++) {
     var r = dirData[i];
     if (String(r[IC.ESTADO - 1]) !== 'Activo') continue;
+    if (_yaNoEstaEnTerna_(rosterVig, r[IC.TAG - 1])) continue;
     var clanTag = _clanTagDeFilaORespaldo_(r[IC.CLAN_TAG - 1], r[IC.CLAN - 1]); // PF409: el clan se compara por Tag
     if (CFG.TERNA_TAGS.indexOf(clanTag) < 0) continue;
     if (!minTPorTag.hasOwnProperty(clanTag)) continue; // clan sin Min_T definido (no es Terna), no califica

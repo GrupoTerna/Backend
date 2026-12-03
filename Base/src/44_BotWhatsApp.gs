@@ -1257,11 +1257,23 @@ function _obtenerOpcionesClanCategoria(categoria) {
   }
 
   // 1) Índice de contenido (caché -> Drive -> reconstrucción).
-  var indice = _getIndiceContenido();
-  for (var k = 0; k < indice.length; k++) {
-    var e = indice[k];
-    agregar(String(e.categoria || '').trim(), e.subcategoria, e.clan, e.contenido, e.docId);
+  function agregarDelIndice() {
+    var indice = _getIndiceContenido();
+    // §PF632: el mensaje de entrenamiento del índice es el Google Doc tal cual (pide defensas de barcos); en semana de coliseo se reemplaza.
+    var ctxColiseo = null;
+    if (categoria === 'Defensas de barcos') {
+      var ctxE = _getCtx();
+      if (!ctxE.esDiaGuerra && _esSemanaColiseoCtx_(ctxE)) ctxColiseo = ctxE;
+    }
+    for (var k = 0; k < indice.length; k++) {
+      var e = indice[k];
+      var texto = ctxColiseo ? _textoMensajeEntrenamiento_(e.contenido, ctxColiseo, _horaLimaMensaje12h(new Date())) : e.contenido;
+      agregar(String(e.categoria || '').trim(), e.subcategoria, e.clan, texto, ctxColiseo ? '' : e.docId);
+    }
   }
+  // §PF632: en «Defensas de barcos» manda lo generado en la hoja Mensajes (día real, coliseo y hora); el índice queda de respaldo.
+  var indiceAlFinal = (categoria === 'Defensas de barcos');
+  if (!indiceAlFinal) agregarDelIndice();
 
   // 2) Hojas en vivo (Mensajes), con fallback a Backup_Mensajes.csv (24-sep-2026,
   // pedido del usuario) si Sheets no está disponible o la hoja está vacía --
@@ -1284,6 +1296,7 @@ function _obtenerOpcionesClanCategoria(categoria) {
       );
     }
   }
+  if (indiceAlFinal) agregarDelIndice();
   return opciones;
 }
 

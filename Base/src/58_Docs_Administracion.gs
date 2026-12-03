@@ -110,6 +110,7 @@ function _adminDocLeerEquipo_() {
     if (nombresPorTag[tg].length > 0) porClan[tg].nombre = nombresPorTag[tg][0];
   }
 
+  var rosterVig = _rosterTernaVigente_(); // §PF632: quien ya salió no figura como líder, colíder ni veterano
   for (var i = 0; i < data.length; i++) {
     var f = data[i];
     var tagClan = String(f[IC.CLAN_TAG - 1] || '').trim();
@@ -130,7 +131,7 @@ function _adminDocLeerEquipo_() {
       tag: String(f[IC.TAG - 1] || '').trim(),
       clanTag: tagClan,
       rango: rango,
-      activo: estado === 'Activo',
+      activo: estado === 'Activo' && !_yaNoEstaEnTerna_(rosterVig, f[IC.TAG - 1]), // §PF632
       copas: copasPorTag[String(f[IC.TAG - 1] || '').trim()] || 0
     };
     if (cuenta.tag) cuentaPorTag[cuenta.tag] = cuenta;

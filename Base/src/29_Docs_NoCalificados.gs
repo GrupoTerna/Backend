@@ -156,9 +156,11 @@ function actualizarDocNoCalificadosTorneo(ctxParam) {
   var filas = [['Nombre', 'Clan', 'Ataques semana', 'Medallas de guerra', 'Barcos (prom.)', 'Motivo por el que no califica']];
   var totalEvaluados = 0, totalNoCalificados = 0;
 
+  var rosterVig = _rosterTernaVigente_(); // §PF632: quien ya salió de los clanes Terna no se evalúa
   for (var i = 0; i < dirData.length; i++) {
     var r = dirData[i];
     if (String(r[IC.ESTADO - 1]) !== 'Activo') continue;
+    if (_yaNoEstaEnTerna_(rosterVig, r[IC.TAG - 1])) continue;
     var clanTag = _clanTagDeFilaORespaldo_(r[IC.CLAN_TAG - 1], r[IC.CLAN - 1]); // PF409: el clan se compara por Tag
     if (CFG.TERNA_TAGS.indexOf(clanTag) < 0) continue;
 
@@ -316,9 +318,11 @@ function _evaluarCalificacionSorteo_(ctxParam) {
   _medidorTermina_('Calificación del sorteo: leer el Directorio', tMedS2_, dataDir.length + ' fila(s)');
   var evaluados = [];
 
+  var rosterVig = _rosterTernaVigente_(); // §PF632
   for (var i = 0; i < dataDir.length; i++) {
     var fila = dataDir[i];
     if (String(fila[DC.ESTADO - 1] || '').trim() !== 'Activo') continue;
+    if (_yaNoEstaEnTerna_(rosterVig, fila[DC.TAG - 1])) continue;
 
     var clan = String(fila[DC.CLAN - 1] || '').trim();
     var req = reqPorClan[clan];
@@ -661,6 +665,7 @@ function _evaluarCambioRango_(idAscenso, idDescenso) {
   var tMedR3_ = _medidorEmpieza_('Cambio de rango (evaluación): recorrer el padrón (' + dataDir.length + ' fila(s))');
   var latidoMedR_ = Date.now();
 
+  var rosterVig = _rosterTernaVigente_(); // §PF632
   for (var i = 0; i < dataDir.length; i++) {
     if (Date.now() - latidoMedR_ >= 15000) { // §PF630: latido cada 15 s, para saber por dónde iba si hay un corte
       latidoMedR_ = Date.now();
@@ -668,6 +673,7 @@ function _evaluarCambioRango_(idAscenso, idDescenso) {
     }
     var fila = dataDir[i];
     if (String(fila[DC.ESTADO - 1] || '').trim() !== 'Activo') continue;
+    if (_yaNoEstaEnTerna_(rosterVig, fila[DC.TAG - 1])) continue;
 
     var clan = String(fila[DC.CLAN - 1] || '').trim();
     var bloqueAsc  = porClanAscenso[clan];

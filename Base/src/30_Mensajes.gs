@@ -354,11 +354,7 @@ function generarTodosMensajes() {
     // El Google Doc no se toca: el reemplazo se hace aquí, sobre el texto leído. Si el Doc ya no trae esa frase, el
     // texto queda como está y solo se agrega la línea de generación.
     if (pb.categoria === 'Defensas de barcos' && !ctx.esDiaGuerra) {
-      var nombreDiaEntr = diaLetraANombre(ctx.diaLetra);
-      nombreDiaEntr = nombreDiaEntr.charAt(0).toUpperCase() + nombreDiaEntr.slice(1).toLowerCase();
-      contenidoPlant = String(contenidoPlant || '')
-        .replace(/Estamos en d[ií]as de ENTRENAMIENTO/i, 'Hoy es ' + nombreDiaEntr + ' de ENTRENAMIENTO')
-        .replace(/\s+$/, '') + '\n🕒 Generado: ' + horaGeneracionMsj;
+      contenidoPlant = _textoMensajeEntrenamiento_(contenidoPlant, ctx, horaGeneracionMsj);
     }
     bloques.push({
       categoria: pb.categoria, subcategoria: pb.subcategoria,
@@ -478,6 +474,35 @@ function generarTodosMensajes() {
 
 // SECCIÓN 2: RESTO DE FUNCIONES (mensajes, helpers internos) — sin cambios de [→ Contexto_Base_Web.md §30B028]
 
+// --- Tema: mensaje de entrenamiento ---
+
+// _esSemanaColiseoCtx_(ctx): true en la última semana de la temporada, también de lunes a miércoles (la API ahí todavía dice «training»). [→ Contexto_Base_Web.md §PF632]
+function _esSemanaColiseoCtx_(ctx) {
+  return String(ctx.periodType || '') === 'colosseum' || _esPeriodoDeColiseo_(ctx.temporada, ctx.periodIndex);
+}
+
+/**
+ * _textoMensajeEntrenamiento_(textoDoc, ctx, horaGeneracion) [→ Contexto_Base_Web.md §PF380, §PF632]
+ * Mensaje de la categoría «Defensas de barcos» en días de entrenamiento, con el día real y la hora de generación. Semana normal:
+ * el texto del Google Doc. Semana de coliseo: no hay barcos, así que el Doc se reemplaza por el aviso de última semana de la
+ * temporada y evaluación de cambios de rango.
+ */
+function _textoMensajeEntrenamiento_(textoDoc, ctx, horaGeneracion) {
+  var dia = diaLetraANombre(ctx.diaLetra);
+  dia = dia.charAt(0).toUpperCase() + dia.slice(1).toLowerCase();
+  var texto;
+  if (_esSemanaColiseoCtx_(ctx)) {
+    texto = '🏟 ⚠ ATENCIÓN FAMILIA TERNA ⚠ 🏟\n\n' +
+      'Hoy es ' + dia + ' de ENTRENAMIENTO ⚔\n\n' +
+      'Es SEMANA DE COLISEO, la ÚLTIMA de la temporada. Esta semana no hay barcos: no hace falta colocar defensas.\n\n' +
+      '📈 Al terminar la temporada se evaluarán los CAMBIOS DE RANGO.\n' +
+      '💪 Cada ataque y cada medalla cuentan: preparen sus mazos y cierren la temporada con todo. ¡El próximo ascenso puede ser el tuyo! 🏆🔥';
+  } else {
+    texto = String(textoDoc || '').replace(/Estamos en d[ií]as de ENTRENAMIENTO/i, 'Hoy es ' + dia + ' de ENTRENAMIENTO').replace(/\s+$/, '');
+  }
+  return texto + '\n🕒 Generado: ' + horaGeneracion;
+}
+
 // --- Tema: datos de entrada de los mensajes ---
 
 function _obtenerDatosPendientes(ss) {
@@ -529,35 +554,52 @@ function _obtenerDatosSinEtiqueta(ss) {
 }
 
 /**
+ * _rosterTernaVigente_() [→ Contexto_Base_Web.md §PF631, §PF632]
+ * Miembros actuales de los clanes Terna (memberList de la API): { completo, porTag: { TAG: { clanTag, clan } } }. Usa el cache de
+ * clanes de la ejecución y, si no está cargado, lee el checkpoint de Drive (máximo CLANES_SIN_API_MAX_EDAD_MS) sin llamar a la API
+ * ni llenar CACHE_CLAN_DATA, para no cambiar lo que haga después la misma ejecución. `completo` es false si falta algún clan.
+ */
+function _rosterTernaVigente_() {
+  var datos = CACHE_CLAN_DATA;
+  if (!datos) {
+    var cp = _leerProgresoClanesConEdad_();
+    datos = (cp && cp.edadMs <= CLANES_SIN_API_MAX_EDAD_MS) ? cp.clanes : {};
+  }
+  var porTag = {};
+  var completo = true;
+  for (var i = 0; i < CFG.TERNA_TAGS.length; i++) {
+    var cd = datos[CFG.TERNA_TAGS[i]];
+    var miembros = (cd && cd.members) || [];
+    if (!miembros.length) { completo = false; continue; }
+    for (var m = 0; m < miembros.length; m++) {
+      porTag[cleanTag(miembros[m].tag)] = { clanTag: CFG.TERNA_TAGS[i], clan: (cd.info && cd.info.name) || '' };
+    }
+  }
+  return { completo: completo, porTag: porTag };
+}
+
+// _yaNoEstaEnTerna_(roster, tag): true solo si se conocen los miembros de todos los clanes Terna y el tag no está en ninguno (las cuentas ocultas a mano no vienen en memberList y no cuentan como salidas). [→ Contexto_Base_Web.md §PF632]
+function _yaNoEstaEnTerna_(roster, tag) {
+  return roster.completo && !roster.porTag[cleanTag(tag)] && !esTagOculto(tag);
+}
+
+/**
  * _filtrarPorRosterVigente_(filas, etiquetaLog) [→ Contexto_Base_Web.md §PF631]
  * La hoja Directorio solo se actualiza con runUpdate() / runGuerraRapido(): runPendientesYMensajes() no la toca. Por eso
- * las listas de «Celular» y «Etiqueta de miembro» se contrastan con los miembros actuales de los clanes Terna (memberList
- * de la API): quien ya no está en ninguno sale de la lista y quien cambió de clan Terna aparece en el actual. Si faltan los
- * miembros de algún clan, no se descarta a nadie que no se haya encontrado (se conserva el dato del Directorio).
+ * las listas de «Celular» y «Etiqueta de miembro» se contrastan con los miembros actuales de los clanes Terna: quien ya no
+ * está en ninguno sale de la lista y quien cambió de clan Terna aparece en el actual. Si faltan los miembros de algún clan,
+ * no se descarta a nadie que no se haya encontrado (se conserva el dato del Directorio).
  */
 function _filtrarPorRosterVigente_(filas, etiquetaLog) {
   if (!filas.length) return filas;
-  if (!CACHE_CLAN_DATA) _fetchClanesBasicoSinApi();
-  var actual = {};
-  var rosterCompleto = true;
-  for (var i = 0; i < CFG.TERNA_TAGS.length; i++) {
-    var cd = CACHE_CLAN_DATA ? _getClanCache(CFG.TERNA_TAGS[i]) : null;
-    var miembros = (cd && cd.members) || [];
-    if (!miembros.length) { rosterCompleto = false; continue; }
-    for (var m = 0; m < miembros.length; m++) {
-      actual[cleanTag(miembros[m].tag)] = { clanTag: CFG.TERNA_TAGS[i], clan: (cd.info && cd.info.name) || '' };
-    }
-  }
-  if (!rosterCompleto) Logger.log('[Mensajes] ' + etiquetaLog + ': faltan los miembros de al menos un clan; no se descarta a quien no se encuentre.');
+  var roster = _rosterTernaVigente_();
+  if (!roster.completo) Logger.log('[Mensajes] ' + etiquetaLog + ': faltan los miembros de al menos un clan; no se descarta a quien no se encuentre.');
   var salida = [];
   var fuera = [];
   filas.forEach(function(f) {
-    var a = actual[cleanTag(f.tag)];
-    if (!a) {
-      if (rosterCompleto) fuera.push(String(f.tag)); else salida.push(f);
-      return;
-    }
-    if (cleanTag(a.clanTag) !== cleanTag(f.clanTag)) { f.clanTag = a.clanTag; if (a.clan) f.clan = a.clan; }
+    if (_yaNoEstaEnTerna_(roster, f.tag)) { fuera.push(String(f.tag)); return; }
+    var a = roster.porTag[cleanTag(f.tag)];
+    if (a && cleanTag(a.clanTag) !== cleanTag(f.clanTag)) { f.clanTag = a.clanTag; if (a.clan) f.clan = a.clan; }
     salida.push(f);
   });
   if (fuera.length) Logger.log('[Mensajes] ' + etiquetaLog + ': ' + fuera.length + ' cuenta(s) «Activo» en el Directorio que ya no están en ningún clan Terna, fuera de la lista: ' + fuera.slice(0, 30).join(', ') + (fuera.length > 30 ? ' ...' : ''));
