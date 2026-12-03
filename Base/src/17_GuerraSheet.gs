@@ -6653,11 +6653,16 @@ function _syncGuerraCSV(sh, forzar) {
     Logger.log('[Guerra] _syncGuerraCSV: leyendo la hoja (' + (lastRow - 1) + ' fila(s) de dato).'); // PF311 parte A: en las colas cortadas el registro callaba antes de «CSV leído»
     var data = sh.getRange(1, 1, lastRow, GUERRA_TOTAL_COLS).getDisplayValues();
     var tDisplayFin = Date.now();
+    var valoresHoja = null, msValoresHoja = 0; // PF627: lectura única de valores (antes, cuatro lecturas de una columna cada una)
 
     // FASE 1 (Lista_de_cambios.md, 18-jul-2026): getDisplayValues() sobre [→ Contexto_Base_Web.md §17B175]
     if (lastRow >= 2) {
-      var colFechaGuerra     = sh.getRange(2, GC.FECHA,      lastRow - 1, 1).getValues();
-      var colDiaGuerraGuerra = sh.getRange(2, GC.DIA_GUERRA, lastRow - 1, 1).getValues();
+      // PF627 (3-dic-2026): UNA sola llamada getValues() del rango completo. El registro del 3-dic mostró 31,6 s en las cuatro lecturas de una columna (fecha, día de guerra, fame y copas) frente a 1,4 s de getDisplayValues() de toda la hoja. Si la nueva lectura tampoco baja, el registro lo dice en «lectura de valores».
+      var tValIni = Date.now();
+      valoresHoja = sh.getRange(2, 1, lastRow - 1, GUERRA_TOTAL_COLS).getValues();
+      msValoresHoja = Date.now() - tValIni;
+      var colFechaGuerra     = valoresHoja.map(function (rV) { return [rV[GC.FECHA - 1]]; });
+      var colDiaGuerraGuerra = valoresHoja.map(function (rV) { return [rV[GC.DIA_GUERRA - 1]]; });
       for (var rg = 0; rg < colFechaGuerra.length; rg++) {
         if (colFechaGuerra[rg][0] instanceof Date && !isNaN(colFechaGuerra[rg][0].getTime())) {
           data[rg + 1][GC.FECHA - 1] = _formatFechaCanonica(colFechaGuerra[rg][0], true);
@@ -6671,7 +6676,7 @@ function _syncGuerraCSV(sh, forzar) {
     // 31-oct-2026: Fame y Copas tienen formato «#,##0» solo de visualización; getDisplayValues() trae «12,345» y el respaldo guarda el número crudo («12345»).
     if (lastRow >= 2) {
       for (var cmGu = 0; cmGu < GUERRA_COLS_MILES_.length; cmGu++) {
-        var colRawGu = sh.getRange(2, GUERRA_COLS_MILES_[cmGu], lastRow - 1, 1).getValues();
+        var colRawGu = valoresHoja.map(function (rV) { return [rV[GUERRA_COLS_MILES_[cmGu] - 1]]; }); // PF627: de la lectura única de arriba
         for (var rmGu = 0; rmGu < colRawGu.length; rmGu++) {
           if (typeof colRawGu[rmGu][0] === 'number' && !isNaN(colRawGu[rmGu][0])) data[rmGu + 1][GUERRA_COLS_MILES_[cmGu] - 1] = String(colRawGu[rmGu][0]);
         }
@@ -6732,7 +6737,7 @@ function _syncGuerraCSV(sh, forzar) {
     var tParseFin = Date.now();
     // PF289: deja a la vista qué se leyó, para ubicar la primera escritura que recorte el CSV.
     Logger.log('[Guerra] _syncGuerraCSV: CSV leído con ' + csvRowsAntes + ' fila(s) y ' + (csvExistente ? csvExistente.length : 0) + ' caracteres; hoja con ' + (data.length - 1) + ' fila(s); referencia ' + (refTam ? refTam.ref : 0) + ' bytes.');
-    Logger.log('[Guerra] _syncGuerraCSV: tiempos hasta aquí: leer hoja ' + Math.round((tHojaFin - tIniSync) / 100) / 10 + ' s (getLastRow ' + Math.round((tLastRowFin - tIniSync) / 100) / 10 + ' s; getDisplayValues ' + Math.round((tDisplayFin - tLastRowFin) / 100) / 10 + ' s; columnas de fecha ' + Math.round((tHojaFin - tDisplayFin) / 100) / 10 + ' s); leer CSV ' + Math.round((tCsvFin - tHojaFin) / 100) / 10 +
+    Logger.log('[Guerra] _syncGuerraCSV: tiempos hasta aquí: leer hoja ' + Math.round((tHojaFin - tIniSync) / 100) / 10 + ' s (getLastRow ' + Math.round((tLastRowFin - tIniSync) / 100) / 10 + ' s; getDisplayValues ' + Math.round((tDisplayFin - tLastRowFin) / 100) / 10 + ' s; valores y fechas ' + Math.round((tHojaFin - tDisplayFin) / 100) / 10 + ' s, de las cuales la lectura de valores (1 llamada) ' + Math.round(msValoresHoja / 100) / 10 + ' s); leer CSV ' + Math.round((tCsvFin - tHojaFin) / 100) / 10 +
                ' s; tamaño de referencia ' + Math.round((tRefFin - tCsvFin) / 100) / 10 + ' s; relectura directa ' + Math.round(msRelectura / 100) / 10 +
                ' s; armar filas ' + Math.round((tParseFin - tRefFin - msRelectura) / 100) / 10 + ' s; total ' + Math.round((tParseFin - tIniSync) / 100) / 10 + ' s.');
 
