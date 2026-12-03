@@ -398,7 +398,8 @@ function actualizarDocCambioRango(idAscenso, idDescenso) {
   var corrida = _leerCorridaCambioRangoHistorial_(null);
   var requisitos = _requisitosCambioRango_(par, minGPorNombreClan, { detallePorRol: false, reglasVeredicto: false });
   var resumen = _resumenCorridaCambioRango_(corrida);
-  var ordenClanes = par.filaAscenso.porClan.map(function (b) { return b.clan; });
+  var sinGuerra = _clanesSinGuerraEnTemporadaVigente_(); // PF627: sus filas no se escriben (los cambios que aun así tengan se listan al final)
+  var ordenClanes = par.filaAscenso.porClan.map(function (b) { return b.clan; }).filter(function (c) { return sinGuerra.indexOf(c) === -1; });
   var grupos = _agruparCambiosAplicadosPorClan_(corrida.aplicados, ordenClanes);
 
   _ncEscribirDocumento(NOMBRE_DOC_CAMBIO_RANGO, 'Cambio de rango',
@@ -528,7 +529,9 @@ function _requisitosCambioRango_(par, minGPorNombreClan, opciones) {
       return 'T' + s.temporada + '_S' + s.semana;
     }).join(', ') + '.');
   }
+  var sinGuerra = _clanesSinGuerraEnTemporadaVigente_(); // PF627: los clanes sin guerra registrada en la temporada no llevan fila de requisitos
   filaAscenso.porClan.forEach(function (b) {
+    if (sinGuerra.indexOf(b.clan) !== -1) return;
     var bd = porClanDescenso[b.clan];
     if (opciones.detallePorRol) {
       ['miembro', 'veterano', 'colider'].forEach(function (rol) {

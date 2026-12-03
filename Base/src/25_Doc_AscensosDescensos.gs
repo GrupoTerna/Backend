@@ -82,6 +82,53 @@ function _formatearQtyCelda(requisito, esTrofeos) {
 // --- Tema: documento «Cambio de rango» (PF286, 28-oct-2026): listas por clan, tablas de requisitos por rango y reglas; las usa actualizarDocCambioRango() (29_Docs_NoCalificados.gs) [→ Contexto_Base_Web.md §PF286] ---
 
 /**
+ * _clanesSinGuerraRegistrada_(filasGuerra, temporada, clanes) — función pura (se prueba en Node, sin hojas).
+ * `clanes` = [{ tag, nombre }]. Devuelve los NOMBRES de los clanes que no tienen ninguna fila de la hoja Guerra en la `temporada` dada (la columna Temporada de GC, comparada como texto), es decir, que no han empezado guerra en ella; el clan se reconoce por GC.CLAN_TAG y, si la fila no lo trae, por el nombre en GC.CLAN.
+ * Si la temporada no tiene ninguna fila en toda la hoja (recién empezó o la lectura salió vacía), no hay con qué comparar y devuelve [] para no omitir a nadie. [→ Contexto_Base_Web.md §PF627]
+ */
+function _clanesSinGuerraRegistrada_(filasGuerra, temporada, clanes) {
+  var tagsConFilas = {};
+  var nombresConFilas = {};
+  var hayFilas = false;
+  (filasGuerra || []).forEach(function (f) {
+    if (String(f[GC.TEMPORADA - 1] === undefined || f[GC.TEMPORADA - 1] === null ? '' : f[GC.TEMPORADA - 1]).trim() !== String(temporada).trim()) return;
+    hayFilas = true;
+    var tag = String(f[GC.CLAN_TAG - 1] || '').trim().toUpperCase();
+    var nombre = String(f[GC.CLAN - 1] || '').trim();
+    if (tag) tagsConFilas[tag] = true;
+    if (nombre) nombresConFilas[nombre] = true;
+  });
+  if (!hayFilas) return [];
+  return (clanes || []).filter(function (c) {
+    var tag = String(c.tag || '').trim().toUpperCase();
+    return !(tag && tagsConFilas[tag]) && !nombresConFilas[c.nombre];
+  }).map(function (c) { return c.nombre; });
+}
+
+var _CLANES_SIN_GUERRA_CR_MEMO_ = null; // memo de una ejecución: los documentos de Cambio de rango la piden varias veces
+
+/**
+ * _clanesSinGuerraEnTemporadaVigente_()
+ * Nombres de los clanes Terna que no han registrado guerra en la temporada vigente (hoja Guerra o Backup_Guerra.csv). Los usan los documentos de Cambio de rango para no escribir sus filas (listas por clan, requisitos y tablas); la evaluación de los jugadores y el orden de clanes del Ascenso de clan NO cambian. Ante cualquier error devuelve [] (todo se escribe como antes). [→ Contexto_Base_Web.md §PF627]
+ */
+function _clanesSinGuerraEnTemporadaVigente_() {
+  if (_CLANES_SIN_GUERRA_CR_MEMO_) return _CLANES_SIN_GUERRA_CR_MEMO_;
+  var res = [];
+  try {
+    var temporada = _getCtx().temporada;
+    var lectura = _obtenerFilasConFallbackCSV(_getSs(), CFG.SHEETS.GUERRA, 'Backup_Guerra.csv', GUERRA_TOTAL_COLS);
+    var clanes = CFG.TERNA_TAGS.map(function (tag) { return { tag: tag, nombre: _getNombreClanDump(tag) }; });
+    res = _clanesSinGuerraRegistrada_((lectura && lectura.filas) || [], temporada, clanes);
+    if (res.length) Logger.log('[CambioRango-Doc] Sin guerra registrada en la temporada ' + temporada + ' (se omiten sus filas): ' + res.join(', ') + '.');
+  } catch (e) {
+    Logger.log('[CambioRango-Doc] AVISO: no se pudo saber qué clanes no tienen guerra (' + (e.message || e) + '); se escriben todos los clanes.');
+    res = [];
+  }
+  _CLANES_SIN_GUERRA_CR_MEMO_ = res;
+  return res;
+}
+
+/**
  * _agruparCambiosAplicadosPorClan_(aplicados, ordenClanes) — función pura (se prueba en Node, sin hojas).
  * Reparte los cambios realmente aplicados de una corrida (los «Realizado» que devuelve _corridaCambioRangoDesdeRegistros_(), 24) por clan y por sección (CR_SECCIONES_APLICADOS_).
  * Devuelve un arreglo { clan, secciones: { ascensos, ascensosClan, descensos, expulsiones, admin } } con TODOS los clanes de `ordenClanes` (aunque no tengan cambios) y, al final, los clanes que aparezcan en los datos y no estén en esa lista.
@@ -177,6 +224,16 @@ function _filasTablaRequisitosRango_(filaCR, rol) {
  * Escribe al final del documento las tablas de requisitos por rango (antes las llenaba actualizarTablasRangosDoc() sobre un documento armado a mano): para ascender se usa la fila de Ascenso de CR_Lista y para conservar el rango o permanecer, la de Descenso, con el mismo mapeo de roles que usaba esa función. Los dos tipos de Colíder (A y B) del documento viejo comparten requisitos en CR_Lista, así que ahora hay una sola sección de Colíder.
  */
 function _agregarTablasRequisitosRangoADoc_(body, filaAscenso, filaDescenso) {
+  var sinGuerra = _clanesSinGuerraEnTemporadaVigente_();
+  function sinClanesSinGuerra(fila) {
+    if (!fila || !fila.porClan || !sinGuerra.length) return fila;
+    var copia = {};
+    Object.keys(fila).forEach(function (k) { copia[k] = fila[k]; });
+    copia.porClan = fila.porClan.filter(function (b) { return sinGuerra.indexOf(b.clan) === -1; });
+    return copia;
+  }
+  filaAscenso = sinClanesSinGuerra(filaAscenso);
+  filaDescenso = sinClanesSinGuerra(filaDescenso);
   var secciones = [
     { titulo: '1.     Miembro', bloques: [
       { encabezado: RT_ENCABEZADO_PERMANECER, fila: filaDescenso, rol: 'miembro' }
