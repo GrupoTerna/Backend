@@ -2591,7 +2591,7 @@ function _construirIngresosRecientesUnificado(dataDirPrefetch, ctxPrefetch, data
       esRivalTemporada: esRivalTemporadaIR,
       esCuentaAdmin: (function () { var celIR = soloDigitos(filaDir[DC.CELULAR - 1]); return !!(celIR && celularesAdminIR[celIR]); })(),
       // 22-oct-2026 (pedido de la usuaria, ícono de WhatsApp en las tarjetas de ingresos recientes): solo confirma SI tenemos el celular de la cuenta (true/false). NUNCA se manda el número ni el link de WhatsApp. Igual que esCuentaAdmin, _webIngresosRecientes() lo quita de la respuesta pública: solo llega con sesión de admin.
-      tieneWsp: !!soloDigitos(filaDir[DC.CELULAR - 1]),
+      tieneWsp: !!soloDigitos(filaDir[DC.CELULAR - 1]) || !!_limpiarUsuarioWsp_(filaDir[DC.USUARIO_WSP - 1]), // 3-dic-2026: el Usuario_Wsp también cuenta
       clanRivalDetectado: clanRivalDetectadoIR ? {
         nombre:  clanRivalDetectadoIR.nombre || '',
         fuente:  clanRivalDetectadoIR.fuente || '',
@@ -4642,8 +4642,9 @@ function _webAdminBuscarMiembro(token, tagBuscado) {
     prefijo:  String(fila[DC.PREFIJO   - 1] || ''),
     celular:  String(fila[DC.CELULAR   - 1] || ''),
     nomMulti: String(fila[DC.NOM_MULTI - 1] || ''),
-    prestamo: String(fila[DC.PRESTAMO  - 1] || '')
-  } : { prefijo: '', celular: '', nomMulti: '', prestamo: '' };
+    prestamo: String(fila[DC.PRESTAMO  - 1] || ''),
+    usuarioWsp: _limpiarUsuarioWsp_(fila[DC.USUARIO_WSP - 1]) // 3-dic-2026
+  } : { prefijo: '', celular: '', nomMulti: '', prestamo: '', usuarioWsp: '' };
   return perfil;
 }
 
@@ -4732,7 +4733,11 @@ function _webAdminBuscarMiembroSugerencias(token, q) {
 function _webAdminGuardarGestion(token, datos) {
   if (!_webAuthValidar(token)) return { ok: false, error: 'Sesión inválida o vencida. Vuelve a iniciar sesión.' };
   if (!datos || !datos.tag) return { ok: false, error: 'Falta el Tag del jugador.' };
-  return _guardarRegistroNuevoMiembro(datos);
+  // 3-dic-2026 (Usuario_Wsp): «Datos de gestión» exige Celular o Usuario_Wsp, salvo que la cuenta ya no tuviera ninguno de los dos (para no bloquear un cambio de Préstamo o Nom_Multi). La bandera la pone el servidor, no el navegador.
+  var datosGestion = {};
+  for (var kG in datos) datosGestion[kG] = datos[kG];
+  datosGestion.soloSiTeniaContacto = true;
+  return _guardarRegistroNuevoMiembro(datosGestion);
 }
 
 // _webAdminVerificarTag(token, tag): FASE 4 web (arquitectura-web-familia-terna.md, Sección 7.4, Paso 1); verifica el Tag contra la API de Clash Royale antes de completar el registro; única fuente: proxy de Supercell con un solo intento (_webApiGetRapido(), no _apiGet() con 3 reintentos); FIX 09-sep-2026: se quitó el respaldo HTML contra royaleapi.com (Cloudflare devuelve 403 y solo agregaba demora; mismo criterio que _webPerfilJugadorSinRegistro()); requiere la Función "Registrar miembro nuevo". @returns {{ok, error?, fuente?, jugador?:{tag,nombre,clan}}} [→ Contexto_Base_Web.md §37B194]
@@ -4776,6 +4781,7 @@ function _webAdminRegistrarNuevo(token, datos) {
     return { ok: false, error: 'No tienes permiso para registrar miembros nuevos.' };
   }
   if (!datos || !datos.tag) return { ok: false, error: 'Falta el Tag del jugador.' };
+  datos.soloSiTeniaContacto = false; // 3-dic-2026 (Usuario_Wsp): un registro nuevo siempre exige Celular o Usuario_Wsp; esa bandera no la decide el navegador
   return _guardarRegistroNuevoMiembro(datos);
 }
 
@@ -4833,7 +4839,8 @@ function _webAdminListaMiembrosClan(token, clan) {
       tag:     tag,
       nombre:  String(fila[DC.NOMBRE - 1] || ''),
       rango:   _rangoCanonico(fila[DC.RANGO - 1]),
-      celular: String(fila[DC.CELULAR - 1] || '').trim()
+      celular: String(fila[DC.CELULAR - 1] || '').trim(),
+      usuarioWsp: _limpiarUsuarioWsp_(fila[DC.USUARIO_WSP - 1]) // 3-dic-2026
     });
   }
 
@@ -5166,7 +5173,7 @@ function _webAdminTagsConWsp(token) {
   for (var iw = 0; iw < dataDirWsp.length; iw++) {
     var filaWsp = dataDirWsp[iw];
     var tagWsp = cleanTag(filaWsp[DC.TAG - 1]);
-    if (tagWsp && !vistosWsp[tagWsp] && soloDigitos(filaWsp[DC.CELULAR - 1])) {
+    if (tagWsp && !vistosWsp[tagWsp] && (soloDigitos(filaWsp[DC.CELULAR - 1]) || _limpiarUsuarioWsp_(filaWsp[DC.USUARIO_WSP - 1]))) { // 3-dic-2026: celular o Usuario_Wsp
       vistosWsp[tagWsp] = true;
       tagsWsp.push(tagWsp);
     }

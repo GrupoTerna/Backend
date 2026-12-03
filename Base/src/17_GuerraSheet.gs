@@ -2693,7 +2693,7 @@ function _getParticipacionHoyGuerra(ctx) {
   for (var k = 0; k < dataDir.length; k++) {
     var filaDir = dataDir[k];
     var tagCelDir = cleanTag(filaDir[DC.TAG - 1]);
-    if (tagCelDir && soloDigitos(filaDir[DC.CELULAR - 1])) tieneCelPorTag[tagCelDir] = true;
+    if (tagCelDir && (soloDigitos(filaDir[DC.CELULAR - 1]) || _limpiarUsuarioWsp_(filaDir[DC.USUARIO_WSP - 1]))) tieneCelPorTag[tagCelDir] = true; // 3-dic-2026: el Usuario_Wsp también cuenta como contacto de WhatsApp
     if (String(filaDir[DC.ESTADO - 1] || '').trim() !== 'Activo') continue;
     if (tagCelDir) { activoPorTag[tagCelDir] = true; activoClanPorTag[tagCelDir] = String(filaDir[DC.CLAN - 1] || ''); } // §PF344: para saber si hoy es Activo en otro clan
     var clanNombreDir = String(filaDir[DC.CLAN - 1] || '');
@@ -2808,11 +2808,11 @@ function _leerInactivosParaParticipacion_(ss, dataDir, tieneCelPorTag) {
       filas = (lectura.origen === 'csv') ? lectura.filas : [];
       esCsv = true;
     }
-    var iTag = (esCsv ? DC.TAG : IC.TAG) - 1, iNombre = (esCsv ? DC.NOMBRE : IC.NOMBRE) - 1, iCel = (esCsv ? DC.CELULAR : IC.CELULAR) - 1;
+    var iTag = (esCsv ? DC.TAG : IC.TAG) - 1, iNombre = (esCsv ? DC.NOMBRE : IC.NOMBRE) - 1, iCel = (esCsv ? DC.CELULAR : IC.CELULAR) - 1, iUsuWsp = (esCsv ? DC.USUARIO_WSP : IC.USUARIO_WSP) - 1; // 3-dic-2026: Usuario_Wsp
     for (var j = 0; j < filas.length; j++) {
       var tagI = cleanTag(filas[j][iTag]);
       if (!tagI) continue;
-      var conCel = !!soloDigitos(filas[j][iCel]) || !!tieneCelPorTag[tagI];
+      var conCel = !!soloDigitos(filas[j][iCel]) || !!_limpiarUsuarioWsp_(filas[j][iUsuWsp]) || !!tieneCelPorTag[tagI];
       mapa[tagI] = { tag: String(filas[j][iTag] || ''), nombre: String(filas[j][iNombre] || ''), tieneWsp: conCel };
     }
   } catch (e) {
