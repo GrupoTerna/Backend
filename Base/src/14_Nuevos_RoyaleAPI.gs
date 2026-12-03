@@ -457,11 +457,15 @@ function _refrescarColumnasFijasNuevos_Paso1_FormatoYPurgado() {
   var sh = ss.getSheetByName(CFG.SHEETS.NUEVOS);
   if (!sh) return;
 
+  var tMedN1a_ = _medidorEmpieza_('Nuevos (formato y purgado): ordenar los bloques de fecha y reparar los encabezados'); // §PF630
   _ordenarBloquesFechaNuevos(sh);
   repararFormatoEncabezadosNuevos();
+  _medidorTermina_('Nuevos (formato y purgado): ordenar bloques y reparar encabezados', tMedN1a_);
 
   // FIX (20-ago-2026, pedido usuario): dirPorTag se construye AQUÍ ARRIBA [→ Contexto_Base_Web.md §14B104]
+  var tMedN1b_ = _medidorEmpieza_('Nuevos (formato y purgado): leer el Directorio'); // §PF630
   var dirData = _leerDirectorioFisicoComoDC(ss);
+  _medidorTermina_('Nuevos (formato y purgado): leer el Directorio', tMedN1b_, dirData.length + ' fila(s)');
   var dirPorTag = {};
   for (var j = 0; j < dirData.length; j++) {
     var tg = String(dirData[j][DC.TAG - 1] || '').trim().toUpperCase();
@@ -469,16 +473,20 @@ function _refrescarColumnasFijasNuevos_Paso1_FormatoYPurgado() {
   }
 
   // FIX (14-ago-2026, pedido usuario): autolimpieza de candidatos ya [→ Contexto_Base_Web.md §14B105]
+  var tMedN1c_ = _medidorEmpieza_('Nuevos (formato y purgado): purgar establecidos y expulsados'); // §PF630: _purgarNuevosEstablecidos lee la guerra de Terna completa
   var purgadosEstablecidos = _purgarNuevosEstablecidos(sh);
   var purgadosExpulsados = _purgarNuevosExpulsados(sh, dirPorTag);
   if (purgadosEstablecidos > 0 || purgadosExpulsados > 0) _renumerarNuevos(sh);
+  _medidorTermina_('Nuevos (formato y purgado): purgar', tMedN1c_, purgadosEstablecidos + ' establecido(s) y ' + purgadosExpulsados + ' expulsado(s) quitados');
 
   var lastRow = sh.getLastRow();
   // FIX (02-sep-2026, ver docblock de NUEVOS_RESTORE_PROGRESS_FILE más [→ Contexto_Base_Web.md §14B106]
   if (lastRow < NUEVOS_FILA_DATOS_INICIO || _hayRestauracionNuevosPendiente()) {
     // PEDIDO DEL USUARIO (22-ago-2026): antes de rendirse por "no hay [→ Contexto_Base_Web.md §14B107]
     try {
+      var tMedN1d_ = _medidorEmpieza_('Nuevos (formato y purgado): restaurar desde el CSV de respaldo'); // §PF630
       var resultadoRestauracion = _restaurarNuevosDesdeCsvDebug();
+      _medidorTermina_('Nuevos (formato y purgado): restaurar desde el CSV', tMedN1d_);
       if (resultadoRestauracion && resultadoRestauracion.ok) {
         Logger.log('[Nuevos-RoyaleAPI] Restauración desde ' + NOMBRE_CSV_DEBUG_NUEVOS + ': ' +
           (resultadoRestauracion.procesados || 0) + ' candidato(s) en esta corrida' +
@@ -492,7 +500,11 @@ function _refrescarColumnasFijasNuevos_Paso1_FormatoYPurgado() {
 
   // §PF575 (24-nov-2026): los ingresos recientes del Directorio que todavía no tienen fila en «Nuevos» se agregan aquí, sin esperar a Tampermonkey. No se siembra mientras una restauración desde el CSV siga a medias. Un fallo no corta el refresco.
   try {
-    if (!_hayRestauracionNuevosPendiente()) _sembrarNuevosDesdeDirectorio_(dirData);
+    if (!_hayRestauracionNuevosPendiente()) {
+      var tMedN1e_ = _medidorEmpieza_('Nuevos (formato y purgado): agregar los ingresos recientes del Directorio'); // §PF630
+      _sembrarNuevosDesdeDirectorio_(dirData);
+      _medidorTermina_('Nuevos (formato y purgado): agregar ingresos recientes', tMedN1e_);
+    }
   } catch (eSembrar) {
     Logger.log('[Nuevos-RoyaleAPI] AVISO: _sembrarNuevosDesdeDirectorio_() falló (' + (eSembrar.message || eSembrar) + '). El refresco de «Nuevos» continúa.');
   }
@@ -563,13 +575,16 @@ function _refrescarColumnasFijasNuevos_Paso2_ColumnasFijas() {
   if (lastRow < NUEVOS_FILA_DATOS_INICIO) return; // hoja vacía: nada que refrescar
   var numFilas = lastRow - NUEVOS_FILA_DATOS_INICIO + 1;
 
+  var tMedN2a_ = _medidorEmpieza_('Nuevos (columnas fijas): leer el Directorio'); // §PF630
   var dirData = _leerDirectorioFisicoComoDC(ss);
+  _medidorTermina_('Nuevos (columnas fijas): leer el Directorio', tMedN2a_, dirData.length + ' fila(s)');
   var dirPorTag = {};
   for (var j = 0; j < dirData.length; j++) {
     var tg = String(dirData[j][DC.TAG - 1] || '').trim().toUpperCase();
     if (tg) dirPorTag[tg] = dirData[j];
   }
 
+  var tMedN2b_ = _medidorEmpieza_('Nuevos (columnas fijas): leer las 9 columnas de la hoja Nuevos (' + numFilas + ' fila(s))'); // §PF630
   var tags        = sh.getRange(NUEVOS_FILA_DATOS_INICIO, NC.TAG,         numFilas, 1).getValues();
   var nombres      = sh.getRange(NUEVOS_FILA_DATOS_INICIO, NC.NOMBRE,      numFilas, 1).getValues();
   var nomMultis     = sh.getRange(NUEVOS_FILA_DATOS_INICIO, NC.NOM_MULTI,   numFilas, 1).getValues();
@@ -580,6 +595,7 @@ function _refrescarColumnasFijasNuevos_Paso2_ColumnasFijas() {
   var inactividades      = sh.getRange(NUEVOS_FILA_DATOS_INICIO, NC.INACTIVIDAD, numFilas, 1).getValues();
   var celulares = sh.getRange(NUEVOS_FILA_DATOS_INICIO, NC.CELULAR, numFilas, 1).getValues();
   var royaleLinks = [];
+  _medidorTermina_('Nuevos (columnas fijas): leer las columnas', tMedN2b_);
 
   for (var i = 0; i < numFilas; i++) {
     var tag = String(tags[i][0] || '').trim().toUpperCase();
@@ -599,6 +615,7 @@ function _refrescarColumnasFijasNuevos_Paso2_ColumnasFijas() {
     royaleLinks.push([makeLink('Link', 'https://royaleapi.com/player/' + cleanTag(tag) + '/')]);
   }
 
+  var tMedN2c_ = _medidorEmpieza_('Nuevos (columnas fijas): escribir las columnas en la hoja (' + numFilas + ' fila(s))'); // §PF630
   sh.getRange(NUEVOS_FILA_DATOS_INICIO, NC.NOMBRE,      numFilas, 1).setValues(nombres);
   sh.getRange(NUEVOS_FILA_DATOS_INICIO, NC.NOM_MULTI,   numFilas, 1).setValues(nomMultis);
   sh.getRange(NUEVOS_FILA_DATOS_INICIO, NC.CLAN,        numFilas, 1).setValues(clanes);
@@ -616,6 +633,7 @@ function _refrescarColumnasFijasNuevos_Paso2_ColumnasFijas() {
   sh.getRange(NUEVOS_FILA_DATOS_INICIO, NC.CELULAR, numFilas, 1).setValues(celulares);
   sh.getRange(NUEVOS_FILA_DATOS_INICIO, NC.CELULAR, numFilas, 1).setNumberFormat('### ### ### ###');
   sh.getRange(NUEVOS_FILA_DATOS_INICIO, NC.ROYALE_API, numFilas, 1).setRichTextValues(royaleLinks);
+  _medidorTermina_('Nuevos (columnas fijas): escribir las columnas', tMedN2c_);
 
   Logger.log('[Nuevos-RoyaleAPI] _refrescarColumnasFijasNuevos_Paso2_ColumnasFijas(): Nombre/Nom_Multi/Clan/Nivel/Copas/V_Guerra/Días inactivo/Celular/RoyaleAPI refrescados en ' + numFilas + ' fila(s).');
 }
@@ -629,11 +647,21 @@ function _refrescarColumnasFijasNuevos_Paso3_OrdenYFormato() {
   if (lastRow < NUEVOS_FILA_DATOS_INICIO) return; // hoja vacía: nada que ordenar/formatear
 
   // FIX (09-ago-2026): ver docblock de _refrescarColumnasFijasNuevos() más [→ Contexto_Base_Web.md §14B108]
+  var tMedN3_ = _medidorEmpieza_('Nuevos (orden y formato condicional): semana actual'); // §PF630
   _actualizarSemanaActualNuevos(sh);
+  _medidorTermina_('Nuevos (orden y formato condicional): semana actual', tMedN3_);
+  tMedN3_ = _medidorEmpieza_('Nuevos (orden y formato condicional): reordenar las filas por clan y nombre');
   _reordenarFilasNuevosPorClanYNombre(sh);
+  _medidorTermina_('Nuevos (orden y formato condicional): reordenar las filas', tMedN3_);
+  tMedN3_ = _medidorEmpieza_('Nuevos (orden y formato condicional): formato condicional');
   _aplicarTodoFormatoCondicionalNuevos(sh);
+  _medidorTermina_('Nuevos (orden y formato condicional): formato condicional', tMedN3_);
+  tMedN3_ = _medidorEmpieza_('Nuevos (orden y formato condicional): limpiar enlaces accidentales');
   _limpiarLinksAccidentalesEnHoja(sh, NUEVOS_FILA_HEADERS);
+  _medidorTermina_('Nuevos (orden y formato condicional): limpiar enlaces accidentales', tMedN3_);
+  tMedN3_ = _medidorEmpieza_('Nuevos (orden y formato condicional): ajustar el filtro');
   _ajustarFiltroNuevos_(sh); // §PF581
+  _medidorTermina_('Nuevos (orden y formato condicional): ajustar el filtro', tMedN3_);
 
   Logger.log('[Nuevos-RoyaleAPI] _refrescarColumnasFijasNuevos_Paso3_OrdenYFormato(): semana actual/orden/formato reaplicados.');
 }
@@ -1414,7 +1442,9 @@ function _actualizarSemanaActualNuevos(sh) {
 
   var numFilas = lastRow - NUEVOS_FILA_DATOS_INICIO + 1;
   var tags = sh.getRange(NUEVOS_FILA_DATOS_INICIO, NC.TAG, numFilas, 1).getValues();
+  var tMedSa_ = _medidorEmpieza_('Nuevos: leer los datos de guerra de la semana actual'); // §PF630
   var guerraData = _getDatosGuerraParaControl(ctx, ctx.temporada);
+  _medidorTermina_('Nuevos: leer los datos de guerra de la semana actual', tMedSa_);
 
   var salida = [];
   for (var i = 0; i < numFilas; i++) {
@@ -1434,6 +1464,7 @@ function _actualizarSemanaActualNuevos(sh) {
     salida.push(fila);
   }
 
+  var tMedSb_ = _medidorEmpieza_('Nuevos: escribir la semana actual (' + numFilas + ' fila(s))'); // §PF630
   sh.getRange(NUEVOS_FILA_DATOS_INICIO, COL_INICIO_SEMANA_ACTUAL_NUEVOS, numFilas, SEMANA_ACTUAL_ANCHO_NUEVOS)
     .setValues(salida);
 
@@ -1442,6 +1473,7 @@ function _actualizarSemanaActualNuevos(sh) {
     sh.getRange(NUEVOS_FILA_DATOS_INICIO, COL_INICIO_SEMANA_ACTUAL_NUEVOS + OFFSEM.PUN + d2, numFilas, 1).setNumberFormat('#,##0');
     sh.getRange(NUEVOS_FILA_DATOS_INICIO, COL_INICIO_SEMANA_ACTUAL_NUEVOS + OFFSEM.BAR + d2, numFilas, 1).setNumberFormat('#,##0');
   }
+  _medidorTermina_('Nuevos: escribir la semana actual', tMedSb_);
 }
 
 /**
@@ -1473,20 +1505,29 @@ function _cerrarSemanaActualNuevos() {
     return;
   }
   var numFilas = lastRow - NUEVOS_FILA_DATOS_INICIO + 1;
+  var tMedCs_ = _medidorEmpieza_('Nuevos (cierre semanal): leer los Tags de la hoja Nuevos (' + numFilas + ' fila(s))'); // §PF630
   var tags = sh.getRange(NUEVOS_FILA_DATOS_INICIO, NC.TAG, numFilas, 1).getValues();
+  _medidorTermina_('Nuevos (cierre semanal): leer los Tags', tMedCs_);
 
   // Misma fuente que _actualizarSemanaActualNuevos() (ver docblock arriba:
   // no depender del orden entre pasos de PASOS_RUNALL/PASOS_RUNUPDATE).
+  tMedCs_ = _medidorEmpieza_('Nuevos (cierre semanal): leer los datos de guerra de la temporada');
   var guerraData = _getDatosGuerraParaControl(ctx, ctx.temporada);
+  _medidorTermina_('Nuevos (cierre semanal): leer los datos de guerra', tMedCs_);
 
+  tMedCs_ = _medidorEmpieza_('Nuevos (cierre semanal): cargar la fuente de la hoja Guerra');
   var fuente = _cargarFuenteGuerraParaTemporada(temporadaPropia, ctx.temporada);
+  _medidorTermina_('Nuevos (cierre semanal): cargar la fuente de la hoja Guerra', tMedCs_, fuente ? 'cargada' : 'no se pudo cargar');
   if (!fuente) {
     Logger.log('[Nuevos-RoyaleAPI] _cerrarSemanaActualNuevos(): no se pudo cargar la fuente de Guerra (hoja Guerra no encontrada) para temporada ' +
       temporadaPropia + '. Se reintenta en la próxima corrida (no se marca como cerrada).');
     return;
   }
+  tMedCs_ = _medidorEmpieza_('Nuevos (cierre semanal): construir los desplazamientos de la hoja Guerra');
   var offsetsPorClave = _construirOffsetsPorClave(fuente.filas, temporadaPropia);
+  _medidorTermina_('Nuevos (cierre semanal): construir los desplazamientos', tMedCs_);
 
+  var tMedCsB_ = _medidorEmpieza_('Nuevos (cierre semanal): revisar los jugadores y pasar los que faltan a la hoja Guerra'); // §PF630
   var stats = {};
   var candidatosConDatos = 0, migrados = 0, yaExistian = 0;
   var huboCambio = false;
@@ -1530,7 +1571,12 @@ function _cerrarSemanaActualNuevos() {
     migrados++;
   }
 
-  if (huboCambio) _guardarFuenteGuerra(fuente);
+  _medidorTermina_('Nuevos (cierre semanal): revisar los jugadores', tMedCsB_, candidatosConDatos + ' con datos, ' + migrados + ' migrado(s)');
+  if (huboCambio) {
+    var tMedCg_ = _medidorEmpieza_('Nuevos (cierre semanal): guardar la hoja Guerra'); // §PF630
+    _guardarFuenteGuerra(fuente);
+    _medidorTermina_('Nuevos (cierre semanal): guardar la hoja Guerra', tMedCg_);
+  }
 
   props.setProperty(propKey, marcaActual);
 
