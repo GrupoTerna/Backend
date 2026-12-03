@@ -3252,6 +3252,7 @@ function _autogenerarParCRListaSiCorrespondeInicioTemporada() {
   if (_existeParCRListaParaTemporada(temporadaQueArranca)) {
     Logger.log('[CR_Lista][Autogeneración] Ya existe un par CR_Lista para la Temporada ' +
       temporadaQueArranca + ', no se crea otro.');
+    _repararVigenteCRSiNoCoincide_(); // PF626: si el par ya existía (p. ej. restaurado de CSV) pero Extra apunta a otro que no está, se corrige
     return { ok: false, motivo: 'Ya existe un par para la Temporada ' + temporadaQueArranca + '.' };
   }
 
@@ -4211,8 +4212,15 @@ function _getIdVigenteExtra(nombreCategoria) {
 
 /**
  * _getIdVigenteExtraCR(tipo) [→ Contexto_Base_Web.md §26B224]
+ * PF626 (3-dic-2026): antes de devolver el id comprueba, una vez por ejecución, que el par vigente de Extra exista en CR_Lista y, si no, lo corrige (_repararVigenteCRSiNoCoincide_). [→ Contexto_Base_Web.md §PF626]
  */
 function _getIdVigenteExtraCR(tipo) {
+  _repararVigenteCRSiNoCoincide_();
+  return _leerIdVigenteExtraCRCrudo_(tipo);
+}
+
+// _leerIdVigenteExtraCRCrudo_(tipo): lo que dice Extra (o Backup_Extra.csv si la hoja no se puede leer), sin validar contra CR_Lista. Es el cuerpo que tenía _getIdVigenteExtraCR(). [→ Contexto_Base_Web.md §PF626]
+function _leerIdVigenteExtraCRCrudo_(tipo) {
   try {
     var ss = _getSs();
     var shExtra = ss.getSheetByName(CFG.SHEETS.EXTRA);
@@ -4223,6 +4231,48 @@ function _getIdVigenteExtraCR(tipo) {
   } catch (e) {
     Logger.log('[VigenteExtra] Error leyendo Extra!Ascenso_Vigente_ID/Descenso_Vigente_ID: ' + e.message);
     return _valorExtraDesdeCsv_((tipo === 'Ascenso') ? ['Ascenso_Vigente_ID'] : ['Descenso_Vigente_ID']); // PF073: respaldo CSV
+  }
+}
+
+var _vigenteCRRevisadoEnEjecucion_ = false; // PF626: la revisión corre una sola vez por ejecución (el dashboard pide el vigente decenas de veces)
+
+/**
+ * _repararVigenteCRSiNoCoincide_() [→ Contexto_Base_Web.md §PF626]
+ * Si Extra!Ascenso_Vigente_ID o Extra!Descenso_Vigente_ID tienen un valor que NO existe en CR_Lista (caso real del 3-dic-2026: Demoler + runAll restauró Extra desde un
+ * Backup_Extra.csv del 31-oct con A_27/D_27, y el par vigente real era A_40/D_40), los reemplaza por el par más reciente de CR_Lista (el mismo que fija la autogeneración al
+ * iniciar el mes) y rehace el respaldo de Extra. No toca un vigente vacío (limpiarlo desde la web es una decisión de la usuaria) ni uno que sí existe (aunque no sea el más reciente:
+ * puede haberlo elegido ella). Si el par más reciente está incompleto no escribe nada. Nunca lanza error. Devuelve { idAscenso, idDescenso } si corrigió, o null.
+ */
+function _repararVigenteCRSiNoCoincide_() {
+  if (_vigenteCRRevisadoEnEjecucion_) return null;
+  _vigenteCRRevisadoEnEjecucion_ = true;
+  try {
+    var idA = _leerIdVigenteExtraCRCrudo_('Ascenso');
+    var idD = _leerIdVigenteExtraCRCrudo_('Descenso');
+    if (!idA && !idD) return null;
+    var faltaA = !!idA && !_getFilaCRListaPorId(idA);
+    var faltaD = !!idD && !_getFilaCRListaPorId(idD);
+    if (!faltaA && !faltaD) return null;
+
+    var ultimo = _getUltimoParCRLista();
+    if (!ultimo || !ultimo.ascenso || !ultimo.descenso) {
+      Logger.log('[VigenteExtra] El vigente de Extra (' + (idA || 'vacío') + ' / ' + (idD || 'vacío') + ') no existe en CR_Lista y no hay un par completo con el que reemplazarlo. No se cambia nada.');
+      return null;
+    }
+    var nuevoA = ultimo.ascenso.idFila, nuevoD = ultimo.descenso.idFila;
+    var shExtra = _getSs().getSheetByName(CFG.SHEETS.EXTRA);
+    if (!shExtra || !nuevoA || !nuevoD) return null;
+
+    shExtra.getRange(2, 22, 1, 2).setValues([[nuevoA, nuevoD]]); // Ascenso_Vigente_ID / Descenso_Vigente_ID, ver _setupExtra()
+    Logger.log('[VigenteExtra] El vigente de Extra (' + (idA || 'vacío') + ' / ' + (idD || 'vacío') + ') no existía en CR_Lista. Se reemplazó por el par más reciente: ' +
+      nuevoA + ' / ' + nuevoD + '.');
+    try { respaldarIndiceYProtegidasCSV('EXTRA'); } catch (eResp) {
+      Logger.log('[VigenteExtra] No se pudo rehacer Backup_Extra.csv tras corregir el vigente: ' + eResp.message);
+    }
+    return { idAscenso: nuevoA, idDescenso: nuevoD };
+  } catch (e) {
+    Logger.log('[VigenteExtra] No se pudo revisar el vigente contra CR_Lista: ' + e.message);
+    return null;
   }
 }
 
