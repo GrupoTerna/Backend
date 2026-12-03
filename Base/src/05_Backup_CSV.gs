@@ -1501,15 +1501,28 @@ function _parseSpanishDate(str) {
 
 /**
  * _formatFechaCanonica(dateVal, forzarConHora) [→ Contexto_Base_Web.md §05B087]
+ * PF634 (3-dic-2026): una sola conversión por fecha y memo por instante; el resultado es idéntico al anterior.
  */
+var _FECHA_CANON_MEMO_ = {};      // PF634: texto ya convertido por (instante, forzarConHora); en una corrida las mismas fechas se repiten miles de veces
+var _FECHA_CANON_MEMO_N_ = 0;
 function _formatFechaCanonica(dateVal, forzarConHora) {
   if (!(dateVal instanceof Date) || isNaN(dateVal.getTime())) return '';
+  var clave = dateVal.getTime() + (forzarConHora ? 'h' : 'd');
+  var hit = _FECHA_CANON_MEMO_[clave];
+  if (hit !== undefined) return hit;
   var TZ = 'America/Lima';
-  var horaStr = Utilities.formatDate(dateVal, TZ, 'HH:mm:ss');
-  // 29-oct-2026 (pedido de la usuaria): una columna de «solo hora» (Hora de T_Lista, S_Lista y CR_Lista) llega como Date con la fecha base de la hoja (30/12/1899). El respaldo guardaba «30/12/1899 21:00:00»; ahora guarda solo «21:00:00». [→ Contexto_Base_Web.md §PF286]
-  if (Utilities.formatDate(dateVal, TZ, 'yyyy') === '1899') return horaStr;
-  if (!forzarConHora && horaStr === '00:00:00') return Utilities.formatDate(dateVal, TZ, 'dd/MM/yyyy');
-  return Utilities.formatDate(dateVal, TZ, 'dd/MM/yyyy HH:mm:ss');
+  // Una sola llamada a formatDate (antes eran hasta tres por fecha): año, fecha y hora separados por «|».
+  var partes = Utilities.formatDate(dateVal, TZ, "yyyy|dd/MM/yyyy|HH:mm:ss").split('|');
+  var anio = partes[0], fechaStr = partes[1], horaStr = partes[2];
+  var res;
+  // 29-oct-2026 (pedido de la usuaria): una columna de «solo hora» (Hora de T_Lista, S_Lista y CR_Lista) llega como Date con la fecha base de la hoja (30/12/1899); se guarda solo la hora.
+  if (anio === '1899') res = horaStr;
+  else if (!forzarConHora && horaStr === '00:00:00') res = fechaStr;
+  else res = fechaStr + ' ' + horaStr;
+  if (_FECHA_CANON_MEMO_N_ >= 50000) { _FECHA_CANON_MEMO_ = {}; _FECHA_CANON_MEMO_N_ = 0; } // tope de memoria
+  _FECHA_CANON_MEMO_[clave] = res;
+  _FECHA_CANON_MEMO_N_++;
+  return res;
 }
 
 // ----- Guardar CSV en Drive: conteo, verificación y reverificación -----
