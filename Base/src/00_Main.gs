@@ -2445,6 +2445,43 @@ function _msRestantesDeEjecucion_() {
 }
 
 /**
+ * Medidores de tiempo comunes (§PF630, 3-dic-2026). SOLO escriben en el registro; no cambian ningún resultado.
+ * Motivo: en las 43 ejecuciones «Excedió el tiempo máximo» del 26-nov al 2-dic (fallas.txt) el registro callaba entre la última línea y el corte (de 2 a 6 min),
+ * y sin una línea «EMPIEZA» no se sabe qué llamada estaba corriendo cuando llegó el corte. Regla de uso: antes de una llamada que puede colgarse (hoja, Drive, candado,
+ * lectura o escritura de un CSV grande) se llama a _medidorEmpieza_(); al volver, a _medidorTermina_(). Entre pasos sin llamada lenta se usa _medidorMarca_().
+ * MEDIDOR_T0_MS_ se evalúa al cargar el script, es decir, una vez por ejecución (igual que TORNEOS_ESTATICO_EJEC_INICIO_MS_ en 53_Publicar_Torneos.gs).
+ * [→ Contexto_Base_Web.md §PF630]
+ */
+var MEDIDOR_T0_MS_ = Date.now();
+var MEDIDOR_ULT_MS_ = MEDIDOR_T0_MS_;
+function _medidorSeg_(ms) { return Math.round(ms / 100) / 10; }
+function _medidorEjec_() {
+  return 'la ejecución lleva ' + _medidorSeg_(Date.now() - MEDIDOR_T0_MS_) + ' s de ' + Math.round(CFG.PLATAFORMA_LIMITE_EJECUCION_MS / 1000);
+}
+/** _medidorMarca_(etiqueta): una línea con lo que pasó desde la marca anterior y lo que lleva la ejecución. */
+function _medidorMarca_(etiqueta) {
+  try {
+    var ahora = Date.now();
+    var desde = ahora - MEDIDOR_ULT_MS_;
+    MEDIDOR_ULT_MS_ = ahora;
+    Logger.log('[Medidor] ' + etiqueta + ' | +' + _medidorSeg_(desde) + ' s desde la marca anterior | ' + _medidorEjec_());
+  } catch (e) { /* el medidor nunca debe detener nada */ }
+}
+/** _medidorEmpieza_(etiqueta): escribe «EMPIEZA» y devuelve el instante, para pasárselo a _medidorTermina_(). */
+function _medidorEmpieza_(etiqueta) {
+  var t0 = Date.now();
+  try { Logger.log('[Medidor] EMPIEZA ' + etiqueta + ' | ' + _medidorEjec_()); } catch (e) { /* solo registro */ }
+  return t0;
+}
+/** _medidorTermina_(etiqueta, t0, detalle): escribe «TERMINÓ» con lo que tardó la llamada; detalle es opcional. */
+function _medidorTermina_(etiqueta, t0, detalle) {
+  try {
+    MEDIDOR_ULT_MS_ = Date.now();
+    Logger.log('[Medidor] TERMINÓ ' + etiqueta + ' en ' + _medidorSeg_(Date.now() - t0) + ' s' + (detalle ? ' (' + detalle + ')' : '') + ' | ' + _medidorEjec_());
+  } catch (e) { /* solo registro */ }
+}
+
+/**
  * _decidirRellamadaPaso_(idEjecucion, presupuestoMs, inicioTanda, duracionUltimaMs, rellamadas, acumBase, prog) - Decide si _ejecutarPorTandas() vuelve a llamar, en la misma tanda,
  * a un paso que acaba de devolver false (PF292). Devuelve { si: boolean, motivo: string }; el motivo (vacío en la reenumeración, que reparte su propio tiempo) se imprime cuando no se vuelve a llamar.
  * Solo vuelve a llamar si se cumplen TODAS: (1) el paso anotó su avance y este subió respecto de la llamada anterior (o, en la primera, es mayor que 0 o que lo guardado por la tanda anterior);
