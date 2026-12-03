@@ -506,10 +506,10 @@ function _obtenerDatosSinCelular(ss) {
     if (String(data[i][IC.ESTADO    - 1]) === 'Activo' &&
         String(data[i][IC.CELULAR   - 1] || '').trim() === '' &&
         CFG.TERNA_TAGS.indexOf(String(data[i][IC.CLAN_TAG - 1])) >= 0) {
-      filtrado.push({ nombre: data[i][IC.NOMBRE - 1], clan: data[i][IC.CLAN - 1] });
+      filtrado.push({ tag: data[i][IC.TAG - 1], nombre: data[i][IC.NOMBRE - 1], clan: data[i][IC.CLAN - 1], clanTag: data[i][IC.CLAN_TAG - 1] });
     }
   }
-  return filtrado;
+  return _filtrarPorRosterVigente_(filtrado, 'Celular');
 }
 
 function _obtenerDatosSinEtiqueta(ss) {
@@ -522,10 +522,46 @@ function _obtenerDatosSinEtiqueta(ss) {
     if (String(data[i][IC.ESTADO    - 1]) === 'Activo' &&
         String(data[i][IC.ETIQUETA  - 1]) !== 'Sí' &&
         CFG.TERNA_TAGS.indexOf(String(data[i][IC.CLAN_TAG - 1])) >= 0) {
-      filtrado.push({ nombre: data[i][IC.NOMBRE - 1], clan: data[i][IC.CLAN - 1] });
+      filtrado.push({ tag: data[i][IC.TAG - 1], nombre: data[i][IC.NOMBRE - 1], clan: data[i][IC.CLAN - 1], clanTag: data[i][IC.CLAN_TAG - 1] });
     }
   }
-  return filtrado;
+  return _filtrarPorRosterVigente_(filtrado, 'Etiqueta de miembro');
+}
+
+/**
+ * _filtrarPorRosterVigente_(filas, etiquetaLog) [→ Contexto_Base_Web.md §PF631]
+ * La hoja Directorio solo se actualiza con runUpdate() / runGuerraRapido(): runPendientesYMensajes() no la toca. Por eso
+ * las listas de «Celular» y «Etiqueta de miembro» se contrastan con los miembros actuales de los clanes Terna (memberList
+ * de la API): quien ya no está en ninguno sale de la lista y quien cambió de clan Terna aparece en el actual. Si faltan los
+ * miembros de algún clan, no se descarta a nadie que no se haya encontrado (se conserva el dato del Directorio).
+ */
+function _filtrarPorRosterVigente_(filas, etiquetaLog) {
+  if (!filas.length) return filas;
+  if (!CACHE_CLAN_DATA) _fetchClanesBasicoSinApi();
+  var actual = {};
+  var rosterCompleto = true;
+  for (var i = 0; i < CFG.TERNA_TAGS.length; i++) {
+    var cd = CACHE_CLAN_DATA ? _getClanCache(CFG.TERNA_TAGS[i]) : null;
+    var miembros = (cd && cd.members) || [];
+    if (!miembros.length) { rosterCompleto = false; continue; }
+    for (var m = 0; m < miembros.length; m++) {
+      actual[cleanTag(miembros[m].tag)] = { clanTag: CFG.TERNA_TAGS[i], clan: (cd.info && cd.info.name) || '' };
+    }
+  }
+  if (!rosterCompleto) Logger.log('[Mensajes] ' + etiquetaLog + ': faltan los miembros de al menos un clan; no se descarta a quien no se encuentre.');
+  var salida = [];
+  var fuera = [];
+  filas.forEach(function(f) {
+    var a = actual[cleanTag(f.tag)];
+    if (!a) {
+      if (rosterCompleto) fuera.push(String(f.tag)); else salida.push(f);
+      return;
+    }
+    if (cleanTag(a.clanTag) !== cleanTag(f.clanTag)) { f.clanTag = a.clanTag; if (a.clan) f.clan = a.clan; }
+    salida.push(f);
+  });
+  if (fuera.length) Logger.log('[Mensajes] ' + etiquetaLog + ': ' + fuera.length + ' cuenta(s) «Activo» en el Directorio que ya no están en ningún clan Terna, fuera de la lista: ' + fuera.slice(0, 30).join(', ') + (fuera.length > 30 ? ' ...' : ''));
+  return salida;
 }
 
 /**
