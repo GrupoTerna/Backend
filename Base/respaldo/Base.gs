@@ -36,7 +36,7 @@ AVISO PARA CUALQUIER IA O PERSONA QUE EDITE ESTE PROYECTO:
    y es más difícil de manejar en archivos largos.
 */
 
-/* CÓDIGO CONSOLIDADO GENERADO EL 03/12/2026 02:19:47 */
+/* CÓDIGO CONSOLIDADO GENERADO EL 03/12/2026 02:53:58 */
 
 
 
@@ -3729,6 +3729,27 @@ function soloDigitos(v) {
   return String(v || '').replace(/\D/g, '');
 }
 
+// Usuario de WhatsApp (3-dic-2026, pedido de la usuaria): alternativa al Celular en Directorio e Inactivos (columna Usuario_Wsp). Se guarda tal como lo escribe la persona, sin '@' inicial ni espacios en los extremos.
+function _limpiarUsuarioWsp_(v) {
+  return String(v === undefined || v === null ? '' : v).trim().replace(/^@+/, '').trim();
+}
+
+// Devuelve true si el texto (ya limpio) puede ser un usuario de WhatsApp: sin espacios y de 3 a 35 caracteres. Es una validación laxa a propósito: la regla de «al menos uno de los dos» (Celular o Usuario_Wsp) es lo que importa, y no se quiere rechazar un usuario válido por un detalle de formato.
+function _usuarioWspValido_(v) {
+  var u = _limpiarUsuarioWsp_(v);
+  return u.length >= 3 && u.length <= 35 && !/\s/.test(u);
+}
+
+// Regla de contacto (3-dic-2026): una cuenta necesita al menos uno de los dos datos, Celular (6 a 12 dígitos, sin el prefijo) o Usuario_Wsp. Devuelve un texto de error si no cumple ninguno, o '' si cumple. Si hay Usuario_Wsp, el Celular es opcional (y viceversa).
+function _errorContactoWsp_(celular, usuarioWsp) {
+  var cel = soloDigitos(celular);
+  var usu = _limpiarUsuarioWsp_(usuarioWsp);
+  if (!cel && !usu) return 'Falta el contacto: llena al menos uno de los dos, el Celular o el Usuario de WhatsApp.';
+  if (cel && (cel.length < 6 || cel.length > 12)) return 'El Celular debe ser solo números, entre 6 y 12 dígitos (sin el prefijo de país).';
+  if (usu && !_usuarioWspValido_(usu)) return 'El Usuario de WhatsApp debe tener entre 3 y 35 caracteres y no puede llevar espacios.';
+  return '';
+}
+
 function _getPropPrivada_(clave) {
   if (Object.prototype.hasOwnProperty.call(_propPrivadaCache_, clave)) return _propPrivadaCache_[clave];
   var v = '';
@@ -4221,10 +4242,11 @@ var IC = {
   CLAN:8, CLAN_TAG:9, RANGO:10, LIDER:11, PREFIJO:12, CELULAR:13, WSP_G:14,
   ETIQUETA:15, PERMISO:16, INICIALES:17, ESTADO:18, ADMIN:19, VETADO:20,
   RAZON:21, FECHA_ING:22, FECHA_LIM:23, VIGENCIA:24,
-  INACTIVIDAD:25, ALERTA:26, RANKING:27, RANKING_P:28, COMENTARIO:29
+  INACTIVIDAD:25, ALERTA:26, RANKING:27, RANKING_P:28, COMENTARIO:29,
+  USUARIO_WSP:30 // 3-dic-2026 (pedido de la usuaria): usuario de WhatsApp; va AL FINAL de la hoja ya existente, para no mover ninguna columna (como Clan_Tag en Vetados)
 };
 
-var INACTIVOS_TOTAL_COLS = 29;
+var INACTIVOS_TOTAL_COLS = 30; // 29 -> 30 con Usuario_Wsp
 
 // Índices de columna (1-based) de la hoja "Players" — ver _setupPlayers(). [→ Contexto_Base_Web.md §02B003]
 var PC = {
@@ -4464,13 +4486,15 @@ function _setupDirectorio(ss) {
     'Clan','ClanTag','Rango','Líder','Prefijo','Celular','WSP(G)','Etiqueta',
     'Permiso','Iniciales','Estado','Admin','Vetado','Razón',
     'Fecha_ing','Fecha_lim','Vigencia','Inactividad(d)','Alerta','Ranking','Ranking_p',
-    'Comentario'
+    'Comentario','Usuario_Wsp' // 3-dic-2026: Usuario_Wsp al final
   ];
+  // 3-dic-2026: la hoja puede tener todavia 29 columnas; se agrega la que falta antes de escribir la fila 1
+  if (sh.getMaxColumns() < headers.length) sh.insertColumnsAfter(sh.getMaxColumns(), headers.length - sh.getMaxColumns());
   // Siempre actualizar fila 1 para reflejar columnas nuevas
   sh.getRange(1, 1, 1, headers.length).setValues([headers]);
   applyHeaderStyle(sh, headers.length);
   _aplicarNotasColumnasHoja_(sh, _definicionNotasColumnas_()[CFG.SHEETS.DIRECTORIO]); // 21-nov-2026 (PF286 punto 17 b)
-  Logger.log('[Setup] Directorio OK (29 cols, mismo layout que Inactivos)');
+  Logger.log('[Setup] Directorio OK (30 cols, mismo layout que Inactivos)');
 }
 
 function _setupGuerra(ss) {
@@ -4747,20 +4771,21 @@ function _setupComentarios(ss) {
 
 function _setupInactivos(ss) {
   var sh = _getOrCreateSheet(ss, CFG.SHEETS.INACTIVOS);
-  // Inactivos: 29 columnas propias (ver IC arriba), el mismo set de campos [→ Contexto_Base_Web.md §02B045]
+  // Inactivos: 30 columnas propias (ver IC arriba), el mismo set de campos [→ Contexto_Base_Web.md §02B045]
   var headers = [
     'N°','Tag','Nombre','Jugador','Nom_Multi','Préstamo','Multicuenta',
     'Clan','ClanTag','Rango','Líder','Prefijo','Celular','WSP(G)','Etiqueta',
     'Permiso','Iniciales','Estado','Admin','Vetado','Razón',
     'Fecha_ing','Fecha_lim','Vigencia','Inactividad(d)','Alerta','Ranking','Ranking_p',
-    'Comentario'
+    'Comentario','Usuario_Wsp' // 3-dic-2026: Usuario_Wsp al final
   ];
+  if (sh.getMaxColumns() < headers.length) sh.insertColumnsAfter(sh.getMaxColumns(), headers.length - sh.getMaxColumns()); // 3-dic-2026: la hoja puede tener aun 29 columnas
   sh.getRange(1, 1, 1, headers.length).setValues([headers]);
   applyHeaderStyle(sh, headers.length);
   // Jugador (col 4): se oculta automáticamente (el dato se sigue guardando
   // en la hoja, solo se oculta la columna visualmente).
   sh.hideColumns(IC.JUGADOR);
-  Logger.log('[Setup] Inactivos OK (29 cols, Jugador oculta)');
+  Logger.log('[Setup] Inactivos OK (30 cols, Jugador oculta)');
 }
 
 function _setupVetados(ss) {
@@ -5542,7 +5567,7 @@ function _definicionNotasColumnas_() {
     { col: IC.RANGO, enc: 'Rango', texto: 'Rango en el clan según la API: Líder, Colíder, Veterano o Miembro. Para cambiarlo hay que hacerlo en el juego; aquí se refleja en la siguiente actualización.' + dirBorra },
     { col: IC.LIDER, enc: 'Líder', texto: 'Líder del clan de la cuenta, tomado de la lista de miembros del clan en la API.' + dirBorra },
     { col: IC.PREFIJO, enc: 'Prefijo', texto: 'Prefijo telefónico del país del celular, solo dígitos.' + dirManual + ' Si queda vacío se usa el prefijo por defecto de la configuración (CFG.PREFIJO_DEFAULT).' },
-    { col: IC.CELULAR, enc: 'Celular', texto: 'Celular de la cuenta, solo dígitos (mínimo 7; si tiene menos, se descarta). Se escribe a mano. Si queda vacío se intenta restaurar desde Backup_Directorio.csv y, si tampoco está allí, desde la propiedad de respaldo CELULARES_RESPALDO_MANUAL_JSON. Con él se detectan las multicuentas y se arma el enlace de WhatsApp.' },
+    { col: IC.CELULAR, enc: 'Celular', texto: 'Celular de la cuenta, solo dígitos (mínimo 7; si tiene menos, se descarta). Se escribe a mano. Si queda vacío se intenta restaurar desde Backup_Directorio.csv y, si tampoco está allí, desde la propiedad de respaldo CELULARES_RESPALDO_MANUAL_JSON. Con él se detectan las multicuentas y se arma el enlace de WhatsApp. Hay que llenar al menos uno de los dos: Celular o Usuario_Wsp.' },
     { col: IC.WSP_G, enc: 'WSP(G)', texto: 'Sí si el jugador está en el grupo de WhatsApp de su clan; No si no está. Se escribe a mano (lista Sí/No); el sistema solo acepta Sí o No y la conserva.' + dirCsv },
     { col: IC.ETIQUETA, enc: 'Etiqueta', texto: 'Sí si la cuenta ya puso su nombre de Clash Royale como etiqueta de miembro en el grupo de WhatsApp. Se escribe a mano (lista Sí/No). Los mensajes piden la etiqueta a las cuentas activas de los clanes Terna que no tienen Sí.' + dirCsv },
     { col: IC.PERMISO, enc: 'Permiso', texto: 'Sí o No, a mano (lista desplegable). El sistema la conserva y otras hojas (Control e Historial_A/D) la copian de aquí.' + dirCsv },
@@ -5558,7 +5583,8 @@ function _definicionNotasColumnas_() {
     { col: IC.ALERTA, enc: 'Alerta', texto: 'Lo calcula el sistema y puede juntar varias separadas por coma: «Candidato a expulsión» (cuenta activa con 3 o más días de inactividad), «Reactivado» (estaba Inactivo y ahora está Activo) y «Pendiente» (sin celular o sin iniciales).' + dirBorra },
     { col: IC.RANKING, enc: 'Ranking', texto: 'Puesto de la cuenta dentro de su clan según la API.' + dirBorra },
     { col: IC.RANKING_P, enc: 'Ranking_p', texto: 'Puesto anterior de la cuenta dentro de su clan (campo previousClanRank de la API).' + dirBorra },
-    { col: IC.COMENTARIO, enc: 'Comentario', texto: 'Escribe aquí un comentario sobre la cuenta. Al guardar la celda, el sistema lo copia a la hoja Comentarios (con fecha, Tag, nombre, clan, rango y líder) y deja esta celda vacía.' }
+    { col: IC.COMENTARIO, enc: 'Comentario', texto: 'Escribe aquí un comentario sobre la cuenta. Al guardar la celda, el sistema lo copia a la hoja Comentarios (con fecha, Tag, nombre, clan, rango y líder) y deja esta celda vacía.' },
+    { col: IC.USUARIO_WSP, enc: 'Usuario_Wsp', texto: 'Usuario de WhatsApp de la cuenta, tal como lo escribe la persona (sin espacios). Es una alternativa al Celular: hay que llenar al menos uno de los dos, y si la cuenta tiene Usuario_Wsp el Celular es opcional.' + dirManual + ' Si la cuenta no tiene fila en la hoja y Backup_Directorio.csv todavía tiene el dato, el sistema lo restaura; si borras la celda a propósito, se respeta.' }
   ];
 
   // 29-nov-2026 (PF591 A.2): el resto de las hojas, una función por tema; las notas sin `col` buscan su columna por el encabezado.
@@ -5668,7 +5694,8 @@ function _notasColumnasDerivadasDirectorio_(defs) {
     { enc: 'Alerta', texto: 'Alerta calculada por el Directorio (por ejemplo «Candidato a expulsión» o «Pendiente»).' + inaCopia },
     { enc: 'Ranking', texto: 'Puesto de la cuenta dentro de su clan la última vez que se vio, según la API.' + inaCopia },
     { enc: 'Ranking_p', texto: 'Puesto anterior de la cuenta dentro de su clan (campo previousClanRank de la API).' + inaCopia },
-    { enc: 'Comentario', texto: 'Comentario de la cuenta, tal como lo tenía el Directorio.' + inaCopia }
+    { enc: 'Comentario', texto: 'Comentario de la cuenta, tal como lo tenía el Directorio.' + inaCopia },
+    { enc: 'Usuario_Wsp', texto: 'Usuario de WhatsApp de la cuenta; alternativa al Celular (hay que tener al menos uno de los dos).' + inaCopia + inaManual }
   ];
 
   var vetCopia = ' Se copia del Directorio cada vez que se actualiza la hoja (o de Inactivos si la cuenta está allí).';
@@ -7997,7 +8024,8 @@ var DC_HEADERS_60_COLS = [
   'WSP','RoyaleAPI','Mazo','Mazo2','CWStats','Render',
   'Fecha_ing','Fecha_lim','Vigencia','Inactividad(d)',
   'Alerta','Estado','Comentario','Vetado','Razón','Admin','Cat_disp',
-  'Clanes_Admin'
+  'Clanes_Admin',
+  'Usuario_Wsp' // 3-dic-2026 (pedido de la usuaria): columna 61 del modelo DC (DC.USUARIO_WSP); al final para no mover ninguna columna del CSV existente
 ];
 
 // CACHÉ DE CSV (08-oct-2026): memoria por ejecución + CacheService (10 min); _saveCSVToDrive la invalida.
@@ -8374,6 +8402,7 @@ function exportarBackupCelulares() {
   var iVetado  = H['Vetado']   !== undefined ? H['Vetado']   : (DC.VETADO   - 1);
   var iRazon   = H['Razón']    !== undefined ? H['Razón']    :
                 (H['Razon']    !== undefined ? H['Razon']    : (DC.RAZON    - 1));
+  var iUsuarioWsp = H['Usuario_Wsp'] !== undefined ? H['Usuario_Wsp'] : (IC.USUARIO_WSP - 1); // 3-dic-2026
 
   var data = sh.getRange(2, 1, sh.getLastRow() - 1, numCols).getValues();
   var backupData = [];
@@ -8389,7 +8418,8 @@ function exportarBackupCelulares() {
         etiqueta:  String(data[i][iEtiqueta] || ''), // Etiqueta
         fecha_ing: data[i][iFechaIng]        || '',  // Fecha_ing
         vetado:    String(data[i][iVetado]   || ''), // Vetado
-        razon:     String(data[i][iRazon]    || '')  // Razón
+        razon:     String(data[i][iRazon]    || ''), // Razón
+        usuario_wsp: _limpiarUsuarioWsp_(data[i][iUsuarioWsp]) // Usuario_Wsp (3-dic-2026)
       });
     }
   }
@@ -16093,13 +16123,14 @@ var DC = {
   FECHA_ING:49, FECHA_LIM:50, VIGENCIA:51, INACTIVIDAD:52,
   ALERTA:53, ESTADO:54, COMENTARIO:55, VETADO:56, RAZON:57,
   ADMIN:58, CAT_DISP:59,
-  CLANES_ADMIN:60
+  CLANES_ADMIN:60,
+  USUARIO_WSP:61 // 3-dic-2026: usuario de WhatsApp (IC.USUARIO_WSP = 30 en la hoja); al final del modelo en memoria para no mover ningún índice
 };
 
-var DIR_TOTAL_COLS = 60;
+var DIR_TOTAL_COLS = 61; // 60 -> 61 con Usuario_Wsp
 
 // DIR_SHEET_COLS (13/07/2026, Fase 4): ancho REAL de la hoja Directorio en [→ Contexto_Base_Web.md §11B002]
-var DIR_SHEET_COLS = 29;
+var DIR_SHEET_COLS = 30; // 29 -> 30 con Usuario_Wsp (3-dic-2026)
 
 // Índices de columna (1-based) de la hoja "Administradores" — ver [→ Contexto_Base_Web.md §11B003]
 var AC = {
@@ -16186,6 +16217,7 @@ function updateDirectorioSheet() {
     // Cat_disp: Directorio nunca tuvo esta columna físicamente (no está en [→ Contexto_Base_Web.md §11B010]
     catDisp:    H['Cat_disp']       !== undefined ? H['Cat_disp']       : -1,
     prestamo:   H['Préstamo']       !== undefined ? H['Préstamo']       : (IC.PRESTAMO   - 1),
+    usuarioWsp: H['Usuario_Wsp']    !== undefined ? H['Usuario_Wsp']    : (IC.USUARIO_WSP - 1), // 3-dic-2026
   };
 
   var activosPorTag = {};
@@ -16653,6 +16685,22 @@ function limpiarLinksAccidentalesDeNombres() {
 
 // ----- Directorio: lectura de las fuentes (CSV, hoja y hojas por Tag) -----
 
+// _asegurarColumnaUsuarioWsp_(sh): 3-dic-2026 (pedido de la usuaria). Deja la hoja (Directorio o Inactivos) con la columna Usuario_Wsp (col. 30) creada y con su encabezado. Es idempotente y barata: si ya está, no escribe nada. Se llama al empezar a actualizar o a escribir esas hojas, para que una hoja que todavía tiene 29 columnas no haga fallar getRange(..., DIR_SHEET_COLS). Si la col. 30 ya trae otro encabezado (alguien la usó), no la pisa y devuelve false.
+function _asegurarColumnaUsuarioWsp_(sh) {
+  if (!sh) return false;
+  if (sh.getMaxColumns() < IC.USUARIO_WSP) sh.insertColumnsAfter(sh.getMaxColumns(), IC.USUARIO_WSP - sh.getMaxColumns());
+  var enc = String(sh.getRange(1, IC.USUARIO_WSP).getValue() || '').trim();
+  if (enc === 'Usuario_Wsp') return true;
+  if (enc !== '') {
+    Logger.log('[Usuario_Wsp] La columna ' + IC.USUARIO_WSP + ' de ' + sh.getName() + ' ya trae el encabezado "' + enc + '"; no se pisa. Revisa la hoja antes de seguir.');
+    return false;
+  }
+  sh.getRange(1, IC.USUARIO_WSP).setValue('Usuario_Wsp');
+  applyHeaderStyle(sh, IC.USUARIO_WSP);
+  Logger.log('[Usuario_Wsp] Columna Usuario_Wsp agregada a ' + sh.getName() + '.');
+  return true;
+}
+
 function _getCsvDirMap() {
   var map = {};
 
@@ -16731,6 +16779,8 @@ function _getCsvDirMap() {
               // Préstamo: columna de edición manual — solo se lee del CSV para preservarla
               // al reconstruir la hoja desde cero. Nunca se genera automáticamente.
               prestamo:   colIdx['Préstamo']        !== undefined ? row[colIdx['Préstamo']]      : '',
+              // Usuario_Wsp (3-dic-2026): usuario de WhatsApp, alternativa al Celular; se lee solo para preservarlo al reconstruir la hoja desde cero.
+              usuario_wsp: colIdx['Usuario_Wsp']    !== undefined ? row[colIdx['Usuario_Wsp']]   : '',
               // --- Campos que SOLO vienen de /players (ver _construirFila) --- [→ Contexto_Base_Web.md §11B051]
               antiguedad:       colIdx['Antigüedad']                  !== undefined ? row[colIdx['Antigüedad']]                  : '',
               arena:            colIdx['Arena']                       !== undefined ? row[colIdx['Arena']]                       : '',
@@ -16783,6 +16833,7 @@ function _getCsvDirMap() {
         // FIX (17-ago-2026, pedido usuario: "sigue trayendo valores numéricos [→ Contexto_Base_Web.md §11B055]
         if (bkp.vetado && _esSiNoOVacio(bkp.vetado)) map[t].vetado = bkp.vetado;
         if (bkp.razon && esRazonValida(bkp.razon)) map[t].razon = bkp.razon;
+        if (bkp.usuario_wsp) map[t].usuario_wsp = _limpiarUsuarioWsp_(bkp.usuario_wsp); // 3-dic-2026: Usuario_Wsp
       }
     }
   } catch(e) {}
@@ -16862,6 +16913,7 @@ function _reconstruirFilaDCDesdeFisico(filaDirectorio, playersRow, linksRow) {
   var fila = new Array(DIR_TOTAL_COLS).fill('');
   for (var campo in IC) {
     var valorIC = filaDirectorio[IC[campo] - 1];
+    if (valorIC === undefined) valorIC = ''; // 3-dic-2026: una fila leida de una hoja que aun tiene 29 columnas no trae Usuario_Wsp; undefined rompería setValues()
     if (campo === 'VETADO' || campo === 'PERMISO' || campo === 'ADMIN') {
       valorIC = _esSiNoOVacio(valorIC) ? valorIC : '';
     } else if (campo === 'RAZON') {
@@ -17228,6 +17280,7 @@ function _construirFila(tag, member, info, clanTag, existing, csvRow, tagMulticu
   var iAdmin    = existingEsDC ? (DC.ADMIN    - 1) : ((colIdxMap && colIdxMap.admin    !== undefined) ? colIdxMap.admin    : (IC.ADMIN    - 1));
   var iCatDisp  = existingEsDC ? (DC.CAT_DISP - 1) : ((colIdxMap && colIdxMap.catDisp  !== undefined) ? colIdxMap.catDisp  : -1);
   var iPrestamo = existingEsDC ? (DC.PRESTAMO - 1) : ((colIdxMap && colIdxMap.prestamo !== undefined) ? colIdxMap.prestamo : (IC.PRESTAMO - 1));
+  var iUsuarioWsp = existingEsDC ? (DC.USUARIO_WSP - 1) : ((colIdxMap && colIdxMap.usuarioWsp !== undefined) ? colIdxMap.usuarioWsp : (IC.USUARIO_WSP - 1)); // 3-dic-2026
   var fila = new Array(DIR_TOTAL_COLS).fill('');
   fila._clanTag = clanTag;
   var tagSinHash = cleanTag(tag);
@@ -17366,7 +17419,7 @@ function _construirFila(tag, member, info, clanTag, existing, csvRow, tagMulticu
   fila[DC.INACTIVIDAD - 1] = diasInactividad(member.lastSeen);
 
   var prefijo = '', celular = '', fechaIng = '', vetado = '', razon = '', permiso = '', wsp_g = '', etiqueta = '', nomMulti = '';
-  var admin = '', catDisp = '', prestamo = '';
+  var admin = '', catDisp = '', prestamo = '', usuarioWsp = '';
 
   // Valores válidos para campos de tipo Sí/No (dropdowns)
   var VALORES_SINO = ['sí', 'si', 'no'];
@@ -17404,6 +17457,7 @@ function _construirFila(tag, member, info, clanTag, existing, csvRow, tagMulticu
     admin    = _esSiNo(rawAdmin) ? rawAdmin : '';
     catDisp  = String(existing[iCatDisp]  || '').trim();
     prestamo = String(existing[iPrestamo] || '').trim();
+    usuarioWsp = _limpiarUsuarioWsp_(existing[iUsuarioWsp]); // 3-dic-2026
   }
 
   // Admin/Cat_disp: mismo criterio que Préstamo (abajo). Solo se cae al CSV si la cuenta NO tiene fila en la hoja
@@ -17417,6 +17471,8 @@ function _construirFila(tag, member, info, clanTag, existing, csvRow, tagMulticu
   // (la cuenta ya no se presta) y se respeta; antes se restauraba desde Backup_Directorio.csv en cada
   // runUpdate()/runAll() [→ Contexto_Base_Web.md §PF104]
   if (!existing && !prestamo && csvRow && csvRow.prestamo) prestamo = String(csvRow.prestamo).trim();
+  // Usuario_Wsp (3-dic-2026): mismo criterio que Préstamo; solo se cae al CSV si la cuenta NO tiene fila en la hoja (ej. tras demolerTodoElSpreadsheet()). Si la fila existe y la celda está vacía, es un borrado deliberado y se respeta.
+  if (!existing && !usuarioWsp && csvRow && csvRow.usuario_wsp) usuarioWsp = _limpiarUsuarioWsp_(csvRow.usuario_wsp);
 
   // IMPORTANTE: prioridad = 1) valor ya en la hoja (existing, incluye ediciones [→ Contexto_Base_Web.md §11B079]
   if (csvRow) {
@@ -17481,7 +17537,7 @@ function _construirFila(tag, member, info, clanTag, existing, csvRow, tagMulticu
   // Jugador = Nom_Multi calculado, para TODOS (incluso cuentas únicas)
   var jugador = _calcJugador(tag, member.name, nomMulti, celular, multiData);
   var iEstado = (colIdxMap && colIdxMap.estado !== undefined) ? colIdxMap.estado : (DC.ESTADO - 1);
-  var alerta = _calcAlerta(estado, fila[DC.INACTIVIDAD - 1], celular, fila[DC.INICIALES - 1], existing, iEstado);
+  var alerta = _calcAlerta(estado, fila[DC.INACTIVIDAD - 1], celular || usuarioWsp, fila[DC.INICIALES - 1], existing, iEstado); // 3-dic-2026: con Usuario_Wsp ya no está «Pendiente» por falta de celular
 
   fila[DC.NOM_MULTI  - 1] = nomMulti;
   fila[DC.MULTICUENTA - 1] = esMulti;
@@ -17503,6 +17559,7 @@ function _construirFila(tag, member, info, clanTag, existing, csvRow, tagMulticu
   fila[DC.CAT_DISP   - 1] = catDisp;
   // Préstamo: columna de edición MANUAL. Indica a quién se prestó esta cuenta. [→ Contexto_Base_Web.md §11B086]
   fila[DC.PRESTAMO   - 1] = prestamo;
+  fila[DC.USUARIO_WSP - 1] = usuarioWsp; // 3-dic-2026: usuario de WhatsApp (alternativa al Celular)
   // Clanes_Admin: calculada, no manual. Solo se llena si Admin="Sí" y el
   // celular coincide con ADMIN_FAMILIA_JSON (_getAdminFamilia_(), 01_Config_Global.gs).
   fila[DC.CLANES_ADMIN - 1] = (String(admin || '').trim() === 'Sí')
@@ -17600,6 +17657,7 @@ function _calcJugador(tag, nombre, nomMulti, celular, multiData) {
   return nombre || '';
 }
 
+// 3-dic-2026: el parámetro `celular` es el dato de contacto de WhatsApp (celular o, si no hay, Usuario_Wsp); vacío = falta contacto.
 function _calcAlerta(estado, inactividad, celular, iniciales, existing, iEstado) {
   var idxEstado = (iEstado !== undefined) ? iEstado : (DC.ESTADO - 1);
   var alertas = [];
@@ -17623,7 +17681,7 @@ function _escribirDirectorio(sh, filas) {
   if (filas.length === 0) return;
 
   // FIX (pedido usuario — tag #VJV0QGPJG, nombre "67" aparecía vacío en [→ Contexto_Base_Web.md §11B090]
-  var COLS_TEXTO_FORZADO_NOMBRE_ = [IC.NOMBRE, IC.NOM_MULTI];
+  var COLS_TEXTO_FORZADO_NOMBRE_ = [IC.NOMBRE, IC.NOM_MULTI, IC.USUARIO_WSP]; // 3-dic-2026: un usuario solo con dígitos no debe volverse número
   for (var ctf = 0; ctf < COLS_TEXTO_FORZADO_NOMBRE_.length; ctf++) {
     sh.getRange(2, COLS_TEXTO_FORZADO_NOMBRE_[ctf], filas.length, 1).setNumberFormat('@');
   }
@@ -18170,14 +18228,36 @@ function _guardarRegistroNuevoMiembroImpl(datos) {
   var celularNum = soloDigitos(datos.celular);
   var nomMulti   = String(datos.nomMulti || '').trim();
   var prestamo   = String(datos.prestamo || '').trim();
+  // 3-dic-2026 (pedido de la usuaria): Usuario_Wsp. Si el llamador no lo manda (undefined) se conserva el que ya tenga la fila; si lo manda vacío, se borra.
+  var usuarioWspManda = datos.usuarioWsp !== undefined;
+  var usuarioWsp      = _limpiarUsuarioWsp_(datos.usuarioWsp);
+  _asegurarColumnaUsuarioWsp_(sh);
+
+  // Regla de contacto: al menos uno de los dos, Celular o Usuario_Wsp. `datos.soloSiTeniaContacto` (la edición de «Datos de gestión» de la web) no la exige a una cuenta que ya no tenía ninguno, para no bloquear cambios de Préstamo o Nom_Multi en cuentas sin contacto; sí impide dejar sin contacto a una que lo tenía.
+  var usuarioPrevio = '', celularPrevio = '';
+  if (filaExistente > 0) {
+    usuarioPrevio = _limpiarUsuarioWsp_(sh.getRange(filaExistente, IC.USUARIO_WSP).getValue());
+    celularPrevio = soloDigitos(sh.getRange(filaExistente, IC.CELULAR).getValue());
+  }
+  var usuarioFinal = usuarioWspManda ? usuarioWsp : usuarioPrevio;
+  var exigirContacto = !(datos.soloSiTeniaContacto && !usuarioPrevio && !celularPrevio);
+  if (exigirContacto) {
+    var errContacto = _errorContactoWsp_(celularNum, usuarioFinal);
+    if (errContacto) return { ok: false, error: errContacto };
+  } else if (usuarioFinal && !_usuarioWspValido_(usuarioFinal)) {
+    return { ok: false, error: _errorContactoWsp_('', usuarioFinal) };
+  }
 
   if (filaExistente > 0) {
     // Fila ya existente (activa o inactiva de una corrida anterior):
-    // solo se actualizan estos 4 campos, sin tocar el resto de columnas.
+    // solo se actualizan estos campos (4 de gestión + Usuario_Wsp), sin tocar el resto de columnas.
     sh.getRange(filaExistente, IC.PREFIJO).setValue(prefijoNum ? Number(prefijoNum) : '');
     sh.getRange(filaExistente, IC.CELULAR).setValue(celularNum ? Number(celularNum) : '');
     sh.getRange(filaExistente, IC.NOM_MULTI).setValue(nomMulti);
     sh.getRange(filaExistente, IC.PRESTAMO).setValue(prestamo);
+    if (usuarioWspManda) {
+      sh.getRange(filaExistente, IC.USUARIO_WSP).setNumberFormat('@').setValue(usuarioWsp); // formato texto: un usuario solo con dígitos no debe volverse número
+    }
     return { ok: true, esNueva: false };
   }
 
@@ -18188,9 +18268,11 @@ function _guardarRegistroNuevoMiembroImpl(datos) {
   nuevaFila[IC.CELULAR - 1]   = celularNum ? Number(celularNum) : '';
   nuevaFila[IC.NOM_MULTI - 1] = nomMulti;
   nuevaFila[IC.PRESTAMO - 1]  = prestamo;
+  nuevaFila[IC.USUARIO_WSP - 1] = usuarioWsp; // 3-dic-2026
   nuevaFila[IC.ESTADO - 1]    = 'Inactivo';
 
   var filaDestino = lastRow < 1 ? 2 : lastRow + 1;
+  sh.getRange(filaDestino, IC.USUARIO_WSP).setNumberFormat('@');
   sh.getRange(filaDestino, 1, 1, DIR_SHEET_COLS).setValues([nuevaFila]);
   return { ok: true, esNueva: true };
 }
@@ -18514,6 +18596,7 @@ var _cacheVetadosConfirmados_ = null;
 function _updateInactivos(ss, dirData) {
   var sh = ss.getSheetByName(CFG.SHEETS.INACTIVOS);
   if (!sh) return;
+  _asegurarColumnaUsuarioWsp_(sh); // 3-dic-2026: Inactivos pasa a 30 columnas (Usuario_Wsp al final); si la hoja aun tiene 29, se agrega
 
   // Inactivos: tiene su PROPIA estructura reducida de 29 columnas (ver [→ Contexto_Base_Web.md §13B021]
 
@@ -18590,7 +18673,7 @@ function _updateInactivos(ss, dirData) {
         tagsCelularConservado.push(tg);
       }
     }
-    if (soloDigitos(filaCand[IC.CELULAR - 1]).length < 7) tagsSinCelular.push(tg);
+    if (soloDigitos(filaCand[IC.CELULAR - 1]).length < 7 && !_limpiarUsuarioWsp_(filaCand[IC.USUARIO_WSP - 1])) tagsSinCelular.push(tg); // 3-dic-2026: con Usuario_Wsp no falta contacto
     filasFinalesPorTag[tg] = filaCand;
   }
   if (tagsCelularConservado.length > 0) {
@@ -18616,6 +18699,7 @@ function _updateInactivos(ss, dirData) {
       .setFontColor(null);
   }
   if (filas.length > 0) {
+    sh.getRange(2, IC.USUARIO_WSP, filas.length, 1).setNumberFormat('@'); // 3-dic-2026: un usuario solo con dígitos no debe volverse número
     sh.getRange(2, 1, filas.length, INACTIVOS_TOTAL_COLS).setValues(filas);
     applyBorderCenter(sh.getRange(2, 1, filas.length, INACTIVOS_TOTAL_COLS));
     // Fix: la hoja Inactivos nunca reaplicaba el formato de Celular al [→ Contexto_Base_Web.md §13B026]
@@ -18627,7 +18711,7 @@ function _updateInactivos(ss, dirData) {
 // PF601: columnas escritas a mano (o por la web) que una fila nueva de Inactivos nunca debe borrar: si la candidata llega vacia y la hoja ya tenia valor, se conserva.
 // Celular y Prefijo se tratan aparte en _updateInactivos().
 function _conservarDatosPreviosInactivo_(filaNueva, filaPrevia) {
-  var campos = ['NOM_MULTI', 'PRESTAMO', 'WSP_G', 'ETIQUETA', 'PERMISO', 'INICIALES', 'VETADO', 'RAZON', 'FECHA_ING', 'FECHA_LIM', 'VIGENCIA', 'COMENTARIO'];
+  var campos = ['NOM_MULTI', 'PRESTAMO', 'WSP_G', 'ETIQUETA', 'PERMISO', 'INICIALES', 'VETADO', 'RAZON', 'FECHA_ING', 'FECHA_LIM', 'VIGENCIA', 'COMENTARIO', 'USUARIO_WSP'];
   for (var i = 0; i < campos.length; i++) {
     var col = IC[campos[i]] - 1;
     var nuevo = filaNueva[col];
@@ -18681,6 +18765,7 @@ function _proyectarInactivos(r) {
   fila[IC.RANKING     - 1] = r[DC.RANKING     - 1];
   fila[IC.RANKING_P   - 1] = r[DC.RANKING_P   - 1];
   fila[IC.COMENTARIO  - 1] = r[DC.COMENTARIO  - 1];
+  fila[IC.USUARIO_WSP - 1] = r[DC.USUARIO_WSP - 1] === undefined ? '' : r[DC.USUARIO_WSP - 1]; // 3-dic-2026
   return fila;
 }
 
@@ -18713,6 +18798,8 @@ function _construirFilaInactiva(tag, existing, csvRow, tagMulticuenta, multiData
     if (!celExist  && csvRow && csvRow.celular) celExist  = soloDigitos(csvRow.celular);
     fila[DC.PREFIJO - 1] = prefExist ? Number(prefExist) : '';
     fila[DC.CELULAR - 1] = celExist  ? Number(celExist)  : '';
+    // Usuario_Wsp (3-dic-2026): igual que el Celular, si la fila no lo trae se toma del CSV
+    if (!_limpiarUsuarioWsp_(fila[DC.USUARIO_WSP - 1]) && csvRow && csvRow.usuario_wsp) fila[DC.USUARIO_WSP - 1] = _limpiarUsuarioWsp_(csvRow.usuario_wsp);
     // Razón: si la celda ya tenía un valor inválido heredado ('Sí'/'No'/
     // texto cruzado), se limpia aquí mismo (autocorrección).
     if (!esRazonValida(fila[DC.RAZON - 1])) fila[DC.RAZON - 1] = '';
@@ -18725,6 +18812,7 @@ function _construirFilaInactiva(tag, existing, csvRow, tagMulticuenta, multiData
       fila[DC.PERMISO - 1]    = csvRow.permiso || '';
       fila[DC.PREFIJO - 1]    = soloDigitos(csvRow.prefijo) ? Number(soloDigitos(csvRow.prefijo)) : '';
       fila[DC.CELULAR - 1]    = soloDigitos(csvRow.celular) ? Number(soloDigitos(csvRow.celular)) : '';
+      fila[DC.USUARIO_WSP - 1] = _limpiarUsuarioWsp_(csvRow.usuario_wsp); // 3-dic-2026
       fila[DC.WSP_G - 1]      = csvRow.wsp_g || '';
       fila[DC.ETIQUETA - 1]   = csvRow.etiqueta || '';
       fila[DC.VETADO - 1]     = csvRow.vetado || '';
@@ -18790,6 +18878,10 @@ function _construirFilaInactiva(tag, existing, csvRow, tagMulticuenta, multiData
     var rawCelInact = soloDigitos(inactivoPropio[IC.CELULAR - 1]);
     if (!fila[DC.CELULAR - 1] && rawCelInact.length >= 7) {
       fila[DC.CELULAR - 1] = Number(rawCelInact);
+    }
+    var rawUsuarioInact = _limpiarUsuarioWsp_(inactivoPropio[IC.USUARIO_WSP - 1]); // 3-dic-2026
+    if (!_limpiarUsuarioWsp_(fila[DC.USUARIO_WSP - 1]) && rawUsuarioInact) {
+      fila[DC.USUARIO_WSP - 1] = rawUsuarioInact;
     }
     var rawNomMultiInact = String(inactivoPropio[IC.NOM_MULTI - 1] || '').trim();
     if (!fila[DC.NOM_MULTI - 1] && rawNomMultiInact) {
@@ -78254,6 +78346,19 @@ function migrarDirectorioColumnaPrestamo() {
   ];
   _migrarColumnaPrestamoEnHoja(ss.getSheetByName(CFG.SHEETS.DIRECTORIO), 'Directorio', headers);
   _migrarColumnaPrestamoEnHoja(ss.getSheetByName(CFG.SHEETS.ADMINISTRADORES), 'Administradores', headers);
+}
+
+// migrarAgregarUsuarioWsp(): 3-dic-2026 (pedido de la usuaria). Agrega la columna Usuario_Wsp (col. 30, al final) a Directorio e Inactivos. Es idempotente: si ya está, no hace nada. Correrla UNA vez justo después de subir el código de Base, antes de cualquier descarga o actualización. No mueve ni borra datos.
+function migrarAgregarUsuarioWsp() {
+  var ss = _getSs();
+  var nombres = [CFG.SHEETS.DIRECTORIO, CFG.SHEETS.INACTIVOS];
+  for (var i = 0; i < nombres.length; i++) {
+    var sh = ss.getSheetByName(nombres[i]);
+    if (!sh) { Logger.log('[Migración Usuario_Wsp] Hoja ' + nombres[i] + ' no encontrada, se omite.'); continue; }
+    var ok = _asegurarColumnaUsuarioWsp_(sh);
+    if (ok) sh.getRange(2, IC.USUARIO_WSP, Math.max(sh.getMaxRows() - 1, 1), 1).setNumberFormat('@');
+    Logger.log('[Migración Usuario_Wsp] ' + nombres[i] + ': ' + (ok ? 'columna lista' : 'NO se pudo, revisa el encabezado de la col. ' + IC.USUARIO_WSP));
+  }
 }
 
 // migrarQuitarCatDispClanesAdminDeDirectorio(): UNA vez (12/07/2026); Cat_disp y Clanes_Admin dejan Directorio (queda en 58 columnas). [→ Contexto_Base_Web.md §47B004]
