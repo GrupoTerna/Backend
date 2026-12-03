@@ -5210,44 +5210,32 @@ function _webAdminOtrasCuentas(token, tag) {
   }
   // A partir de aquí, dataInact puede venir en formato IC (29 cols, hoja viva) o DC (60 cols, CSV de respaldo) según dataInactOrigen -- los dos usos de abajo (búsqueda de Celular y recorrido final) ya distinguen ambos casos en vez de… [→ Contexto_Base_Web.md §37B308]
 
-  // 1) Ubicar la fila del jugador consultado (Directorio primero, luego Inactivos) para sacar su Celular. [→ Contexto_Base_Web.md §37B309]
-  var celularObjetivo = '';
-  for (var i = 0; i < dataDir.length && !celularObjetivo; i++) {
-    if (cleanTag(dataDir[i][DC.TAG - 1]) === tagNorm) {
-      celularObjetivo = String(dataDir[i][DC.CELULAR - 1] || '').replace(/\D/g, '');
+  // 3-dic-2026: «otras cuentas» = las de la misma persona (mismo Celular o mismo Usuario_Wsp), en Directorio e Inactivos. [→ Contexto_Base_Web.md §37B309, §PF638]
+  var colInact = (dataInactOrigen === 'csv') ? DC : IC;
+  var todas = [];
+  function juntar(filas, C) {
+    for (var i = 0; i < filas.length; i++) {
+      var f = filas[i];
+      var tagLimpio = cleanTag(f[C.TAG - 1]);
+      if (!tagLimpio) continue;
+      todas.push({ tag: tagLimpio, celular: f[C.CELULAR - 1], usuarioWsp: f[C.USUARIO_WSP - 1],
+        salida: { tag: String(f[C.TAG - 1] || ''), nombre: String(f[C.NOMBRE - 1] || ''), clan: String(f[C.CLAN - 1] || ''), clanTag: String(f[C.CLAN_TAG - 1] || '') } }); // PF405: clanTag aditivo, junto a clan
     }
   }
-  var colInactTag     = (dataInactOrigen === 'csv') ? (DC.TAG     - 1) : (IC.TAG     - 1);
-  var colInactCelular = (dataInactOrigen === 'csv') ? (DC.CELULAR - 1) : (IC.CELULAR - 1);
-  if (!celularObjetivo) {
-    for (var j = 0; j < dataInact.length && !celularObjetivo; j++) {
-      if (cleanTag(dataInact[j][colInactTag]) === tagNorm) {
-        celularObjetivo = String(dataInact[j][colInactCelular] || '').replace(/\D/g, '');
-      }
-    }
-  }
-  if (!celularObjetivo) return { ok: true, cuentas: [] };
+  juntar(dataDir, DC);
+  juntar(dataInact, colInact);
 
-  // 2) Recorrer Directorio + Inactivos buscando ese mismo Celular, excluyendo al propio Tag consultado y sin duplicar por Tag. [→ Contexto_Base_Web.md §37B310]
+  var personaDeTag = _agruparCuentasPorContacto_(todas);
+  var persona = personaDeTag[tagNorm];
+  if (!persona) return { ok: true, cuentas: [] };
+
   var vistos = {};
   var cuentas = [];
-  function agregarSiCoincide(tagFila, nombreFila, clanFila, celularFila, clanTagFila) {
-    var celLimpio = String(celularFila || '').replace(/\D/g, '');
-    if (!celLimpio || celLimpio !== celularObjetivo) return;
-    var tagLimpio = cleanTag(tagFila);
-    if (!tagLimpio || tagLimpio === tagNorm || vistos[tagLimpio]) return;
-    vistos[tagLimpio] = true;
-    cuentas.push({ tag: String(tagFila || ''), nombre: String(nombreFila || ''), clan: String(clanFila || ''), clanTag: String(clanTagFila || '') }); // PF405: aditivo, junto a clan
-  }
-  for (var k = 0; k < dataDir.length; k++) {
-    agregarSiCoincide(dataDir[k][DC.TAG - 1], dataDir[k][DC.NOMBRE - 1], dataDir[k][DC.CLAN - 1], dataDir[k][DC.CELULAR - 1], dataDir[k][DC.CLAN_TAG - 1]);
-  }
-  var colInactNombre = (dataInactOrigen === 'csv') ? (DC.NOMBRE - 1) : (IC.NOMBRE - 1);
-  var colInactClan   = (dataInactOrigen === 'csv') ? (DC.CLAN   - 1) : (IC.CLAN   - 1);
-  var colInactClanTag = (dataInactOrigen === 'csv') ? (DC.CLAN_TAG - 1) : (IC.CLAN_TAG - 1); // PF405
-  for (var m = 0; m < dataInact.length; m++) {
-    agregarSiCoincide(dataInact[m][colInactTag], dataInact[m][colInactNombre], dataInact[m][colInactClan], dataInact[m][colInactCelular], dataInact[m][colInactClanTag]);
-  }
+  todas.forEach(function (c) {
+    if (c.tag === tagNorm || vistos[c.tag] || personaDeTag[c.tag] !== persona) return;
+    vistos[c.tag] = true;
+    cuentas.push(c.salida);
+  });
 
   cuentas.sort(function (a, b) { return a.nombre.localeCompare(b.nombre); });
   return { ok: true, cuentas: cuentas };

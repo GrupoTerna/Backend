@@ -955,13 +955,18 @@ function _updateMulticuentas(ss, dirData) {
   }
 
   // Por Celular, ¿el grupo tiene al menos una cuenta Activa en un clan [→ Contexto_Base_Web.md §13B048]
-  var celularTieneActivoTerna = {};
+  // 3-dic-2026: la persona se reconoce por Celular o Usuario_Wsp. [→ Contexto_Base_Web.md §PF638]
+  var cuentasContacto = dirData.concat(Object.keys(inactivosMap).filter(function (t) { return !dirMap[t]; }).map(function (t) { return inactivosMap[t]; })).map(function (r) {
+    return { tag: String(r[DC.TAG - 1] || '').trim(), celular: r[DC.CELULAR - 1], usuarioWsp: r[DC.USUARIO_WSP - 1] };
+  });
+  var personaDeTag = _agruparCuentasPorContacto_(cuentasContacto);
+  var personaTieneActivoTerna = {};
   for (var i = 0; i < dirData.length; i++) {
     var rAct = dirData[i];
-    var celAct = String(rAct[DC.CELULAR - 1] || '').replace(/\D/g, '');
-    if (!celAct) continue;
+    var persAct = personaDeTag[String(rAct[DC.TAG - 1] || '').trim()];
+    if (!persAct) continue;
     var clanTagAct = String(rAct[DC.CLAN_TAG - 1] || '').trim();
-    if (CFG.TERNA_TAGS.indexOf(clanTagAct) >= 0) celularTieneActivoTerna[celAct] = true;
+    if (CFG.TERNA_TAGS.indexOf(clanTagAct) >= 0) personaTieneActivoTerna[persAct] = true;
   }
 
   var candidatos = dirData.slice();
@@ -979,8 +984,8 @@ function _updateMulticuentas(ss, dirData) {
 
     if (!esActivoFila) {
       // Cuenta Inactiva: solo se muestra si su Celular tiene al menos una [→ Contexto_Base_Web.md §13B050]
-      var celFila = String(r[DC.CELULAR - 1] || '').replace(/\D/g, '');
-      return !!(celFila && celularTieneActivoTerna[celFila]);
+      var persFila = personaDeTag[String(r[DC.TAG - 1] || '').trim()];
+      return !!(persFila && personaTieneActivoTerna[persFila]);
     }
 
     var vet = String(r[DC.VETADO - 1] || '').trim().toLowerCase();

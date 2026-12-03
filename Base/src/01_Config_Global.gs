@@ -1112,6 +1112,34 @@ function _limpiarUsuarioWsp_(v) {
   return String(v === undefined || v === null ? '' : v).trim().replace(/^@+/, '').trim();
 }
 
+// _agruparCuentasPorContacto_(cuentas): PURA. `cuentas` = [{ tag, celular, usuarioWsp }]. Devuelve { tag: clavePersona } para las cuentas que tienen algún contacto: comparten clave las que
+// tienen el mismo celular o el mismo Usuario_Wsp (sin distinguir mayúsculas), también en cadena (A y B por celular, B y C por usuario). Sin ningún contacto, el tag no aparece. [→ Contexto_Base_Web.md §PF638]
+function _agruparCuentasPorContacto_(cuentas) {
+  var padre = {};
+  function raiz(n) {
+    if (padre[n] === undefined) padre[n] = n;
+    while (padre[n] !== n) { padre[n] = padre[padre[n]]; n = padre[n]; }
+    return n;
+  }
+  var nodoPorTag = {};
+  (cuentas || []).forEach(function (c) {
+    var cel = soloDigitos(c.celular);
+    if (cel === '0') cel = '';
+    var usu = _limpiarUsuarioWsp_(c.usuarioWsp).toLowerCase();
+    var nodos = [];
+    if (cel) nodos.push('c:' + cel);
+    if (usu) nodos.push('u:' + usu);
+    if (!nodos.length) return;
+    // un mismo tag puede venir varias veces: se une con lo que ya tenía
+    if (nodoPorTag[c.tag] !== undefined) nodos.push(nodoPorTag[c.tag]);
+    for (var i = 1; i < nodos.length; i++) padre[raiz(nodos[i])] = raiz(nodos[0]);
+    nodoPorTag[c.tag] = nodos[0];
+  });
+  var claves = {};
+  for (var tag in nodoPorTag) claves[tag] = raiz(nodoPorTag[tag]);
+  return claves;
+}
+
 // Devuelve true si el texto (ya limpio) puede ser un usuario de WhatsApp: sin espacios y de 3 a 35 caracteres. Es una validación laxa a propósito: la regla de «al menos uno de los dos» (Celular o Usuario_Wsp) es lo que importa, y no se quiere rechazar un usuario válido por un detalle de formato.
 function _usuarioWspValido_(v) {
   var u = _limpiarUsuarioWsp_(v);

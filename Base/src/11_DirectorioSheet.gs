@@ -884,23 +884,9 @@ function _detectarMulticuentas(existingRows, csvMap, activosPorTag, colIdxMap, i
   // FIX (07-ago-2026): la agrupación por Celular solo consideraba tags [→ Contexto_Base_Web.md §11B057]
   inactivosPorTag = inactivosPorTag || {};
 
-  var celMap = {};
-  var celData = {};
+  var idxUsuario  = (colIdxMap && colIdxMap.usuarioWsp !== undefined) ? colIdxMap.usuarioWsp : (DC.USUARIO_WSP - 1);
 
-  var procesarTag = function(tag, cel, nom, nomMulti) {
-    if (!cel || cel === '0' || cel === '') return;
-    var celLimpio = String(cel).replace(/\D/g,'');
-    if (!celLimpio) return;
-
-    if (!celMap[celLimpio]) {
-      celMap[celLimpio] = [];
-      celData[celLimpio] = { nomMulti: '', nombres: [] };
-    }
-    if (celMap[celLimpio].indexOf(tag) < 0) celMap[celLimpio].push(tag);
-
-    if (nomMulti && !celData[celLimpio].nomMulti) celData[celLimpio].nomMulti = nomMulti;
-    if (nom && celData[celLimpio].nombres.indexOf(nom) < 0) celData[celLimpio].nombres.push(nom);
-  };
+  var cuentas = [];
 
   var tagsToProcess = {};
   for (var tag in activosPorTag) tagsToProcess[tag] = true;
@@ -909,9 +895,10 @@ function _detectarMulticuentas(existingRows, csvMap, activosPorTag, colIdxMap, i
   for (var tag in inactivosPorTag) tagsToProcess[tag] = true;
 
   for (var tag in tagsToProcess) {
-    var cel = '', nom = '', nomMulti = '';
+    var cel = '', nom = '', nomMulti = '', usuario = '';
 
     if (csvMap[tag]) {
+      usuario = csvMap[tag].usuario_wsp || usuario;
       cel = csvMap[tag].celular || cel;
       nom = csvMap[tag].nombre || nom;
       nomMulti = csvMap[tag].nom_multi || nomMulti;
@@ -919,11 +906,14 @@ function _detectarMulticuentas(existingRows, csvMap, activosPorTag, colIdxMap, i
     if (inactivosPorTag[tag] && inactivosPorTag[tag].ic) {
       var icInactivo = inactivosPorTag[tag].ic;
       cel = icInactivo[IC.CELULAR - 1] || cel;
+      usuario = icInactivo[IC.USUARIO_WSP - 1] || usuario;
       nom = icInactivo[IC.NOMBRE  - 1] || nom;
       nomMulti = icInactivo[IC.NOM_MULTI - 1] || nomMulti;
     }
     if (existingRows[tag]) {
       cel = existingRows[tag][idxCel]      || cel;
+      // El usuario borrado a mano en la hoja no se recupera del respaldo (mismo criterio que _construirFila)
+      if (existingRows[tag][idxUsuario] !== undefined) usuario = existingRows[tag][idxUsuario];
       nom = existingRows[tag][idxNombre]   || nom;
       nomMulti = existingRows[tag][idxNomMulti] || nomMulti;
     }
@@ -931,10 +921,28 @@ function _detectarMulticuentas(existingRows, csvMap, activosPorTag, colIdxMap, i
       nom = activosPorTag[tag].member.name || nom;
     }
 
-    procesarTag(tag, cel, nom, nomMulti);
+    cuentas.push({ tag: tag, celular: cel, usuarioWsp: usuario, nombre: nom, nomMulti: nomMulti });
   }
 
-  return { tagsPorCel: celMap, dataPorCel: celData };
+  // 3-dic-2026: una persona = cuentas con el mismo celular o el mismo Usuario_Wsp. [→ Contexto_Base_Web.md §PF638]
+  var claveDeTag = _agruparCuentasPorContacto_(cuentas);
+  var tagsPorPersona = {};
+  var dataPorPersona = {};
+  cuentas.forEach(function (c) {
+    var k = claveDeTag[c.tag];
+    if (!k) return;
+    if (!tagsPorPersona[k]) {
+      tagsPorPersona[k] = [];
+      dataPorPersona[k] = { nomMulti: '', nombres: [], celulares: [] };
+    }
+    var d = dataPorPersona[k];
+    if (tagsPorPersona[k].indexOf(c.tag) < 0) tagsPorPersona[k].push(c.tag);
+    if (c.nomMulti && !d.nomMulti) d.nomMulti = c.nomMulti;
+    if (c.nombre && d.nombres.indexOf(c.nombre) < 0) d.nombres.push(c.nombre);
+    if (soloDigitos(c.celular)) d.celulares.push(soloDigitos(c.celular));
+  });
+
+  return { claveDeTag: claveDeTag, tagsPorPersona: tagsPorPersona, dataPorPersona: dataPorPersona };
 }
 
 function _construirFilasDirectorio(activosPorTag, existingRows, csvMap, multiData, ss, colIdxMap, inactivosPorTag, playersPorTag, linksPorTag) {
@@ -967,9 +975,9 @@ function _construirFilasDirectorio(activosPorTag, existingRows, csvMap, multiDat
   var filasVetadoActivoNoAdmin = [];
 
   var tagMulticuenta = {};
-  for (var cel in multiData.tagsPorCel) {
-    if (multiData.tagsPorCel[cel].length > 1) {
-      for (var k = 0; k < multiData.tagsPorCel[cel].length; k++) tagMulticuenta[multiData.tagsPorCel[cel][k]] = true;
+  for (var persona in multiData.tagsPorPersona) {
+    if (multiData.tagsPorPersona[persona].length > 1) {
+      for (var k = 0; k < multiData.tagsPorPersona[persona].length; k++) tagMulticuenta[multiData.tagsPorPersona[persona][k]] = true;
     }
   }
 
@@ -1547,21 +1555,18 @@ function _parseStringDate(str) {
  */
 function _calcJugador(tag, nombre, nomMulti, celular, multiData) {
   var celLimpio = String(celular || '').replace(/\D/g,'');
+  var persona = (multiData && multiData.claveDeTag) ? multiData.claveDeTag[tag] : '';
+  var data = persona ? multiData.dataPorPersona[persona] : null;
   var celFundador = _getFundadorCelular_();
-  if (celFundador && celLimpio === celFundador) return CFG.FUNDADOR.jugador;
+  if (celFundador && (celLimpio === celFundador || (data && data.celulares.indexOf(celFundador) >= 0))) return CFG.FUNDADOR.jugador;
 
   var finalNomMulti = nomMulti || '';
 
-  // Detectar si es multicuenta real (>1 tag con el mismo celular)
-  var esMultiReal = celLimpio &&
-                    multiData &&
-                    multiData.tagsPorCel &&
-                    multiData.tagsPorCel[celLimpio] &&
-                    multiData.tagsPorCel[celLimpio].length > 1;
+  // Detectar si es multicuenta real (>1 tag de la misma persona: mismo celular o mismo Usuario_Wsp) [→ Contexto_Base_Web.md §PF638]
+  var esMultiReal = !!persona && multiData.tagsPorPersona[persona].length > 1;
 
   if (esMultiReal) {
     // Multicuenta: usar todos los nombres del grupo
-    var data = multiData.dataPorCel[celLimpio];
     if (!finalNomMulti && data && data.nomMulti) finalNomMulti = data.nomMulti;
     var nombresGrupo = (data && data.nombres.length > 0) ? data.nombres : (nombre ? [nombre] : []);
     var nombresStr = nombresGrupo.join(' ');

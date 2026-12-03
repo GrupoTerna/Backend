@@ -111,6 +111,12 @@ function _adminDocLeerEquipo_() {
   }
 
   var rosterVig = _rosterTernaVigente_(); // §PF632: quien ya salió no figura como líder, colíder ni veterano
+  // 3-dic-2026: misma persona = mismo celular (prefijo + número) o mismo Usuario_Wsp. [→ Contexto_Base_Web.md §PF638]
+  var personaDeTag = _agruparCuentasPorContacto_(data.map(function (r) {
+    var celR = soloDigitos(r[IC.CELULAR - 1]);
+    return { tag: String(r[IC.TAG - 1] || '').trim(), celular: celR ? soloDigitos(r[IC.PREFIJO - 1]) + celR : '', usuarioWsp: r[IC.USUARIO_WSP - 1] };
+  }));
+
   for (var i = 0; i < data.length; i++) {
     var f = data[i];
     var tagClan = String(f[IC.CLAN_TAG - 1] || '').trim();
@@ -122,9 +128,9 @@ function _adminDocLeerEquipo_() {
 
     var rango = _adminDocNorm_(f[IC.RANGO - 1]);
     var esAdmin = String(f[IC.ADMIN - 1] || '').trim() === 'Sí';
-    // Persona = mismo celular (prefijo + número); sin celular, la cuenta cuenta como una persona sola.
-    var cel = soloDigitos(f[IC.PREFIJO - 1]) + soloDigitos(f[IC.CELULAR - 1]);
-    var clavePersona = cel || ('tag:' + String(f[IC.TAG - 1] || '').trim());
+    // Sin ningún contacto, la cuenta cuenta como una persona sola.
+    var tagPersona = String(f[IC.TAG - 1] || '').trim();
+    var clavePersona = personaDeTag[tagPersona] || ('tag:' + tagPersona);
     var cuenta = {
       persona: clavePersona,
       nombre: nombre,
@@ -161,7 +167,7 @@ function _adminDocLeerEquipo_() {
     if (cp) {
       preferidas[cp.persona] = cp;
     } else {
-      Logger.log('[AdminDoc] La cuenta indicada ' + tp + ' (' + ADMIN_DOC_CUENTAS_PREFERIDAS[tp] + ') no está en Directorio: no se puede ubicar a su persona por celular.');
+      Logger.log('[AdminDoc] La cuenta indicada ' + tp + ' (' + ADMIN_DOC_CUENTAS_PREFERIDAS[tp] + ') no está en Directorio: no se puede ubicar a su persona.');
     }
   }
 
