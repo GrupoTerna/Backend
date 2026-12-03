@@ -91,7 +91,7 @@ var WEB_MANUAL_PREFIJO_NOMBRE = 'Manual de la web - ';
 var WEB_MANUAL_FRENO_SEG = 60;
 // §PF613: versión de la web (CACHE_NAME de su sw.js publicado) y formato del manual (súbelo si cambia cómo se dibuja el Doc: _webManualArmarDoc(), _webManualEscribirBloques() o los colores WEB_MANUAL_COLOR). Con cualquiera de los dos distinto, los manuales se regeneran.
 var WEB_MANUAL_URL_SW = 'https://grupoterna.github.io/Web/sw.js';
-var WEB_MANUAL_FORMATO = 5;
+var WEB_MANUAL_FORMATO = 6;
 // Paleta del manual (§PF620; colores tomados del PDF que ajustó la usuaria): la usan _webManualArmarDoc() y _webManualEscribirBloques(), para que todos los manuales salgan con el mismo estilo.
 var WEB_MANUAL_COLOR = {
   titulo: '#8E7CC3', subtitulo: '#999999', encabezado: '#674EA7',
@@ -864,8 +864,7 @@ function _webManualEscribirCaja_(body, b) {
     pt.setSpacingBefore(6);
     pt.setSpacingAfter(3);
     var tt = pt.editAsText();
-    tt.setBold(true);
-    if (esEjemplo) tt.setFontSize(9);
+    tt.setBold(true); // el rótulo «EJEMPLO» queda en Arial 12 como el resto del texto (antes iba en 9)
   }
   var celdas = [];
   var conCabecera = !!b.cabecera;
@@ -886,6 +885,9 @@ function _webManualEscribirCaja_(body, b) {
       var cb = tabla.getCell(fr, fc);
       cb.setFontFamily(WEB_MANUAL_LETRA.familia);
       cb.setFontSize(WEB_MANUAL_LETRA.tamano);
+      cb.setBold(false); // las celdas nuevas heredaban la negrita del encabezado anterior; la negrita se pone después, solo donde corresponde
+      cb.setItalic(false);
+      cb.setForegroundColor('#000000');
     }
   }
   var desde = conCabecera ? 1 : 0;
@@ -939,6 +941,9 @@ function _webManualEscribirAviso_(body, b) {
   var cel = caja.getCell(0, 0);
   cel.setFontFamily(WEB_MANUAL_LETRA.familia);
   cel.setFontSize(WEB_MANUAL_LETRA.tamano);
+  cel.setBold(false); // todo el recuadro en texto normal: la celda heredaba la negrita del encabezado anterior; solo el rótulo va en negrita (abajo)
+  cel.setItalic(false);
+  cel.setForegroundColor('#000000');
   cel.setBackgroundColor(C.avisoFondo);
   var t = cel.editAsText();
   if (b.r) t.setBold(0, rotulo.length - 1, true);
