@@ -647,6 +647,7 @@ Las secciones `### PFxxx` están repartidas por el archivo (no van en orden de n
 | `PF644` | **Sin número no se crea contacto, y el mensaje «Celular» pide solo el número** (3-dic-2026, Lima; pedido de la usuaria; corrige `§PF643` y `§PF637`; probado solo en Node; sin probar en Apps Script real) |
 | `PF645` | **Los días en cero de quien no figuraba en el clan seguían en `Backup_Guerra.csv`** (3-dic-2026, Lima; pedido de la usuaria; completa `§PF616`; `Backend` `2ca6dcf1`; probado solo en Node) |
 | `PF646` | **Día en cero de la salida del clan: se quita la fila puntual del 04/07 de `#Q28U0Y9UQ`** (3-dic-2026, Lima; pedido de la usuaria; sin regla general; probado solo en Node) |
+| `PF647` | **«Etiqueta de miembro» solo nombra a quien tiene Celular o Usuario_Wsp** (3-dic-2026, Lima; pedido de la usuaria; probado solo en Node; sin probar en Apps Script real) |
 
 
 ## Equivalencias de nombres de archivo `.gs`
@@ -12378,4 +12379,11 @@ Completa `§PF616` puntos 10 a 12.
 2. **Evidencia.** `Backup_Historial_I-S.csv`: «Salida» de Grupo乂Terna™ ese sábado. Figura en la foto de miembros del 04/07 a las 02:58 (aún viernes de guerra) y no en las del 05/07; `CurrentRiverRace` lo deja en 8 mazos, 0 el sábado. El Historial no guarda hora: no se sabe cuánto del sábado estuvo en el clan.
 3. **Cambio** (`18_CorreccionGuerra.gs`): `CGW_DIAS_CERO_SALIDA_CONFIRMADOS_`, que `quitarDiasCeroSinClubGuerra()` borra si sigue sin ataques ni barcos (la fame de la fila es el acumulado de la semana).
 4. **Por qué no es regla general.** Un cero el día de la salida puede ser real (por ejemplo, expulsado por no atacar; ver `§PF567` punto 5). En la copia del 3-dic hay unas 70 filas en 0 el día de guerra de una salida; no se tocan sin decisión de la usuaria.
+
+### PF647 — «Etiqueta de miembro» solo nombra a quien tiene Celular o Usuario_Wsp (3-dic-2026, Lima; pedido de la usuaria; `Backend` commit `e5c0d6a`; probado solo en Node; sin probar en Apps Script real)
+
+1. **Pedido (textual).** «los mensajes que piden etiqueta estan mencionando a todos los que no tienen un "Sí" en esa columna pero también deben filtrar, para mencionar solo a quienes tenemos su celular o al menos el usuario de wsp. no podemos mencionar a alguien si no tenemos cómo agregarlo al grupo de wsp».
+2. **Regla.** `_obtenerDatosSinEtiqueta()` (`30_Mensajes.gs`) pide, además de Activo, clan Terna y `Etiqueta` distinta de «Sí», un `Celular` con dígitos (distinto de 0) o un `Usuario_Wsp`. Vale para los bloques Particular y Chat General. Si nadie cumple, no se genera el mensaje. El registro dice cuántas cuentas quedaron fuera por no tener contacto. No mira `WSP(G)`.
+3. **No cambia** el mensaje «Celular» (`§PF644`).
+4. **Prueba (Node, hoja simulada):** entran la cuenta con solo celular y la de solo usuario; quedan fuera la que no tiene nada, la de celular 0 con usuario «@» y la que ya tiene «Sí».
 

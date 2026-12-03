@@ -94,6 +94,7 @@ Ninguno abierto: se decidieron el 21-nov-2026 (`§PF550`). Lo que queda es de pr
 - [ ] `PF594 / PF595` — **Mensaje de Guerra: el resumen de cupos ya concilia con las listas de pendientes y toma los ataques de la API (`§PF594`, `§PF595`).** En el próximo día de guerra, generar los mensajes y comparar en cada clan: «con ataques pendientes» del resumen = tamaño de «Reservadas activas con ataques pendientes», y «reemplazables» = tamaño de «Reemplazables». Buscar en el registro de Apps Script las líneas «se usa el de la API»: dicen qué cuentas tenía la hoja Guerra por detrás de la API. Si todavía no coinciden, copiar el mensaje completo para ver qué otra diferencia hay.
 
 - [ ] `PF642` — **Mensajes de guerra sin barcos en semana de coliseo (`§PF642`).** En la próxima semana de coliseo (la última de la temporada), de jueves a domingo, correr `generarTodosMensajes()` (proyecto Base, archivo `30_Mensajes.gs`) y revisar en la hoja `Mensajes` que la fila «Día de guerra» no nombre barcos (debe faltar la línea «Prohibido atacar barcos…» y quedar el resto). Comprobar lo mismo en el visor de contenido de la web (pestaña «Guerra») y en el bot. En una semana normal el texto debe seguir igual al del Google Doc.
+- [ ] `PF647` — **«Etiqueta de miembro» solo con contacto (`§PF647`).** Correr `runPendientesYMensajes()` (proyecto **Base**, archivo `00_Main.gs`): el mensaje no debe nombrar a ninguna cuenta sin Celular ni Usuario_Wsp, y sí a las que tienen al menos uno y no tienen «Sí» en Etiqueta.
 
 ### B4. Cadenas por tandas, activadores y sincronización
 
