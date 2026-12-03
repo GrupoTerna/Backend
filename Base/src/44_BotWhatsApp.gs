@@ -1283,10 +1283,28 @@ function _obtenerOpcionesClanCategoria(categoria) {
   var vistos = {};
   var opciones = [];
 
+  // §PF642 (3-dic-2026, pedido de la usuaria): en semana de coliseo no hay barcos, así que la plantilla «Día de guerra» se muestra sin las líneas que los nombran, venga del índice (texto del Doc) o de la hoja.
+  // Si no se puede leer el contexto, el texto queda como está.
+  var ctxDiaGuerraColiseo = null;
+  if (categoria === 'Día de guerra') {
+    try {
+      var ctxDG = _getCtx();
+      if (_esSemanaColiseoCtx_(ctxDG)) ctxDiaGuerraColiseo = ctxDG;
+    } catch (eDG) {
+      Logger.log('[Contenido] No se pudo leer el contexto para «Día de guerra» en coliseo: ' + eDG.message);
+    }
+  }
+
   function agregar(cat, sub, clan, contenido, docId) {
     if (cat !== categoria) return;
     contenido = String(contenido || '').trim();
     if (!contenido) return;
+    if (ctxDiaGuerraColiseo) { // §PF642
+      var textoSinBarcos = _textoMensajeDiaGuerra_(contenido, ctxDiaGuerraColiseo);
+      if (textoSinBarcos !== contenido) docId = ''; // ya no es el texto del Doc: no se ofrece abrirlo como si lo fuera (igual que §PF632)
+      contenido = textoSinBarcos;
+      if (!contenido) return;
+    }
     sub  = String(sub  || '').trim();
     clan = String(clan || '').trim();
     var clave = sub === 'Particular' ? ('clan:' + clan) : ('sub:' + sub);
