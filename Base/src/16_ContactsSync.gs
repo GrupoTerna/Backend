@@ -3,11 +3,11 @@
 // Sincronizacion del Directorio con Google Contacts.
 // ==============================================================================
 
-// ORDEN DE ESTE ARCHIVO (regla 0.9 de la skill; 28-oct-2026): este archivo no tiene constantes ni variables globales y tiene una sola función; por partes:
+// ORDEN DE ESTE ARCHIVO (regla 0.9 de la skill; 28-oct-2026): este archivo no tiene constantes ni variables globales; por partes:
 //  Parte 1 — Funciones que se corren a mano
 //    - Sincronización del Directorio con Google Contacts
-//  Parte 2 — Funciones que no se corren a mano: ninguna
-// Al reordenar no se cambió el código de ninguna función.
+//  Parte 2 — Funciones que no se corren a mano
+//    - Sincronización con Google Contacts: ayudas (usuarios de la biografía y emparejamiento con los contactos existentes)
 
 // =============================================================================
 // PARTE 1 — FUNCIONES QUE SE CORREN A MANO
@@ -51,6 +51,7 @@ function SincronizarContactosNube() {
     CLAN: buscarColumna('Clan'),
     PREFIJO: buscarColumna('Prefijo'),
     CELULAR: buscarColumna('Celular'),
+    USUARIO_WSP: buscarColumna('Usuario_Wsp'),
     ESTADO: buscarColumna('Estado')
   };
 
@@ -69,35 +70,56 @@ function SincronizarContactosNube() {
   var data = shDir.getRange(2, 1, shDir.getLastRow() - 1, headers.length).getValues();
   Logger.log('[ContactsSync] Total filas leídas del Directorio: ' + data.length);
 
-  // 3. Agrupar por teléfono (solo activos)
+  // 3. Agrupar por teléfono o, si no hay, por Usuario_Wsp (solo activos) [→ Contexto_Base_Web.md §PF641]
   var grupos = {};
   var contActivos = 0;
   var contConTelefono = 0;
+  var contSoloUsuario = 0;
 
-  for (var i = 0; i < data.length; i++) {
-    var f = data[i];
+  function celularDeFila(f) {
+    var c = String(f[C.CELULAR] || '').replace(/\D/g, '');
+    return c === '0' ? '' : c;
+  }
+  function telefonoDeFila(f) {
+    var cel = celularDeFila(f);
+    if (!cel) return '';
+    var pref = String(f[C.PREFIJO] || '').replace(/\D/g, '');
+    if (!pref) {
+      if (cel.length > 9) pref = '';
+      else pref = (typeof CFG !== 'undefined' && CFG.PREFIJO_DEFAULT) ? CFG.PREFIJO_DEFAULT : '51';
+    }
+    return '+' + pref + cel;
+  }
+
+  // Primero las filas con teléfono: una cuenta con solo usuario se une al contacto
+  // del teléfono que ya tenga ese mismo usuario.
+  var filas = data.filter(function(f) { return celularDeFila(f); })
+    .concat(data.filter(function(f) { return !celularDeFila(f); }));
+  var telefonoPorUsuario = {};
+
+  for (var i = 0; i < filas.length; i++) {
+    var f = filas[i];
     var estadoCelda = String(f[C.ESTADO] || '').trim().toUpperCase();
 
     if (estadoCelda !== 'ACTIVO') continue;
     contActivos++;
 
-    // Limpieza de caracteres vacíos u ocultos
-    var pref = String(f[C.PREFIJO] || '').replace(/\D/g, '');
-    var cel  = String(f[C.CELULAR] || '').replace(/\D/g, '');
+    var cel = celularDeFila(f);
+    var phone = telefonoDeFila(f);
+    var usuario = _limpiarUsuarioWsp_(f[C.USUARIO_WSP]);
+    var usuarioMin = usuario.toLowerCase();
 
-    if (!cel || cel === '0' || cel === '') continue;
-    contConTelefono++;
+    if (!phone && !usuario) continue;
+    if (phone) contConTelefono++;
+    else contSoloUsuario++;
 
-    if (!pref) {
-      if (cel.length > 9) pref = '';
-      else pref = (typeof CFG !== 'undefined' && CFG.PREFIJO_DEFAULT) ? CFG.PREFIJO_DEFAULT : '51';
-    }
+    var clave = phone || telefonoPorUsuario[usuarioMin] || ('u:' + usuarioMin);
+    if (phone && usuario && !telefonoPorUsuario[usuarioMin]) telefonoPorUsuario[usuarioMin] = phone;
 
-    var phone = '+' + pref + cel;
-
-    if (!grupos[phone]) {
-      grupos[phone] = {
+    if (!grupos[clave]) {
+      grupos[clave] = {
         phone: phone,
+        usuarios: [],
         listaJugadores: [], // Aquí acumularemos los textos únicos de la columna Jugador
         nomMulti: String(f[C.NOM_MULTI] || '').trim(),
         nombres: [],
@@ -110,8 +132,9 @@ function SincronizarContactosNube() {
         esFundador: false
       };
     }
-    var g = grupos[phone];
+    var g = grupos[clave];
     if (_getFundadorCelular_() && cel === _getFundadorCelular_()) g.esFundador = true;
+    if (usuario && !g.usuarios.some(function(u) { return u.toLowerCase() === usuarioMin; })) g.usuarios.push(usuario);
 
     // FUENTE DE VERDAD: Extrae y acumula de manera única la celda de la columna Jugador
     var jugadorTexto = String(f[C.JUGADOR] || '').trim();
@@ -129,10 +152,10 @@ function SincronizarContactosNube() {
     if (clanTagFila && g.clanTagsTodos.indexOf(clanTagFila) < 0) g.clanTagsTodos.push(clanTagFila);
   }
 
-  Logger.log('[ContactsSync] Resumen de lectura: ' + contActivos + ' activos encontrados, ' + contConTelefono + ' con teléfono válido.');
+  Logger.log('[ContactsSync] Resumen de lectura: ' + contActivos + ' activos encontrados, ' + contConTelefono + ' con teléfono, ' + contSoloUsuario + ' solo con usuario de WhatsApp.');
 
   var totalAgrupados = Object.keys(grupos).length;
-  Logger.log('[ContactsSync] Total números de teléfono únicos a procesar: ' + totalAgrupados);
+  Logger.log('[ContactsSync] Total contactos únicos a procesar (por teléfono o usuario): ' + totalAgrupados);
 
   if (totalAgrupados === 0) {
     Logger.log('[ContactsSync] No hay contactos para sincronizar. Terminando temprano.');
@@ -255,6 +278,9 @@ function SincronizarContactosNube() {
             var ph = person.phoneNumbers[0].canonicalForm || person.phoneNumbers[0].value;
             ph = String(ph).replace(/[^\d+]/g, '');
             existingContacts[ph] = person;
+          } else {
+            var usuariosBio = _usuariosWspDeBio_(bio);
+            if (usuariosBio.length) existingContacts['u:' + usuariosBio[0].toLowerCase()] = person;
           }
         }
       }
@@ -266,6 +292,8 @@ function SincronizarContactosNube() {
 
   Logger.log('[ContactsSync] Contactos existentes identificados en la nube: ' + Object.keys(existingContacts).length);
 
+  var asignados = _emparejarContactosNube_(grupos, existingContacts);
+
   // 6. Crear o Actualizar Contactos
   var creados = 0;
   var actualizados = 0;
@@ -273,13 +301,14 @@ function SincronizarContactosNube() {
   // Acumuladores para el resumen amigable del final. NOTA: "resumen.creados" [→ Contexto_Base_Web.md §16B006]
   var resumen = { creados: [], actualizados: [], fallidos: [] };
 
-  for (var phone in grupos) {
+  for (var clave in grupos) {
     if (Date.now() - startTime > MAX_TIME) {
       Logger.log('[ContactsSync] Tiempo máximo alcanzado. Saliendo limpiamente.');
       return;
     }
 
-    var g = grupos[phone];
+    var g = grupos[clave];
+    var existente = asignados[clave];
 
     // DEFINICIÓN DEL NOMBRE: Usa estrictamente los datos de la columna Jugador. [→ Contexto_Base_Web.md §16B007]
     var contactName = g.esFundador
@@ -298,12 +327,13 @@ function SincronizarContactosNube() {
       contactName = contactName + ' (C-' + codigosDelTelefono.join(',') + ')';
     }
 
-    var bioText = '[CLASH ROYALE DATA]\nTEL: ' + phone + '\nTAGS: ' + g.tags.join(', ') + '\nCLAN: ' + g.clan + '\nRANGO: ' + g.rango;
+    var bioText = '[CLASH ROYALE DATA]' + (g.phone ? '\nTEL: ' + g.phone : '') +
+      (g.usuarios.length ? '\nUSUARIO_WSP: ' + g.usuarios.join(', ') : '') + '\nTAGS: ' + g.tags.join(', ') + '\nCLAN: ' + g.clan + '\nRANGO: ' + g.rango;
     var clanGroupRes = getOrCreateGroup(g.clan);
 
     var personObj = {
       names: [{ givenName: contactName }],
-      phoneNumbers: [{ value: phone }],
+      phoneNumbers: g.phone ? [{ value: g.phone }] : [],
       biographies: [{ value: bioText }]
     };
 
@@ -312,9 +342,9 @@ function SincronizarContactosNube() {
     }
 
     try {
-      if (existingContacts[phone]) {
-        var resourceName = existingContacts[phone].resourceName;
-        var etag = existingContacts[phone].etag;
+      if (existente) {
+        var resourceName = existente.resourceName;
+        var etag = existente.etag;
         personObj.etag = etag;
         People.People.updateContact(personObj, resourceName, { updatePersonFields: 'names,phoneNumbers,biographies,memberships' });
         actualizados++;
@@ -337,8 +367,8 @@ function SincronizarContactosNube() {
         for (var intento = 1; intento <= 3 && !reintentoOk; intento++) {
           Utilities.sleep(2000 * intento);
           try {
-            if (existingContacts[phone]) {
-              People.People.updateContact(personObj, existingContacts[phone].resourceName, { updatePersonFields: 'names,phoneNumbers,biographies,memberships' });
+            if (existente) {
+              People.People.updateContact(personObj, existente.resourceName, { updatePersonFields: 'names,phoneNumbers,biographies,memberships' });
               actualizados++;
               resumen.actualizados.push({ nombre: contactName, clan: g.clan });
             } else {
@@ -377,9 +407,11 @@ function SincronizarContactosNube() {
   Logger.log('[ContactsSync] Procesados -> Creados: ' + creados + ', Actualizados: ' + actualizados);
 
   // 7. Eliminar contactos de jugadores obsoletos [→ Contexto_Base_Web.md §16B013]
+  var usados = {};
+  for (var aKey in asignados) usados[asignados[aKey].resourceName] = true;
   var orphanPhones = [];
   for (var ePhone in existingContacts) {
-    if (!grupos[ePhone]) orphanPhones.push(ePhone);
+    if (!usados[existingContacts[ePhone].resourceName]) orphanPhones.push(ePhone);
   }
 
   var eliminados = 0;
@@ -471,4 +503,48 @@ function SincronizarContactosNube() {
   }
 
   Logger.log('[ContactsSync] Sincronización completada en ' + (Date.now() - startTime) + ' ms.');
+}
+
+// =============================================================================
+// PARTE 2 — FUNCIONES QUE NO SE CORREN A MANO
+// =============================================================================
+
+// ----- Sincronización con Google Contacts: ayudas -----
+
+// _usuariosWspDeBio_(bio): usuarios de WhatsApp anotados en la biografía de un contacto ('USUARIO_WSP: a, b'). [→ Contexto_Base_Web.md §PF641]
+function _usuariosWspDeBio_(bio) {
+  var m = String(bio || '').match(/USUARIO_WSP:[ \t]*([^\n]*)/);
+  if (!m) return [];
+  return m[1].split(',').map(function(u) { return u.trim(); }).filter(function(u) { return u; });
+}
+
+// _emparejarContactosNube_(grupos, existentes): PURA. Devuelve { clave del grupo: contacto existente que le toca actualizar }.
+// Primero por clave exacta (teléfono o 'u:usuario'); si no hay, por usuario, para que quien gana o pierde el celular
+// conserve su contacto en vez de borrarse y crearse otro. [→ Contexto_Base_Web.md §PF641]
+function _emparejarContactosNube_(grupos, existentes) {
+  var asignados = {};
+  var usados = {};
+  var clave;
+  for (clave in grupos) {
+    if (existentes[clave]) {
+      asignados[clave] = existentes[clave];
+      usados[existentes[clave].resourceName] = true;
+    }
+  }
+  for (clave in grupos) {
+    if (asignados[clave]) continue;
+    var buscados = grupos[clave].usuarios.map(function(u) { return u.toLowerCase(); });
+    if (!buscados.length) continue;
+    for (var k in existentes) {
+      var p = existentes[k];
+      if (grupos[k] || usados[p.resourceName]) continue;
+      var bio = (p.biographies && p.biographies[0]) ? p.biographies[0].value : '';
+      if (_usuariosWspDeBio_(bio).some(function(u) { return buscados.indexOf(u.toLowerCase()) >= 0; })) {
+        asignados[clave] = p;
+        usados[p.resourceName] = true;
+        break;
+      }
+    }
+  }
+  return asignados;
 }

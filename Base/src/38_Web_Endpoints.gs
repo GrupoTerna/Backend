@@ -1998,7 +1998,7 @@ function _webMarcarSesionVencida(resultado, sessionToken, esAdminValido) {
 
 // ----- Contactos (JSON protegido por token) -----
 
-// _generarJsonContactos(): lista de contactos activos Terna con celular { tag, nombre, jugador, clan, clan_tag, codigo_clan, prefijo, celular, telefono_completo }; codigo_clan puede ser null; lee Directorio en formato DC (60 columnas) con _leerDirectorioFisicoComoDC() y cae a Backup_Directorio.csv (FIX 15-sep-2026, barrido web->CSV). Detalle de fixes en el .md. [→ Contexto_Base_Web.md §38B102]
+// _generarJsonContactos(): lista de contactos activos Terna con celular o Usuario_Wsp { tag, nombre, jugador, clan, clan_tag, codigo_clan, prefijo, celular, telefono_completo, usuario_wsp }; codigo_clan puede ser null; lee Directorio en formato DC (60 columnas) con _leerDirectorioFisicoComoDC() y cae a Backup_Directorio.csv (FIX 15-sep-2026, barrido web->CSV). Detalle de fixes en el .md. [→ Contexto_Base_Web.md §38B102]
 function _generarJsonContactos() {
   var ss = _getSs();
   var sh = ss.getSheetByName(CFG.SHEETS.DIRECTORIO);
@@ -2024,10 +2024,12 @@ function _generarJsonContactos() {
 
     if (estado !== 'Activo') continue;
     if (CFG.TERNA_TAGS.indexOf(clanTag) < 0) continue;
-    if (!cel) continue;
+    var celLimpio = cel.replace(/\D/g, '');
+    if (celLimpio === '0') celLimpio = '';
+    var usuarioWsp = _limpiarUsuarioWsp_(data[i][DC.USUARIO_WSP - 1]); // [→ Contexto_Base_Web.md §PF641]
+    if (!celLimpio && !usuarioWsp) continue;
 
     var prefijo   = String(data[i][DC.PREFIJO - 1] || CFG.PREFIJO_DEFAULT || '51').replace(/\D/g, '');
-    var celLimpio = cel.replace(/\D/g, '');
 
     // FIX: codigo_clan de cada ClanTag (null si el clan aún no tiene código). [→ Contexto_Base_Web.md §38B104]
     var codigoClan = clanTag
@@ -2043,7 +2045,8 @@ function _generarJsonContactos() {
       codigo_clan:       codigoClan,
       prefijo:           prefijo,
       celular:           celLimpio,
-      telefono_completo: '+' + prefijo + celLimpio
+      telefono_completo: celLimpio ? '+' + prefijo + celLimpio : '',
+      usuario_wsp:       usuarioWsp
     });
   }
 
