@@ -36,7 +36,7 @@ AVISO PARA CUALQUIER IA O PERSONA QUE EDITE ESTE PROYECTO:
    y es más difícil de manejar en archivos largos.
 */
 
-/* CÓDIGO CONSOLIDADO GENERADO EL 03/12/2026 01:39:33 */
+/* CÓDIGO CONSOLIDADO GENERADO EL 03/12/2026 01:49:17 */
 
 
 
@@ -2485,6 +2485,43 @@ function _debeAplazarPaso_(estMs, restanteMs) {
 function _msRestantesDeEjecucion_() {
   if (!INICIO_TANDA_MS_) return CFG.PLATAFORMA_LIMITE_EJECUCION_MS;
   return CFG.PLATAFORMA_LIMITE_EJECUCION_MS - (Date.now() - INICIO_TANDA_MS_);
+}
+
+/**
+ * Medidores de tiempo comunes (§PF630, 3-dic-2026). SOLO escriben en el registro; no cambian ningún resultado.
+ * Motivo: en las 43 ejecuciones «Excedió el tiempo máximo» del 26-nov al 2-dic (fallas.txt) el registro callaba entre la última línea y el corte (de 2 a 6 min),
+ * y sin una línea «EMPIEZA» no se sabe qué llamada estaba corriendo cuando llegó el corte. Regla de uso: antes de una llamada que puede colgarse (hoja, Drive, candado,
+ * lectura o escritura de un CSV grande) se llama a _medidorEmpieza_(); al volver, a _medidorTermina_(). Entre pasos sin llamada lenta se usa _medidorMarca_().
+ * MEDIDOR_T0_MS_ se evalúa al cargar el script, es decir, una vez por ejecución (igual que TORNEOS_ESTATICO_EJEC_INICIO_MS_ en 53_Publicar_Torneos.gs).
+ * [→ Contexto_Base_Web.md §PF630]
+ */
+var MEDIDOR_T0_MS_ = Date.now();
+var MEDIDOR_ULT_MS_ = MEDIDOR_T0_MS_;
+function _medidorSeg_(ms) { return Math.round(ms / 100) / 10; }
+function _medidorEjec_() {
+  return 'la ejecución lleva ' + _medidorSeg_(Date.now() - MEDIDOR_T0_MS_) + ' s de ' + Math.round(CFG.PLATAFORMA_LIMITE_EJECUCION_MS / 1000);
+}
+/** _medidorMarca_(etiqueta): una línea con lo que pasó desde la marca anterior y lo que lleva la ejecución. */
+function _medidorMarca_(etiqueta) {
+  try {
+    var ahora = Date.now();
+    var desde = ahora - MEDIDOR_ULT_MS_;
+    MEDIDOR_ULT_MS_ = ahora;
+    Logger.log('[Medidor] ' + etiqueta + ' | +' + _medidorSeg_(desde) + ' s desde la marca anterior | ' + _medidorEjec_());
+  } catch (e) { /* el medidor nunca debe detener nada */ }
+}
+/** _medidorEmpieza_(etiqueta): escribe «EMPIEZA» y devuelve el instante, para pasárselo a _medidorTermina_(). */
+function _medidorEmpieza_(etiqueta) {
+  var t0 = Date.now();
+  try { Logger.log('[Medidor] EMPIEZA ' + etiqueta + ' | ' + _medidorEjec_()); } catch (e) { /* solo registro */ }
+  return t0;
+}
+/** _medidorTermina_(etiqueta, t0, detalle): escribe «TERMINÓ» con lo que tardó la llamada; detalle es opcional. */
+function _medidorTermina_(etiqueta, t0, detalle) {
+  try {
+    MEDIDOR_ULT_MS_ = Date.now();
+    Logger.log('[Medidor] TERMINÓ ' + etiqueta + ' en ' + _medidorSeg_(Date.now() - t0) + ' s' + (detalle ? ' (' + detalle + ')' : '') + ' | ' + _medidorEjec_());
+  } catch (e) { /* solo registro */ }
 }
 
 /**
@@ -8016,7 +8053,9 @@ function syncDirectorioCSV() {
   var headers = DC_HEADERS_60_COLS;
 
   // Filas combinadas Directorio+Players+Links, ya en formato DC (60 cols).
+  var tMedDir_ = _medidorEmpieza_('[Backup] Directorio: _leerDirectorioFisicoComoDC (hojas Directorio, Players y Links)'); // §PF630: el 2-dic runSyncCSV pasó 5,5 min en este paso sin una línea
   var filasDC = _leerDirectorioFisicoComoDC(ss);
+  _medidorTermina_('[Backup] Directorio: _leerDirectorioFisicoComoDC', tMedDir_, filasDC.length + ' fila(s)');
 
   // Prefijo y Celular NUNCA deben exportarse con el formato visual.
   for (var i = 0; i < filasDC.length; i++) {
@@ -8036,7 +8075,9 @@ function syncDirectorioCSV() {
   var shLinks = ss.getSheetByName(CFG.SHEETS.LINKS);
   if (shLinks && shLinks.getLastRow() >= 2) {
     var numFilasLinks = shLinks.getLastRow() - 1;
+    var tMedLn_ = _medidorEmpieza_('[Backup] Directorio: _extraerValoresConLinksReales de la hoja Links (' + numFilasLinks + ' fila(s))'); // §PF630
     var linksConUrls = _extraerValoresConLinksReales(shLinks, numFilasLinks + 1, LINKS_TOTAL_COLS);
+    _medidorTermina_('[Backup] Directorio: _extraerValoresConLinksReales', tMedLn_);
     var CAMPOS_LINK = ['WSP', 'ROYALE_API', 'DECK', 'DECK_2', 'CW_STATS', 'RENDER'];
     for (var l = 1; l < linksConUrls.length; l++) {
       var tagLink = String(linksConUrls[l][LC.TAG - 1] || '').trim().toUpperCase();
@@ -8054,7 +8095,9 @@ function syncDirectorioCSV() {
   var shAdm = ss.getSheetByName(CFG.SHEETS.ADMINISTRADORES);
   if (shAdm && shAdm.getLastRow() >= 2) {
     var lastRowAdm = shAdm.getLastRow();
+    var tMedAd_ = _medidorEmpieza_('[Backup] Directorio: leer la hoja Administradores (' + (lastRowAdm - 1) + ' fila(s))'); // §PF630
     var admData = shAdm.getRange(2, 1, lastRowAdm - 1, ADMINISTRADORES_TOTAL_COLS).getValues();
+    _medidorTermina_('[Backup] Directorio: leer Administradores', tMedAd_);
     for (var a = 0; a < admData.length; a++) {
       var tagAdm = String(admData[a][AC.TAG - 1] || '').trim().toUpperCase();
       if (!tagAdm) continue;
@@ -8072,7 +8115,9 @@ function syncDirectorioCSV() {
   }
 
   var data = [headers].concat(filasDC);
+  var tMedSv_ = _medidorEmpieza_('[Backup] Directorio: _saveCSVToDrive(Backup_Directorio.csv, ' + data.length + ' fila(s))'); // §PF630
   _saveCSVToDrive('Backup_Directorio.csv', _encodeCSV(data));
+  _medidorTermina_('[Backup] Directorio: _saveCSVToDrive', tMedSv_);
   Logger.log('[Backup] Backup_Directorio.csv sincronizado (' + filasDC.length + ' registros, 60 columnas formato DC, Cat_disp/Clanes_Admin tomadas de Administradores).');
 }
 
@@ -9419,6 +9464,10 @@ function _formatFechaCanonica(dateVal, forzarConHora) {
 // ----- Guardar CSV en Drive: conteo, verificación y reverificación -----
 
 function _saveCSVToDrive(filename, content) {
+  // §PF630: escritor común de los CSV. Los grandes (300 000 caracteres o más: Backup_Guerra, Correcciones_Guerra, Correcciones_Nuevos…) dejan EMPIEZA y TERMINÓ; los chicos solo avisan si tardan 5 s o más.
+  var tMedCsvSv_ = Date.now();
+  var grandeMedCsv_ = (typeof content === 'string' && content.length >= 300000);
+  if (grandeMedCsv_) _medidorEmpieza_('_saveCSVToDrive(' + filename + ', ' + content.length + ' caracteres)');
   content = _agregarIdAInformeCSV_(filename, content); // PF238 (29-oct-2026): los informes llevan una columna ID al final; no toca respaldos ni hojas
   var hit = _csvBuscarArchivo_(filename); // nunca crea una copia si el archivo ya existe en alguna subcarpeta [→ Contexto_Base_Web.md §01B158]
   var destino = _csvDestinoDe_(filename); // PF185: incluye la subcarpeta de Informes ('Informes/Cruce_Meta')
@@ -9440,6 +9489,8 @@ function _saveCSVToDrive(filename, content) {
   _CSV_MEM_[filename] = content;
   _csvEscritosEnEjecucion_[filename] = content; // PF291: para _reverificarCsvEscritos_()
   _csvEscritosTs_[filename] = Date.now();
+  if (grandeMedCsv_) _medidorTermina_('_saveCSVToDrive(' + filename + ')', tMedCsvSv_);
+  else if (Date.now() - tMedCsvSv_ >= 5000) Logger.log('[CSV][medidor] guardar ' + filename + ' tardó ' + _medidorSeg_(Date.now() - tMedCsvSv_) + ' s | ' + _medidorEjec_());
 }
 
 /**
@@ -16094,6 +16145,7 @@ function updateDirectorioSheet() {
   Logger.log('[Dir] Iniciando updateDirectorioSheet...');
   var _tDir0 = Date.now(); // PF311 parte A: el 29-oct este paso pasó 2 min 39 s sin escribir nada; las líneas [Dir][t] dejan ver qué tramo se come el tiempo
   function _marcaDir(tramo) { Logger.log('[Dir][t] tras ' + tramo + ': ' + Math.round((Date.now() - _tDir0) / 1000) + ' s (quedan ' + Math.round(_msRestantesDeEjecucion_() / 1000) + ' s en la ejecución)'); }
+  function _iniDir(tramo) { Logger.log('[Dir][t] EMPIEZA ' + tramo + ' (lleva ' + Math.round((Date.now() - _tDir0) / 1000) + ' s; quedan ' + Math.round(_msRestantesDeEjecucion_() / 1000) + ' s en la ejecución)'); } // §PF630: sin esta línea, un corte dentro del tramo no dice cuál era
 
   for (var i = 0; i < CFG.TERNA_TAGS.length; i++) {
     if (!_getClanCache(CFG.TERNA_TAGS[i])) {
@@ -16153,9 +16205,14 @@ function updateDirectorioSheet() {
   }
 
   // Snapshot de Inactivos (29 columnas propias, incluye Comentario, + 31 [→ Contexto_Base_Web.md §11B011]
+  _iniDir('leer el snapshot de Inactivos para la reactivación'); // §PF630
   var inactivosPorTag = _leerInactivosParaReactivacion(ss);
+  _marcaDir('leer el snapshot de Inactivos para la reactivación');
 
+  _iniDir('detectar multicuentas');
   var multiData = _detectarMulticuentas(existingRows, csvMap, activosPorTag, colIdxMap, inactivosPorTag);
+  _marcaDir('detectar multicuentas');
+  _iniDir('armar las filas del Directorio (_construirFilasDirectorio)');
   var resultadoDirectorio = _construirFilasDirectorio(activosPorTag, existingRows, csvMap, multiData, ss, colIdxMap, inactivosPorTag, playersPorTag, linksPorTag);
   var todasFilas = resultadoDirectorio.filas;
   _marcaDir('armar las filas del Directorio');
@@ -16186,18 +16243,30 @@ function updateDirectorioSheet() {
   _escribirDirectorio(sh, todasFilas);
   _marcaDir('escribir la hoja Directorio');
   // FASE B3 (16/07/2026): poblar Players y Links con el mismo modelo de 60 [→ Contexto_Base_Web.md §11B012]
+  _iniDir('escribir la hoja Players'); // §PF630
   _escribirPlayers(ss, todasFilas);
+  _marcaDir('escribir la hoja Players');
+  _iniDir('escribir la hoja Links');
   _escribirLinks(ss, todasFilas);
   _marcaDir('escribir las hojas Players y Links');
+  _iniDir('desplegables del Directorio');
   _aplicarDropdownsDirectorio(sh, todasFilas.length);
+  _marcaDir('desplegables del Directorio');
+  _iniDir('formato condicional del Directorio');
   _aplicarFormatoCondicionalDirectorio(sh, todasFilas.length);
+  _marcaDir('formato condicional del Directorio');
   if (todasFilas.length > 0) {
+    _iniDir('bordes y centrado del Directorio');
     applyBorderCenter(sh.getRange(2, 1, todasFilas.length, DIR_SHEET_COLS));
+    _marcaDir('bordes y centrado del Directorio');
   }
   // FIX (04-ago-2026): "hay filas vacías que están conservando la validación [→ Contexto_Base_Web.md §11B013]
+  _iniDir('limpiar validaciones de filas vacías'); // §PF630
   _limpiarValidacionesFilasVaciasDirectorio(sh, todasFilas.length);
+  _marcaDir('limpiar validaciones de filas vacías');
 
   // FIX (17-ago-2026, pedido usuario): recrear el filtro nativo (embudo) de [→ Contexto_Base_Web.md §11B014]
+  _iniDir('recrear la tabla y el filtro del Directorio'); // §PF630
   _crearTabla(sh, 1, todasFilas.length + 1, DIR_SHEET_COLS, CFG.SHEETS.DIRECTORIO);
 
   // Poblar Inactivos con TODOS los inactivos (admin y no-admin), fila completa [→ Contexto_Base_Web.md §11B015]
@@ -16206,7 +16275,9 @@ function updateDirectorioSheet() {
 
   // Reactivación: retirar de Inactivos (hoja + ClanSystem_Backup_ [→ Contexto_Base_Web.md §11B016]
   if (resultadoDirectorio.tagsReactivados.length > 0) {
+    _iniDir('retirar de Inactivos a ' + resultadoDirectorio.tagsReactivados.length + ' reactivado(s)'); // §PF630
     _retirarDeInactivosPorReactivacion(ss, resultadoDirectorio.tagsReactivados);
+    _marcaDir('retirar de Inactivos a los reactivados');
   }
 
   Logger.log('[Dir] updateDirectorioSheet completado. Filas escritas: ' + todasFilas.length);
@@ -31962,16 +32033,19 @@ function _syncGuerraCSV(sh, forzar) {
 
     // NO se usa _extraerValoresConLinksReales() aquí (17-jul-2026): esa [→ Contexto_Base_Web.md §17B174]
     Logger.log('[Guerra] _syncGuerraCSV: leyendo la hoja (' + (lastRow - 1) + ' fila(s) de dato).'); // PF311 parte A: en las colas cortadas el registro callaba antes de «CSV leído»
+    var tMedDisp = _medidorEmpieza_('_syncGuerraCSV: getDisplayValues de la hoja Guerra (' + lastRow + ' fila(s) × ' + GUERRA_TOTAL_COLS + ' columnas)'); // §PF630: si el corte llega aquí, el registro dice que la lectura de la hoja era la llamada en curso
     var data = sh.getRange(1, 1, lastRow, GUERRA_TOTAL_COLS).getDisplayValues();
+    _medidorTermina_('_syncGuerraCSV: getDisplayValues de la hoja Guerra', tMedDisp);
     var tDisplayFin = Date.now();
     var valoresHoja = null, msValoresHoja = 0; // PF627: lectura única de valores (antes, cuatro lecturas de una columna cada una)
 
     // FASE 1 (Lista_de_cambios.md, 18-jul-2026): getDisplayValues() sobre [→ Contexto_Base_Web.md §17B175]
     if (lastRow >= 2) {
       // PF627 (3-dic-2026): UNA sola llamada getValues() del rango completo. El registro del 3-dic mostró 31,6 s en las cuatro lecturas de una columna (fecha, día de guerra, fame y copas) frente a 1,4 s de getDisplayValues() de toda la hoja. Si la nueva lectura tampoco baja, el registro lo dice en «lectura de valores».
-      var tValIni = Date.now();
+      var tValIni = _medidorEmpieza_('_syncGuerraCSV: getValues de la hoja Guerra (lectura única, ' + (lastRow - 1) + ' fila(s))'); // §PF630
       valoresHoja = sh.getRange(2, 1, lastRow - 1, GUERRA_TOTAL_COLS).getValues();
       msValoresHoja = Date.now() - tValIni;
+      _medidorTermina_('_syncGuerraCSV: getValues de la hoja Guerra', tValIni);
       var colFechaGuerra     = valoresHoja.map(function (rV) { return [rV[GC.FECHA - 1]]; });
       var colDiaGuerraGuerra = valoresHoja.map(function (rV) { return [rV[GC.DIA_GUERRA - 1]]; });
       for (var rg = 0; rg < colFechaGuerra.length; rg++) {
@@ -31997,7 +32071,9 @@ function _syncGuerraCSV(sh, forzar) {
     // --- FUSIÓN con el CSV existente ---
     var tHojaFin = Date.now();
     Logger.log('[Guerra] _syncGuerraCSV: hoja leída en ' + Math.round((tHojaFin - tIniSync) / 100) / 10 + ' s; leyendo Backup_Guerra.csv de Drive.'); // PF311 parte A
+    var tMedCsv = _medidorEmpieza_('_syncGuerraCSV: _loadCSVFromDrive(Backup_Guerra.csv)'); // §PF630
     var csvExistente  = _loadCSVFromDrive('Backup_Guerra.csv');
+    _medidorTermina_('_syncGuerraCSV: _loadCSVFromDrive(Backup_Guerra.csv)', tMedCsv, (csvExistente ? csvExistente.length : 0) + ' caracteres');
     var tCsvFin = Date.now();
     // PF289: tamaño de referencia = el mayor entre el peso real del archivo en Drive y el último tamaño que esta función dejó escrito. Si la lectura (memoria, caché o Drive) vino vacía o mucho más chica, se relee directo de Drive; si sigue chica, no se escribe nada.
     var refTam = forzar ? null : _guerraCsvTamRef_();
@@ -32025,7 +32101,9 @@ function _syncGuerraCSV(sh, forzar) {
     var mapaFusion      = {}; // id -> índice en filasFusion
 
     if (csvExistente) {
+      var tMedParse = _medidorEmpieza_('_syncGuerraCSV: _parseCSV(Backup_Guerra.csv)'); // §PF630
       var parsedExistente = _parseCSV(csvExistente);
+      _medidorTermina_('_syncGuerraCSV: _parseCSV(Backup_Guerra.csv)', tMedParse, parsedExistente.length + ' fila(s)');
       if (parsedExistente.length > 0) encabezado = parsedExistente[0]; // preferir el encabezado ya persistido
       if (encabezado.length < GUERRA_TOTAL_COLS) encabezado = data[0]; // 12-oct-2026: CSV viejo de 20 columnas; se toma el encabezado de la hoja (trae «Copas»)
       for (var pi = 1; pi < parsedExistente.length; pi++) {
@@ -32052,6 +32130,7 @@ function _syncGuerraCSV(sh, forzar) {
                ' s; tamaño de referencia ' + Math.round((tRefFin - tCsvFin) / 100) / 10 + ' s; relectura directa ' + Math.round(msRelectura / 100) / 10 +
                ' s; armar filas ' + Math.round((tParseFin - tRefFin - msRelectura) / 100) / 10 + ' s; total ' + Math.round((tParseFin - tIniSync) / 100) / 10 + ' s.');
 
+    var tMedFusion = _medidorEmpieza_('_syncGuerraCSV: fusión de ' + (data.length - 1) + ' fila(s) de la hoja con el CSV'); // §PF630
     for (var si = 1; si < data.length; si++) {
       var filaHoja = data[si];
       var idHoja = _idFilaGuerraCSV(filaHoja);
@@ -32074,6 +32153,7 @@ function _syncGuerraCSV(sh, forzar) {
       }
     }
 
+    _medidorTermina_('_syncGuerraCSV: fusión de filas', tMedFusion, nuevasDesdeHoja + ' nueva(s)'); // §PF630
     // Blindaje: la fusión nunca debe reducir el conteo de filas del CSV,
     // salvo que forzar===true (ver comentario de la función más arriba).
     if (!forzar && filasFusion.length < csvRowsAntes) {
@@ -32093,14 +32173,18 @@ function _syncGuerraCSV(sh, forzar) {
     if (mermaCambiadas > 0) Logger.log('[Guerra] _syncGuerraCSV: merma recalculada en ' + mermaCambiadas + ' fila(s).');
 
     var salida = [encabezado].concat(filasFusion);
+    var tMedEnc = _medidorEmpieza_('_syncGuerraCSV: _encodeCSV de ' + salida.length + ' fila(s)'); // §PF630
     var textoSalida = _encodeCSV(salida);
+    _medidorTermina_('_syncGuerraCSV: _encodeCSV', tMedEnc, textoSalida.length + ' caracteres');
     // PF289: aunque la fusión no pierda filas respecto de la lectura, el resultado no puede pesar mucho menos que el archivo real.
     if (refTam && refTam.ref > GUERRA_CSV_BLINDAJE_MIN_BYTES && textoSalida.length < refTam.ref * GUERRA_CSV_BLINDAJE_RATIO) {
       Logger.log('[ALERTA PROTECCIÓN] SKIP fusión de Backup_Guerra.csv: el resultado tendría ' + textoSalida.length + ' caracteres y la referencia es de ' +
                  refTam.ref + ' bytes. No se escribe nada.');
       return;
     }
+    var tMedSave = _medidorEmpieza_('_syncGuerraCSV: _saveCSVToDrive(Backup_Guerra.csv, ' + textoSalida.length + ' caracteres)'); // §PF630
     _saveCSVToDrive('Backup_Guerra.csv', textoSalida);
+    _medidorTermina_('_syncGuerraCSV: _saveCSVToDrive(Backup_Guerra.csv)', tMedSave);
     _guerraCsvRegistrarTamBueno_(textoSalida.length);
     Logger.log('[Guerra] Backup_Guerra.csv fusionado (' + (salida.length - 1) + ' filas totales; ' +
       nuevasDesdeHoja + ' nueva(s) desde la hoja, el resto actualizadas o intactas de temporadas anteriores). Clan_Tag conservado del CSV (la hoja lo traía vacío): ' + tagsConservadosDelCsv + ' fila(s).');
@@ -34537,6 +34621,8 @@ function _cgwTextoCombinaciones_(lista, max) {
     (lista.length > tope ? ' | y ' + (lista.length - tope) + ' más' : '');
 }
 
+var CGW_MED_ = { jsonN: 0, jsonMs: 0, cierreN: 0, cierreMs: 0 }; // §PF630: contadores de las lecturas de Drive del bucle de _aplicarCorreccionesGuerraImpl (se reinician al empezar el bucle)
+
 /**
  * _cgwClanTerminadoVerificado_(temporadaPropia, semana, clanTag, cache) [→ Contexto_Base_Web.md §PF357]
  * true solo si los currentriverrace de Drive prueban que el clan ya había cruzado la meta al empezar el domingo esa semana (_crrDomingoSinFame_, módulo 56). false = «sin verificar»:
@@ -34546,13 +34632,22 @@ function _cgwTextoCombinaciones_(lista, max) {
 function _cgwClanTerminadoVerificado_(temporadaPropia, semana, clanTag, cache) {
   if (typeof _crrDomingoSinFame_ !== 'function' || !clanTag || !(temporadaPropia >= 1) || !cache) return false;
   var claveSem = temporadaPropia + '|' + semana;
+  var primeraLecturaMed_ = false; // §PF630: la primera consulta de cada semana es la que puede abrir archivos de Drive
   if (!cache.leidas[claveSem]) {
     if (cache.n >= CGW_MAX_SEMANAS_VERIFICAR_CIERRE) return false;
     cache.leidas[claveSem] = true;
     cache.n++;
+    primeraLecturaMed_ = true;
   }
+  var tMedCierre_ = primeraLecturaMed_ ? _medidorEmpieza_('[CorreccionGuerra] _crrDomingoSinFame_ (T' + temporadaPropia + ' semana ' + semana + ' ' + clanTag + ')') : 0;
   try { return !!_crrDomingoSinFame_(temporadaPropia, semana, clanTag); }
   catch (e) { return false; }
+  finally {
+    if (primeraLecturaMed_) {
+      _medidorTermina_('[CorreccionGuerra] _crrDomingoSinFame_', tMedCierre_);
+      if (typeof CGW_MED_ === 'object' && CGW_MED_) { CGW_MED_.cierreN++; CGW_MED_.cierreMs += Date.now() - tMedCierre_; }
+    }
+  }
 }
 
 /**
@@ -34695,10 +34790,16 @@ function _cgwHayAtaqueTernaEnSemana_(indice, cacheJson, temporadaPropia, semana,
   if (indice[temporadaPropia + '|' + semana + '|' + tag]) return true;
   if (cacheJson[tag] === undefined) {
     var registros = [];
+    // §PF630: cada lectura del JSON individual abre un archivo de Drive; se cuenta (CGW_MED_) y las primeras y cada décima dejan «EMPIEZA» en el registro.
+    var nMedJson_ = CGW_MED_.jsonN + 1, tMedJson_ = Date.now();
+    if (nMedJson_ <= 10 || nMedJson_ % 10 === 0) _medidorEmpieza_('[CorreccionGuerra] _cargarHistorialGuerraIndividual (lectura n.º ' + nMedJson_ + ' del lote, ' + tag + ')');
     try {
       var hist = _cargarHistorialGuerraIndividual(tag);
       registros = (hist && hist.registros) ? hist.registros : [];
     } catch (e) { registros = []; }
+    CGW_MED_.jsonN = nMedJson_;
+    CGW_MED_.jsonMs += Date.now() - tMedJson_;
+    if (Date.now() - tMedJson_ >= 3000) Logger.log('[CorreccionGuerra][t] lectura lenta del JSON individual de ' + tag + ': ' + Math.round((Date.now() - tMedJson_) / 100) / 10 + ' s');
     cacheJson[tag] = registros;
   }
   var regs = cacheJson[tag];
@@ -35391,7 +35492,10 @@ function _cgwPropagarCorreccionesPendientes_() {
   var props = PropertiesService.getScriptProperties();
   var intentos = Number(props.getProperty('CGW_PROPAGACION_INTENTOS') || 0) + 1;
   var lock = LockService.getScriptLock();
-  if (!lock.tryLock(30000)) {
+  var tMedLk_ = _medidorEmpieza_('[CorreccionGuerra][Propagación] esperar el candado de script (hasta 30 s; intento ' + intentos + ')'); // §PF630
+  var obtuvoLkProp_ = lock.tryLock(30000);
+  _medidorTermina_('[CorreccionGuerra][Propagación] espera del candado', tMedLk_, obtuvoLkProp_ ? 'obtenido' : 'NO obtenido');
+  if (!obtuvoLkProp_) {
     if (intentos < CGW_PROPAGACION_MAX_INTENTOS) {
       props.setProperty('CGW_PROPAGACION_INTENTOS', String(intentos));
       Logger.log('[CorreccionGuerra][Propagación] Ocupado (intento ' + intentos + ' de ' + CGW_PROPAGACION_MAX_INTENTOS + '); se reintenta en unos segundos.');
@@ -35405,15 +35509,19 @@ function _cgwPropagarCorreccionesPendientes_() {
   try {
     var t0 = Date.now();
     var falla = false;
+    _medidorEmpieza_('[CorreccionGuerra][Propagación] generarBackupGuerraSemanalCSV'); // §PF630
     try { generarBackupGuerraSemanalCSV(); } catch (e1) { falla = true; Logger.log('[CorreccionGuerra][Propagación] generarBackupGuerraSemanalCSV() falló: ' + (e1.message || e1)); }
     var t1 = Date.now();
+    _medidorEmpieza_('[CorreccionGuerra][Propagación] actualizarControl2 (el semanal tardó ' + Math.round((t1 - t0) / 1000) + ' s)'); // §PF630
     try { actualizarControl2(); } catch (e2) { falla = true; Logger.log('[CorreccionGuerra][Propagación] actualizarControl2() falló: ' + (e2.message || e2)); }
     Logger.log('[CorreccionGuerra][Propagación] semanal ' + Math.round((t1 - t0) / 1000) + ' s, Control_2 ' + Math.round((Date.now() - t1) / 1000) + ' s' + (falla ? ' (con fallo)' : '') + '.');
     if (!falla) {
+      var tMedImpl_ = _medidorEmpieza_('[CorreccionGuerra][Propagación] pasar las filas «No» a «Sí» (leer y guardar el overlay)'); // §PF630
       var mapa = _cargarOverlayCorreccionesGuerraPorClan();
       var n = 0;
       Object.keys(mapa).forEach(function (k) { if (mapa[k].implementacion === 'No') { mapa[k].implementacion = 'Sí'; n++; } });
       if (n) _guardarOverlayCorreccionesGuerra(mapa);
+      _medidorTermina_('[CorreccionGuerra][Propagación] pasar las filas a «Sí»', tMedImpl_, n + ' fila(s)'); // §PF630
       props.deleteProperty('CGW_PROPAGACION_INTENTOS');
       Logger.log('[CorreccionGuerra][Propagación] Terminada: ' + n + ' fila(s) pasaron a Implementación «Sí».');
     } else if (intentos < CGW_PROPAGACION_MAX_INTENTOS) {
@@ -35448,7 +35556,9 @@ function _aplicarCorreccionesGuerraImpl(correcciones, opciones) {
   }
 
   var tCgIni_ = Date.now(); // §PF628: medidor de tiempo de cada fase (solo registro)
+  var tMedOv_ = _medidorEmpieza_('[CorreccionGuerra] _cargarOverlayCorreccionesGuerraPorClan (Correcciones_Guerra.csv)'); // §PF630
   var mapa = _cargarOverlayCorreccionesGuerraPorClan(); // FIX 29-sep-2026: una fila por clan, no la vista sumada
+  _medidorTermina_('[CorreccionGuerra] _cargarOverlayCorreccionesGuerraPorClan', tMedOv_, Object.keys(mapa).length + ' clave(s)');
   var ahora = Utilities.formatDate(new Date(), Session.getScriptTimeZone() || 'GMT-5', 'yyyy-MM-dd HH:mm:ss');
 
   var aplicadas = 0, omitidas = 0, sinCambios = 0;
@@ -35464,12 +35574,25 @@ function _aplicarCorreccionesGuerraImpl(correcciones, opciones) {
   catch (eNomC) { Logger.log('[CorreccionGuerra] Caso C: no se pudieron leer los nombres de los clanes Terna (' + (eNomC.message || eNomC) + '); el caso C no se evalúa en esta corrida.'); }
   var memoPosible = {}; // §PF313: memoria de _cgwSemanaEsPosible_() para no repetir cálculos en un lote grande
   var indiceAtaqueTerna = _cgwIndiceAtaqueTerna_(mapa, correcciones, _getTemporadaOffsetRoyaleApi()); // §PF343
+  _medidorMarca_('[CorreccionGuerra] índice de ataques Terna armado'); // §PF630
   var cacheJsonTerna = {}, contradiccionesExternasIgnoradas = 0; // §PF343
   var visitasPerfil = {}; // §PF552: por tag, filas del perfil recibidas en este envío ({ filas, aplicadas, sinCambios }); se registra en Visitas_Perfil.csv al final
+  var tMedIc_ = _medidorEmpieza_('[CorreccionGuerra] _gdsLeerIndiceComprobadas_ (Guerra_Desglose.csv)'); // §PF630
   var indiceComprobadas = _gdsLeerIndiceComprobadas_(), avisadasComprobadas = {}, nAvisosComprobadas = 0; // §PF437 F4: solo avisa, no protege
+  _medidorTermina_('[CorreccionGuerra] _gdsLeerIndiceComprobadas_', tMedIc_);
   var aceptadasClanTerminado = [], aceptadasClanTerminadoTotal = 0; // §PF357: filas que solo cuadran suponiendo ataques sin fame por clan terminado (sin verificar)
   var aceptadasClanTerminadoVerificadas = 0, cacheCierreCrr = { leidas: {}, n: 0 }; // §PF357: cuántas se verificaron con los currentriverrace de Drive
+  // §PF630: dónde se va el tiempo del bucle. Acumuladores por llamada y un latido cada 15 s (en el registro del 2-dic los doPost pasaban 4 a 6 min aquí sin una sola línea).
+  CGW_MED_ = { jsonN: 0, jsonMs: 0, cierreN: 0, cierreMs: 0 };
+  var medAc_ = { comprobadasMs: 0, posibleMs: 0 }, medUltLatido_ = Date.now(), tMedLoop_ = Date.now(), tMedX_ = 0;
+  _medidorMarca_('[CorreccionGuerra] empieza el bucle de ' + correcciones.length + ' fila(s) (preparación ' + Math.round((Date.now() - tCgIni_) / 100) / 10 + ' s)');
   for (var i = 0; i < correcciones.length; i++) {
+    if (Date.now() - medUltLatido_ >= 15000) {
+      medUltLatido_ = Date.now();
+      Logger.log('[CorreccionGuerra][t] latido: fila ' + i + ' de ' + correcciones.length + ' a los ' + Math.round((medUltLatido_ - tMedLoop_) / 1000) + ' s del bucle | acumulado: días comprobados ' +
+        Math.round(medAc_.comprobadasMs / 100) / 10 + ' s, semana posible ' + Math.round(medAc_.posibleMs / 100) / 10 + ' s, JSON individual ' + CGW_MED_.jsonN + ' lectura(s) ' +
+        Math.round(CGW_MED_.jsonMs / 100) / 10 + ' s, cierre de clan ' + CGW_MED_.cierreN + ' lectura(s) ' + Math.round(CGW_MED_.cierreMs / 100) / 10 + ' s | aplicadas ' + aplicadas + ', sin cambios ' + sinCambios + ' | ' + _medidorEjec_());
+    }
     var c = correcciones[i] || {};
     var tag = String(c.tag || '').trim();
     var temporadaRoyale = Number(c.temporadaRoyaleApi);
@@ -35498,7 +35621,9 @@ function _aplicarCorreccionesGuerraImpl(correcciones, opciones) {
     var existente = mapa[clave];
     if (!avisadasComprobadas[clave]) {   // §PF437 F4: la corrección reemplaza el total de la semana, así que alcanza a los cuatro días
       avisadasComprobadas[clave] = true;
+      tMedX_ = Date.now();
       var tocadasCompr = _gdsDiasComprobadosTocados_(indiceComprobadas, temporadaPropia, semana, tag, clanTag, 0, 3);
+      medAc_.comprobadasMs += Date.now() - tMedX_; // §PF630
       if (tocadasCompr.length) {
         nAvisosComprobadas++;
         if (nAvisosComprobadas <= 20) Logger.log('[Corrección guerra] AVISO: ' + clave + ' toca ' + tocadasCompr.length + ' día(s) comprobado(s) en ' + GDS_CSV_NOMBRE + ' (' + tocadasCompr.map(function (x) { return x.dia + ' ' + x.estado; }).join(', ') + '). Se aplica igual; vuelve a correr generarGuerraDesglose() para recalcular.');
@@ -35568,7 +35693,9 @@ function _aplicarCorreccionesGuerraImpl(correcciones, opciones) {
     var nombreCasoC = String(c.clanPerfilNombre || '').trim();
     var casoC = !!(clanTag === '' && !_normalizarClanTagCorreccion(c.clanPerfil) && nombreCasoC && nombresTernaCasoC[nombreCasoC.toLowerCase()] === true && !yaGuardadaIgual); // clan-por-nombre-ok: caso C = nombre de Terna sin enlace
     // §PF357: antes de decir «no cabe» se prueba el caso del clan que cruzó la meta el domingo (hasta 4 ataques sin fame; _cgwSemanaPosibleClanTerminado_).
+    tMedX_ = Date.now();
     var sinFameG = yaGuardadaIgual ? 0 : _cgwSemanaPosibleClanTerminado_(ataquesSemana, fame, barcosFinal, memoPosible);
+    medAc_.posibleMs += Date.now() - tMedX_; // §PF630
     var noCabeSemana = !yaGuardadaIgual && sinFameG < 0;
     var hayConflicto = mismoNivelDiscrepa || noCabeSemana || casoC || (valoresDistintos && !(clanTag === '' && fuenteGuardada === 'perfil' && fuenteEntrante === 'perfil'));
     // §PF343 (2-nov-2026, regla de la usuaria): la fila del perfil de un clan que NO es Terna solo genera contradicción si hay registro de que el jugador hizo al
@@ -35662,6 +35789,8 @@ function _aplicarCorreccionesGuerraImpl(correcciones, opciones) {
   }
 
   Logger.log('[CorreccionGuerra][t] bucle de ' + correcciones.length + ' fila(s): ' + Math.round((Date.now() - tCgIni_) / 1000) + ' s en total desde el inicio (aplicadas ' + aplicadas + ', sin cambios ' + sinCambios + ').');
+  Logger.log('[CorreccionGuerra][t] bucle, desglose: días comprobados ' + Math.round(medAc_.comprobadasMs / 100) / 10 + ' s; semana posible ' + Math.round(medAc_.posibleMs / 100) / 10 + ' s; JSON individual de Drive ' + CGW_MED_.jsonN + ' lectura(s) en ' +
+    Math.round(CGW_MED_.jsonMs / 100) / 10 + ' s; verificación de cierre de clan ' + CGW_MED_.cierreN + ' lectura(s) en ' + Math.round(CGW_MED_.cierreMs / 100) / 10 + ' s; bucle completo ' + Math.round((Date.now() - tMedLoop_) / 100) / 10 + ' s. ' + _medidorEjec_()); // §PF630
   // FIX (29-sep-2026, Fase 15 tanda 1, AVISO 4): jugador-semana del lote con [→ Contexto_Base_Web.md §18B101]
   var revisarManual = [];
   var triples = {};
@@ -35688,12 +35817,15 @@ function _aplicarCorreccionesGuerraImpl(correcciones, opciones) {
     }
   });
 
+  _medidorMarca_('[CorreccionGuerra] aviso «revisar a mano» armado (' + Object.keys(triples).length + ' jugador(es)-semana)'); // §PF630
   var avisos = [];
   // §PF313: lo que no se resolvió solo va a Revision_Guerra.csv con Estado «Pendiente». Un fallo aquí no afecta a lo ya decidido: se avisa.
   var resultadoRevision = null, avisoRevision = '';
   if (revisionContradicciones.length) {
     try {
+      var tMedRev_ = _medidorEmpieza_('[CorreccionGuerra] _registrarRevisionGuerra_ (' + revisionContradicciones.length + ' fila(s))'); // §PF630
       resultadoRevision = _registrarRevisionGuerra_(revisionContradicciones);
+      _medidorTermina_('[CorreccionGuerra] _registrarRevisionGuerra_', tMedRev_);
     } catch (eRevC) {
       avisoRevision = 'Contradicciones: no se pudo escribir Revision_Guerra.csv (' + (eRevC.message || eRevC) + ').';
       Logger.log('[CorreccionGuerra] ' + avisoRevision);
@@ -35703,14 +35835,20 @@ function _aplicarCorreccionesGuerraImpl(correcciones, opciones) {
   if (aplicadas > 0 && opciones && opciones.diferirPropagacion && _cgwProgramarPropagacion_()) {
     // §PF628: el cierre pesado (generarBackupGuerraSemanalCSV + actualizarControl2) ya no corre dentro de la petición web: pasaba de 2 min y, junto al bucle, cortaba el doPost a los 361 s. Las filas quedan con Implementación «No» y la continuación las pasa a «Sí» al terminar.
     for (var kd = 0; kd < clavesTocadas.length; kd++) mapa[clavesTocadas[kd]].implementacion = 'No';
+    var tMedG1_ = _medidorEmpieza_('[CorreccionGuerra] _guardarOverlayCorreccionesGuerra (envío con propagación diferida)'); // §PF630
     _guardarOverlayCorreccionesGuerra(mapa);
+    _medidorTermina_('[CorreccionGuerra] _guardarOverlayCorreccionesGuerra', tMedG1_);
     propagacionDiferida = true;
     Logger.log('[CorreccionGuerra][t] overlay guardado a los ' + Math.round((Date.now() - tCgIni_) / 1000) + ' s; Control_2 y el semanal se recalculan en una continuación aparte.');
   } else if (aplicadas > 0) {
+    var tMedG2_ = _medidorEmpieza_('[CorreccionGuerra] _guardarOverlayCorreccionesGuerra (cierre dentro de la petición)'); // §PF630
     _guardarOverlayCorreccionesGuerra(mapa);
+    _medidorTermina_('[CorreccionGuerra] _guardarOverlayCorreccionesGuerra', tMedG2_);
     var falloAlgunaPropagacion = false;
     try {
+      var tMedSem_ = _medidorEmpieza_('[CorreccionGuerra] generarBackupGuerraSemanalCSV'); // §PF630
       generarBackupGuerraSemanalCSV(); // 23_Control2_GuerraSemanal.gs — aplica el overlay al recalcular
+      _medidorTermina_('[CorreccionGuerra] generarBackupGuerraSemanalCSV', tMedSem_);
     } catch (e1) {
       falloAlgunaPropagacion = true;
       var avisoCsv = 'Overlay guardado pero generarBackupGuerraSemanalCSV() falló: ' + e1.message;
@@ -35718,7 +35856,9 @@ function _aplicarCorreccionesGuerraImpl(correcciones, opciones) {
       avisos.push(avisoCsv);
     }
     try {
+      var tMedC2_ = _medidorEmpieza_('[CorreccionGuerra] actualizarControl2'); // §PF630
       actualizarControl2(); // 23_Control2_GuerraSemanal.gs — aplica el overlay a la hoja
+      _medidorTermina_('[CorreccionGuerra] actualizarControl2', tMedC2_);
     } catch (e2) {
       falloAlgunaPropagacion = true;
       // FIX (13-ago-2026, pedido del usuario: "Control_2 solo actualiza [→ Contexto_Base_Web.md §18B102]
@@ -35731,12 +35871,15 @@ function _aplicarCorreccionesGuerraImpl(correcciones, opciones) {
     for (var k = 0; k < clavesTocadas.length; k++) {
       mapa[clavesTocadas[k]].implementacion = falloAlgunaPropagacion ? 'No' : 'Sí';
     }
+    var tMedG3_ = _medidorEmpieza_('[CorreccionGuerra] _guardarOverlayCorreccionesGuerra (Implementación Sí/No)'); // §PF630
     _guardarOverlayCorreccionesGuerra(mapa);
+    _medidorTermina_('[CorreccionGuerra] _guardarOverlayCorreccionesGuerra', tMedG3_);
   }
 
   // §PF552: deja constancia de los perfiles visitados, hayan cambiado o no. Un fallo aquí no afecta a lo ya aplicado: se avisa en el registro.
   var visitasRes = null;
-  try { visitasRes = _registrarVisitasPerfil_(visitasPerfil, ahora); }
+  var tMedVis_ = _medidorEmpieza_('[CorreccionGuerra] _registrarVisitasPerfil_'); // §PF630
+  try { visitasRes = _registrarVisitasPerfil_(visitasPerfil, ahora); _medidorTermina_('[CorreccionGuerra] _registrarVisitasPerfil_', tMedVis_); }
   catch (eVisitas) { Logger.log('[CorreccionGuerra] AVISO: no se pudo registrar ' + CGW_VISITAS_PERFIL_CSV + ' (' + (eVisitas.message || eVisitas) + '). La corrección ya se aplicó.'); }
 
   Logger.log('[CorreccionGuerra] Aplicadas: ' + aplicadas + ', sin cambios: ' + sinCambios + ', omitidas: ' + omitidas +
@@ -41670,7 +41813,15 @@ function _aplicarHistorialGuerra(candidatosPayload) {
   var itemsGrupal = []; // se escriben todos juntos al final (un solo CSV grupal por petición) [→ Contexto_Base_Web.md §PF068]
   var tagsConExternas = []; // §PF397: jugadores de este lote con filas de un clan externo; después del guardado se revisan contra las alertas de clanes sospechosos
 
+  // §PF630: el 30-nov los doPost de este endpoint pasaron 5 min en silencio (cada JSON individual es una lectura y una escritura de Drive, y el conteo de «[Archivo]» se apaga a los 20 s).
+  var tHgIni_ = _medidorEmpieza_('[HistorialGuerra][Endpoint] _aplicarHistorialGuerra: ' + candidatosPayload.length + ' jugador(es) con JSON individual');
+  var hgUltLatido_ = Date.now(), hgMsIndividual_ = 0, hgLentoMax_ = 0, hgLentoTag_ = '';
   for (var c = 0; c < candidatosPayload.length; c++) {
+    if (Date.now() - hgUltLatido_ >= 15000) {
+      hgUltLatido_ = Date.now();
+      Logger.log('[HistorialGuerra][t] latido: jugador ' + c + ' de ' + candidatosPayload.length + ' a los ' + Math.round((hgUltLatido_ - tHgIni_) / 1000) + ' s | JSON individual acumulado ' +
+        Math.round(hgMsIndividual_ / 100) / 10 + ' s (más lento ' + Math.round(hgLentoMax_ / 100) / 10 + ' s: ' + hgLentoTag_ + ') | ' + _medidorEjec_());
+    }
     var cand = candidatosPayload[c] || {};
     var tag = String(cand.tag || '').trim().toUpperCase();
     if (!tag) continue;
@@ -41732,7 +41883,11 @@ function _aplicarHistorialGuerra(candidatosPayload) {
         registrosGuardados++;
       }
       // JSON individual: una lectura y, si cambió algo, una escritura por jugador.
+      var tHgJ_ = Date.now(); // §PF630
       _guardarRegistrosHistorialGuerraIndividual(tag, nombre, clanDelJugador || clanExternoDelJugador, registrosDelJugador);
+      var msHgJ_ = Date.now() - tHgJ_;
+      hgMsIndividual_ += msHgJ_;
+      if (msHgJ_ > hgLentoMax_) { hgLentoMax_ = msHgJ_; hgLentoTag_ = tag; }
       procesados++;
     } catch (e) {
       errores.push({ tag: tag, error: e.message });
@@ -41740,12 +41895,16 @@ function _aplicarHistorialGuerra(candidatosPayload) {
     }
   }
 
+  _medidorTermina_('[HistorialGuerra][Endpoint] bucle de JSON individual', tHgIni_, procesados + ' jugador(es); lectura+escritura de Drive ' + Math.round(hgMsIndividual_ / 100) / 10 + ' s; el más lento ' + Math.round(hgLentoMax_ / 100) / 10 + ' s (' + hgLentoTag_ + ')'); // §PF630
   // CSV grupal: una lectura y una escritura para toda la petición.
+  var tHgGr_ = _medidorEmpieza_('[HistorialGuerra][Endpoint] CSV grupal (' + itemsGrupal.length + ' registro(s))'); // §PF630
   var grupal = _actualizarFilasHistorialGuerraGrupalLote(itemsGrupal);
+  _medidorTermina_('[HistorialGuerra][Endpoint] CSV grupal', tHgGr_, grupal.sinLock ? 'sin lock' : ('cambios ' + grupal.cambios));
 
   // JSON grupal por clan (§PF321): solo lo que viene del Log; un fallo aquí no afecta a lo ya guardado.
   var jsonGrupal = { guardados: 0, cambios: 0, conflictos: 0, ignorados: 0, sinLock: false };
-  try { jsonGrupal = _actualizarJsonGrupalClanesLote(itemsGrupal); }
+  var tHgJg_ = _medidorEmpieza_('[HistorialGuerra][Endpoint] JSON grupal por clan'); // §PF630
+  try { jsonGrupal = _actualizarJsonGrupalClanesLote(itemsGrupal); _medidorTermina_('[HistorialGuerra][Endpoint] JSON grupal por clan', tHgJg_); }
   catch (eJg) { Logger.log('[HistorialGuerra][JSON grupal] Error: ' + eJg.message); }
 
   // §PF397 (6-nov-2026): si el lote trajo filas de un clan externo, se suman al archivo del clan y a las alertas los jugadores que estuvieron en un clan sospechoso (rival, Conflictos o vetado), para que el ⚠️ salga sin esperar a la corrida semanal del índice. Va después de los demás locks y nunca hace fallar el guardado.
@@ -41975,15 +42134,20 @@ function _actualizarFilasHistorialGuerraGrupalLote(items) {
   if (!items || !items.length) return res;
 
   var lock = LockService.getScriptLock();
-  if (!lock.tryLock(30000)) {
+  var tHgLock_ = _medidorEmpieza_('[HistorialGuerra][Grupal] esperar el candado de script (hasta 30 s)'); // §PF630
+  var obtuvoLockHg_ = lock.tryLock(30000);
+  _medidorTermina_('[HistorialGuerra][Grupal] espera del candado', tHgLock_, obtuvoLockHg_ ? 'obtenido' : 'NO obtenido');
+  if (!obtuvoLockHg_) {
     Logger.log('[HistorialGuerra][Grupal] No se pudo obtener el lock — se omiten ' + items.length +
                ' actualización(es) del CSV grupal para evitar pisar otra escritura en curso.');
     res.sinLock = true;
     return res;
   }
   try {
+    var tHgLee_ = _medidorEmpieza_('[HistorialGuerra][Grupal] leer y parsear HistorialGuerra_Grupal.csv'); // §PF630
     var csvText = _loadHistorialGuerraGrupalCSV();
     var filas = csvText ? _parseCSV(csvText) : [HISTORIAL_GUERRA_GRUPAL_ENCABEZADOS.slice()];
+    _medidorTermina_('[HistorialGuerra][Grupal] leer y parsear el CSV', tHgLee_, filas.length + ' fila(s)');
     if (!filas.length) filas = [HISTORIAL_GUERRA_GRUPAL_ENCABEZADOS.slice()];
 
     for (var i = 0; i < items.length; i++) {
@@ -41998,7 +42162,9 @@ function _actualizarFilasHistorialGuerraGrupalLote(items) {
     }
 
     if (res.cambios > 0) {
+      var tHgSv_ = _medidorEmpieza_('[HistorialGuerra][Grupal] guardar HistorialGuerra_Grupal.csv (' + res.cambios + ' cambio(s))'); // §PF630
       _saveHistorialGuerraGrupalCSV(_encodeCSV(filas));
+      _medidorTermina_('[HistorialGuerra][Grupal] guardar el CSV', tHgSv_);
       res.guardado = true;
     }
   } catch (e) {
