@@ -101,7 +101,9 @@ function syncDirectorioCSV() {
   var headers = DC_HEADERS_60_COLS;
 
   // Filas combinadas Directorio+Players+Links, ya en formato DC (60 cols).
+  var tMedDir_ = _medidorEmpieza_('[Backup] Directorio: _leerDirectorioFisicoComoDC (hojas Directorio, Players y Links)'); // §PF630: el 2-dic runSyncCSV pasó 5,5 min en este paso sin una línea
   var filasDC = _leerDirectorioFisicoComoDC(ss);
+  _medidorTermina_('[Backup] Directorio: _leerDirectorioFisicoComoDC', tMedDir_, filasDC.length + ' fila(s)');
 
   // Prefijo y Celular NUNCA deben exportarse con el formato visual.
   for (var i = 0; i < filasDC.length; i++) {
@@ -121,7 +123,9 @@ function syncDirectorioCSV() {
   var shLinks = ss.getSheetByName(CFG.SHEETS.LINKS);
   if (shLinks && shLinks.getLastRow() >= 2) {
     var numFilasLinks = shLinks.getLastRow() - 1;
+    var tMedLn_ = _medidorEmpieza_('[Backup] Directorio: _extraerValoresConLinksReales de la hoja Links (' + numFilasLinks + ' fila(s))'); // §PF630
     var linksConUrls = _extraerValoresConLinksReales(shLinks, numFilasLinks + 1, LINKS_TOTAL_COLS);
+    _medidorTermina_('[Backup] Directorio: _extraerValoresConLinksReales', tMedLn_);
     var CAMPOS_LINK = ['WSP', 'ROYALE_API', 'DECK', 'DECK_2', 'CW_STATS', 'RENDER'];
     for (var l = 1; l < linksConUrls.length; l++) {
       var tagLink = String(linksConUrls[l][LC.TAG - 1] || '').trim().toUpperCase();
@@ -139,7 +143,9 @@ function syncDirectorioCSV() {
   var shAdm = ss.getSheetByName(CFG.SHEETS.ADMINISTRADORES);
   if (shAdm && shAdm.getLastRow() >= 2) {
     var lastRowAdm = shAdm.getLastRow();
+    var tMedAd_ = _medidorEmpieza_('[Backup] Directorio: leer la hoja Administradores (' + (lastRowAdm - 1) + ' fila(s))'); // §PF630
     var admData = shAdm.getRange(2, 1, lastRowAdm - 1, ADMINISTRADORES_TOTAL_COLS).getValues();
+    _medidorTermina_('[Backup] Directorio: leer Administradores', tMedAd_);
     for (var a = 0; a < admData.length; a++) {
       var tagAdm = String(admData[a][AC.TAG - 1] || '').trim().toUpperCase();
       if (!tagAdm) continue;
@@ -157,7 +163,9 @@ function syncDirectorioCSV() {
   }
 
   var data = [headers].concat(filasDC);
+  var tMedSv_ = _medidorEmpieza_('[Backup] Directorio: _saveCSVToDrive(Backup_Directorio.csv, ' + data.length + ' fila(s))'); // §PF630
   _saveCSVToDrive('Backup_Directorio.csv', _encodeCSV(data));
+  _medidorTermina_('[Backup] Directorio: _saveCSVToDrive', tMedSv_);
   Logger.log('[Backup] Backup_Directorio.csv sincronizado (' + filasDC.length + ' registros, 60 columnas formato DC, Cat_disp/Clanes_Admin tomadas de Administradores).');
 }
 
@@ -1504,6 +1512,10 @@ function _formatFechaCanonica(dateVal, forzarConHora) {
 // ----- Guardar CSV en Drive: conteo, verificación y reverificación -----
 
 function _saveCSVToDrive(filename, content) {
+  // §PF630: escritor común de los CSV. Los grandes (300 000 caracteres o más: Backup_Guerra, Correcciones_Guerra, Correcciones_Nuevos…) dejan EMPIEZA y TERMINÓ; los chicos solo avisan si tardan 5 s o más.
+  var tMedCsvSv_ = Date.now();
+  var grandeMedCsv_ = (typeof content === 'string' && content.length >= 300000);
+  if (grandeMedCsv_) _medidorEmpieza_('_saveCSVToDrive(' + filename + ', ' + content.length + ' caracteres)');
   content = _agregarIdAInformeCSV_(filename, content); // PF238 (29-oct-2026): los informes llevan una columna ID al final; no toca respaldos ni hojas
   var hit = _csvBuscarArchivo_(filename); // nunca crea una copia si el archivo ya existe en alguna subcarpeta [→ Contexto_Base_Web.md §01B158]
   var destino = _csvDestinoDe_(filename); // PF185: incluye la subcarpeta de Informes ('Informes/Cruce_Meta')
@@ -1525,6 +1537,8 @@ function _saveCSVToDrive(filename, content) {
   _CSV_MEM_[filename] = content;
   _csvEscritosEnEjecucion_[filename] = content; // PF291: para _reverificarCsvEscritos_()
   _csvEscritosTs_[filename] = Date.now();
+  if (grandeMedCsv_) _medidorTermina_('_saveCSVToDrive(' + filename + ')', tMedCsvSv_);
+  else if (Date.now() - tMedCsvSv_ >= 5000) Logger.log('[CSV][medidor] guardar ' + filename + ' tardó ' + _medidorSeg_(Date.now() - tMedCsvSv_) + ' s | ' + _medidorEjec_());
 }
 
 /**

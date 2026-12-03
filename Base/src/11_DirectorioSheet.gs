@@ -93,6 +93,7 @@ function updateDirectorioSheet() {
   Logger.log('[Dir] Iniciando updateDirectorioSheet...');
   var _tDir0 = Date.now(); // PF311 parte A: el 29-oct este paso pasó 2 min 39 s sin escribir nada; las líneas [Dir][t] dejan ver qué tramo se come el tiempo
   function _marcaDir(tramo) { Logger.log('[Dir][t] tras ' + tramo + ': ' + Math.round((Date.now() - _tDir0) / 1000) + ' s (quedan ' + Math.round(_msRestantesDeEjecucion_() / 1000) + ' s en la ejecución)'); }
+  function _iniDir(tramo) { Logger.log('[Dir][t] EMPIEZA ' + tramo + ' (lleva ' + Math.round((Date.now() - _tDir0) / 1000) + ' s; quedan ' + Math.round(_msRestantesDeEjecucion_() / 1000) + ' s en la ejecución)'); } // §PF630: sin esta línea, un corte dentro del tramo no dice cuál era
 
   for (var i = 0; i < CFG.TERNA_TAGS.length; i++) {
     if (!_getClanCache(CFG.TERNA_TAGS[i])) {
@@ -152,9 +153,14 @@ function updateDirectorioSheet() {
   }
 
   // Snapshot de Inactivos (29 columnas propias, incluye Comentario, + 31 [→ Contexto_Base_Web.md §11B011]
+  _iniDir('leer el snapshot de Inactivos para la reactivación'); // §PF630
   var inactivosPorTag = _leerInactivosParaReactivacion(ss);
+  _marcaDir('leer el snapshot de Inactivos para la reactivación');
 
+  _iniDir('detectar multicuentas');
   var multiData = _detectarMulticuentas(existingRows, csvMap, activosPorTag, colIdxMap, inactivosPorTag);
+  _marcaDir('detectar multicuentas');
+  _iniDir('armar las filas del Directorio (_construirFilasDirectorio)');
   var resultadoDirectorio = _construirFilasDirectorio(activosPorTag, existingRows, csvMap, multiData, ss, colIdxMap, inactivosPorTag, playersPorTag, linksPorTag);
   var todasFilas = resultadoDirectorio.filas;
   _marcaDir('armar las filas del Directorio');
@@ -185,18 +191,30 @@ function updateDirectorioSheet() {
   _escribirDirectorio(sh, todasFilas);
   _marcaDir('escribir la hoja Directorio');
   // FASE B3 (16/07/2026): poblar Players y Links con el mismo modelo de 60 [→ Contexto_Base_Web.md §11B012]
+  _iniDir('escribir la hoja Players'); // §PF630
   _escribirPlayers(ss, todasFilas);
+  _marcaDir('escribir la hoja Players');
+  _iniDir('escribir la hoja Links');
   _escribirLinks(ss, todasFilas);
   _marcaDir('escribir las hojas Players y Links');
+  _iniDir('desplegables del Directorio');
   _aplicarDropdownsDirectorio(sh, todasFilas.length);
+  _marcaDir('desplegables del Directorio');
+  _iniDir('formato condicional del Directorio');
   _aplicarFormatoCondicionalDirectorio(sh, todasFilas.length);
+  _marcaDir('formato condicional del Directorio');
   if (todasFilas.length > 0) {
+    _iniDir('bordes y centrado del Directorio');
     applyBorderCenter(sh.getRange(2, 1, todasFilas.length, DIR_SHEET_COLS));
+    _marcaDir('bordes y centrado del Directorio');
   }
   // FIX (04-ago-2026): "hay filas vacías que están conservando la validación [→ Contexto_Base_Web.md §11B013]
+  _iniDir('limpiar validaciones de filas vacías'); // §PF630
   _limpiarValidacionesFilasVaciasDirectorio(sh, todasFilas.length);
+  _marcaDir('limpiar validaciones de filas vacías');
 
   // FIX (17-ago-2026, pedido usuario): recrear el filtro nativo (embudo) de [→ Contexto_Base_Web.md §11B014]
+  _iniDir('recrear la tabla y el filtro del Directorio'); // §PF630
   _crearTabla(sh, 1, todasFilas.length + 1, DIR_SHEET_COLS, CFG.SHEETS.DIRECTORIO);
 
   // Poblar Inactivos con TODOS los inactivos (admin y no-admin), fila completa [→ Contexto_Base_Web.md §11B015]
@@ -205,7 +223,9 @@ function updateDirectorioSheet() {
 
   // Reactivación: retirar de Inactivos (hoja + ClanSystem_Backup_ [→ Contexto_Base_Web.md §11B016]
   if (resultadoDirectorio.tagsReactivados.length > 0) {
+    _iniDir('retirar de Inactivos a ' + resultadoDirectorio.tagsReactivados.length + ' reactivado(s)'); // §PF630
     _retirarDeInactivosPorReactivacion(ss, resultadoDirectorio.tagsReactivados);
+    _marcaDir('retirar de Inactivos a los reactivados');
   }
 
   Logger.log('[Dir] updateDirectorioSheet completado. Filas escritas: ' + todasFilas.length);
