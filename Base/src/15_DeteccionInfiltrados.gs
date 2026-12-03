@@ -1062,7 +1062,9 @@ function _generarIndiceClanesExternosUnaCorrida_() {
 
   // 1) Lectura de los JSON individuales (el avance va a Indice_Clanes_Externos_Parcial.json, nunca al índice completo).
   var tCarga = Date.now();
+  var tMedIc_ = _medidorEmpieza_('Índice de clanes: leer el avance guardado'); // §PF630: las pasadas cortadas no dejaban línea del tramo en curso
   var estado = _indiceClanesCargarParcial_();
+  _medidorTermina_('Índice de clanes: leer el avance guardado', tMedIc_, estado ? 'hay avance' : 'sin avance');
   var continuaba = !!estado;
   Logger.log('[IndiceClanes]   Avance guardado: ' + (estado ? (estado.lecturaCompleta === true ? 'la lectura de jugadores ya terminó' : Object.keys(estado.procesados).length + ' jugadores ya leídos') : 'no hay, se empieza de cero') + ' (cargado en ' + Math.round((Date.now() - tCarga) / 1000) + ' s).');
   var listos = 0;
@@ -1073,7 +1075,9 @@ function _generarIndiceClanesExternosUnaCorrida_() {
   } else {
     var carpeta = DriveApp.getFolderById(DRIVE_FOLDER_ID_ROYALEAPI_INDIVIDUAL);
     var tLista = Date.now();
+    tMedIc_ = _medidorEmpieza_('Índice de clanes: listar la carpeta de los JSON individuales de jugadores'); // §PF630
     var archivos = _getHistorialGuerraDriveIndexPorTag(carpeta);
+    _medidorTermina_('Índice de clanes: listar la carpeta de JSON individuales', tMedIc_, Object.keys(archivos).length + ' jugadores');
     var tags = Object.keys(archivos).sort();
     if (!tags.length) throw new Error('No se encontró ningún JSON individual de RoyaleAPI en Drive: no se genera nada para no pisar el índice anterior.');
     marca('Carpeta de JSON individuales listada: ' + tags.length + ' jugadores', tLista);
@@ -1085,10 +1089,15 @@ function _generarIndiceClanesExternosUnaCorrida_() {
 
     var hechosAhora = 0;
     var tLectura = Date.now();
+    var latidoMedIc_ = Date.now(); // §PF630
     for (var i = 0; i < tags.length; i++) {
       var tag = tags[i];
       if (estado.procesados[tag]) continue;
       if (_indiceClanesTiempoUsado_(inicio) > INDICE_CLANES_PRESUPUESTO_MS) break;
+      if (Date.now() - latidoMedIc_ >= 15000) { // §PF630: cada 15 s deja el jugador que va a leer; si hay un corte, se sabe cuál era
+        latidoMedIc_ = Date.now();
+        Logger.log('[Medidor] Índice de clanes: leyendo el JSON de ' + tag + ' (' + hechosAhora + ' leídos en esta pasada) | ' + _medidorEjec_());
+      }
       var registros = null;
       var tLeer = Date.now();
       try {
@@ -1112,7 +1121,9 @@ function _generarIndiceClanesExternosUnaCorrida_() {
     marca('Lectura de jugadores: ' + hechosAhora + ' leídos ahora, ' + listos + ' de ' + tags.length + ' en total', tLectura);
     if (listos < tags.length) {
       var tGuardarLect = Date.now();
+      tMedIc_ = _medidorEmpieza_('Índice de clanes: guardar el avance de la lectura'); // §PF630
       _indiceClanesGuardarParcial_(estado);
+      _medidorTermina_('Índice de clanes: guardar el avance de la lectura', tMedIc_);
       marca('Avance de la lectura guardado', tGuardarLect);
       Logger.log('[IndiceClanes] INCOMPLETO: ' + listos + ' de ' + tags.length + ' jugadores leídos (' + hechosAhora + ' en esta corrida' + (continuaba ? ', continuando el avance guardado' : '') + '). La siguiente corrida continúa donde se quedó (ver el registro de continuación); los archivos de clan y el índice anterior no se tocaron.');
       return false;
@@ -1124,11 +1135,15 @@ function _generarIndiceClanesExternosUnaCorrida_() {
   // 22-nov-2026: no se escribe en los archivos mientras haya Clanes_Externos aplazado de una reenumeración (47_Migraciones.gs): tendrían semanas con numeración nueva y el delta pendiente se sumaría otra vez.
   if (_reenumClanesExternosPendiente_()) { Logger.log('[IndiceClanes] INCOMPLETO: hay archivos de Clanes_Externos aplazados de la reenumeración; no se fusiona hasta que termine reenumerarClanesExternosPendientes().'); return false; }
   var tFusion = Date.now();
+  tMedIc_ = _medidorEmpieza_('Índice de clanes: fusionar los archivos de clan en la carpeta Clanes_Externos'); // §PF630
   var res = _clanesExternosEscribirPendientes_(estado, inicio, ahoraTxt);
+  _medidorTermina_('Índice de clanes: fusionar los archivos de clan', tMedIc_, res.creados + ' creados, ' + res.actualizados + ' actualizados, ' + res.sinCambios + ' sin cambios, ' + res.pendientes + ' pendientes');
   marca('Archivos de clan: ' + res.creados + ' creados, ' + res.actualizados + ' actualizados, ' + res.sinCambios + ' sin cambios, ' + res.pendientes + ' pendientes', tFusion);
   if (res.pendientes > 0) {
     var tGuardarFus = Date.now();
+    tMedIc_ = _medidorEmpieza_('Índice de clanes: guardar el avance de los archivos de clan'); // §PF630
     _indiceClanesGuardarParcial_(estado);
+    _medidorTermina_('Índice de clanes: guardar el avance de los archivos de clan', tMedIc_);
     marca('Avance de los archivos de clan guardado', tGuardarFus);
     Logger.log('[IndiceClanes] INCOMPLETO: los ' + listos + ' jugadores ya están leídos; faltan ' + res.pendientes + ' de ' + res.total + ' archivos de clan (en esta corrida: ' + res.creados + ' creados, ' + res.actualizados + ' actualizados, ' + res.sinCambios + ' sin cambios' + (res.fallos ? ', ' + res.fallos + ' con error' : '') + '). La siguiente corrida continúa donde se quedó (ver el registro de continuación).');
     return false;
@@ -1137,20 +1152,30 @@ function _generarIndiceClanesExternosUnaCorrida_() {
   // 3) Todo fusionado: se reemplaza el respaldo (índice y CSV), se actualizan las alertas y se retira el avance.
   var tCierre = Date.now();
   var legado = _indiceClanesLegadoDe_(estado);
+  tMedIc_ = _medidorEmpieza_('Índice de clanes (cierre): guardar el índice completo'); // §PF630
   _guardarIndiceClanes_(legado);
+  _medidorTermina_('Índice de clanes (cierre): guardar el índice completo', tMedIc_);
   marca('Cierre: índice completo guardado', tCierre); tCierre = Date.now();
+  tMedIc_ = _medidorEmpieza_('Índice de clanes (cierre): guardar el respaldo en CSV');
   _saveCSVToDrive(INDICE_CLANES_CSV, _encodeCSV(_indiceClanesAFilasCsv_(legado)));
+  _medidorTermina_('Índice de clanes (cierre): guardar el respaldo en CSV', tMedIc_);
   marca('Cierre: respaldo en CSV guardado', tCierre); tCierre = Date.now();
+  tMedIc_ = _medidorEmpieza_('Índice de clanes (cierre): guardar el resumen de clanes');
   _resumenClanesGuardar_(_resumenClanesArmar_(legado)); // §PF378 (19-nov-2026): fuente de la tarjeta «Clanes externos»
+  _medidorTermina_('Índice de clanes (cierre): guardar el resumen de clanes', tMedIc_);
   marca('Cierre: resumen de clanes guardado', tCierre); tCierre = Date.now();
+  tMedIc_ = _medidorEmpieza_('Índice de clanes (cierre): guardar las firmas y retirar el avance');
   res.firmas.ultimaCompleta = ahoraTxt;
   _clanesExternosFirmasGuardar_(res.firmas);
   _clanesExternosListoCache_ = ahoraTxt;
   _indiceClanesBorrarParcial_();
+  _medidorTermina_('Índice de clanes (cierre): guardar las firmas y retirar el avance', tMedIc_);
   marca('Cierre: firmas guardadas y avance retirado', tCierre); tCierre = Date.now();
   // §PF375: con el índice recién completo se actualizan las alertas de clanes sospechosos; si falla, el índice ya quedó guardado. §PF378: las alertas leen los archivos de clan que acaban de quedar completos (no el respaldo).
+  tMedIc_ = _medidorEmpieza_('Índice de clanes (cierre): actualizar las alertas de clanes sospechosos'); // §PF630
   try { _alertasClanesActualizar_('índice'); }
   catch (eAlertas) { Logger.log('[AlertasClanes] No se pudieron actualizar tras generar el índice: ' + eAlertas.message); }
+  _medidorTermina_('Índice de clanes (cierre): actualizar las alertas', tMedIc_);
   marca('Cierre: alertas de clanes sospechosos actualizadas', tCierre);
   Logger.log('[IndiceClanes] COMPLETO: ' + listos + ' jugadores leídos, ' + legado.totalClanes + ' clanes externos' + (estado.ilegibles.length ? ', ' + estado.ilegibles.length + ' JSON ilegibles' : '') + '. Archivos de clan (' + CLANES_EXTERNOS_CARPETA + ' en Otros): ' + res.creados + ' creados, ' + res.actualizados + ' actualizados, ' + res.sinCambios + ' sin cambios' + (res.ilegiblesApartados ? ', ' + res.ilegiblesApartados + ' ilegibles apartados' : '') + '. Respaldo: ' + INDICE_CLANES_JSON + ' (Otros) y ' + INDICE_CLANES_CSV + '.');
   return true;
@@ -1180,8 +1205,10 @@ function _indiceClanesCorrerProgramado_() {
   var completo = false;
   // §PF510: activador de seguridad. Si Apps Script mata la pasada por tiempo (ocurrió el 18-nov-2026 con 7 085 clanes), no hay catch que valga y la cadena se cortaba hasta el martes siguiente; este activador la retoma. Al terminar la pasada se reemplaza (incompleta) o se borra (completa o con error atrapado).
   try {
+    var tMedAc_ = _medidorEmpieza_('Índice de clanes: dejar el activador de seguridad'); // §PF630: ScriptApp puede tardar
     _borrarTriggersDeContinuacion(INDICE_CLANES_HANDLER_CONT);
     ScriptApp.newTrigger(INDICE_CLANES_HANDLER_CONT).timeBased().after(INDICE_CLANES_SEGURIDAD_MS).create();
+    _medidorTermina_('Índice de clanes: dejar el activador de seguridad', tMedAc_);
   } catch (eSeg) {
     Logger.log('[IndiceClanes] No se pudo dejar el activador de seguridad: ' + eSeg.message);
   }
@@ -1208,8 +1235,10 @@ function _indiceClanesCorrerProgramado_() {
     props.deleteProperty(INDICE_CLANES_CONT_PROP);
     return;
   }
+  var tMedAc2_ = _medidorEmpieza_('Índice de clanes: programar la continuación'); // §PF630
   _borrarTriggersDeContinuacion(INDICE_CLANES_HANDLER_CONT);
   ScriptApp.newTrigger(INDICE_CLANES_HANDLER_CONT).timeBased().after(INDICE_CLANES_CONT_ESPERA_MS).create();
+  _medidorTermina_('Índice de clanes: programar la continuación', tMedAc2_);
   Logger.log('[IndiceClanes] Corrida programada: el índice quedó incompleto; continúa en ' + Math.round(INDICE_CLANES_CONT_ESPERA_MS / 1000) + ' s (corrida ' + (n + 2) + ' de ' + INDICE_CLANES_CONT_MAX + ' como máximo).');
 }
 
@@ -1633,7 +1662,9 @@ function _clanExternoBuscar_(carpeta, mapa, tagClan) {
  * Devuelve { total, creados, actualizados, sinCambios, pendientes, fallos, ilegiblesApartados, firmas }: `pendientes` son los clanes que faltan (incluidos los que dieron error); la corrida del índice no se da por completa mientras haya alguno. Se detiene si hay CLANES_EXTERNOS_FALLOS_MAX errores.
  */
 function _clanesExternosEscribirPendientes_(estado, inicio, ahoraTxt) {
+  var tMedCe_ = _medidorEmpieza_('Clanes externos: leer las firmas guardadas'); // §PF630
   var firmas = _clanesExternosFirmasCargar_();
+  _medidorTermina_('Clanes externos: leer las firmas guardadas', tMedCe_, Object.keys(firmas.clanes).length + ' clanes con firma');
   var nuevas = {}, pendientes = [];
   for (var tagC in estado.clanes) {
     var sig = _clanExternoFirma_(estado.clanes[tagC]);
@@ -1644,24 +1675,39 @@ function _clanesExternosEscribirPendientes_(estado, inicio, ahoraTxt) {
   var res = { total: Object.keys(estado.clanes).length, creados: 0, actualizados: 0, sinCambios: 0, pendientes: pendientes.length, fallos: 0, ilegiblesApartados: 0, firmas: firmas };
   if (!pendientes.length) return res;
 
+  tMedCe_ = _medidorEmpieza_('Clanes externos: abrir la carpeta Clanes_Externos'); // §PF630
   var carpeta = _clanesExternosCarpeta_(true);
+  _medidorTermina_('Clanes externos: abrir la carpeta Clanes_Externos', tMedCe_);
   // §PF510: listar la carpeta entera cuesta según los archivos que ya existen (≈ los clanes con firma), no según los pendientes: con 7 000 archivos tardaba minutos en cada corrida, sin tope, y dejaba tiempo para pocos clanes. Solo se lista si hay muchos pendientes y pocos archivos; si no, se busca cada uno por nombre.
   var existentes = Object.keys(firmas.clanes).length;
-  var mapa = (pendientes.length > CLANES_EXTERNOS_LISTAR_DESDE && existentes <= CLANES_EXTERNOS_LISTAR_MAX_EXISTENTES) ? _clanesExternosListar_(carpeta, CLANES_EXTERNOS_LISTAR_LIMITE_MS) : null;
+  var listaraMedCe_ = (pendientes.length > CLANES_EXTERNOS_LISTAR_DESDE && existentes <= CLANES_EXTERNOS_LISTAR_MAX_EXISTENTES);
+  tMedCe_ = listaraMedCe_ ? _medidorEmpieza_('Clanes externos: listar la carpeta (' + existentes + ' archivo(s) existentes)') : 0; // §PF630
+  var mapa = listaraMedCe_ ? _clanesExternosListar_(carpeta, CLANES_EXTERNOS_LISTAR_LIMITE_MS) : null;
+  if (listaraMedCe_) _medidorTermina_('Clanes externos: listar la carpeta', tMedCe_, mapa ? 'listada' : 'abandonada, se busca por nombre');
   var sinGuardar = 0;
   var totalPendientes = pendientes.length;
   Logger.log('[IndiceClanes]   Archivos de clan: ' + totalPendientes + ' por fusionar' + (mapa ? ', carpeta listada' : ', cada archivo se busca por nombre') + ' (la pasada lleva ' + Math.round((Date.now() - inicio) / 1000) + ' s).'); // §PF537
+  var latidoMedCe_ = Date.now(); // §PF630
   for (var i = 0; i < pendientes.length; i++) {
     if (_indiceClanesTiempoUsado_(inicio) > INDICE_CLANES_PRESUPUESTO_MS) break;
     if (res.fallos >= CLANES_EXTERNOS_FALLOS_MAX) break;
     var tag = pendientes[i];
+    var tMedFile_ = Date.now(), tMedBus_ = 0, tMedLee_ = 0, tMedEsc_ = 0; // §PF630: desglose por archivo
+    if (Date.now() - latidoMedCe_ >= 15000) { // cada 15 s deja el clan que va a procesar; si hay un corte, se sabe cuál era
+      latidoMedCe_ = Date.now();
+      Logger.log('[Medidor] Clanes externos: procesando el archivo de ' + tag + ' (' + (totalPendientes - res.pendientes) + ' de ' + totalPendientes + ' hechos en esta pasada) | ' + _medidorEjec_());
+    }
     try {
       var nombreArchivo = _clanExternoNombreArchivo_(tag);
+      var tMedB0_ = Date.now();
       var archivo = _clanExternoBuscar_(carpeta, mapa, tag);
+      tMedBus_ = Date.now() - tMedB0_;
       var previo = null;
       if (archivo) {
         try {
+          var tMedL0_ = Date.now();
           previo = JSON.parse(archivo.getBlob().getDataAsString('UTF-8'));
+          tMedLee_ = Date.now() - tMedL0_;
         } catch (eLeer) {
           var apartado = nombreArchivo.replace(/\.json$/, '') + ' (ilegible ' + Utilities.formatDate(new Date(), 'America/Lima', 'yyyy-MM-dd HH.mm') + ').json';
           archivo.setName(apartado);
@@ -1676,6 +1722,7 @@ function _clanesExternosEscribirPendientes_(estado, inicio, ahoraTxt) {
         res.sinCambios++;
       } else {
         var texto = JSON.stringify(f.datos);
+        var tMedW0_ = Date.now();
         if (archivo) {
           archivo.setContent(texto);
           _asegurarEscrituraCompleta_(archivo, texto, nombreArchivo);
@@ -1686,12 +1733,16 @@ function _clanesExternosEscribirPendientes_(estado, inicio, ahoraTxt) {
           if (mapa) mapa[tag] = creado;
           res.creados++;
         }
+        tMedEsc_ = Date.now() - tMedW0_;
       }
+      if (Date.now() - tMedFile_ >= 5000) Logger.log('[Medidor] Clanes externos: el archivo de ' + tag + ' tardó ' + _medidorSeg_(Date.now() - tMedFile_) + ' s (buscar ' + _medidorSeg_(tMedBus_) + ' s, leer ' + _medidorSeg_(tMedLee_) + ' s, escribir ' + _medidorSeg_(tMedEsc_) + ' s) | ' + _medidorEjec_());
       firmas.clanes[tag] = nuevas[tag];
       res.pendientes--;
       sinGuardar++;
       if (sinGuardar >= 200) {
+        tMedCe_ = _medidorEmpieza_('Clanes externos: guardar las firmas (cada 200 archivos)'); // §PF630
         _clanesExternosFirmasGuardar_(firmas); sinGuardar = 0;
+        _medidorTermina_('Clanes externos: guardar las firmas', tMedCe_);
         Logger.log('[IndiceClanes]   Archivos de clan: ' + (totalPendientes - res.pendientes) + ' de ' + totalPendientes + ' hechos en esta pasada (la pasada lleva ' + Math.round((Date.now() - inicio) / 1000) + ' s).'); // §PF537
       }
     } catch (eClan) {
@@ -1699,7 +1750,9 @@ function _clanesExternosEscribirPendientes_(estado, inicio, ahoraTxt) {
       Logger.log('[IndiceClanes] No se pudo guardar el archivo del clan ' + tag + ': ' + eClan.message);
     }
   }
+  tMedCe_ = _medidorEmpieza_('Clanes externos: guardar las firmas (final de la pasada)'); // §PF630
   _clanesExternosFirmasGuardar_(firmas);
+  _medidorTermina_('Clanes externos: guardar las firmas', tMedCe_);
   return res;
 }
 
