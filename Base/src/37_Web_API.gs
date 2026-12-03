@@ -2627,9 +2627,12 @@ function _construirIngresosRecientesUnificado(dataDirPrefetch, ctxPrefetch, data
 // ----- Público: perfil del jugador y comparador -----
 
 // AVISOS ABIERTOS — TROFEOS DE GUERRA vs V_GUERRA (27-sep-2026). AVISO 9 RESUELTO: la barra 'Trofeos guerra' de Requisitos usaba DC.V_GUERRA (victorias de guerra, un conteo) en vez de trofeos/fame; ahora recibe `fameSemana` (GC.FAME de la hoja Guerra) y el parámetro se renombró a trofeosGuerra; DC.V_GUERRA no se tocó. AVISO 10 VERIFICACIÓN ABIERTA: el perfil a veces muestra '4 ataques' con '0 trofeos' el mismo día; PENDIENTE capturar Tag, fecha y valores de ATAQUES_HOY/FAME de la hoja Guerra antes de volver a atacar. Detalle en el .md. [→ Contexto_Base_Web.md §37B056]
-// _webProgresoRequisitos(clanNombre, ataquesSemana, trofeosGuerra, torneosTotal): compara ataques de la semana y trofeos de guerra contra CR_Lista (Ascensos y Descensos) de SU clan; FIX 27-sep-2026: tercer parámetro renombrado de vGuerra a trofeosGuerra (llamador pasa fameSemana); MIGRADO 14-sep-2026 a _getRequisitosCambioRangoBloqueCategoria() (par vigente de CR_Lista, sin respaldo a T_Requisitos desde 17-sep); `torneos` y `reaccion` eliminados; ataques pasa a ataquesMiembro/Veterano/Colider (perfil.html aún espera `ataques` plano); NUEVO 19-sep-2026: quinto parámetro ataquesExentos (4 por día opcional) que baja `requerido` y agrega `exentos`. Detalle en el .md. [→ Contexto_Base_Web.md §37B057]
+// _webProgresoRequisitos(clanNombre, ataquesSemana, trofeosGuerra, torneosTotal, ataquesExentos): PF640: con domingo opcional las medallas exigidas bajan al 75 %; compara ataques de la semana y trofeos de guerra contra CR_Lista (Ascensos y Descensos) de SU clan; FIX 27-sep-2026: tercer parámetro renombrado de vGuerra a trofeosGuerra (llamador pasa fameSemana); MIGRADO 14-sep-2026 a _getRequisitosCambioRangoBloqueCategoria() (par vigente de CR_Lista, sin respaldo a T_Requisitos desde 17-sep); `torneos` y `reaccion` eliminados; ataques pasa a ataquesMiembro/Veterano/Colider (perfil.html aún espera `ataques` plano); NUEVO 19-sep-2026: quinto parámetro ataquesExentos (4 por día opcional) que baja `requerido` y agrega `exentos`. Detalle en el .md. [→ Contexto_Base_Web.md §37B057]
 function _webProgresoRequisitos(clanNombre, ataquesSemana, trofeosGuerra, torneosTotal, ataquesExentos) {
   var exentos = Math.max(0, Number(ataquesExentos) || 0);
+  // PF640 (3-dic-2026, pedido de la usuaria): las medallas exigidas esta semana bajan al 75 % si el clan cruzó la meta antes del domingo (4 ataques exentos = 1 día de 4 = 1/4). [→ Contexto_Base_Web.md §PF640]
+  var factorMedallas = Math.max(0, 1 - exentos / 16);
+  function medallasRequeridas(q) { return _medallasExigidas_(q, factorMedallas); }
   // Bloque de un requisito de Ataques ({qty, activo} de CR_Lista) con la exención aplicada.
   function bloqueAtaques(req) {
     var q = Number(req.qty);
@@ -2651,9 +2654,9 @@ function _webProgresoRequisitos(clanNombre, ataquesSemana, trofeosGuerra, torneo
     }
     if (!deEsteClan) return null;
     return {
-      minTMiembro:     { requerido: deEsteClan.minTMiembro.qty,     activo: deEsteClan.minTMiembro.activo,     actual: trofeosGuerra },
-      minTVeterano:    { requerido: deEsteClan.minT.qty,             activo: deEsteClan.minT.activo,             actual: trofeosGuerra },
-      minTColider:     { requerido: deEsteClan.minTColider.qty,     activo: deEsteClan.minTColider.activo,     actual: trofeosGuerra },
+      minTMiembro:     { requerido: medallasRequeridas(deEsteClan.minTMiembro.qty), activo: deEsteClan.minTMiembro.activo, actual: trofeosGuerra },
+      minTVeterano:    { requerido: medallasRequeridas(deEsteClan.minT.qty),         activo: deEsteClan.minT.activo,         actual: trofeosGuerra },
+      minTColider:     { requerido: medallasRequeridas(deEsteClan.minTColider.qty), activo: deEsteClan.minTColider.activo, actual: trofeosGuerra },
       ataquesMiembro:  bloqueAtaques(deEsteClan.ataquesMiembro),
       ataquesVeterano: bloqueAtaques(deEsteClan.ataquesVeterano),
       ataquesColider:  bloqueAtaques(deEsteClan.ataquesColider),
