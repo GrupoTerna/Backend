@@ -3507,6 +3507,9 @@ function _getPromediosCRParaJugador(tag, semanas, ctxReal, porTagPrecalculado, d
     // 19-sep-2026: sumatoria real + exonerados + semanas evaluadas, para [→ Contexto_Base_Web.md §26B041]
     ataquesSuma:    datos ? (datos.ataquesSuma || 0) : 0,
     ataquesExentos: datos ? (datos.ataquesExentos || 0) : 0,
+    // PF641 (3-dic-2026): lo hecho en los días opcionales; las funciones de cumplimiento lo descuentan (la exoneración es solo de ese domingo).
+    ataquesEnOpcionales: datos ? (datos.ataquesEnOpcionales || 0) : 0,
+    fameEnOpcionales:    datos ? (datos.fameEnOpcionales || 0) : 0,
     semanasEval:    datos ? (datos.semanasEval || 0) : 0
   };
 }
@@ -3737,11 +3740,11 @@ function _bloqueDescensoDesdeSemanasCompletas(semanasCompletas, fechaIngreso, ta
     return ing.getTime() <= new Date(jue.getFullYear(), jue.getMonth(), jue.getDate()).getTime();
   });
   if (!cont.length) return null;
-  var n = cont.length, sT = 0, sA = 0, sB = 0, sE = 0;
-  cont.forEach(function (w) { sT += w.trofeos; sA += w.ataques; sB += w.barcos; sE += w.exentos; });
+  var n = cont.length, sT = 0, sA = 0, sB = 0, sE = 0, sAO = 0, sFO = 0;
+  cont.forEach(function (w) { sT += w.trofeos; sA += w.ataques; sB += w.barcos; sE += w.exentos; sAO += (w.ataquesOpc || 0); sFO += (w.fameOpc || 0); }); // PF641: sAO y sFO = lo hecho en días opcionales
   return {
     trofeosProm: sT / n, trofeosSuma: sT, ataquesProm: sA / n, barcosProm: sB / n, barcosSuma: sB,
-    ataquesSuma: sA, ataquesExentos: sE, semanasEval: n
+    ataquesSuma: sA, ataquesExentos: sE, ataquesEnOpcionales: sAO, fameEnOpcionales: sFO, semanasEval: n
   };
 }
 

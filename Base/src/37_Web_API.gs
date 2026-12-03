@@ -2812,14 +2812,25 @@ function _webPerfilJugador(tagBuscado, opciones) {
   }
 
   // 19-sep-2026: ataques exonerados de ESTA semana = 4 por cada día opcional (el clan ya había cruzado la meta al empezar ese día); bajan lo EXIGIDO en _webProgresoRequisitos(); lo que hizo el jugador no se infla (12 ataques siguen siendo 12: se muestra 12/12, no 16/16); un día sin fila del jugador en Guerra no cuenta. [→ Contexto_Base_Web.md §37B127]
-  var ataquesExentos = 0;
+  var ataquesExentos = 0, ataquesEnOpcPerfil = 0, fameEnOpcPerfil = 0;
+  // PF641 (3-dic-2026, pedido de la usuaria): la exoneración es solo de ese domingo opcional; lo que el jugador haga en él no cubre lo que falte de jueves a sábado. Se copia guerraSemanaDiasVals porque aquí todavía trae Fame y barcos acumulados (más abajo se convierte a diario en el original).
+  var guerraDiasCopiaOpc = JSON.parse(JSON.stringify(guerraSemanaDiasVals));
+  _diarioDesdeAcumuladoGuerra_(guerraDiasCopiaOpc);
   for (var offDiaGuerra in diasGuerraSemana) {
     var diaGuerraSem = diasGuerraSemana[offDiaGuerra];
-    if (_clanYaCruzoMetaEnPeriodo(diaGuerraSem.clan, diaGuerraSem.pIdx, String(ctx.temporada), true)) ataquesExentos += 4;
+    if (_clanYaCruzoMetaEnPeriodo(diaGuerraSem.clan, diaGuerraSem.pIdx, String(ctx.temporada), true)) {
+      ataquesExentos += 4;
+      var vDiaOpc = guerraDiasCopiaOpc[offDiaGuerra];
+      if (vDiaOpc) {
+        ataquesEnOpcPerfil += Math.min(4, Number(vDiaOpc.ataques) || 0);
+        fameEnOpcPerfil    += Number(vDiaOpc.puntaje) || 0;
+      }
+    }
   }
 
   // FIX 27-sep-2026 (AVISO 9 RESUELTO, confirmado por el usuario): DC.V_GUERRA es "Victorias de guerra" (conteo de batallas ganadas), no trofeos/fame; la barra "Trofeos guerra" de Requisitos compara fameSemana (de GC.FAME, trofeo real de guerra acumulado hasta hoy en la semana en curso) en vez de vGuerra; ver AVISO 9 (37B056). [→ Contexto_Base_Web.md §37B128]
-  var progreso = _webProgresoRequisitos(clanNombre, ataquesSemana, fameSemana, torneos, ataquesExentos);
+  // PF641: «actual» de ataques y medallas sin lo hecho en el domingo opcional (si el jugador atacó ese domingo, no se le suma: solo cuenta lo de jueves a sábado contra el requisito rebajado).
+  var progreso = _webProgresoRequisitos(clanNombre, Math.max(0, ataquesSemana - ataquesEnOpcPerfil), Math.max(0, fameSemana - fameEnOpcPerfil), torneos, ataquesExentos);
   var extendido = _webPerfilExtendido(fila, esAdminPerfil);
   if (historialRanking.length) extendido.historialRanking = historialRanking;
   // 22-nov-2026 (pedido de la usuaria): semanas en clanes externos (total por semana y clan) para las gráficas de perfil.html; solo con sesión de admin. [→ Contexto_Base_Web.md §PF066]
@@ -4512,7 +4523,8 @@ function _webGanadoresTorneoMasReciente(ss, opciones) {
   var ataquesSemanaPorTag = _getAtaquesYExentosSemanaActualPorTag(ctx, ctxReal.temporada, guerraDataUnica); // 19-sep-2026: { ataques, exentos }
   _medMarca('ataquesSemana');
   var factorMedallasPorTag = {}; // PF640
-  var trofeosPorTag = _getTrofeosGuerraAcumuladosPorTagParaTemporada(temporadaMostrar, ctxReal, guerraDataUnica, factorMedallasPorTag);
+  var medallasOpcPorTag = {};    // PF641
+  var trofeosPorTag = _getTrofeosGuerraAcumuladosPorTagParaTemporada(temporadaMostrar, ctxReal, guerraDataUnica, factorMedallasPorTag, medallasOpcPorTag);
   _medMarca('trofeos');
   var minTPorTag = _getMinTClanMaps().byTag;
   _medMarca('minT');
@@ -4524,7 +4536,7 @@ function _webGanadoresTorneoMasReciente(ss, opciones) {
     var clanTag = _clanTagDeFilaORespaldo_(p.clanTag, p.clan); // PF409: por Tag; el nombre solo si la fila no trae Tag
     var trofeos = trofeosPorTag[tag] || 0;
     var minT = minTPorTag[clanTag] !== undefined ? minTPorTag[clanTag] : CFG.MIN_T_DEFAULT;
-    return _cumpleAtaquesTorneoClan(ataquesSemanaPorTag[tag], ataquesMinPorTag, clanTag) && trofeos >= _medallasExigidas_(minT, factorMedallasPorTag[tag]); // 19-sep-2026; PF640: 75 % en la semana con domingo opcional
+    return _cumpleAtaquesTorneoClan(ataquesSemanaPorTag[tag], ataquesMinPorTag, clanTag) && Math.max(0, trofeos - (medallasOpcPorTag[tag] || 0)) >= _medallasExigidas_(minT, factorMedallasPorTag[tag]); // 19-sep-2026; PF640: 75 % en la semana con domingo opcional; PF641: sin contar lo hecho ese domingo
   }).map(function (p) {
     return {
       puesto:          p.puesto,
@@ -5986,7 +5998,9 @@ function _webSorteoCalificados(token, idSorteoElegido, soloInfo) {
     var barcosProm = (semanalPorTag[tag] && semanalPorTag[tag].barcosProm) || 0;
     // PF640 (3-dic-2026, pedido de la usuaria): en una semana donde el clan cruzó la meta antes del domingo se exige el 75 % de Min_S; solo esa semana, no las demás evaluadas (ver _factorMedallasPorExentos_(), 28_Torneos_Docs.gs). [→ Contexto_Base_Web.md §PF640]
     var minSExigido = _medallasExigidas_(req.minT.qty, _factorMedallasPorExentos_(semanalPorTag[tag]));
-    if (req.minT.activo && trofeos < minSExigido) continue;
+    // PF641: el promedio que se compara no cuenta las medallas del domingo opcional (la exoneración es solo de ese domingo); los tickets siguen usando el promedio real.
+    var trofeosContablesSorteo = (semanalPorTag[tag] && semanalPorTag[tag].trofeosPromContables !== undefined) ? semanalPorTag[tag].trofeosPromContables : trofeos;
+    if (req.minT.activo && trofeosContablesSorteo < minSExigido) continue;
     // 19-sep-2026: SUMATORIA (no promedio) sobre las semanas evaluadas, con los domingos opcionales exonerados -- ver _ataquesCumplenRequisito(), 28_Torneos_Docs.gs. [→ Contexto_Base_Web.md §37B319]
     if (req.ataques.activo && !_ataquesCumplenRequisito(semanalPorTag[tag], req.ataques.qty)) continue;
     if (req.torneos.activo && (torneosPorTag[tag] || 0) < req.torneos.qty) continue;
