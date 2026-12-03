@@ -5,14 +5,14 @@ const src = fs.readFileSync(path.join(__dirname, '..', 'Base', 'src', '18_Correc
 const a = src.indexOf('// ----- §PF616'), b = src.indexOf('// ----- Auditorías de la guerra reconstruida -----');
 assert(a > 0 && b > a);
 const logs = [], escrituras = [];
-let mapaActual;
+let mapaActual, llamadasOffset = 0;
 const ctx = {
   CGW_ORIGEN_PERFIL: 'perfil', CORRECCIONES_GUERRA_CSV: 'Correcciones_Guerra.csv', Logger: { log: m => logs.push(m) },
   LockService: { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }) },
   Utilities: { formatDate: () => '20261203_120000' }, Session: { getScriptTimeZone: () => 'GMT-5' },
   _normalizarClanTagCorreccion: v => { const t = String(v == null ? '' : v).trim().toUpperCase(); return t ? (t[0] === '#' ? t : '#' + t) : ''; },
   _loadCSVFromDrive: () => 'csv-original', _cgwLeerOverlayDeTexto_: () => mapaActual,
-  _getTemporadaRoyaleApiDesdePropia: t => Number(t) + 99,
+  _getTemporadaOffsetRoyaleApi: () => { llamadasOffset++; return 99; },
   _saveCSVToDrive: (n, t) => escrituras.push(['copia', n, t]), _guardarOverlayCorreccionesGuerra: m => escrituras.push(['overlay', Object.keys(m)]),
   _webUltimaGuerraPreviaInvalidar_: () => escrituras.push(['invalidar'])
 };
@@ -48,5 +48,6 @@ assert(copia && copia[1] === 'Correcciones_Guerra_antes_quitar_ceros_sin_club_20
 assert(escrituras.indexOf(copia) < escrituras.indexOf(ov), 'el respaldo va antes de escribir');
 ['34|2||#200RPCYV8L', '34|4||#200RPCYV8L'].forEach(k => assert(!ov[1].includes(k), 'debía quitarse ' + k));
 ['34|3||#200RPCYV8L', '34|3|#GCRG8L00|#200RPCYV8L', '34|4|#GCRG8L00|#200RPCYV8L', '34|1||#Q28U0Y9UQ', '35|1||#200U29J9C9'].forEach(k => assert(ov[1].includes(k), 'debía conservarse ' + k));
+assert.strictEqual(llamadasOffset, 2, 'el offset se lee una vez por corrida (2 corridas), no por fila');
 console.log(logs.filter(l => l.includes('CerosSinClub')).join('\n'));
 console.log('OK: prueba de filas en 0 sin club (§PF616)');

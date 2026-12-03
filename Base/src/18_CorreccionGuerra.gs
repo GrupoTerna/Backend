@@ -1439,6 +1439,8 @@ function _quitarFilasCeroSinClub_(aplicar) {
     var mapa = _cgwLeerOverlayDeTexto_(texto);
     var claves = Object.keys(mapa);
     var enLista = Object.keys(_cgwFilasCeroSinClubSet_()).length;
+    var offsetRoyale = _getTemporadaOffsetRoyaleApi(); // una sola lectura: leerlo por fila (PropertiesService) agotó los 6 minutos con las miles de filas del archivo (§PF242, §PF616)
+    var setLista = _cgwFilasCeroSinClubSet_();
 
     var gruposConClan = {}; // temporada|semana|tag con alguna entrada de clan
     claves.forEach(function (k) {
@@ -1451,9 +1453,8 @@ function _quitarFilasCeroSinClub_(aplicar) {
       var p = k.split('|');
       if (p[2] !== '') return;
       var e = mapa[k];
-      var royale = _getTemporadaRoyaleApiDesdePropia(p[0]);
-      var tsKey = String(p[3]).toUpperCase() + '|' + royale + ':' + Number(p[1]);
-      if (_cgwFilasCeroSinClubSet_()[tsKey] !== true) return;
+      var tsKey = String(p[3]).toUpperCase() + '|' + (Number(p[0]) + offsetRoyale) + ':' + Number(p[1]);
+      if (setLista[tsKey] !== true) return;
       if (e.origenPerfil !== CGW_ORIGEN_PERFIL) { noPerfil++; return; }
       if (Number(e.ataquesSemana) !== 0 || Number(e.fame) !== 0 || Number(e.barcos) > 0) { yaConValores.push(tsKey); return; }
       quitar.push(k);
