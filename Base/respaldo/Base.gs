@@ -36,7 +36,7 @@ AVISO PARA CUALQUIER IA O PERSONA QUE EDITE ESTE PROYECTO:
    y es más difícil de manejar en archivos largos.
 */
 
-/* CÓDIGO CONSOLIDADO GENERADO EL 03/12/2026 14:33:09 */
+/* CÓDIGO CONSOLIDADO GENERADO EL 03/12/2026 16:19:48 */
 
 
 
@@ -52978,6 +52978,9 @@ function _getPromediosCRParaJugador(tag, semanas, ctxReal, porTagPrecalculado, d
     // 19-sep-2026: sumatoria real + exonerados + semanas evaluadas, para [→ Contexto_Base_Web.md §26B041]
     ataquesSuma:    datos ? (datos.ataquesSuma || 0) : 0,
     ataquesExentos: datos ? (datos.ataquesExentos || 0) : 0,
+    // PF641 (3-dic-2026): lo hecho en los días opcionales; las funciones de cumplimiento lo descuentan (la exoneración es solo de ese domingo).
+    ataquesEnOpcionales: datos ? (datos.ataquesEnOpcionales || 0) : 0,
+    fameEnOpcionales:    datos ? (datos.fameEnOpcionales || 0) : 0,
     semanasEval:    datos ? (datos.semanasEval || 0) : 0
   };
 }
@@ -53208,11 +53211,11 @@ function _bloqueDescensoDesdeSemanasCompletas(semanasCompletas, fechaIngreso, ta
     return ing.getTime() <= new Date(jue.getFullYear(), jue.getMonth(), jue.getDate()).getTime();
   });
   if (!cont.length) return null;
-  var n = cont.length, sT = 0, sA = 0, sB = 0, sE = 0;
-  cont.forEach(function (w) { sT += w.trofeos; sA += w.ataques; sB += w.barcos; sE += w.exentos; });
+  var n = cont.length, sT = 0, sA = 0, sB = 0, sE = 0, sAO = 0, sFO = 0;
+  cont.forEach(function (w) { sT += w.trofeos; sA += w.ataques; sB += w.barcos; sE += w.exentos; sAO += (w.ataquesOpc || 0); sFO += (w.fameOpc || 0); }); // PF641: sAO y sFO = lo hecho en días opcionales
   return {
     trofeosProm: sT / n, trofeosSuma: sT, ataquesProm: sA / n, barcosProm: sB / n, barcosSuma: sB,
-    ataquesSuma: sA, ataquesExentos: sE, semanasEval: n
+    ataquesSuma: sA, ataquesExentos: sE, ataquesEnOpcionales: sAO, fameEnOpcionales: sFO, semanasEval: n
   };
 }
 
@@ -56196,7 +56199,8 @@ function actualizarDocParticipantesCalificadosTorneo(ctxParam) {
   if (!shDir || shDir.getLastRow() < 2) { doc.saveAndClose(); return; }
 
   var factorMedallasPorTag = {}; // PF640
-  var trofeosPorTag = _getTrofeosGuerraAcumuladosPorTagParaTemporada(temporadaMostrar, ctxReal, guerraDataUnica, factorMedallasPorTag);
+  var medallasOpcPorTag = {};    // PF641
+  var trofeosPorTag = _getTrofeosGuerraAcumuladosPorTagParaTemporada(temporadaMostrar, ctxReal, guerraDataUnica, factorMedallasPorTag, medallasOpcPorTag);
   var dirData = shDir.getRange(2, 1, shDir.getLastRow() - 1, DIR_SHEET_COLS).getValues();
 
   // Un array de calificados por cada clan, con el Tag como clave (mismo orden que tagsOrden).
@@ -56219,7 +56223,7 @@ function actualizarDocParticipantesCalificadosTorneo(ctxParam) {
     if (!_cumpleAtaquesTorneoClan(ataquesSemanaPorTag[tag], ataquesMinPorTag, clanTag)) continue;
 
     var trofeos = trofeosPorTag[tag] || 0;
-    if (trofeos < _medallasExigidas_(minTPorTag[clanTag], factorMedallasPorTag[tag])) continue; // PF640: 75 % en la semana con domingo opcional
+    if (Math.max(0, trofeos - (medallasOpcPorTag[tag] || 0)) < _medallasExigidas_(minTPorTag[clanTag], factorMedallasPorTag[tag])) continue; // PF640: 75 % en la semana con domingo opcional; PF641: sin contar lo hecho ese domingo
 
     // FIX (12-sep-2026, pedido del usuario -- requisito "Barcos", tope [→ Contexto_Base_Web.md §28B018]
     if (reqBarcos.activo) {
@@ -56300,7 +56304,8 @@ function actualizarDocGanadoresTorneo(ctxParam) {
   var guerraDataUnica = _getDatosGuerraParaControl(ctx, ctxReal.temporada);
   var ataquesSemanaPorTag = _getAtaquesYExentosSemanaActualPorTag(ctx, ctxReal.temporada, guerraDataUnica); // 19-sep-2026: { ataques, exentos }
   var factorMedallasPorTag = {}; // PF640
-  var trofeosPorTag = _getTrofeosGuerraAcumuladosPorTagParaTemporada(temporadaMostrar, ctxReal, guerraDataUnica, factorMedallasPorTag);
+  var medallasOpcPorTag = {};    // PF641
+  var trofeosPorTag = _getTrofeosGuerraAcumuladosPorTagParaTemporada(temporadaMostrar, ctxReal, guerraDataUnica, factorMedallasPorTag, medallasOpcPorTag);
   var minTPorTag = _getMinTClanMaps().byTag;
   var ataquesMinPorTag = _ataquesMinTorneoPorTagClan(); // 19-sep-2026: Ataques de T_Lista por clan (PF409: la clave es el Tag)
 
@@ -56309,7 +56314,7 @@ function actualizarDocGanadoresTorneo(ctxParam) {
     var clanTag = _clanTagDeFilaORespaldo_(p.clanTag, p.clan); // PF409: por Tag; el nombre solo si la fila no trae Tag
     var trofeos = trofeosPorTag[tag] || 0;
     var minT = minTPorTag[clanTag] !== undefined ? minTPorTag[clanTag] : CFG.MIN_T_DEFAULT;
-    return _cumpleAtaquesTorneoClan(ataquesSemanaPorTag[tag], ataquesMinPorTag, clanTag) && trofeos >= _medallasExigidas_(minT, factorMedallasPorTag[tag]); // 19-sep-2026; PF640: 75 % en la semana con domingo opcional
+    return _cumpleAtaquesTorneoClan(ataquesSemanaPorTag[tag], ataquesMinPorTag, clanTag) && Math.max(0, trofeos - (medallasOpcPorTag[tag] || 0)) >= _medallasExigidas_(minT, factorMedallasPorTag[tag]); // 19-sep-2026; PF640: 75 % en la semana con domingo opcional; PF641: sin contar lo hecho ese domingo
   }).map(function(p) {
     return {
       puesto: p.puesto,
@@ -56755,14 +56760,15 @@ function _getAtaquesYExentosSemanaActualPorTag(ctx, temporadaReal, guerraDataPre
   for (var tag in guerraData) {
     var semData = guerraData[tag] ? guerraData[tag][ctx.sectionIndex] : null;
     if (!semData) continue;
-    var total = 0, exentos = 0;
+    var total = 0, exentos = 0, enOpc = 0;
     for (var d = 0; d < 4; d++) {
       var dData = semData['dia_' + d];
       if (!dData) continue;
       total += Number(dData.ataques) || 0;
-      if (dData.opcional) exentos += 4;
+      // PF641 (3-dic-2026, pedido de la usuaria): la exoneración es solo de ESE día opcional; lo que se ataque en él no tapa lo que falte en los demás días. [→ Contexto_Base_Web.md §PF641]
+      if (dData.opcional) { exentos += 4; enOpc += Math.min(4, Number(dData.ataques) || 0); }
     }
-    mapa[tag] = { ataques: total, exentos: exentos };
+    mapa[tag] = { ataques: total, exentos: exentos, ataquesEnOpcionales: enOpc };
   }
   return mapa;
 }
@@ -56773,7 +56779,8 @@ function _getAtaquesYExentosSemanaActualPorTag(ctx, temporadaReal, guerraDataPre
 function _cumpleAtaquesSemanaActual(info, qty) {
   var i = info || {};
   var q = (qty === undefined || qty === null) ? 16 : Number(qty);
-  return (Number(i.ataques) || 0) >= q - (Number(i.exentos) || 0);
+  // PF641: los ataques hechos en el día opcional no cuentan para cubrir los demás días (la exoneración es solo de ese domingo).
+  return Math.max(0, (Number(i.ataques) || 0) - (Number(i.ataquesEnOpcionales) || 0)) >= q - (Number(i.exentos) || 0);
 }
 
 /**
@@ -56804,6 +56811,7 @@ function _cumpleAtaquesTorneoClan(info, ataquesMinPorTag, clanTag) {
  */
 function _getTrofeosYAtaquesSemanalesPorTag(semanas, ctxReal, denominadorFijo, incluirSemanasCompletas) {
   var acumTrofeos = {}, acumAtaques = {}, acumBarcos = {}, acumExentos = {}, cachePorTemporada = {};
+  var acumAtqOpc = {}, acumFameOpc = {}; // PF641: ataques y medallas hechos en los días opcionales (no cubren a los demás días)
   var semanasCompletasPorTag = {}; // solo si incluirSemanasCompletas (Cambio de Rango, Descenso)
 
   semanas.forEach(function (s) {
@@ -56819,7 +56827,7 @@ function _getTrofeosYAtaquesSemanalesPorTag(semanas, ctxReal, denominadorFijo, i
       var semData = guerraData[tag] ? guerraData[tag][sIdx] : null;
       if (!semData) continue; // sin datos esa semana puntual: no participa del promedio
 
-      var totalTrofeos = 0, totalAtaques = 0, totalBarcos = 0, totalExentos = 0;
+      var totalTrofeos = 0, totalAtaques = 0, totalBarcos = 0, totalExentos = 0, totalAtqOpc = 0, totalFameOpc = 0;
       // FIX (28-sep-2026): ataques y puntaje de la semana desde contadores acumulados.
       var totSem = _totalesSemanaDesdeAcumulados(semData);
       totalTrofeos = totSem.fame;
@@ -56828,7 +56836,11 @@ function _getTrofeosYAtaquesSemanalesPorTag(semanas, ctxReal, denominadorFijo, i
         var dData = semData['dia_' + d];
         if (!dData) continue;
         // 19-sep-2026: se suman los ataques REALES. Si el día es opcional por [→ Contexto_Base_Web.md §28B081]
-        if (dData.opcional) totalExentos += 4;
+        if (dData.opcional) {
+          totalExentos += 4;
+          totalAtqOpc  += Math.min(4, Number(dData.ataques) || 0); // PF641
+          totalFameOpc += Number(dData.puntaje) || 0;              // PF641 (puntaje de la hoja Guerra ya es el del día)
+        }
         // FIX (12-sep-2026, pedido del usuario -- requisito "Barcos"): mismo [→ Contexto_Base_Web.md §28B082]
         totalBarcos += Number(dData.barcos) || 0;
       }
@@ -56837,12 +56849,15 @@ function _getTrofeosYAtaquesSemanalesPorTag(semanas, ctxReal, denominadorFijo, i
       (acumAtaques[tag] = acumAtaques[tag] || []).push(totalAtaques);
       (acumBarcos[tag] = acumBarcos[tag] || []).push(totalBarcos);
       (acumExentos[tag] = acumExentos[tag] || []).push(totalExentos);
+      (acumAtqOpc[tag]  = acumAtqOpc[tag]  || []).push(totalAtqOpc);
+      (acumFameOpc[tag] = acumFameOpc[tag] || []).push(totalFameOpc);
 
       // NUEVO (28-sep-2026, decision del usuario -- Cambio de Rango, Descenso): [→ Contexto_Base_Web.md §28B083]
       if (incluirSemanasCompletas && semData.dia_0) {
         (semanasCompletasPorTag[tag] = semanasCompletasPorTag[tag] || []).push({
           temporada: s.temporada, semana: s.semana,
           trofeos: totalTrofeos, ataques: totalAtaques, barcos: totalBarcos, exentos: totalExentos,
+          ataquesOpc: totalAtqOpc, fameOpc: totalFameOpc, // PF641
           // 29-sep-2026 (P1): true si la fila del primer dia de guerra es solo 'Reconstruido'
           // (ver _procesarFilasGuerraParaControl(), 22_ControlCalendario.gs).
           reconstruido: semData.dia_0.soloReconstruido === true
@@ -56865,6 +56880,8 @@ function _getTrofeosYAtaquesSemanalesPorTag(semanas, ctxReal, denominadorFijo, i
     var sumaA = arrA.reduce(suma, 0);
     var sumaT = arrT.reduce(suma, 0); // 28-sep-2026: sumatoria de fame, base de _fameCumpleRequisito()
     var sumaB = arrB.reduce(suma, 0); // 29-sep-2026: sumatoria de barcos, base de _barcosCumplenRequisito()
+    var sumaAO = (acumAtqOpc[tag]  || []).reduce(suma, 0); // PF641
+    var sumaFO = (acumFameOpc[tag] || []).reduce(suma, 0); // PF641
     resultado[tag] = {
       trofeosProm: arrT.length ? (sumaT / (denom || arrT.length)) : 0,
       trofeosSuma: sumaT,
@@ -56875,6 +56892,10 @@ function _getTrofeosYAtaquesSemanalesPorTag(semanas, ctxReal, denominadorFijo, i
       // _ataquesCumplenRequisito(), sin errores de decimales.
       ataquesSuma:    sumaA,
       ataquesExentos: (acumExentos[tag] || []).reduce(suma, 0),
+      // PF641: lo hecho en los días opcionales; _ataquesCumplenRequisito() y _fameCumpleRequisito() lo descuentan, porque la exoneración es solo de ese domingo.
+      ataquesEnOpcionales: sumaAO,
+      fameEnOpcionales:    sumaFO,
+      trofeosPromContables: arrT.length ? (Math.max(0, sumaT - sumaFO) / (denom || arrT.length)) : 0,
       semanasEval:    denom || arrA.length
     };
     // Solo con incluirSemanasCompletas: detalle semanal de las semanas donde el [→ Contexto_Base_Web.md §28B085]
@@ -56914,7 +56935,8 @@ function _totalesSemanaDesdeAcumulados(semData) {
 function _ataquesCumplenRequisito(p, qty) {
   var q = Number(qty) || 0;
   if (p && Number(p.semanasEval) > 0) {
-    return (Number(p.ataquesSuma) || 0) + (Number(p.ataquesExentos) || 0) >= q * Number(p.semanasEval);
+    // PF641: se descuentan los ataques hechos en los días opcionales; el día opcional aporta solo su exoneración (4), no lo que se haya jugado en él.
+    return Math.max(0, (Number(p.ataquesSuma) || 0) - (Number(p.ataquesEnOpcionales) || 0)) + (Number(p.ataquesExentos) || 0) >= q * Number(p.semanasEval);
   }
   return (p ? (Number(p.ataquesProm) || 0) : 0) >= q;
 }
@@ -56962,7 +56984,8 @@ function _fameCumpleRequisito(p, qty) {
   var q = Number(qty) || 0;
   if (p && Number(p.semanasEval) > 0 && p.fameSuma !== undefined && p.fameSuma !== null) {
     var semanasExigidas = Number(p.semanasEval) - (Number(p.ataquesExentos) || 0) / 16; // PF640
-    return (Number(p.fameSuma) || 0) >= q * semanasExigidas - 1e-9;
+    // PF641: las medallas hechas en el domingo opcional no cubren lo que falte de jueves a sábado.
+    return Math.max(0, (Number(p.fameSuma) || 0) - (Number(p.fameEnOpcionales) || 0)) >= q * semanasExigidas - 1e-9;
   }
   return (p ? (Number(p.fameProm) || 0) : 0) >= q * _factorMedallasPorExentos_(p) - 1e-9;
 }
@@ -56981,8 +57004,9 @@ function _barcosCumplenRequisito(p, qty) {
 /**
  * _getTrofeosGuerraAcumuladosPorTagParaTemporada(temporadaObjetivo, ctxReal, guerraDataPrecalculada, factorPorTagSalida) [→ Contexto_Base_Web.md §28B077]
  * PF640: `factorPorTagSalida` (opcional) es un objeto que la función llena con { Tag: factor de medallas de la semana elegida } (1 sin domingo opcional, 0.75 con uno); ver _medallasExigidas_().
+ * PF641: `medallasEnOpcionalesSalida` (opcional, 5.º parámetro) se llena con { Tag: medallas hechas en el día opcional de la semana elegida }; quien compara con el mínimo rebajado las descuenta, porque la exoneración es solo de ese domingo.
  */
-function _getTrofeosGuerraAcumuladosPorTagParaTemporada(temporadaObjetivo, ctxReal, guerraDataPrecalculada, factorPorTagSalida) {
+function _getTrofeosGuerraAcumuladosPorTagParaTemporada(temporadaObjetivo, ctxReal, guerraDataPrecalculada, factorPorTagSalida, medallasEnOpcionalesSalida) {
   var ctx = _clonarCtxParaTemporada(ctxReal, temporadaObjetivo);
   var guerraData = guerraDataPrecalculada || _getDatosGuerraParaControl(ctx, ctxReal.temporada); // 17-oct-2026 (PF091): 3.er parámetro opcional
   var mapa = {};
@@ -57016,6 +57040,14 @@ function _getTrofeosGuerraAcumuladosPorTagParaTemporada(temporadaObjetivo, ctxRe
             if (ddOpc && ddOpc.opcional) nOpcSemana++;
           }
           factorPorTagSalida[tag] = 1 - nOpcSemana / 4;
+        }
+        if (medallasEnOpcionalesSalida) { // PF641
+          var medOpc = 0;
+          for (var dOpc2 = 0; dOpc2 < 4; dOpc2++) {
+            var ddOpc2 = semData ? semData['dia_' + dOpc2] : null;
+            if (ddOpc2 && ddOpc2.opcional) medOpc += Number(ddOpc2.puntaje) || 0;
+          }
+          medallasEnOpcionalesSalida[tag] = medOpc;
         }
         break;
       }
@@ -58223,7 +58255,8 @@ function actualizarDocNoCalificadosTorneo(ctxParam) {
 
   var tMedT3_ = _medidorEmpieza_('No calificados (torneo): medallas de guerra acumuladas de la temporada'); // §PF630
   var factorMedallasPorTag = {}; // PF640
-  var trofeosPorTag = _getTrofeosGuerraAcumuladosPorTagParaTemporada(temporadaMostrar, ctxReal, guerraDataUnica, factorMedallasPorTag);
+  var medallasOpcPorTag = {};    // PF641: medallas hechas en el día opcional (no cubren lo que falte en los demás días)
+  var trofeosPorTag = _getTrofeosGuerraAcumuladosPorTagParaTemporada(temporadaMostrar, ctxReal, guerraDataUnica, factorMedallasPorTag, medallasOpcPorTag);
   _medidorTermina_('No calificados (torneo): medallas de guerra acumuladas', tMedT3_);
   tMedT3_ = _medidorEmpieza_('No calificados (torneo): leer el Directorio');
   var dirData = shDir.getRange(2, 1, shDir.getLastRow() - 1, DIR_SHEET_COLS).getValues();
@@ -58269,7 +58302,7 @@ function actualizarDocNoCalificadosTorneo(ctxParam) {
     var nombre = String(r[IC.NOMBRE - 1] || '');
 
     var infoAtaques = ataquesSemanaPorTag[tag] || { ataques: 0, exentos: 0 };
-    var ataquesSemana = infoAtaques.ataques; // reales
+    var ataquesSemana = Math.max(0, infoAtaques.ataques - (infoAtaques.ataquesEnOpcionales || 0)); // reales, sin los del día opcional (PF641: la exoneración es solo de ese domingo)
     var ataquesMinClan = ataquesMinPorTag.hasOwnProperty(clanTag) ? ataquesMinPorTag[clanTag] : 16; // 19-sep-2026: Ataques de T_Lista de su clan
     var ataquesExigidos = Math.max(0, ataquesMinClan - infoAtaques.exentos); // menos 4 por día opcional
     var trofeos = trofeosPorTag[tag] || 0;
@@ -58283,8 +58316,9 @@ function actualizarDocNoCalificadosTorneo(ctxParam) {
         (infoAtaques.exentos > 0 ? ' (' + ataquesMinClan + ' menos ' + infoAtaques.exentos + ' por día opcional)' : '') + '.');
     }
     var minTExigido = _medallasExigidas_(minTPorTag[clanTag], factorMedallasPorTag[tag]); // PF640
-    if (trofeos < minTExigido) {
-      motivos.push('Medallas de guerra: ' + _ncFmtNum(trofeos) + ' (se piden ' + minTExigido +
+    var trofeosContables = Math.max(0, trofeos - (medallasOpcPorTag[tag] || 0)); // PF641: sin lo hecho en el domingo opcional
+    if (trofeosContables < minTExigido) {
+      motivos.push('Medallas de guerra: ' + _ncFmtNum(trofeosContables) + (trofeosContables < trofeos ? ' sin contar el domingo opcional' : '') + ' (se piden ' + minTExigido +
         (minTExigido < minTPorTag[clanTag] ? ', rebajado de ' + minTPorTag[clanTag] + ' por domingo opcional' : '') + ').');
     }
     if (reqBarcos.activo && barcosProm > reqBarcos.qty) {
@@ -58436,8 +58470,10 @@ function _evaluarCalificacionSorteo_(ctxParam) {
 
     var motivos = [];
     var factorMedallasSorteo = _factorMedallasPorExentos_(semanalPorTag[tag]); // PF640
-    if (req.minT.activo && trofeos < _medallasExigidas_(req.minT.qty, factorMedallasSorteo)) {
-      motivos.push('Medallas de guerra: ' + _ncFmtNum(trofeos) + ' de promedio (se piden ' + _medallasExigidas_(req.minT.qty, factorMedallasSorteo) +
+    // PF641: el promedio que se compara no cuenta las medallas del domingo opcional (la exoneración es solo de ese domingo).
+    var trofeosContablesSorteo = (semanalPorTag[tag] && semanalPorTag[tag].trofeosPromContables !== undefined) ? semanalPorTag[tag].trofeosPromContables : trofeos;
+    if (req.minT.activo && trofeosContablesSorteo < _medallasExigidas_(req.minT.qty, factorMedallasSorteo)) {
+      motivos.push('Medallas de guerra: ' + _ncFmtNum(trofeosContablesSorteo) + ' de promedio (se piden ' + _medallasExigidas_(req.minT.qty, factorMedallasSorteo) +
         (factorMedallasSorteo < 1 ? ', rebajado de ' + req.minT.qty + ' por domingo opcional' : '') + ').');
     }
     // 19-sep-2026: SUMATORIA (no promedio), igual que _webSorteoCalificados() (37_Web_API.gs).
@@ -59614,6 +59650,11 @@ function generarTodosMensajes() {
     if (pb.categoria === 'Defensas de barcos' && !ctx.esDiaGuerra) {
       contenidoPlant = _textoMensajeEntrenamiento_(contenidoPlant, ctx, horaGeneracionMsj);
     }
+    // 3-dic-2026 (pedido de la usuaria, §PF642): en semana de coliseo la plantilla «Día de guerra» sale sin las líneas que nombran barcos (no hay barcos). El Google Doc no se toca.
+    if (pb.categoria === 'Día de guerra') {
+      contenidoPlant = _textoMensajeDiaGuerra_(contenidoPlant, ctx);
+      if (!String(contenidoPlant).trim()) continue;
+    }
     bloques.push({
       categoria: pb.categoria, subcategoria: pb.subcategoria,
       clan: pb.clan, contenido: contenidoPlant, tipo: 'Estático'
@@ -59759,6 +59800,24 @@ function _textoMensajeEntrenamiento_(textoDoc, ctx, horaGeneracion) {
     texto = String(textoDoc || '').replace(/Estamos en d[ií]as de ENTRENAMIENTO/i, 'Hoy es ' + dia + ' de ENTRENAMIENTO').replace(/\s+$/, '');
   }
   return texto + '\n🕒 Generado: ' + horaGeneracion;
+}
+
+// --- Tema: mensaje «Día de guerra» ---
+
+/**
+ * _textoMensajeDiaGuerra_(textoDoc, ctx) [→ Contexto_Base_Web.md §PF642]
+ * 3-dic-2026 (pedido de la usuaria): en semana de coliseo no hay barcos, así que los mensajes de guerra de esa semana no deben decir nada sobre ellos. La plantilla «Día de guerra» (Google Doc)
+ * trae la línea «Prohibido atacar barcos…»: en coliseo se quita del texto leído esa línea y cualquier otra que nombre barcos; el Doc no se edita. Fuera de coliseo devuelve el texto tal cual.
+ * Función pura. Quita las líneas que contienen «barco» (con cualquier mayúscula) o un emoji de barco; si al quitarlas quedan 3 o más saltos de línea seguidos, los reduce a 2. Si no queda texto, devuelve ''.
+ * Los demás textos de guerra (los que arma el código: Mensaje de Guerra, Guerra en el juego, Guerra fuera del clan) no nombran barcos.
+ */
+function _textoMensajeDiaGuerra_(textoDoc, ctx) {
+  var texto = String(textoDoc === undefined || textoDoc === null ? '' : textoDoc);
+  if (!ctx || !_esSemanaColiseoCtx_(ctx)) return texto;
+  var lineas = texto.split(/\r?\n/);
+  var quedan = lineas.filter(function(l) { return !/barco|🚤|⛵|🚢|⛴/i.test(l); });
+  if (quedan.length === lineas.length) return texto;
+  return quedan.join('\n').replace(/\n{3,}/g, '\n\n').replace(/^\s+|\s+$/g, '');
 }
 
 // --- Tema: datos de entrada de los mensajes ---
@@ -66302,20 +66361,29 @@ function _construirIngresosRecientesUnificado(dataDirPrefetch, ctxPrefetch, data
 
 // AVISOS ABIERTOS — TROFEOS DE GUERRA vs V_GUERRA (27-sep-2026). AVISO 9 RESUELTO: la barra 'Trofeos guerra' de Requisitos usaba DC.V_GUERRA (victorias de guerra, un conteo) en vez de trofeos/fame; ahora recibe `fameSemana` (GC.FAME de la hoja Guerra) y el parámetro se renombró a trofeosGuerra; DC.V_GUERRA no se tocó. AVISO 10 VERIFICACIÓN ABIERTA: el perfil a veces muestra '4 ataques' con '0 trofeos' el mismo día; PENDIENTE capturar Tag, fecha y valores de ATAQUES_HOY/FAME de la hoja Guerra antes de volver a atacar. Detalle en el .md. [→ Contexto_Base_Web.md §37B056]
 // _webProgresoRequisitos(clanNombre, ataquesSemana, trofeosGuerra, torneosTotal, ataquesExentos): PF640: con domingo opcional las medallas exigidas bajan al 75 %; compara ataques de la semana y trofeos de guerra contra CR_Lista (Ascensos y Descensos) de SU clan; FIX 27-sep-2026: tercer parámetro renombrado de vGuerra a trofeosGuerra (llamador pasa fameSemana); MIGRADO 14-sep-2026 a _getRequisitosCambioRangoBloqueCategoria() (par vigente de CR_Lista, sin respaldo a T_Requisitos desde 17-sep); `torneos` y `reaccion` eliminados; ataques pasa a ataquesMiembro/Veterano/Colider (perfil.html aún espera `ataques` plano); NUEVO 19-sep-2026: quinto parámetro ataquesExentos (4 por día opcional) que baja `requerido` y agrega `exentos`. Detalle en el .md. [→ Contexto_Base_Web.md §37B057]
-function _webProgresoRequisitos(clanNombre, ataquesSemana, trofeosGuerra, torneosTotal, ataquesExentos) {
+function _webProgresoRequisitos(clanNombre, ataquesSemana, trofeosGuerra, torneosTotal, ataquesExentos, ataquesEnOpcionales, fameEnOpcionales) {
   var exentos = Math.max(0, Number(ataquesExentos) || 0);
+  // PF641 (3-dic-2026): `actual` es siempre el total real (16/12 si jugó el domingo opcional); `cumple` sale de descontar lo hecho en el día opcional (la exoneración es solo de ese domingo). Quien dejó un día de jueves a sábado y jugó el domingo opcional ve 12/12 pero `cumple:false`. [→ Contexto_Base_Web.md §PF641]
+  var ataquesContables = Math.max(0, (Number(ataquesSemana) || 0) - (Number(ataquesEnOpcionales) || 0));
+  var medallasContables = Math.max(0, (Number(trofeosGuerra) || 0) - (Number(fameEnOpcionales) || 0));
   // PF640 (3-dic-2026, pedido de la usuaria): las medallas exigidas esta semana bajan al 75 % si el clan cruzó la meta antes del domingo (4 ataques exentos = 1 día de 4 = 1/4). [→ Contexto_Base_Web.md §PF640]
   var factorMedallas = Math.max(0, 1 - exentos / 16);
   function medallasRequeridas(q) { return _medallasExigidas_(q, factorMedallas); }
   // Bloque de un requisito de Ataques ({qty, activo} de CR_Lista) con la exención aplicada.
   function bloqueAtaques(req) {
     var q = Number(req.qty);
+    var requerido = (exentos > 0 && isFinite(q) && q > 0) ? Math.max(0, q - exentos) : req.qty;
     return {
-      requerido: (exentos > 0 && isFinite(q) && q > 0) ? Math.max(0, q - exentos) : req.qty,
+      requerido: requerido,
       activo:    req.activo,
       actual:    ataquesSemana,
-      exentos:   exentos
+      exentos:   exentos,
+      cumple:    ataquesContables >= (Number(requerido) || 0) // PF641
     };
+  }
+  function bloqueMedallas(req) { // PF641
+    var requerido = medallasRequeridas(req.qty);
+    return { requerido: requerido, activo: req.activo, actual: trofeosGuerra, cumple: medallasContables >= (Number(requerido) || 0) };
   }
   function bloqueParaCategoria(nombreCategoria) {
     var bloque = _getRequisitosCambioRangoBloqueCategoria(nombreCategoria);
@@ -66328,9 +66396,9 @@ function _webProgresoRequisitos(clanNombre, ataquesSemana, trofeosGuerra, torneo
     }
     if (!deEsteClan) return null;
     return {
-      minTMiembro:     { requerido: medallasRequeridas(deEsteClan.minTMiembro.qty), activo: deEsteClan.minTMiembro.activo, actual: trofeosGuerra },
-      minTVeterano:    { requerido: medallasRequeridas(deEsteClan.minT.qty),         activo: deEsteClan.minT.activo,         actual: trofeosGuerra },
-      minTColider:     { requerido: medallasRequeridas(deEsteClan.minTColider.qty), activo: deEsteClan.minTColider.activo, actual: trofeosGuerra },
+      minTMiembro:     bloqueMedallas(deEsteClan.minTMiembro),
+      minTVeterano:    bloqueMedallas(deEsteClan.minT),
+      minTColider:     bloqueMedallas(deEsteClan.minTColider),
       ataquesMiembro:  bloqueAtaques(deEsteClan.ataquesMiembro),
       ataquesVeterano: bloqueAtaques(deEsteClan.ataquesVeterano),
       ataquesColider:  bloqueAtaques(deEsteClan.ataquesColider),
@@ -66486,14 +66554,25 @@ function _webPerfilJugador(tagBuscado, opciones) {
   }
 
   // 19-sep-2026: ataques exonerados de ESTA semana = 4 por cada día opcional (el clan ya había cruzado la meta al empezar ese día); bajan lo EXIGIDO en _webProgresoRequisitos(); lo que hizo el jugador no se infla (12 ataques siguen siendo 12: se muestra 12/12, no 16/16); un día sin fila del jugador en Guerra no cuenta. [→ Contexto_Base_Web.md §37B127]
-  var ataquesExentos = 0;
+  var ataquesExentos = 0, ataquesEnOpcPerfil = 0, fameEnOpcPerfil = 0;
+  // PF641 (3-dic-2026, pedido de la usuaria): la exoneración es solo de ese domingo opcional; lo que el jugador haga en él no cubre lo que falte de jueves a sábado. Se copia guerraSemanaDiasVals porque aquí todavía trae Fame y barcos acumulados (más abajo se convierte a diario en el original).
+  var guerraDiasCopiaOpc = JSON.parse(JSON.stringify(guerraSemanaDiasVals));
+  _diarioDesdeAcumuladoGuerra_(guerraDiasCopiaOpc);
   for (var offDiaGuerra in diasGuerraSemana) {
     var diaGuerraSem = diasGuerraSemana[offDiaGuerra];
-    if (_clanYaCruzoMetaEnPeriodo(diaGuerraSem.clan, diaGuerraSem.pIdx, String(ctx.temporada), true)) ataquesExentos += 4;
+    if (_clanYaCruzoMetaEnPeriodo(diaGuerraSem.clan, diaGuerraSem.pIdx, String(ctx.temporada), true)) {
+      ataquesExentos += 4;
+      var vDiaOpc = guerraDiasCopiaOpc[offDiaGuerra];
+      if (vDiaOpc) {
+        ataquesEnOpcPerfil += Math.min(4, Number(vDiaOpc.ataques) || 0);
+        fameEnOpcPerfil    += Number(vDiaOpc.puntaje) || 0;
+      }
+    }
   }
 
   // FIX 27-sep-2026 (AVISO 9 RESUELTO, confirmado por el usuario): DC.V_GUERRA es "Victorias de guerra" (conteo de batallas ganadas), no trofeos/fame; la barra "Trofeos guerra" de Requisitos compara fameSemana (de GC.FAME, trofeo real de guerra acumulado hasta hoy en la semana en curso) en vez de vGuerra; ver AVISO 9 (37B056). [→ Contexto_Base_Web.md §37B128]
-  var progreso = _webProgresoRequisitos(clanNombre, ataquesSemana, fameSemana, torneos, ataquesExentos);
+  // PF641 (corregido el mismo día): «actual» es el total real (16/12 si atacó el domingo opcional); lo hecho ese domingo solo se descuenta para decidir `cumple` (12/12 con un jueves sin atacar sale incompleto).
+  var progreso = _webProgresoRequisitos(clanNombre, ataquesSemana, fameSemana, torneos, ataquesExentos, ataquesEnOpcPerfil, fameEnOpcPerfil);
   var extendido = _webPerfilExtendido(fila, esAdminPerfil);
   if (historialRanking.length) extendido.historialRanking = historialRanking;
   // 22-nov-2026 (pedido de la usuaria): semanas en clanes externos (total por semana y clan) para las gráficas de perfil.html; solo con sesión de admin. [→ Contexto_Base_Web.md §PF066]
@@ -68186,7 +68265,8 @@ function _webGanadoresTorneoMasReciente(ss, opciones) {
   var ataquesSemanaPorTag = _getAtaquesYExentosSemanaActualPorTag(ctx, ctxReal.temporada, guerraDataUnica); // 19-sep-2026: { ataques, exentos }
   _medMarca('ataquesSemana');
   var factorMedallasPorTag = {}; // PF640
-  var trofeosPorTag = _getTrofeosGuerraAcumuladosPorTagParaTemporada(temporadaMostrar, ctxReal, guerraDataUnica, factorMedallasPorTag);
+  var medallasOpcPorTag = {};    // PF641
+  var trofeosPorTag = _getTrofeosGuerraAcumuladosPorTagParaTemporada(temporadaMostrar, ctxReal, guerraDataUnica, factorMedallasPorTag, medallasOpcPorTag);
   _medMarca('trofeos');
   var minTPorTag = _getMinTClanMaps().byTag;
   _medMarca('minT');
@@ -68198,7 +68278,7 @@ function _webGanadoresTorneoMasReciente(ss, opciones) {
     var clanTag = _clanTagDeFilaORespaldo_(p.clanTag, p.clan); // PF409: por Tag; el nombre solo si la fila no trae Tag
     var trofeos = trofeosPorTag[tag] || 0;
     var minT = minTPorTag[clanTag] !== undefined ? minTPorTag[clanTag] : CFG.MIN_T_DEFAULT;
-    return _cumpleAtaquesTorneoClan(ataquesSemanaPorTag[tag], ataquesMinPorTag, clanTag) && trofeos >= _medallasExigidas_(minT, factorMedallasPorTag[tag]); // 19-sep-2026; PF640: 75 % en la semana con domingo opcional
+    return _cumpleAtaquesTorneoClan(ataquesSemanaPorTag[tag], ataquesMinPorTag, clanTag) && Math.max(0, trofeos - (medallasOpcPorTag[tag] || 0)) >= _medallasExigidas_(minT, factorMedallasPorTag[tag]); // 19-sep-2026; PF640: 75 % en la semana con domingo opcional; PF641: sin contar lo hecho ese domingo
   }).map(function (p) {
     return {
       puesto:          p.puesto,
@@ -69660,7 +69740,9 @@ function _webSorteoCalificados(token, idSorteoElegido, soloInfo) {
     var barcosProm = (semanalPorTag[tag] && semanalPorTag[tag].barcosProm) || 0;
     // PF640 (3-dic-2026, pedido de la usuaria): en una semana donde el clan cruzó la meta antes del domingo se exige el 75 % de Min_S; solo esa semana, no las demás evaluadas (ver _factorMedallasPorExentos_(), 28_Torneos_Docs.gs). [→ Contexto_Base_Web.md §PF640]
     var minSExigido = _medallasExigidas_(req.minT.qty, _factorMedallasPorExentos_(semanalPorTag[tag]));
-    if (req.minT.activo && trofeos < minSExigido) continue;
+    // PF641: el promedio que se compara no cuenta las medallas del domingo opcional (la exoneración es solo de ese domingo); los tickets siguen usando el promedio real.
+    var trofeosContablesSorteo = (semanalPorTag[tag] && semanalPorTag[tag].trofeosPromContables !== undefined) ? semanalPorTag[tag].trofeosPromContables : trofeos;
+    if (req.minT.activo && trofeosContablesSorteo < minSExigido) continue;
     // 19-sep-2026: SUMATORIA (no promedio) sobre las semanas evaluadas, con los domingos opcionales exonerados -- ver _ataquesCumplenRequisito(), 28_Torneos_Docs.gs. [→ Contexto_Base_Web.md §37B319]
     if (req.ataques.activo && !_ataquesCumplenRequisito(semanalPorTag[tag], req.ataques.qty)) continue;
     if (req.torneos.activo && (torneosPorTag[tag] || 0) < req.torneos.qty) continue;
@@ -77247,10 +77329,28 @@ function _obtenerOpcionesClanCategoria(categoria) {
   var vistos = {};
   var opciones = [];
 
+  // §PF642 (3-dic-2026, pedido de la usuaria): en semana de coliseo no hay barcos, así que la plantilla «Día de guerra» se muestra sin las líneas que los nombran, venga del índice (texto del Doc) o de la hoja.
+  // Si no se puede leer el contexto, el texto queda como está.
+  var ctxDiaGuerraColiseo = null;
+  if (categoria === 'Día de guerra') {
+    try {
+      var ctxDG = _getCtx();
+      if (_esSemanaColiseoCtx_(ctxDG)) ctxDiaGuerraColiseo = ctxDG;
+    } catch (eDG) {
+      Logger.log('[Contenido] No se pudo leer el contexto para «Día de guerra» en coliseo: ' + eDG.message);
+    }
+  }
+
   function agregar(cat, sub, clan, contenido, docId) {
     if (cat !== categoria) return;
     contenido = String(contenido || '').trim();
     if (!contenido) return;
+    if (ctxDiaGuerraColiseo) { // §PF642
+      var textoSinBarcos = _textoMensajeDiaGuerra_(contenido, ctxDiaGuerraColiseo);
+      if (textoSinBarcos !== contenido) docId = ''; // ya no es el texto del Doc: no se ofrece abrirlo como si lo fuera (igual que §PF632)
+      contenido = textoSinBarcos;
+      if (!contenido) return;
+    }
     sub  = String(sub  || '').trim();
     clan = String(clan || '').trim();
     var clave = sub === 'Particular' ? ('clan:' + clan) : ('sub:' + sub);
