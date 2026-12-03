@@ -1201,8 +1201,15 @@ function doGet(e) {
 
 // doPost(e): router POST del Web App (webhook de Cloud API de WhatsApp, acciones web* del portal y endpoints Tampermonkey); el envío real a graph.facebook.com necesita token y Phone Number ID. El bot hoy está inactivo (sin chip), código conservado. [→ Contexto_Base_Web.md §38B070]
 function doPost(e) {
+  // §PF630: entrada de doPost. Los 17 cortes de «corregirGuerra» del 30-nov y 2-dic no dejaban ninguna línea antes del primer paso; esta marca dice qué acción llegó (solo el nombre, recortado y sin el token) y cuánto lleva la ejecución.
+  var accionMedPost_ = '';
+  try { accionMedPost_ = String((e && e.parameter && e.parameter.accion) || 'sin acción').slice(0, 40).replace(/[^A-Za-z0-9_.-]/g, '_'); } catch (eAcMed) { accionMedPost_ = 'sin acción'; }
+  _medidorMarca_('doPost: llega la petición «' + accionMedPost_ + '»');
   // PF260 (25-oct-2026): con una reenumeración de temporadas en curso, doPost no escribe nada (Tampermonkey, correcciones, administración web): grabaría con numeración mezclada. Login y logout siguen.
-  if (_reenumeracionEnCurso_() && !(e && e.parameter && (e.parameter.accion === 'webLogin' || e.parameter.accion === 'webAuthLogout'))) {
+  var tMedRe_ = _medidorEmpieza_('doPost «' + accionMedPost_ + '»: comprobar si hay una reenumeración en curso'); // §PF630
+  var reenumMedPost_ = _reenumeracionEnCurso_();
+  _medidorTermina_('doPost «' + accionMedPost_ + '»: comprobar la reenumeración', tMedRe_, reenumMedPost_ ? 'en curso' : 'no hay');
+  if (reenumMedPost_ && !(e && e.parameter && (e.parameter.accion === 'webLogin' || e.parameter.accion === 'webAuthLogout'))) {
     return ContentService
       .createTextOutput(JSON.stringify({ ok: false, error: 'Se están reenumerando las temporadas del sistema. Vuelve a intentarlo en unos minutos.', reenumeracion: true, code: 503 }))
       .setMimeType(ContentService.MimeType.JSON);
@@ -1210,6 +1217,7 @@ function doPost(e) {
   // Portal web público (login, gestión de miembro; ver 37_Web_API.gs) se resuelve ANTES que los demás accion=. Rate limit de POST web* (30-ago-2026; FIX B-30, 18-sep-2026): se aplica antes de cualquier webXxx; el sessionToken viaja en el body JSON, se intenta parsear para contar en el bucket admin; si no es JSON (ej. webLogin) cuenta como público. [→ Contexto_Base_Web.md §38B071]
   if (e && e.parameter && typeof e.parameter.accion === 'string' && e.parameter.accion.indexOf('web') === 0) {
     var esAdminValidoPost = false;
+    var tMedRl_ = _medidorEmpieza_('doPost «' + accionMedPost_ + '»: validar la sesión y registrar la actividad'); // §PF630
     try {
       var payloadRL = JSON.parse(e.postData.contents);
       esAdminValidoPost = !!(payloadRL && payloadRL.sessionToken && _webAuthValidar(payloadRL.sessionToken));
@@ -1217,7 +1225,11 @@ function doPost(e) {
     } catch (eRL) {
       esAdminValidoPost = false;
     }
-    if (_webRateLimitExcedido(esAdminValidoPost)) return _webRespuesta429();
+    _medidorTermina_('doPost «' + accionMedPost_ + '»: validar la sesión', tMedRl_, esAdminValidoPost ? 'sesión válida' : 'sin sesión válida');
+    tMedRl_ = _medidorEmpieza_('doPost «' + accionMedPost_ + '»: límite de peticiones');
+    var excedidoMedPost_ = _webRateLimitExcedido(esAdminValidoPost);
+    _medidorTermina_('doPost «' + accionMedPost_ + '»: límite de peticiones', tMedRl_, excedidoMedPost_ ? 'excedido' : 'dentro del límite');
+    if (excedidoMedPost_) return _webRespuesta429();
   }
   if (e && e.parameter && e.parameter.accion === 'webLogin') {
     try {
@@ -1708,7 +1720,9 @@ function doPost(e) {
     try {
       var payload = JSON.parse(e.postData.contents);
       var tCgDoPost_ = Date.now(); // §PF628
+      var tMedCg1_ = _medidorEmpieza_('doPost «corregirGuerra»: aplicar el lote de correcciones (' + ((payload && payload.correcciones && payload.correcciones.length) || 0) + ' corrección(es))'); // §PF630
       var resultado = _aplicarCorreccionesGuerra(payload && payload.correcciones, { diferirPropagacion: true }); // §PF628: el semanal y Control_2 se recalculan en una continuación, no dentro de la petición
+      _medidorTermina_('doPost «corregirGuerra»: aplicar el lote', tMedCg1_, resultado && resultado.ok ? 'ok' : 'con error');
       // §PF307 (3), piezas 1 y 2: los jugadores del lote que cuentan como nuevos por tag (y los que ya están en «Nuevos») alimentan la hoja «Nuevos»; ver _alimentarNuevosDesdeCorrecciones_() en 14_Nuevos_RoyaleAPI.gs. Va DESPUÉS de _aplicarCorreccionesGuerra() (fuera de su candado) y un fallo aquí no afecta a la corrección, que ya quedó guardada. [→ Contexto_Base_Web.md §PF312]
       if (resultado && resultado.ok && (Date.now() - tCgDoPost_) > 240000) {
         // §PF628: con más de 240 s gastados, alimentar «Nuevos» (RoyaleAPI, ~50 s) cortaría la petición y perdería la respuesta
@@ -1716,7 +1730,9 @@ function doPost(e) {
         resultado.nuevosEnHoja = { omitido: 'tiempo' };
       } else if (resultado && resultado.ok) {
         try {
+          var tMedCg2_ = _medidorEmpieza_('doPost «corregirGuerra»: alimentar la hoja Nuevos con el lote'); // §PF630
           var resNuevosCg = _alimentarNuevosDesdeCorrecciones_(payload && payload.correcciones);
+          _medidorTermina_('doPost «corregirGuerra»: alimentar la hoja Nuevos', tMedCg2_);
           if (resNuevosCg.nuevos.length) resultado.nuevosDetectados = resNuevosCg.nuevos.slice(0, 100);
           if (resNuevosCg.evaluados) {
             resultado.nuevosEnHoja = {
@@ -1732,8 +1748,10 @@ function doPost(e) {
         }
       }
       // FIX (13-ago-2026): log en Drive por botón (_logTampermonkeyADrive(), 05_Backup_CSV.gs); resultado.avisoControl2 (si actualizarControl2() falló a mitad) ahora también viaja en la respuesta, antes solo quedaba en Logger.log. [→ Contexto_Base_Web.md §38B095]
+      var tMedCg3_ = _medidorEmpieza_('doPost «corregirGuerra»: guardar el registro del botón en Drive'); // §PF630
       _logTampermonkeyADrive('CorreccionGuerra', resultado,
         resultado && resultado.avisoControl2 ? resultado.avisoControl2 : null);
+      _medidorTermina_('doPost «corregirGuerra»: guardar el registro del botón', tMedCg3_);
       return ContentService
         .createTextOutput(JSON.stringify(resultado))
         .setMimeType(ContentService.MimeType.JSON);
