@@ -645,6 +645,7 @@ Las secciones `### PFxxx` están repartidas por el archivo (no van en orden de n
 | `PF642` | **En semana de coliseo, los mensajes de guerra no dicen nada sobre barcos** (3-dic-2026, Lima; pedido de la usuaria; plantilla «Día de guerra», bot y visor de la web; probado solo en Node; sin probar en Apps Script real) | 
 | `PF643` | **La sincronización de contactos incluye las cuentas con solo usuario de WhatsApp** (3-dic-2026, Lima; pedido de la usuaria; `Base` y `Contactos_Secundario`; probado solo en Node; sin probar en Apps Script real) |
 | `PF644` | **Sin número no se crea contacto, y el mensaje «Celular» pide solo el número** (3-dic-2026, Lima; pedido de la usuaria; corrige `§PF643` y `§PF637`; probado solo en Node; sin probar en Apps Script real) |
+| `PF645` | **Los días en cero de quien no figuraba en el clan seguían en `Backup_Guerra.csv`** (3-dic-2026, Lima; pedido de la usuaria; completa `§PF616`; `Backend` `2ca6dcf1`; probado solo en Node) |
 
 
 ## Equivalencias de nombres de archivo `.gs`
@@ -12354,3 +12355,15 @@ Corrige `§PF643` puntos 2 a 4 (ya no se crean contactos sin número) y `§PF637
 4. **Mensaje «Celular»** (`_obtenerDatosSinCelular()`, `30_Mensajes.gs`). Lista a todo activo sin número, tenga o no usuario, y el texto dice «dejen su número de WhatsApp por este chat».
 5. **Sin cambios.** La marca «(ω)» (celular o usuario: se le puede etiquetar), la regla de registro del bot y de `admin.html` (celular o usuario) y la agrupación de personas (`§PF638`).
 6. **Prueba.** Node con las dos sincronizaciones y People simulado: no se crea ningún contacto sin número y repetir no duplica. Validadores en verde.
+
+### PF645 — Los días en cero de quien no figuraba en el clan seguían en `Backup_Guerra.csv` (3-dic-2026, Lima; pedido de la usuaria con capturas del 📈 de `#Q28U0Y9UQ`; `Backend` `2ca6dcf1`; probado solo en Node, sin correr en Apps Script)
+
+Completa `§PF616` puntos 10 a 12.
+
+1. **Pedido.** El historial de `#Q28U0Y9UQ` seguía mostrando las semanas 1 y 2 de la temporada interna 34 (4 a 14 de junio) en 0: «no deberían aparecer».
+2. **Causa.** `quitarFilasCeroSinClub()` solo limpia `Correcciones_Guerra.csv`. El historial lee `Backup_Guerra.csv` y la hoja `Guerra` (`_webHistorialGuerraComparador()`), donde esas semanas siguen como filas diarias «Reconstruido» en 0. **Borrar solo la corrección no basta.**
+3. **Borrado** (`18_CorreccionGuerra.gs`): `quitarDiasCeroSinClubGuerraRevisar()` y `quitarDiasCeroSinClubGuerra()`. Solo filas «Reconstruido» en 0 de las semanas de la lista; con alguna actividad en esa semana y clan no se toca ninguna. Guarda copia previa.
+4. **Que no reaparezcan.** `_reconstruirSemanaDesdeCero()` no crea esas semanas en 0, y `_semanasRoyaleApiDeJugadorSeguro_()` (`37_Web_API.gs`; caché `v2`) no las manda como total semanal en 0 al quitar el detalle diario.
+5. **Semana 1 de `#Q28U0Y9UQ`.** `§PF616` la dejó por tener solo 2 fotos; la usuaria confirmó que tampoco debe salir (`CGW_FILAS_CERO_SIN_CLUB_CONFIRMADAS_`). Las semanas 1 de otros jugadores no se agregaron.
+6. **Prueba.** Node con la copia de `Backup_Guerra.csv` de la descarga del 3-dic: 804 días de 201 semanas de jugador; de `#Q28U0Y9UQ` no queda ninguna fila de la temporada 133. `prueba_filas_cero_sin_club.js`, validador de `Base`, idioma y clanes por Tag en verde.
+
