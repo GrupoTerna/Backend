@@ -36,7 +36,7 @@ AVISO PARA CUALQUIER IA O PERSONA QUE EDITE ESTE PROYECTO:
    y es más difícil de manejar en archivos largos.
 */
 
-/* CÓDIGO CONSOLIDADO GENERADO EL 03/12/2026 02:53:58 */
+/* CÓDIGO CONSOLIDADO GENERADO EL 03/12/2026 04:22:26 */
 
 
 
@@ -3007,6 +3007,7 @@ var CFG = {
   // PF144 (21-oct-2026): índice 'T|S|P' -> id de archivo de currentriverrace del cruce de meta, en la caché del script. [→ Contexto_Base_Web.md §PF144]
   CRUCE_META_IDX_TTL_SEG: 6 * 60 * 60, // 6 h (máximo de CacheService)
   CRUCE_META_IDX_REFRESCO_MIN_MS: 5 * 60 * 1000, // mínimo entre dos listados de Drive por una clave que falta
+  CRUCE_META_AUSENTE_TTL_SEG: 6 * 60 * 60, // PF634: cuánto se recuerda que un archivo de un periodo ya pasado no existe en Drive (no se vuelve a listar por él)
 
   // FASE 6 (05-ago-2026, cierre del plan de migración Plantillas -> Menú): [→ Contexto_Base_Web.md §01B055]
 
@@ -9480,15 +9481,28 @@ function _parseSpanishDate(str) {
 
 /**
  * _formatFechaCanonica(dateVal, forzarConHora) [→ Contexto_Base_Web.md §05B087]
+ * PF634 (3-dic-2026): una sola conversión por fecha y memo por instante; el resultado es idéntico al anterior.
  */
+var _FECHA_CANON_MEMO_ = {};      // PF634: texto ya convertido por (instante, forzarConHora); en una corrida las mismas fechas se repiten miles de veces
+var _FECHA_CANON_MEMO_N_ = 0;
 function _formatFechaCanonica(dateVal, forzarConHora) {
   if (!(dateVal instanceof Date) || isNaN(dateVal.getTime())) return '';
+  var clave = dateVal.getTime() + (forzarConHora ? 'h' : 'd');
+  var hit = _FECHA_CANON_MEMO_[clave];
+  if (hit !== undefined) return hit;
   var TZ = 'America/Lima';
-  var horaStr = Utilities.formatDate(dateVal, TZ, 'HH:mm:ss');
-  // 29-oct-2026 (pedido de la usuaria): una columna de «solo hora» (Hora de T_Lista, S_Lista y CR_Lista) llega como Date con la fecha base de la hoja (30/12/1899). El respaldo guardaba «30/12/1899 21:00:00»; ahora guarda solo «21:00:00». [→ Contexto_Base_Web.md §PF286]
-  if (Utilities.formatDate(dateVal, TZ, 'yyyy') === '1899') return horaStr;
-  if (!forzarConHora && horaStr === '00:00:00') return Utilities.formatDate(dateVal, TZ, 'dd/MM/yyyy');
-  return Utilities.formatDate(dateVal, TZ, 'dd/MM/yyyy HH:mm:ss');
+  // Una sola llamada a formatDate (antes eran hasta tres por fecha): año, fecha y hora separados por «|».
+  var partes = Utilities.formatDate(dateVal, TZ, "yyyy|dd/MM/yyyy|HH:mm:ss").split('|');
+  var anio = partes[0], fechaStr = partes[1], horaStr = partes[2];
+  var res;
+  // 29-oct-2026 (pedido de la usuaria): una columna de «solo hora» (Hora de T_Lista, S_Lista y CR_Lista) llega como Date con la fecha base de la hoja (30/12/1899); se guarda solo la hora.
+  if (anio === '1899') res = horaStr;
+  else if (!forzarConHora && horaStr === '00:00:00') res = fechaStr;
+  else res = fechaStr + ' ' + horaStr;
+  if (_FECHA_CANON_MEMO_N_ >= 50000) { _FECHA_CANON_MEMO_ = {}; _FECHA_CANON_MEMO_N_ = 0; } // tope de memoria
+  _FECHA_CANON_MEMO_[clave] = res;
+  _FECHA_CANON_MEMO_N_++;
+  return res;
 }
 
 // ----- Guardar CSV en Drive: conteo, verificación y reverificación -----
@@ -15816,8 +15830,10 @@ function _getMinGClanMaps() {
   var byTag = {}, byNombre = {};
 
   // Fuente única: par vigente de CR_Lista (Extra!Descenso_Vigente_ID). Se [→ Contexto_Base_Web.md §10B010]
+  var tMedMg_ = Date.now(); // PF635: el dashboard midió 20 s en c2.minG sin saber en qué tramo; solo se anota si un tramo tarda 1 s o más
   var idDescensoVigente = _getIdVigenteExtraCR('Descenso');
   var filaDescensoCR = idDescensoVigente ? _getFilaCRListaPorId(idDescensoVigente) : null;
+  if (Date.now() - tMedMg_ >= 1000) Logger.log('[Min_G][medidor] par vigente de CR_Lista (' + (idDescensoVigente || 'sin id') + ') tardó ' + _medidorSeg_(Date.now() - tMedMg_) + ' s');
 
   if (filaDescensoCR) {
     filaDescensoCR.porClan.forEach(function (b) {
@@ -15832,6 +15848,7 @@ function _getMinGClanMaps() {
       'sin datos de Min_G esta corrida.');
   }
 
+  var tMedMg2_ = Date.now();
   var ss = _getSs();
   // PF073: hoja Clan viva o Backup_Clan.csv. [→ Contexto_Base_Web.md §PF073]
   var dataClanMin = _obtenerFilasConFallbackCSV(ss, CFG.SHEETS.CLAN, 'Backup_Clan.csv', CC.CONDICION).filas;
@@ -15843,6 +15860,7 @@ function _getMinGClanMaps() {
       if (tag && nombre && byNombre[nombre] !== undefined) byTag[tag] = byNombre[nombre];
     }
   }
+  if (Date.now() - tMedMg2_ >= 1000) Logger.log('[Min_G][medidor] hoja Clan (' + dataClanMin.length + ' fila(s)) tardó ' + _medidorSeg_(Date.now() - tMedMg2_) + ' s');
 
   return { byTag: byTag, byNombre: byNombre };
 }
@@ -45617,11 +45635,12 @@ function _cruceMetaDesdeJsonDrive_(clanOTag, pIdx, temporada) { // PF407: acepta
     var claveArch = Number(temporada) + '|' + (periodIdxToSectionIndex(pIdx) + 1) + '|' + pIdx;
     var idArch = ent.ids[claveArch];
     // Falta la clave en un índice que viene de la caché: puede ser un archivo creado después de listar. Se relista, con piso de tiempo para no listar en cada consulta de una clave que de verdad no existe.
-    if (!idArch && !ent.fresco && (Date.now() - ent.t) > CFG.CRUCE_META_IDX_REFRESCO_MIN_MS) {
+    if (!idArch && !ent.fresco && (Date.now() - ent.t) > CFG.CRUCE_META_IDX_REFRESCO_MIN_MS && !_cruceMetaAusenteConfirmada_(nombre, claveArch, temporada, pIdx)) {
       var _edadIdxMed = Math.round((Date.now() - ent.t) / 1000); // PF627: medidor del re-listado (≈8 s por clan cada hora en el registro del 3-dic-2026)
       ent = _cruceMetaListarIndiceDrive_(nombreClan, nombre);
       _CRUCE_META_JSON_IDX[nombre] = ent;
       idArch = ent.ids[claveArch];
+      if (!idArch) _cruceMetaMarcarAusente_(nombre, claveArch, temporada, pIdx);
       Logger.log('[TorneosMed][medidor] re-listado de "' + nombre + '" porque la clave ' + claveArch + ' no estaba en el índice de la caché (edad ' + _edadIdxMed + ' s, mínimo ' +
                  Math.round(CFG.CRUCE_META_IDX_REFRESCO_MIN_MS / 1000) + ' s): ' + (idArch ? 'ahora SÍ existe en Drive' : 'sigue sin existir (se volverá a listar cada vez que pase el mínimo)') + '.');
     }
@@ -45704,6 +45723,36 @@ function _cruceMetaPrefijoCache_() {
 }
 
 /** PF144: índice guardado en la caché del script, o null si no hay (nunca guardado, vencido o evicto). Devuelve { t, fresco: false, ids }. */
+/**
+ * PF634 (3-dic-2026): memoria de «este archivo no existe en Drive». Sin ella, una clave que falta en el índice (p. ej. T39, semana 1, periodo 6 de GrupoXTerna™3 y Mini乂Ternas™) hacía volver a listar la carpeta (≈10 s por clan) cada vez que el índice cacheado pasaba de 5 min.
+ * Solo se recuerda para periodos que ya no pueden aparecer: de otra temporada o anteriores al periodo anterior al actual; un archivo del periodo en curso o del inmediato sí puede crearse después y se sigue buscando como antes. Dura CFG.CRUCE_META_AUSENTE_TTL_SEG (6 h, el máximo de CacheService); un error de caché equivale a «no confirmada» (se lista como antes).
+ */
+function _cruceMetaAusenteEsAntigua_(temporada, pIdx) {
+  try {
+    var ctx = _getCtx();
+    if (String(Number(temporada)) !== String(Number(ctx.temporada))) return true;
+    return Number(pIdx) < Number(ctx.periodIndex) - 1;
+  } catch (e) {
+    return false;
+  }
+}
+function _cruceMetaAusenteClave_(nombre, claveArch) {
+  return 'CRUCE_META_AUS_' + (_cruceMetaPrefijoCache_().replace('CRUCE_META_IDX_', '')) + nombre + '|' + claveArch;
+}
+function _cruceMetaAusenteConfirmada_(nombre, claveArch, temporada, pIdx) {
+  try {
+    if (!_cruceMetaAusenteEsAntigua_(temporada, pIdx)) return false;
+    return !!CacheService.getScriptCache().get(_cruceMetaAusenteClave_(nombre, claveArch));
+  } catch (e) {
+    return false;
+  }
+}
+function _cruceMetaMarcarAusente_(nombre, claveArch, temporada, pIdx) {
+  try {
+    if (!_cruceMetaAusenteEsAntigua_(temporada, pIdx)) return;
+    CacheService.getScriptCache().put(_cruceMetaAusenteClave_(nombre, claveArch), '1', CFG.CRUCE_META_AUSENTE_TTL_SEG);
+  } catch (e) { /* sin caché: se vuelve a listar como antes */ }
+}
 function _cruceMetaIndiceDesdeCache_(nombre) {
   try {
     var raw = CacheService.getScriptCache().get(_cruceMetaPrefijoCache_() + nombre);
@@ -49165,6 +49214,53 @@ function _formatearQtyCelda(requisito, esTrofeos) {
 // --- Tema: documento «Cambio de rango» (PF286, 28-oct-2026): listas por clan, tablas de requisitos por rango y reglas; las usa actualizarDocCambioRango() (29_Docs_NoCalificados.gs) [→ Contexto_Base_Web.md §PF286] ---
 
 /**
+ * _clanesSinGuerraRegistrada_(filasGuerra, temporada, clanes) — función pura (se prueba en Node, sin hojas).
+ * `clanes` = [{ tag, nombre }]. Devuelve los NOMBRES de los clanes que no tienen ninguna fila de la hoja Guerra en la `temporada` dada (la columna Temporada de GC, comparada como texto), es decir, que no han empezado guerra en ella; el clan se reconoce por GC.CLAN_TAG y, si la fila no lo trae, por el nombre en GC.CLAN.
+ * Si la temporada no tiene ninguna fila en toda la hoja (recién empezó o la lectura salió vacía), no hay con qué comparar y devuelve [] para no omitir a nadie. [→ Contexto_Base_Web.md §PF633]
+ */
+function _clanesSinGuerraRegistrada_(filasGuerra, temporada, clanes) {
+  var tagsConFilas = {};
+  var nombresConFilas = {};
+  var hayFilas = false;
+  (filasGuerra || []).forEach(function (f) {
+    if (String(f[GC.TEMPORADA - 1] === undefined || f[GC.TEMPORADA - 1] === null ? '' : f[GC.TEMPORADA - 1]).trim() !== String(temporada).trim()) return;
+    hayFilas = true;
+    var tag = String(f[GC.CLAN_TAG - 1] || '').trim().toUpperCase();
+    var nombre = String(f[GC.CLAN - 1] || '').trim();
+    if (tag) tagsConFilas[tag] = true;
+    if (nombre) nombresConFilas[nombre] = true;
+  });
+  if (!hayFilas) return [];
+  return (clanes || []).filter(function (c) {
+    var tag = String(c.tag || '').trim().toUpperCase();
+    return !(tag && tagsConFilas[tag]) && !nombresConFilas[c.nombre];
+  }).map(function (c) { return c.nombre; });
+}
+
+var _CLANES_SIN_GUERRA_CR_MEMO_ = null; // memo de una ejecución: los documentos de Cambio de rango la piden varias veces
+
+/**
+ * _clanesSinGuerraEnTemporadaVigente_()
+ * Nombres de los clanes Terna que no han registrado guerra en la temporada vigente (hoja Guerra o Backup_Guerra.csv). Los usan los documentos de Cambio de rango para no escribir sus filas (listas por clan, requisitos y tablas); la evaluación de los jugadores y el orden de clanes del Ascenso de clan NO cambian. Ante cualquier error devuelve [] (todo se escribe como antes). [→ Contexto_Base_Web.md §PF633]
+ */
+function _clanesSinGuerraEnTemporadaVigente_() {
+  if (_CLANES_SIN_GUERRA_CR_MEMO_) return _CLANES_SIN_GUERRA_CR_MEMO_;
+  var res = [];
+  try {
+    var temporada = _getCtx().temporada;
+    var lectura = _obtenerFilasConFallbackCSV(_getSs(), CFG.SHEETS.GUERRA, 'Backup_Guerra.csv', GUERRA_TOTAL_COLS);
+    var clanes = CFG.TERNA_TAGS.map(function (tag) { return { tag: tag, nombre: _getNombreClanDump(tag) }; });
+    res = _clanesSinGuerraRegistrada_((lectura && lectura.filas) || [], temporada, clanes);
+    if (res.length) Logger.log('[CambioRango-Doc] Sin guerra registrada en la temporada ' + temporada + ' (se omiten sus filas): ' + res.join(', ') + '.');
+  } catch (e) {
+    Logger.log('[CambioRango-Doc] AVISO: no se pudo saber qué clanes no tienen guerra (' + (e.message || e) + '); se escriben todos los clanes.');
+    res = [];
+  }
+  _CLANES_SIN_GUERRA_CR_MEMO_ = res;
+  return res;
+}
+
+/**
  * _agruparCambiosAplicadosPorClan_(aplicados, ordenClanes) — función pura (se prueba en Node, sin hojas).
  * Reparte los cambios realmente aplicados de una corrida (los «Realizado» que devuelve _corridaCambioRangoDesdeRegistros_(), 24) por clan y por sección (CR_SECCIONES_APLICADOS_).
  * Devuelve un arreglo { clan, secciones: { ascensos, ascensosClan, descensos, expulsiones, admin } } con TODOS los clanes de `ordenClanes` (aunque no tengan cambios) y, al final, los clanes que aparezcan en los datos y no estén en esa lista.
@@ -49260,6 +49356,16 @@ function _filasTablaRequisitosRango_(filaCR, rol) {
  * Escribe al final del documento las tablas de requisitos por rango (antes las llenaba actualizarTablasRangosDoc() sobre un documento armado a mano): para ascender se usa la fila de Ascenso de CR_Lista y para conservar el rango o permanecer, la de Descenso, con el mismo mapeo de roles que usaba esa función. Los dos tipos de Colíder (A y B) del documento viejo comparten requisitos en CR_Lista, así que ahora hay una sola sección de Colíder.
  */
 function _agregarTablasRequisitosRangoADoc_(body, filaAscenso, filaDescenso) {
+  var sinGuerra = _clanesSinGuerraEnTemporadaVigente_();
+  function sinClanesSinGuerra(fila) {
+    if (!fila || !fila.porClan || !sinGuerra.length) return fila;
+    var copia = {};
+    Object.keys(fila).forEach(function (k) { copia[k] = fila[k]; });
+    copia.porClan = fila.porClan.filter(function (b) { return sinGuerra.indexOf(b.clan) === -1; });
+    return copia;
+  }
+  filaAscenso = sinClanesSinGuerra(filaAscenso);
+  filaDescenso = sinClanesSinGuerra(filaDescenso);
   var secciones = [
     { titulo: '1.     Miembro', bloques: [
       { encabezado: RT_ENCABEZADO_PERMANECER, fila: filaDescenso, rol: 'miembro' }
@@ -52673,7 +52779,14 @@ function _getFilaCRListaPorId(id) {
   if (!id) return null;
   var ss = _getSs();
 
-  var lecturaCR = _obtenerFilasConFallbackCSV(ss, CFG.SHEETS.CR_LISTA, 'Backup_CR_Lista.csv', CR_TOTAL_COLS, 3);
+  // PF635 (3-dic-2026): dentro del dashboard (_DASH_MEMO activo, solo lectura) CR_Lista se lee una vez; antes cada llamada (la revisión del vigente, Min_G…) la volvía a leer con sus tres filas de encabezado.
+  var lecturaCR;
+  if (typeof _DASH_MEMO !== 'undefined' && _DASH_MEMO) {
+    if (!_DASH_MEMO.lecturaCRLista) _DASH_MEMO.lecturaCRLista = _obtenerFilasConFallbackCSV(ss, CFG.SHEETS.CR_LISTA, 'Backup_CR_Lista.csv', CR_TOTAL_COLS, 3);
+    lecturaCR = _DASH_MEMO.lecturaCRLista;
+  } else {
+    lecturaCR = _obtenerFilasConFallbackCSV(ss, CFG.SHEETS.CR_LISTA, 'Backup_CR_Lista.csv', CR_TOTAL_COLS, 3);
+  }
   var datos = lecturaCR.filas;
   if (!datos.length) return null;
 
@@ -58290,7 +58403,8 @@ function actualizarDocCambioRango(idAscenso, idDescenso) {
   var corrida = _leerCorridaCambioRangoHistorial_(null);
   var requisitos = _requisitosCambioRango_(par, minGPorNombreClan, { detallePorRol: false, reglasVeredicto: false });
   var resumen = _resumenCorridaCambioRango_(corrida);
-  var ordenClanes = par.filaAscenso.porClan.map(function (b) { return b.clan; });
+  var sinGuerra = _clanesSinGuerraEnTemporadaVigente_(); // PF633: sus filas no se escriben (los cambios que aun así tengan se listan al final)
+  var ordenClanes = par.filaAscenso.porClan.map(function (b) { return b.clan; }).filter(function (c) { return sinGuerra.indexOf(c) === -1; });
   var grupos = _agruparCambiosAplicadosPorClan_(corrida.aplicados, ordenClanes);
 
   _ncEscribirDocumento(NOMBRE_DOC_CAMBIO_RANGO, 'Cambio de rango',
@@ -58420,7 +58534,9 @@ function _requisitosCambioRango_(par, minGPorNombreClan, opciones) {
       return 'T' + s.temporada + '_S' + s.semana;
     }).join(', ') + '.');
   }
+  var sinGuerra = _clanesSinGuerraEnTemporadaVigente_(); // PF633: los clanes sin guerra registrada en la temporada no llevan fila de requisitos
   filaAscenso.porClan.forEach(function (b) {
+    if (sinGuerra.indexOf(b.clan) !== -1) return;
     var bd = porClanDescenso[b.clan];
     if (opciones.detallePorRol) {
       ['miembro', 'veterano', 'colider'].forEach(function (rol) {
