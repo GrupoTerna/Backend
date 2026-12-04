@@ -858,13 +858,13 @@ function _reconstruirFilaDCDesdeFisico(filaDirectorio, playersRow, linksRow) {
 /**
  * _leerDirectorioFisicoComoDC(ss) [→ Contexto_Base_Web.md §11B122]
  */
-function _leerDirectorioFisicoComoDC(ss) {
+function _leerDirectorioFisicoComoDC(ss, opciones) { // §PF651: opciones.sinLinks = true no lee la hoja Links (las columnas de enlaces quedan sin completar)
   var shDir = ss.getSheetByName(CFG.SHEETS.DIRECTORIO);
   if (!shDir || shDir.getLastRow() < 2) return [];
   var numFilas   = shDir.getLastRow() - 1;
   var dirFisico  = shDir.getRange(2, 1, numFilas, DIR_SHEET_COLS).getValues();
   var playersPorTag = _leerHojaComoMapaPorTag(ss, CFG.SHEETS.PLAYERS, PC.TAG - 1, PLAYERS_TOTAL_COLS);
-  var linksPorTag   = _leerLinksComoMapaPorTagConUrls(ss);
+  var linksPorTag   = (opciones && opciones.sinLinks) ? {} : _leerLinksComoMapaPorTagConUrls(ss);
   var resultado = [];
   for (var i = 0; i < dirFisico.length; i++) {
     var tag = String(dirFisico[i][IC.TAG - 1] || '').trim().toUpperCase();
