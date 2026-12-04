@@ -1956,10 +1956,27 @@ function _webLeerPorPost_(e) {
     });
     parametrosLeer.accion = accionLeer;
     if (typeof payloadLeer.sessionToken === 'string' && payloadLeer.sessionToken) parametrosLeer.sessionToken = payloadLeer.sessionToken;
-    return doGet({ parameter: parametrosLeer });
+    var inicioLeer = Date.now();
+    var salidaLeer = doGet({ parameter: parametrosLeer });
+    return _webLeerConMedida_(salidaLeer, accionLeer, Date.now() - inicioLeer);
   } catch (errLeer) {
     Logger.log('[Web] Error interno en webLeer: ' + errLeer.toString());
     return errorLectura('Ocurrió un error interno. Si el problema persiste, avisa al administrador.', 500);
+  }
+}
+
+// _webLeerConMedida_(salida, accion, doGetMs): agrega _medida { accion, doGetMs, desdeCargaMs } a la respuesta JSON de webLeer, para verlo en la pestaña de red (las ejecuciones de la Web App no se abren). Si la respuesta no es un objeto con 'ok' o algo falla, devuelve la original. [→ Contexto_Base_Web.md §PF651]
+function _webLeerConMedida_(salida, accion, doGetMs) {
+  try {
+    var datos = JSON.parse(salida.getContent());
+    if (!datos || typeof datos.ok !== 'boolean') return salida;
+    datos._medida = { accion: accion, doGetMs: doGetMs };
+    if (typeof MEDIDOR_T0_MS_ === 'number') datos._medida.desdeCargaMs = Date.now() - MEDIDOR_T0_MS_;
+    return ContentService
+      .createTextOutput(JSON.stringify(datos))
+      .setMimeType(ContentService.MimeType.JSON);
+  } catch (eMedida) {
+    return salida;
   }
 }
 

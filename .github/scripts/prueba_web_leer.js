@@ -23,7 +23,7 @@ function armar(opciones) {
     Logger: { log: function () {} },
     ContentService: {
       MimeType: { JSON: "JSON" },
-      createTextOutput: function (txt) { return { txt: txt, setMimeType: function () { return this; } }; }
+      createTextOutput: function (txt) { return { txt: txt, getContent: function () { return txt; }, setMimeType: function () { return this; } }; }
     },
     HtmlService: { createHtmlOutput: function (h) { return { html: h, setTitle: function () { return this; }, addMetaTag: function () { return this; } }; } },
     CacheService: {
@@ -62,8 +62,18 @@ const clave = (almacen, prefijo) => Object.keys(almacen).filter((k) => k.indexOf
 prueba("webLeer llega al manejador de GET con la sesión y los parámetros del cuerpo", () => {
   const c = armar();
   const r = post(c, "webLeer", { accion: "webAdminBuscarMiembro", params: { tag: "#ABC" }, sessionToken: "ADMIN" });
+  const medida = r._medida;
+  delete r._medida;
   assert.deepStrictEqual(r, { ok: true, tag: "#ABC", sesion: "ADMIN" });
+  assert.strictEqual(medida.accion, "webAdminBuscarMiembro");
+  assert.ok(medida.doGetMs >= 0);
   assert.deepStrictEqual(c.llamadas.buscarMiembro, [{ sesion: "ADMIN", tag: "#ABC" }]);
+});
+
+prueba("una respuesta sin 'ok' sale sin _medida", () => {
+  const c = armar();
+  const salida = c.sandbox._webLeerConMedida_(c.sandbox.ContentService.createTextOutput('{"roster":[]}'), "webRoster", 5);
+  assert.strictEqual(salida.txt, '{"roster":[]}');
 });
 
 prueba("el límite de peticiones cuenta UNA vez (cubo de admin) y no toca el público", () => {
