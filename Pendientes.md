@@ -34,8 +34,6 @@ Ninguno abierto: se decidieron el 21-nov-2026 (`§PF549`). Lo que queda de esos 
 
 ### A3. Nuevos, reenumeración y migraciones
 
-- [ ] `PF652` — **Lecturas lentas del panel de admin (`§PF651` puntos 9 a 14, `§PF652`).** Con la medición de la entrada agrupada, decidir si hace falta aplazar o aligerar otras lecturas, o paralelizar (antes, ver por qué existe la cola en serie de `api.js`).
-
 Ninguno abierto: se decidieron el 21-nov-2026 (`§PF550`). Lo que queda es de prueba (B7) o de vigilancia (D).
 
 ### A4. Programar lo que pediste
@@ -52,7 +50,7 @@ Ninguno abierto: se decidieron el 21-nov-2026 (`§PF550`). Lo que queda es de pr
 ### B1. Torneos, sorteos, Directorio y hojas
 
 - [ ] `PF651` — **Lecturas de admin por POST `webLeer` (`§PF651`).** Con sesión de admin en el navegador: «Buscar miembro» en `admin.html` y, en `sorteo.html`, cargar la lista de sorteos, «Cargar participantes calificados» y las sugerencias al agregar un participante; en la pestaña de red, ninguna petición debe llevar `sessionToken=` en la URL. Con una reenumeración de temporadas en curso, el panel debe seguir leyendo. Login, logout y «Tus cuentas» ya se probaron (`§PF651` punto 8). Además, «Tus cuentas» debe mostrar lo mismo que antes (`_medida.doGetMs`: 3088 antes y 1490 después, una muestra; `§PF652` punto 1).
-- [ ] `PF652` — **Entrada agrupada `webLeerVarias`.** Con sesión en `admin.html`: antes de ingresar no debe salir ninguna petición; al ingresar, `webLogin`, `webLeer` y `webLeerVarias`, sin lecturas sueltas detrás; permisos, torneos y sorteos de hoy, organizadores, semanas y requisitos deben verse como antes. Anotar la duración de la fila de `webLeerVarias`, su `_medida.doGetMs` y el tiempo total hasta que el panel termina de llenarse.
+- [ ] `PF652` — **Entrada agrupada `webLeerVarias`.** Con sesión en `admin.html`: antes de ingresar no debe salir ninguna petición; al ingresar, `webLogin`, `webLeer` y `webLeerVarias`, sin lecturas sueltas detrás; permisos, torneos y sorteos de hoy, organizadores, semanas y requisitos deben verse como antes. Anotar la duración de la fila de `webLeerVarias`, su `_medida.doGetMs` y el tiempo total hasta que el panel termina de llenarse. **Medir además cuánto tarda la entrada completa y, si sigue lenta, probar `terna_max_simultaneas` en 2 (`§PF652` punto 9); la cola en serie se queda en 1 hasta tener esa medición.**
 
 - [ ] `PF644` — **Solo contactos con número (`§PF644`).** Tras `SincronizarContactosNube()` (proyecto **Base**, archivo `16_ContactsSync.gs`) y `SincronizarDesdeWebAPI()` (proyecto **Contactos_Secundario**, archivo `Código.gs`): el contacto sin número desaparece de Google Contacts y una segunda corrida no duplica. Tras `runPendientesYMensajes()` (proyecto **Base**, archivo `00_Main.gs`): el mensaje «Celular» pide solo el número y no nombra a quien ya tiene Usuario_Wsp (`§PF648`).
 - [ ] `PF640` — **Medallas con 75 % por domingo opcional (`§PF640`).** En Apps Script real (proyecto **Base**, tras `subirBaseDesdeGithub()`): con un clan que cruzó la meta antes del domingo, el perfil de uno de sus jugadores muestra el mínimo de medallas al 75 %; los Docs de calificados y de no calificados (torneo y sorteo) usan el mínimo rebajado y lo anotan; una semana en que sí se jugó el domingo sigue pidiendo el 100 %. **`§PF641`:** quien faltó un día de jueves a sábado y jugó el domingo opcional queda sin cumplir (lo del domingo no tapa otros días), y en el perfil el «actual» no suma lo hecho ese domingo. Probado solo en Node.
