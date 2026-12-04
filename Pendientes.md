@@ -34,7 +34,7 @@ Ninguno abierto: se decidieron el 21-nov-2026 (`§PF549`). Lo que queda de esos 
 
 ### A3. Nuevos, reenumeración y migraciones
 
-- [ ] `PF651` — **Lecturas lentas del panel de admin (`§PF651` punto 8).** Al entrar, el panel hace unas 12 lecturas en serie de 2,6 a 11 s cada una (una de 20 s), unos 36 s en total. Decidir si se paralelizan o se aligera la acción más lenta; antes, identificar cuál es la de 20 s y por qué existe la cola en serie de `api.js`.
+- [ ] `PF651` — **Lecturas lentas del panel de admin (`§PF651` punto 8).** Al entrar, el panel hace unas 12 lecturas en serie de 2,6 a 11 s cada una (una de 20 s), unos 36 s en total. La de 20 s es `webAdminAscensosEditables` (`§PF651` punto 9). Decidir si se mide por dentro, si se carga solo al abrir «Editar autor» o si se paralelizan las lecturas; antes de paralelizar, ver por qué existe la cola en serie de `api.js`.
 
 Ninguno abierto: se decidieron el 21-nov-2026 (`§PF550`). Lo que queda es de prueba (B7) o de vigilancia (D).
 
