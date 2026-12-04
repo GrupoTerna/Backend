@@ -9,6 +9,7 @@ on:
       - "Base/**"
       - "Contactos_Secundario/**"
       - ".github/scripts/validar_proyecto_gs.js"
+      - ".github/scripts/prueba_web_leer.js"
       - ".github/workflows/backend-ci.yml"
   pull_request:
     paths:
@@ -40,3 +41,7 @@ jobs:
 
       - name: Validar ${{ matrix.proyecto }}
         run: node .github/scripts/validar_proyecto_gs.js "${{ matrix.proyecto }}"
+
+      - name: Probar la ruta webLeer (solo Base)
+        if: ${{ matrix.proyecto == 'Base' }}
+        run: node .github/scripts/prueba_web_leer.js
