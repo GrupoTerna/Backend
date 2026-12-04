@@ -36,7 +36,7 @@ AVISO PARA CUALQUIER IA O PERSONA QUE EDITE ESTE PROYECTO:
    y es más difícil de manejar en archivos largos.
 */
 
-/* CÓDIGO CONSOLIDADO GENERADO EL 03/12/2026 23:51:44 */
+/* CÓDIGO CONSOLIDADO GENERADO EL 04/12/2026 00:21:20 */
 
 
 
@@ -16986,13 +16986,13 @@ function _reconstruirFilaDCDesdeFisico(filaDirectorio, playersRow, linksRow) {
 /**
  * _leerDirectorioFisicoComoDC(ss) [→ Contexto_Base_Web.md §11B122]
  */
-function _leerDirectorioFisicoComoDC(ss) {
+function _leerDirectorioFisicoComoDC(ss, opciones) { // §PF651: opciones.sinLinks = true no lee la hoja Links (las columnas de enlaces quedan sin completar)
   var shDir = ss.getSheetByName(CFG.SHEETS.DIRECTORIO);
   if (!shDir || shDir.getLastRow() < 2) return [];
   var numFilas   = shDir.getLastRow() - 1;
   var dirFisico  = shDir.getRange(2, 1, numFilas, DIR_SHEET_COLS).getValues();
   var playersPorTag = _leerHojaComoMapaPorTag(ss, CFG.SHEETS.PLAYERS, PC.TAG - 1, PLAYERS_TOTAL_COLS);
-  var linksPorTag   = _leerLinksComoMapaPorTagConUrls(ss);
+  var linksPorTag   = (opciones && opciones.sinLinks) ? {} : _leerLinksComoMapaPorTagConUrls(ss);
   var resultado = [];
   for (var i = 0; i < dirFisico.length; i++) {
     var tag = String(dirFisico[i][IC.TAG - 1] || '').trim().toUpperCase();
@@ -65546,13 +65546,13 @@ function _webCacheGrandeLeer_(key) {
 }
 
 // _webLeerDirectorioComoDC(): FIX 24-sep-2026; fuente única de filas de Directorio en formato DC (60 columnas) para la web: 1) hoja viva (+ Players + Links) vía _leerDirectorioFisicoComoDC(); 2) si falta, está vacía o lanza excepción (incluido _getSs()), Backup_Directorio.csv con _obtenerFilasConFallbackCSV(), reconstruyendo Vigencia/Fecha_ing con _parseSpanishDate(); no consulta Inactivos; devuelve {filas, origen: 'sheet'|'csv'|'vacio'}. [→ Contexto_Base_Web.md §37B050]
-function _webLeerDirectorioComoDC() {
+function _webLeerDirectorioComoDC(opciones) { // §PF651: 'opciones' pasa tal cual a _leerDirectorioFisicoComoDC()
   var ss = null;
   try {
     ss = _getSs();
     var shDir = ss.getSheetByName(CFG.SHEETS.DIRECTORIO);
     if (shDir && shDir.getLastRow() >= 2) {
-      var vivas = _leerDirectorioFisicoComoDC(ss);
+      var vivas = _leerDirectorioFisicoComoDC(ss, opciones);
       if (vivas && vivas.length) return { filas: vivas, origen: 'sheet' };
     }
   } catch (eHoja) {
@@ -69091,7 +69091,7 @@ function _webMisCuentas(token) {
   if (!admin || !admin.celular) return { ok: false, error: 'No se pudo identificar la sesión.' };
 
   // FIX 24-sep-2026 (auditoría fallback web->CSV): mismo cambio que _webRankings(); antes leía Directorio directo, sin fallback a Backup_Directorio.csv. [→ Contexto_Base_Web.md §37B209]
-  var dataDir = _webLeerDirectorioComoDC().filas;
+  var dataDir = _webLeerDirectorioComoDC({ sinLinks: true }).filas; // §PF651: la respuesta no usa enlaces
   var telLimpio = soloDigitos(admin.celular);
 
   function _ordenRango(rango) {
