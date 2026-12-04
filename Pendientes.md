@@ -34,6 +34,8 @@ Ninguno abierto: se decidieron el 21-nov-2026 (`§PF549`). Lo que queda de esos 
 
 ### A3. Nuevos, reenumeración y migraciones
 
+- [ ] `PF651` — **Lecturas lentas del panel de admin (`§PF651` punto 8).** Al entrar, el panel hace unas 12 lecturas en serie de 2,6 a 11 s cada una (una de 20 s), unos 36 s en total. Decidir si se paralelizan o se aligera la acción más lenta; antes, identificar cuál es la de 20 s y por qué existe la cola en serie de `api.js`.
+
 Ninguno abierto: se decidieron el 21-nov-2026 (`§PF550`). Lo que queda es de prueba (B7) o de vigilancia (D).
 
 ### A4. Programar lo que pediste
@@ -49,7 +51,7 @@ Ninguno abierto: se decidieron el 21-nov-2026 (`§PF550`). Lo que queda es de pr
 
 ### B1. Torneos, sorteos, Directorio y hojas
 
-- [ ] `PF651` — **Lecturas de admin por POST `webLeer` (`§PF651`).** En Apps Script real, con sesión de admin y el panel abierto en un navegador: hacer login, «Buscar miembro» y, en `sorteo.html`, cargar la lista de sorteos, «Cargar participantes calificados» y las sugerencias al agregar un participante; en las herramientas de red del navegador, ninguna petición debe llevar `sessionToken=` en la URL (las lecturas salen como POST a `?accion=webLeer`). Con una reenumeración de temporadas en curso, el panel debe seguir leyendo. Probado solo en Node con simulaciones.
+- [ ] `PF651` — **Lecturas de admin por POST `webLeer` (`§PF651`).** Con sesión de admin en el navegador: «Buscar miembro» en `admin.html` y, en `sorteo.html`, cargar la lista de sorteos, «Cargar participantes calificados» y las sugerencias al agregar un participante; en la pestaña de red, ninguna petición debe llevar `sessionToken=` en la URL. Con una reenumeración de temporadas en curso, el panel debe seguir leyendo. Login, logout y «Tus cuentas» ya se probaron (`§PF651` punto 8).
 
 - [ ] `PF644` — **Solo contactos con número (`§PF644`).** Tras `SincronizarContactosNube()` (proyecto **Base**, archivo `16_ContactsSync.gs`) y `SincronizarDesdeWebAPI()` (proyecto **Contactos_Secundario**, archivo `Código.gs`): el contacto sin número desaparece de Google Contacts y una segunda corrida no duplica. Tras `runPendientesYMensajes()` (proyecto **Base**, archivo `00_Main.gs`): el mensaje «Celular» pide solo el número y no nombra a quien ya tiene Usuario_Wsp (`§PF648`).
 - [ ] `PF640` — **Medallas con 75 % por domingo opcional (`§PF640`).** En Apps Script real (proyecto **Base**, tras `subirBaseDesdeGithub()`): con un clan que cruzó la meta antes del domingo, el perfil de uno de sus jugadores muestra el mínimo de medallas al 75 %; los Docs de calificados y de no calificados (torneo y sorteo) usan el mínimo rebajado y lo anotan; una semana en que sí se jugó el domingo sigue pidiendo el 100 %. **`§PF641`:** quien faltó un día de jueves a sábado y jugó el domingo opcional queda sin cumplir (lo del domingo no tapa otros días), y en el perfil el «actual» no suma lo hecho ese domingo. Probado solo en Node.
