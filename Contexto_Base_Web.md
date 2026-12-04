@@ -649,6 +649,7 @@ Las secciones `### PFxxx` están repartidas por el archivo (no van en orden de n
 | `PF646` | **Día en cero de la salida del clan: se quita la fila puntual del 04/07 de `#Q28U0Y9UQ`** (3-dic-2026, Lima; pedido de la usuaria; sin regla general; probado solo en Node) |
 | `PF647` | **«Etiqueta de miembro» solo nombra a quien tiene Celular o Usuario_Wsp** (3-dic-2026, Lima; pedido de la usuaria; probado solo en Node; sin probar en Apps Script real) |
 | `PF648` | **El mensaje «Celular» ya no pide el número a quien tiene Usuario_Wsp** (3-dic-2026, Lima; pedido de la usuaria; corrige `§PF644` punto 4; probado solo en Node; sin probar en Apps Script real) |
+| `PF649` | **PDF de guerra en celular emulado: encabezados ilegibles y botones que se salían a 360 px** (3-dic-2026, Lima; arreglado y probado en Chromium; falta celular real) |
 
 
 ## Equivalencias de nombres de archivo `.gs`
@@ -12396,4 +12397,12 @@ Corrige `§PF644` punto 4 y la nota «quien solo tiene usuario vuelve a salir en
 2. **Error anterior, no repetirlo.** «Que pidan solo número» (`§PF644` punto 1) se refiere al **texto** del mensaje, no a **a quién** se nombra.
 3. **Regla.** `_obtenerDatosSinCelular()` (`30_Mensajes.gs`) nombra solo a activos de clanes Terna sin `Celular` y sin `Usuario_Wsp`. El texto no cambia. No mira `WSP(G)`. Siguen igual los contactos (solo con número).
 4. **Prueba (Node, hoja simulada):** quedan en la lista la cuenta sin ningún dato y la de usuario «@» (vacío); salen las que tienen número, usuario o ambos.
+
+### PF649 — PDF de guerra en celular emulado: encabezados ilegibles y botones que se salían a 360 px (3-dic-2026, Lima; pedido de la usuaria «haz algún pendiente», sobre `PF599`; `Web` `e4b3c5a`, `sw.js` v368)
+
+1. **Prueba.** Chromium emulando Pixel 7 (412 px), 360 px e iPhone 13 (390 px, motor Chromium, no Safari), con la copia local de `guerra.html` y el `guerra.json` publicado (temporada 39); `window.print` simulado y el PDF sacado con `page.pdf()` en A4 apaisado.
+2. **Fallo 1.** A 360 px «📄 PDF inactivos» se salía de la tarjeta del clan (`.ai-acciones` sin salto de línea). Ahora los botones bajan de línea.
+3. **Fallo 2.** Los encabezados de la tabla del PDF heredaban el `th` general de la página (13 px, mayúsculas, tracking, gris tenue): casi no se leían y ensanchaban la tabla (semanal 1349 px frente a unos 1062 útiles; ahora 1013). Al estilar una tabla propia de impresión hay que anular ese `th`. Como ya no se encoge para caber, el PDF de 174 inactivos pasa de 3 a 4 páginas.
+4. **Verificado.** Sin botones fuera ni desborde lateral en los tres tamaños; los dos PDF de cada grupo con jugadores arman su tabla; encabezado repetido en la página 2. `npm test` 1439/1439 y `lint` en verde.
+5. **Sin probar.** La vista previa de impresión en un celular real y en Safari.
 
