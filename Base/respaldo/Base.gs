@@ -36,7 +36,7 @@ AVISO PARA CUALQUIER IA O PERSONA QUE EDITE ESTE PROYECTO:
    y es más difícil de manejar en archivos largos.
 */
 
-/* CÓDIGO CONSOLIDADO GENERADO EL 03/12/2026 18:57:11 */
+/* CÓDIGO CONSOLIDADO GENERADO EL 03/12/2026 23:09:05 */
 
 
 
@@ -72060,6 +72060,10 @@ function doPost(e) {
   var accionMedPost_ = '';
   try { accionMedPost_ = String((e && e.parameter && e.parameter.accion) || 'sin acción').slice(0, 40).replace(/[^A-Za-z0-9_.-]/g, '_'); } catch (eAcMed) { accionMedPost_ = 'sin acción'; }
   _medidorMarca_('doPost: llega la petición «' + accionMedPost_ + '»');
+  // §PF651: webLeer = lectura de admin por POST. El sessionToken viaja en el cuerpo y no en la URL del GET (la URL queda en historial, registros y cabeceras Referer). Va ANTES de la reenumeración (solo lee, así que no debe bloquearse con el 503) y antes del límite de peticiones de doPost: doGet() ya lo cuenta una vez, y contarlo aquí también lo contaría doble. Ver _webLeerPorPost_().
+  if (e && e.parameter && e.parameter.accion === 'webLeer') {
+    return _webLeerPorPost_(e);
+  }
   // PF260 (25-oct-2026): con una reenumeración de temporadas en curso, doPost no escribe nada (Tampermonkey, correcciones, administración web): grabaría con numeración mezclada. Login y logout siguen.
   var tMedRe_ = _medidorEmpieza_('doPost «' + accionMedPost_ + '»: comprobar si hay una reenumeración en curso'); // §PF630
   var reenumMedPost_ = _reenumeracionEnCurso_();
@@ -72779,6 +72783,38 @@ function doPost(e) {
   } catch (err) {
     Logger.log('[Bot] Error en doPost: ' + err.message);
     return ContentService.createTextOutput('OK'); // Meta reintenta si no respondes 200
+  }
+}
+
+// _webLeerPorPost_(e): §PF651; resuelve POST ?accion=webLeer con cuerpo JSON { accion, params, sessionToken }. Vuelve a llamar a doGet() con un evento armado en el servidor (solo trae 'parameter'), así las acciones GET web* siguen en un único lugar y con su propia validación de sesión, límite de peticiones y registro de actividad. Solo acepta acciones que empiecen por 'web' y que no sean 'webLeer'; descarta del cuerpo las claves que doGet() usa para otros modos (dashboard, hub.*) y los valores que no sean texto, número o booleano. [→ Contexto_Base_Web.md §PF651]
+function _webLeerPorPost_(e) {
+  var errorLectura = function (mensaje, codigo) {
+    return ContentService
+      .createTextOutput(JSON.stringify({ ok: false, error: mensaje, code: codigo }))
+      .setMimeType(ContentService.MimeType.JSON);
+  };
+  try {
+    var payloadLeer = JSON.parse(e.postData.contents);
+    var accionLeer = payloadLeer && payloadLeer.accion;
+    if (typeof accionLeer !== 'string' || accionLeer.indexOf('web') !== 0 || accionLeer === 'webLeer') {
+      return errorLectura('Acción de lectura no válida.', 400);
+    }
+    var origenLeer = (payloadLeer.params && typeof payloadLeer.params === 'object' && !Array.isArray(payloadLeer.params)) ? payloadLeer.params : {};
+    var clavesProhibidas = { accion: true, sessionToken: true, dashboard: true, 'hub.mode': true, 'hub.verify_token': true, 'hub.challenge': true };
+    var parametrosLeer = {};
+    Object.keys(origenLeer).forEach(function (clave) {
+      if (clavesProhibidas[clave]) return;
+      var valor = origenLeer[clave];
+      var tipo = typeof valor;
+      if (tipo !== 'string' && tipo !== 'number' && tipo !== 'boolean') return;
+      parametrosLeer[clave] = String(valor);
+    });
+    parametrosLeer.accion = accionLeer;
+    if (typeof payloadLeer.sessionToken === 'string' && payloadLeer.sessionToken) parametrosLeer.sessionToken = payloadLeer.sessionToken;
+    return doGet({ parameter: parametrosLeer });
+  } catch (errLeer) {
+    Logger.log('[Web] Error interno en webLeer: ' + errLeer.toString());
+    return errorLectura('Ocurrió un error interno. Si el problema persiste, avisa al administrador.', 500);
   }
 }
 
