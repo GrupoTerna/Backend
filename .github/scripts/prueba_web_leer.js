@@ -70,6 +70,40 @@ prueba("webLeer llega al manejador de GET con la sesión y los parámetros del c
   assert.deepStrictEqual(c.llamadas.buscarMiembro, [{ sesion: "ADMIN", tag: "#ABC" }]);
 });
 
+prueba("webLeerVarias devuelve las respuestas en orden y cuenta cada lectura en el límite", () => {
+  const c = armar();
+  const r = post(c, "webLeerVarias", { sessionToken: "ADMIN", lecturas: [
+    { accion: "webAdminBuscarMiembro", params: { tag: "#A" } },
+    { accion: "webAdminBuscarMiembro", params: { tag: "#B", sessionToken: "OTRO" } }
+  ] });
+  assert.strictEqual(r.ok, true);
+  assert.deepStrictEqual(r.respuestas.map((x) => [x.tag, x.sesion]), [["#A", "ADMIN"], ["#B", "ADMIN"]]);
+  assert.strictEqual(c.almacen[clave(c.almacen, "WEBRLADM_")[0]], "2");
+});
+
+prueba("webLeerVarias: una lectura no válida o que falla no corta las demás", () => {
+  const c = armar();
+  c.sandbox._webAdminBuscarMiembro = function (s, tag) { if (tag === "#X") throw new Error("x"); return { ok: true, tag: tag }; };
+  const r = post(c, "webLeerVarias", { sessionToken: "ADMIN", lecturas: [
+    { accion: "webLeerVarias" }, { accion: "webAdminBuscarMiembro", params: { tag: "#X" } }, null,
+    { accion: "webAdminBuscarMiembro", params: { tag: "#Y" } }
+  ] });
+  assert.deepStrictEqual(r.respuestas.map((x) => x.code || x.tag), [400, 500, 400, "#Y"]);
+});
+
+prueba("webLeerVarias rechaza una lista vacía, ausente o de más de 12", () => {
+  const c = armar();
+  [undefined, [], new Array(13).fill({ accion: "webRoster" })].forEach((lecturas) => {
+    assert.strictEqual(post(c, "webLeerVarias", { lecturas: lecturas }).code, 400);
+  });
+});
+
+prueba("webLeerVarias responde durante una reenumeración", () => {
+  const c = armar({ reenumeracion: true });
+  const r = post(c, "webLeerVarias", { sessionToken: "ADMIN", lecturas: [{ accion: "webAdminBuscarMiembro", params: { tag: "#A" } }] });
+  assert.strictEqual(r.respuestas[0].tag, "#A");
+});
+
 prueba("una respuesta sin 'ok' sale sin _medida", () => {
   const c = armar();
   const salida = c.sandbox._webLeerConMedida_(c.sandbox.ContentService.createTextOutput('{"roster":[]}'), "webRoster", 5);
