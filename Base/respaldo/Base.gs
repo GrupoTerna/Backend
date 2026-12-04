@@ -36,7 +36,7 @@ AVISO PARA CUALQUIER IA O PERSONA QUE EDITE ESTE PROYECTO:
    y es más difícil de manejar en archivos largos.
 */
 
-/* CÓDIGO CONSOLIDADO GENERADO EL 04/12/2026 00:21:20 */
+/* CÓDIGO CONSOLIDADO GENERADO EL 04/12/2026 01:29:09 */
 
 
 
@@ -72064,6 +72064,10 @@ function doPost(e) {
   if (e && e.parameter && e.parameter.accion === 'webLeer') {
     return _webLeerPorPost_(e);
   }
+  // §PF652: varias lecturas de admin en una sola petición; va aquí por los mismos dos motivos que webLeer.
+  if (e && e.parameter && e.parameter.accion === 'webLeerVarias') {
+    return _webLeerVariasPorPost_(e);
+  }
   // PF260 (25-oct-2026): con una reenumeración de temporadas en curso, doPost no escribe nada (Tampermonkey, correcciones, administración web): grabaría con numeración mezclada. Login y logout siguen.
   var tMedRe_ = _medidorEmpieza_('doPost «' + accionMedPost_ + '»: comprobar si hay una reenumeración en curso'); // §PF630
   var reenumMedPost_ = _reenumeracionEnCurso_();
@@ -72786,38 +72790,75 @@ function doPost(e) {
   }
 }
 
+// Tope de lecturas por petición de webLeerVarias (§PF652).
+var WEB_LEER_VARIAS_MAX_ = 12;
+
 // _webLeerPorPost_(e): §PF651; resuelve POST ?accion=webLeer con cuerpo JSON { accion, params, sessionToken }. Vuelve a llamar a doGet() con un evento armado en el servidor (solo trae 'parameter'), así las acciones GET web* siguen en un único lugar y con su propia validación de sesión, límite de peticiones y registro de actividad. Solo acepta acciones que empiecen por 'web' y que no sean 'webLeer'; descarta del cuerpo las claves que doGet() usa para otros modos (dashboard, hub.*) y los valores que no sean texto, número o booleano. [→ Contexto_Base_Web.md §PF651]
 function _webLeerPorPost_(e) {
-  var errorLectura = function (mensaje, codigo) {
-    return ContentService
-      .createTextOutput(JSON.stringify({ ok: false, error: mensaje, code: codigo }))
-      .setMimeType(ContentService.MimeType.JSON);
-  };
   try {
     var payloadLeer = JSON.parse(e.postData.contents);
-    var accionLeer = payloadLeer && payloadLeer.accion;
-    if (typeof accionLeer !== 'string' || accionLeer.indexOf('web') !== 0 || accionLeer === 'webLeer') {
-      return errorLectura('Acción de lectura no válida.', 400);
-    }
-    var origenLeer = (payloadLeer.params && typeof payloadLeer.params === 'object' && !Array.isArray(payloadLeer.params)) ? payloadLeer.params : {};
-    var clavesProhibidas = { accion: true, sessionToken: true, dashboard: true, 'hub.mode': true, 'hub.verify_token': true, 'hub.challenge': true };
-    var parametrosLeer = {};
-    Object.keys(origenLeer).forEach(function (clave) {
-      if (clavesProhibidas[clave]) return;
-      var valor = origenLeer[clave];
-      var tipo = typeof valor;
-      if (tipo !== 'string' && tipo !== 'number' && tipo !== 'boolean') return;
-      parametrosLeer[clave] = String(valor);
-    });
-    parametrosLeer.accion = accionLeer;
-    if (typeof payloadLeer.sessionToken === 'string' && payloadLeer.sessionToken) parametrosLeer.sessionToken = payloadLeer.sessionToken;
-    var inicioLeer = Date.now();
-    var salidaLeer = doGet({ parameter: parametrosLeer });
-    return _webLeerConMedida_(salidaLeer, accionLeer, Date.now() - inicioLeer);
+    return _webLeerUna_(payloadLeer && payloadLeer.accion, payloadLeer && payloadLeer.params, payloadLeer && payloadLeer.sessionToken);
   } catch (errLeer) {
     Logger.log('[Web] Error interno en webLeer: ' + errLeer.toString());
-    return errorLectura('Ocurrió un error interno. Si el problema persiste, avisa al administrador.', 500);
+    return _webLeerError_('Ocurrió un error interno. Si el problema persiste, avisa al administrador.', 500);
   }
+}
+
+// _webLeerVariasPorPost_(e): §PF652; resuelve POST ?accion=webLeerVarias con cuerpo JSON { lecturas: [{ accion, params }], sessionToken }. Hace cada lectura con _webLeerUna_() (mismas reglas y mismo conteo del límite que una por una) y responde { ok, respuestas } en el mismo orden; el fallo de una no corta las demás.
+function _webLeerVariasPorPost_(e) {
+  try {
+    var inicioVarias = Date.now();
+    var payloadVarias = JSON.parse(e.postData.contents);
+    var lecturas = payloadVarias && payloadVarias.lecturas;
+    if (!Array.isArray(lecturas) || !lecturas.length || lecturas.length > WEB_LEER_VARIAS_MAX_) {
+      return _webLeerError_('Lista de lecturas no válida.', 400);
+    }
+    var respuestas = lecturas.map(function (lectura) {
+      try {
+        return JSON.parse(_webLeerUna_(lectura && lectura.accion, lectura && lectura.params, payloadVarias.sessionToken).getContent());
+      } catch (errUna) {
+        Logger.log('[Web] Error interno en webLeerVarias: ' + errUna.toString());
+        return { ok: false, error: 'Ocurrió un error interno. Si el problema persiste, avisa al administrador.', code: 500 };
+      }
+    });
+    var datosVarias = { ok: true, respuestas: respuestas, _medida: { accion: 'webLeerVarias', doGetMs: Date.now() - inicioVarias } };
+    if (typeof MEDIDOR_T0_MS_ === 'number') datosVarias._medida.desdeCargaMs = Date.now() - MEDIDOR_T0_MS_;
+    return ContentService
+      .createTextOutput(JSON.stringify(datosVarias))
+      .setMimeType(ContentService.MimeType.JSON);
+  } catch (errVarias) {
+    Logger.log('[Web] Error interno en webLeerVarias: ' + errVarias.toString());
+    return _webLeerError_('Ocurrió un error interno. Si el problema persiste, avisa al administrador.', 500);
+  }
+}
+
+// _webLeerError_(mensaje, codigo): respuesta de error de webLeer y webLeerVarias.
+function _webLeerError_(mensaje, codigo) {
+  return ContentService
+    .createTextOutput(JSON.stringify({ ok: false, error: mensaje, code: codigo }))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+// _webLeerUna_(accion, params, sessionToken): valida una lectura, la pasa a doGet() y le agrega la medida. [→ Contexto_Base_Web.md §PF651]
+function _webLeerUna_(accionLeer, params, sessionToken) {
+  if (typeof accionLeer !== 'string' || accionLeer.indexOf('web') !== 0 || accionLeer.indexOf('webLeer') === 0) {
+    return _webLeerError_('Acción de lectura no válida.', 400);
+  }
+  var origenLeer = (params && typeof params === 'object' && !Array.isArray(params)) ? params : {};
+  var clavesProhibidas = { accion: true, sessionToken: true, dashboard: true, 'hub.mode': true, 'hub.verify_token': true, 'hub.challenge': true };
+  var parametrosLeer = {};
+  Object.keys(origenLeer).forEach(function (clave) {
+    if (clavesProhibidas[clave]) return;
+    var valor = origenLeer[clave];
+    var tipo = typeof valor;
+    if (tipo !== 'string' && tipo !== 'number' && tipo !== 'boolean') return;
+    parametrosLeer[clave] = String(valor);
+  });
+  parametrosLeer.accion = accionLeer;
+  if (typeof sessionToken === 'string' && sessionToken) parametrosLeer.sessionToken = sessionToken;
+  var inicioLeer = Date.now();
+  var salidaLeer = doGet({ parameter: parametrosLeer });
+  return _webLeerConMedida_(salidaLeer, accionLeer, Date.now() - inicioLeer);
 }
 
 // _webLeerConMedida_(salida, accion, doGetMs): agrega _medida { accion, doGetMs, desdeCargaMs } a la respuesta JSON de webLeer, para verlo en la pestaña de red (las ejecuciones de la Web App no se abren). Si la respuesta no es un objeto con 'ok' o algo falla, devuelve la original. [→ Contexto_Base_Web.md §PF651]
