@@ -63,6 +63,10 @@ var HISTORIAL_GUERRA_GRUPAL_ENCABEZADOS = [
 // CSV GRUPAL (desde el 1-nov-2026 en CSV/Tampermonkey, §PF321; antes carpeta DRIVE_FOLDER_ID_ROYALEAPI_GRUPAL, Sección 6 del [→ Contexto_Base_Web.md §20B005]
 var HISTORIAL_GUERRA_GRUPAL_FILENAME = 'HistorialGuerra_Grupal.csv';
 
+// §PF657 (5-dic-2026): si no se obtiene el candado, las actualizaciones del CSV grupal se guardan en un archivo pendiente (carpeta del CSV grupal) y se aplican en la siguiente escritura que sí lo obtenga. Antes se descartaban (el 30-nov se perdieron 572 de una vez).
+var HG_GRUPAL_PENDIENTE_PREFIJO   = 'HistorialGuerra_Grupal_Pendiente_';
+var HG_GRUPAL_PROP_PENDIENTES     = 'HG_GRUPAL_HAY_PENDIENTES';
+
 // TAGS SIN PERFIL EN RoyaleAPI (18-nov-2026, pedido de la usuaria): tags que Tampermonkey intenta leer y RoyaleAPI no devuelve (baneados o sin ningún registro). [→ Contexto_Base_Web.md §PF497]
 // El CSV va en CSV/Tampermonkey y el JSON en JSON/RoyaleAPI/Sin_Perfil (carpeta propia, dentro de RoyaleAPI y fuera de Grupal e Individual). Los dos llevan los mismos tags.
 var TAGS_SIN_PERFIL_CSV_FILENAME  = 'Tags_Sin_Perfil.csv';
@@ -647,12 +651,25 @@ function _actualizarFilasHistorialGuerraGrupalLote(items) {
   var obtuvoLockHg_ = lock.tryLock(30000);
   _medidorTermina_('[HistorialGuerra][Grupal] espera del candado', tHgLock_, obtuvoLockHg_ ? 'obtenido' : 'NO obtenido');
   if (!obtuvoLockHg_) {
-    Logger.log('[HistorialGuerra][Grupal] No se pudo obtener el lock — se omiten ' + items.length +
-               ' actualización(es) del CSV grupal para evitar pisar otra escritura en curso.');
+    // §PF657: no se escribe el CSV sin el candado (se pisaría otra escritura), pero tampoco se descarta lo recibido: queda en un archivo pendiente que la siguiente escritura con candado aplica primero.
+    var encoladoHg_ = _hgGrupalEncolar_(items);
+    Logger.log('[HistorialGuerra][Grupal] No se pudo obtener el lock: ' + items.length + ' actualización(es) del CSV grupal ' +
+               (encoladoHg_ ? 'quedaron en un archivo pendiente y se aplican en la próxima escritura que obtenga el candado.' : 'NO se pudieron guardar como pendientes (revisa Drive); se pierden hasta que Tampermonkey vuelva a enviarlas.'));
     res.sinLock = true;
+    res.encolados = encoladoHg_ ? items.length : 0;
     return res;
   }
+  var pendientesHg_ = [];
   try {
+    // §PF657: lo que quedó pendiente de una corrida sin candado va ANTES de lo nuevo (es más antiguo; si dos filas chocan, gana la más reciente).
+    pendientesHg_ = _hgGrupalLeerPendientes_();
+    if (pendientesHg_.length) {
+      var antiguosHg_ = [];
+      pendientesHg_.forEach(function (pn) { antiguosHg_ = antiguosHg_.concat(pn.items); });
+      Logger.log('[HistorialGuerra][Grupal] Se aplican primero ' + antiguosHg_.length + ' actualización(es) pendientes de ' + pendientesHg_.length + ' archivo(s) guardados cuando no hubo candado.');
+      items = antiguosHg_.concat(items);
+      res.pendientesAplicados = antiguosHg_.length;
+    }
     var tHgLee_ = _medidorEmpieza_('[HistorialGuerra][Grupal] leer y parsear HistorialGuerra_Grupal.csv'); // §PF630
     var csvText = _loadHistorialGuerraGrupalCSV();
     var filas = csvText ? _parseCSV(csvText) : [HISTORIAL_GUERRA_GRUPAL_ENCABEZADOS.slice()];
@@ -676,12 +693,70 @@ function _actualizarFilasHistorialGuerraGrupalLote(items) {
       _medidorTermina_('[HistorialGuerra][Grupal] guardar el CSV', tHgSv_);
       res.guardado = true;
     }
+    if (pendientesHg_.length) _hgGrupalBorrarPendientes_(pendientesHg_); // §PF657: solo llega aquí si el CSV quedó escrito (o no había cambios); un error antes deja los archivos para la próxima
   } catch (e) {
     Logger.log('[HistorialGuerra][Grupal] Error en el lote: ' + e.message);
   } finally {
     lock.releaseLock();
   }
   return res;
+}
+
+/**
+ * _hgGrupalEncolar_(items) - §PF657. Guarda en un archivo pendiente (JSON, nombre único, sin tocar el CSV grupal) las actualizaciones que no se pudieron escribir por falta de candado.
+ * Devuelve true si quedó guardado. [→ Contexto_Base_Web.md §PF657]
+ */
+function _hgGrupalEncolar_(items) {
+  try {
+    var nombre = HG_GRUPAL_PENDIENTE_PREFIJO + Utilities.formatDate(new Date(), 'America/Lima', 'yyyyMMdd_HHmmss') + '_' + Utilities.getUuid().slice(0, 8) + '.json';
+    _getHistorialGuerraGrupalFolder().createFile(nombre, JSON.stringify(items), MimeType.PLAIN_TEXT);
+    PropertiesService.getScriptProperties().setProperty(HG_GRUPAL_PROP_PENDIENTES, '1');
+    return true;
+  } catch (e) {
+    Logger.log('[HistorialGuerra][Grupal] No se pudo guardar el archivo pendiente (' + (e.message || e) + ').');
+    return false;
+  }
+}
+
+/**
+ * _hgGrupalLeerPendientes_() - §PF657. Lee los archivos pendientes del CSV grupal, del más antiguo al más nuevo. Devuelve [{ archivo, items }]. Un archivo ilegible se deja donde está y se avisa.
+ * Si la propiedad del script dice que no hay pendientes, no consulta Drive. Debe llamarse con el candado tomado. [→ Contexto_Base_Web.md §PF657]
+ */
+function _hgGrupalLeerPendientes_() {
+  var salida = [];
+  try {
+    if (PropertiesService.getScriptProperties().getProperty(HG_GRUPAL_PROP_PENDIENTES) !== '1') return salida;
+    var it = _getHistorialGuerraGrupalFolder().searchFiles("title contains '" + HG_GRUPAL_PENDIENTE_PREFIJO + "'");
+    while (it.hasNext()) {
+      var f = it.next();
+      if (f.getName().indexOf(HG_GRUPAL_PENDIENTE_PREFIJO) !== 0) continue;
+      try {
+        var lista = JSON.parse(f.getBlob().getDataAsString('UTF-8'));
+        if (Array.isArray(lista)) salida.push({ archivo: f, nombre: f.getName(), items: lista });
+      } catch (eLeer) {
+        Logger.log('[HistorialGuerra][Grupal] AVISO: el archivo pendiente ' + f.getName() + ' no se pudo leer (' + (eLeer.message || eLeer) + '); se deja en la carpeta para revisarlo.');
+      }
+    }
+    salida.sort(function (a, b) { return a.nombre < b.nombre ? -1 : (a.nombre > b.nombre ? 1 : 0); });
+    if (!salida.length) PropertiesService.getScriptProperties().deleteProperty(HG_GRUPAL_PROP_PENDIENTES);
+  } catch (e) {
+    Logger.log('[HistorialGuerra][Grupal] No se pudieron buscar los archivos pendientes (' + (e.message || e) + '); se sigue solo con lo nuevo.');
+    return [];
+  }
+  return salida;
+}
+
+/**
+ * _hgGrupalBorrarPendientes_(pendientes) - §PF657. Manda a la papelera los archivos pendientes ya aplicados y, si no queda ninguno, apaga la propiedad. [→ Contexto_Base_Web.md §PF657]
+ */
+function _hgGrupalBorrarPendientes_(pendientes) {
+  var fallidos = 0;
+  pendientes.forEach(function (pn) {
+    try { pn.archivo.setTrashed(true); } catch (e) { fallidos++; Logger.log('[HistorialGuerra][Grupal] No se pudo borrar el pendiente ' + pn.nombre + ' (' + (e.message || e) + '); se volverá a aplicar y no cambia el resultado.'); }
+  });
+  if (!fallidos) {
+    try { PropertiesService.getScriptProperties().deleteProperty(HG_GRUPAL_PROP_PENDIENTES); } catch (eP) { /* la próxima lectura lo apaga */ }
+  }
 }
 
 function _loadHistorialGuerraGrupalCSV() {
