@@ -32,6 +32,9 @@ var WEB_MEMBER_TOKEN = _scriptToken('WEB_MEMBER_TOKEN');
 // Duración de la sesión de admin en segundos; CacheService tiene tope duro de 21600 s (6 h) por entrada. [→ Contexto_Base_Web.md §37B006]
 var WEB_SESSION_DURACION_SEG = 21600; // 6 horas
 
+// §PF653 punto 6: cada cuántos segundos _webAuthValidar() vuelve a leer al administrador en la hoja para cerrar la sesión si ya no existe o cambió su clave, y para refrescar sus Funciones y Clanes_Admin. Es el tiempo máximo que tarda en notarse un permiso quitado o una clave cambiada en una sesión abierta.
+var WEB_SESSION_REVERIFICAR_SEG = 300; // 5 minutos
+
 // PF125 (03-nov-2026): instantánea de la última guerra de la temporada anterior para «Ingresos recientes». Va en Script Properties (no vence como CacheService, que tiene tope de 6 h); el valor va comprimido porque una propiedad admite ~9 KB. [→ Contexto_Base_Web.md §PF125]
 var WEB_ULTIMA_GUERRA_PREVIA_PROP   = 'WEB_ULTIMA_GUERRA_PREVIA_V1';
 var WEB_ULTIMA_GUERRA_PREVIA_MAX_MS = 10 * 60 * 1000; // pasados 10 min se recalcula desde el CSV: la usuaria corrige guerra a diario y no debe verse un valor desfasado (cambio del 3-nov-2026; antes 24 h)
@@ -288,9 +291,13 @@ function _webAuthLogin(celular, clave) {
     nombre:      admin.nombre,
     nomMulti:    admin.nomMulti,
     funciones:   admin.funciones,
-    clanesAdmin: admin.clanesAdmin
+    clanesAdmin: admin.clanesAdmin,
+    emitida:     Date.now(),                         // §PF653 punto 6: para recalcular cuánto le queda al reescribirla
+    sello:       _webSelloCredencialAdmin_(admin)    // §PF653 punto 6: huella de la credencial vigente; si cambia, la sesión se cierra
   };
-  CacheService.getScriptCache().put('WEBSESSION_' + token, JSON.stringify(sesion), WEB_SESSION_DURACION_SEG);
+  var cacheLogin = CacheService.getScriptCache();
+  cacheLogin.put('WEBSESSION_' + token, JSON.stringify(sesion), WEB_SESSION_DURACION_SEG);
+  try { cacheLogin.put('WEBVER_' + token, '1', WEB_SESSION_REVERIFICAR_SEG); } catch (eVer) { /* sin marca, la primera validación relee al administrador */ }
   _accesosRegistrarIngreso_(celularNorm); // §PF602: último ingreso, actividad, contador e historial (61_Registro_Accesos.gs)
   return {
     ok: true,
@@ -304,10 +311,106 @@ function _webAuthLogin(celular, clave) {
   };
 }
 
-// _webAuthValidar(token): true si el token sigue vigente; no renueva la expiración (dura WEB_SESSION_DURACION_SEG desde el login); desde FASE 5 el valor guardado es un JSON con la identidad, el chequeo es 'hay algo guardado'. [→ Contexto_Base_Web.md §37B014]
+// _webAuthValidar(token): true si el token sigue vigente; no renueva la expiración (dura WEB_SESSION_DURACION_SEG desde el login). §PF653 punto 6: además, cada WEB_SESSION_REVERIFICAR_SEG relee al administrador en la hoja (_webAuthReverificar_()); la marca de «ya verificada» vive en 'WEBVER_'+token, aparte de la sesión, para no reescribir la sesión en cada petición ni resucitarla si se cierra a la vez. [→ Contexto_Base_Web.md §PF653]
 function _webAuthValidar(token) {
   if (!token) return false;
-  return !!CacheService.getScriptCache().get('WEBSESSION_' + String(token));
+  var cache = CacheService.getScriptCache();
+  var claveSesion = 'WEBSESSION_' + String(token);
+  var claveVer = 'WEBVER_' + String(token);
+  var guardado = cache.getAll([claveSesion, claveVer]);
+  var raw = guardado[claveSesion];
+  if (!raw) return false;
+  if (guardado[claveVer]) return true;
+  return _webAuthReverificar_(cache, String(token), raw);
+}
+
+// _webSelloCredencialAdmin_(admin): §PF653 punto 6. Huella corta de la credencial vigente de un administrador ({ tag, clave, claveHash } de _webBuscarAdminPorCelular()). Usa el hash guardado o, si todavía no hay, el que la migración perezosa va a guardar en el primer login, para que la huella no cambie al migrar. '' si no hay credencial.
+function _webSelloCredencialAdmin_(admin) {
+  if (!admin) return '';
+  var hash = String(admin.claveHash || '') || (admin.clave ? _hashClaveAdmin(admin.clave, admin.tag) : '');
+  if (!hash) return '';
+  var bytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, 'SELLO:' + hash, Utilities.Charset.UTF_8);
+  var hex = '';
+  for (var i = 0; i < 8; i++) {
+    var b = (bytes[i] < 0) ? bytes[i] + 256 : bytes[i];
+    hex += (b < 16 ? '0' : '') + b.toString(16);
+  }
+  return hex;
+}
+
+// _webAdministradoresLegibles_(): §PF653 punto 6. true si hay con qué decidir si un administrador existe: la hoja Administradores con filas o, si no, Backup_Administradores.csv con contenido. Misma cadena de respaldo que _webBuscarAdminPorCelular().
+function _webAdministradoresLegibles_() {
+  try {
+    var shAdm = _getSs().getSheetByName(CFG.SHEETS.ADMINISTRADORES);
+    if (shAdm && shAdm.getLastRow() >= 2) return true;
+    var csv = _loadCSVFromDrive('Backup_Administradores.csv');
+    return !!csv && String(csv).length > 0;
+  } catch (e) {
+    return false;
+  }
+}
+
+// _webAuthReverificar_(cache, token, raw): §PF653 punto 6. Contrasta la sesión con la fila vigente de Administradores: si el administrador ya no existe o su credencial cambió, borra la sesión y devuelve false; si cambiaron Funciones, Clanes_Admin, nombre o Tag, reescribe la sesión con lo nuevo conservando el tiempo que le queda. Si la lectura falla no cierra la sesión (un fallo de Drive o de la hoja no debe sacar a todos los administradores) y se reintenta en la próxima petición. Una sesión anterior a este cambio (sin `sello` ni `emitida`) se completa aquí: no se puede saber si su clave cambió antes, pero sí desde ahora.
+function _webAuthReverificar_(cache, token, raw) {
+  var claveSesion = 'WEBSESSION_' + token;
+  var sesion = null;
+  try { sesion = JSON.parse(raw); } catch (eParse) { sesion = null; }
+  if (!sesion || typeof sesion !== 'object' || !sesion.celular) {
+    try { cache.remove(claveSesion); } catch (eRem0) { /* vence sola */ }
+    return false;
+  }
+
+  var fresco = null;
+  try {
+    fresco = _webBuscarAdminPorCelular(soloDigitos(sesion.celular));
+  } catch (eLee) {
+    Logger.log('[Web-Auth] No se pudo releer al administrador para revalidar la sesión (se conserva): ' + eLee);
+    return true;
+  }
+
+  // Sin hoja ni CSV legibles (por ejemplo Demoler + runAll en curso) no se puede saber si el administrador existe: se conserva la sesión y se reintenta.
+  if (!fresco && !_webAdministradoresLegibles_()) {
+    Logger.log('[Web-Auth] Administradores no legible (hoja vacía y sin CSV); se conserva la sesión.');
+    return true;
+  }
+
+  var ahora = Date.now();
+  var selloFresco = _webSelloCredencialAdmin_(fresco);
+  if (!fresco || !selloFresco || (sesion.sello && sesion.sello !== selloFresco)) {
+    try { cache.remove(claveSesion); } catch (eRem) { /* vence sola */ }
+    Logger.log('[Web-Auth] Sesión cerrada: ' + (!fresco ? 'el administrador ya no figura en la hoja.' : 'cambió su clave.'));
+    return false;
+  }
+
+  var cambio = !sesion.sello || !sesion.emitida ||
+               String(sesion.funciones || '') !== fresco.funciones ||
+               String(sesion.clanesAdmin || '') !== fresco.clanesAdmin ||
+               String(sesion.nombre || '') !== fresco.nombre ||
+               String(sesion.nomMulti || '') !== fresco.nomMulti ||
+               String(sesion.tag || '') !== fresco.tag;
+  if (cambio) {
+    var emitida = Number(sesion.emitida) || ahora;
+    var restante = WEB_SESSION_DURACION_SEG - Math.floor((ahora - emitida) / 1000);
+    if (restante <= 0) {
+      try { cache.remove(claveSesion); } catch (eRem2) { /* vence sola */ }
+      return false;
+    }
+    sesion.funciones = fresco.funciones;
+    sesion.clanesAdmin = fresco.clanesAdmin;
+    sesion.nombre = fresco.nombre;
+    sesion.nomMulti = fresco.nomMulti;
+    sesion.tag = fresco.tag;
+    sesion.emitida = emitida;
+    sesion.sello = selloFresco;
+    try {
+      cache.put(claveSesion, JSON.stringify(sesion), Math.min(restante, WEB_SESSION_DURACION_SEG));
+    } catch (ePut) {
+      Logger.log('[Web-Auth] No se pudo guardar la sesión refrescada (se reintenta): ' + ePut);
+      return true;
+    }
+  }
+  try { cache.put('WEBVER_' + token, '1', WEB_SESSION_REVERIFICAR_SEG); } catch (eMarca) { /* sin marca se vuelve a leer en la próxima petición */ }
+  return true;
 }
 
 // _webAuthLogout(token): FIX B-27 (18-sep-2026) borra 'WEBSESSION_'+token de CacheService para invalidar de verdad la sesión (antes 'Cerrar sesión' solo borraba el localStorage); idempotente, siempre ok:true; solo para el botón explícito 'Cerrar sesión'. [→ Contexto_Base_Web.md §37B015]
@@ -320,7 +423,7 @@ function _webAuthLogout(token) {
       Logger.log('[Web-Auth] Cierre no anotado en el registro de accesos: ' + eCierre.message);
     }
     try {
-      CacheService.getScriptCache().remove('WEBSESSION_' + String(token));
+      CacheService.getScriptCache().removeAll(['WEBSESSION_' + String(token), 'WEBVER_' + String(token)]);
     } catch (e) {
       Logger.log('[Web-Auth] Error al cerrar sesión (se ignora, el token igual vencerá solo): ' + e.message);
     }
