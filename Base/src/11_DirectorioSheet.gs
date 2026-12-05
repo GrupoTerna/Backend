@@ -1774,10 +1774,16 @@ function _limpiarLinksAccidentalesEnHoja(sh, headerRow) {
  * _generarClaveAdmin() [→ Contexto_Base_Web.md §11B022]
  */
 function _generarClaveAdmin() {
+  // §PF653 punto 3: antes usaba Math.random(), que no es una fuente segura; ahora toma los bytes de Utilities.getUuid() (UUID v4, aleatorio) y descarta los de los nibbles fijos de versión y variante. Se rechazan los bytes >= 248 para que las 31 letras y cifras salgan con la misma probabilidad (248 = 31 x 8). Longitud y alfabeto no cambian, para no alterar lo que ven los administradores.
   var ALFABETO_CLAVE_ADMIN = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
   var clave = '';
-  for (var c = 0; c < 8; c++) {
-    clave += ALFABETO_CLAVE_ADMIN.charAt(Math.floor(Math.random() * ALFABETO_CLAVE_ADMIN.length));
+  while (clave.length < 8) {
+    var hex = Utilities.getUuid().replace(/-/g, '');
+    hex = hex.substring(0, 12) + hex.substring(13, 16) + hex.substring(17); // sin los nibbles fijos de versión (posición 12) y variante (posición 16)
+    for (var h = 0; h + 1 < hex.length && clave.length < 8; h += 2) {
+      var octeto = parseInt(hex.substring(h, h + 2), 16);
+      if (octeto < 248) clave += ALFABETO_CLAVE_ADMIN.charAt(octeto % ALFABETO_CLAVE_ADMIN.length);
+    }
   }
   return clave;
 }
