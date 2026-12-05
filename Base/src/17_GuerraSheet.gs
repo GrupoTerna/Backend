@@ -82,6 +82,11 @@ var GUERRA_CSV_BLINDAJE_RATIO     = 0.85;
 
 var GUERRA_CSV_PROP_TAM_BUENO     = 'GUERRA_CSV_TAM_BUENO';
 
+// §PF656 (5-dic-2026): firma de lo último que _syncGuerraCSV() dejó escrito. Si la hoja Guerra y Backup_Guerra.csv siguen iguales, la fusión se omite. Al cambiar la lógica de la fusión se sube la versión y la firma anterior deja de valer.
+var GUERRA_CSV_PROP_FIRMA         = 'GUERRA_CSV_SYNC_FIRMA';
+
+var GUERRA_CSV_FIRMA_VERSION      = 'v1';
+
 // Encabezados canónicos de la hoja Guerra (mismo orden que GC de arriba). [→ Contexto_Base_Web.md §17B007]
 var GUERRA_HEADERS = ['N°','Fecha','DiaGuerra','Etapa','Temporada','Temporada_2',
                        'Semana','Día','PeriodIndex','Clan','Tag','Nombre',
@@ -6655,6 +6660,7 @@ function _syncGuerraCSV(sh, forzar) {
     var data = sh.getRange(1, 1, lastRow, GUERRA_TOTAL_COLS).getDisplayValues();
     _medidorTermina_('_syncGuerraCSV: getDisplayValues de la hoja Guerra', tMedDisp);
     var tDisplayFin = Date.now();
+    var firmaHoja = null; // §PF656
     var valoresHoja = null, msValoresHoja = 0; // PF627: lectura única de valores (antes, cuatro lecturas de una columna cada una)
 
     // FASE 1 (Lista_de_cambios.md, 18-jul-2026): getDisplayValues() sobre [→ Contexto_Base_Web.md §17B175]
@@ -6664,6 +6670,12 @@ function _syncGuerraCSV(sh, forzar) {
       valoresHoja = sh.getRange(2, 1, lastRow - 1, GUERRA_TOTAL_COLS).getValues();
       msValoresHoja = Date.now() - tValIni;
       _medidorTermina_('_syncGuerraCSV: getValues de la hoja Guerra', tValIni);
+      // §PF656: el registro del 4-dic mostró ~37 s por corrida para escribir «0 nueva(s)». Si la hoja y el archivo son los mismos de la última fusión, el resultado sería idéntico: no se lee, fusiona ni escribe el CSV de 5,5 MB. Con forzar se fusiona siempre.
+      firmaHoja = _guerraFirmaHoja_(data, valoresHoja);
+      if (!forzar && _guerraCsvSinCambios_(firmaHoja)) {
+        Logger.log('[Guerra] _syncGuerraCSV: ' + (lastRow - 1) + ' fila(s) en la hoja, iguales a las de la última fusión, y Backup_Guerra.csv sin cambios desde entonces; no hay nada que fusionar (' + Math.round((Date.now() - tIniSync) / 100) / 10 + ' s).');
+        return;
+      }
       var colFechaGuerra     = valoresHoja.map(function (rV) { return [rV[GC.FECHA - 1]]; });
       var colDiaGuerraGuerra = valoresHoja.map(function (rV) { return [rV[GC.DIA_GUERRA - 1]]; });
       var latFechasSync = _latidoCrear_('_syncGuerraCSV: conversión de fechas de la hoja Guerra', colFechaGuerra.length); // §PF655: el corte del 3-dic 4:11 a.m. cayó aquí, con 275 s sin una línea
@@ -6808,6 +6820,7 @@ function _syncGuerraCSV(sh, forzar) {
     _saveCSVToDrive('Backup_Guerra.csv', textoSalida);
     _medidorTermina_('_syncGuerraCSV: _saveCSVToDrive(Backup_Guerra.csv)', tMedSave);
     _guerraCsvRegistrarTamBueno_(textoSalida.length);
+    _guerraCsvRegistrarFirma_(firmaHoja); // §PF656
     Logger.log('[Guerra] Backup_Guerra.csv fusionado (' + (salida.length - 1) + ' filas totales; ' +
       nuevasDesdeHoja + ' nueva(s) desde la hoja, el resto actualizadas o intactas de temporadas anteriores). Clan_Tag conservado del CSV (la hoja lo traía vacío): ' + tagsConservadosDelCsv + ' fila(s).');
   } catch(e) {
@@ -6858,6 +6871,54 @@ function _guerraCsvRegistrarTamBueno_(largoTexto) {
     if (!tam) tam = largoTexto;
     PropertiesService.getScriptProperties().setProperty(GUERRA_CSV_PROP_TAM_BUENO, String(tam));
   } catch (eReg) { Logger.log('[Guerra] No se pudo guardar el tamaño de referencia del CSV: ' + eReg.message); }
+}
+
+/**
+ * _guerraFirmaHoja_(valoresVisibles, valores) - §PF656. Huella (MD5, base64) de lo que _syncGuerraCSV() leyó de la hoja Guerra: los valores visibles y los valores reales, más la versión de la lógica de la fusión.
+ * Devuelve null si no se pudo calcular (entonces la fusión no se omite). [→ Contexto_Base_Web.md §PF656]
+ */
+function _guerraFirmaHoja_(valoresVisibles, valores) {
+  try {
+    var texto = GUERRA_CSV_FIRMA_VERSION + '|' + JSON.stringify(valoresVisibles) + '|' + JSON.stringify(valores);
+    return Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, texto, Utilities.Charset.UTF_8));
+  } catch (e) {
+    Logger.log('[Guerra] _guerraFirmaHoja_: no se pudo calcular la huella de la hoja (' + e.message + '); se fusiona como siempre.');
+    return null;
+  }
+}
+
+/**
+ * _guerraCsvSinCambios_(firma) - §PF656. true solo si la hoja tiene la misma huella que en la última fusión Y Backup_Guerra.csv conserva el mismo tamaño y la misma fecha de modificación que dejó esa fusión
+ * (cualquier otra función que escriba el archivo cambia la fecha y obliga a fusionar). Ante cualquier duda o error devuelve false. [→ Contexto_Base_Web.md §PF656]
+ */
+function _guerraCsvSinCambios_(firma) {
+  try {
+    if (!firma) return false;
+    var crudo = PropertiesService.getScriptProperties().getProperty(GUERRA_CSV_PROP_FIRMA);
+    if (!crudo) return false;
+    var previa = JSON.parse(crudo);
+    if (!previa || previa.firma !== firma) return false;
+    var hit = _csvBuscarArchivo_('Backup_Guerra.csv');
+    if (!hit) return false;
+    return (Number(hit.file.getSize()) || 0) === previa.tam && hit.file.getLastUpdated().getTime() === previa.mod;
+  } catch (e) {
+    return false;
+  }
+}
+
+/**
+ * _guerraCsvRegistrarFirma_(firma) - §PF656. Guarda la huella de la hoja y el tamaño y la fecha de modificación del archivo recién escrito. Con firma null borra la anterior. Un fallo solo hace que la próxima corrida fusione. [→ Contexto_Base_Web.md §PF656]
+ */
+function _guerraCsvRegistrarFirma_(firma) {
+  try {
+    var props = PropertiesService.getScriptProperties();
+    if (!firma) { props.deleteProperty(GUERRA_CSV_PROP_FIRMA); return; }
+    var hit = _csvBuscarArchivo_('Backup_Guerra.csv');
+    if (!hit) { props.deleteProperty(GUERRA_CSV_PROP_FIRMA); return; }
+    props.setProperty(GUERRA_CSV_PROP_FIRMA, JSON.stringify({ firma: firma, tam: Number(hit.file.getSize()) || 0, mod: hit.file.getLastUpdated().getTime() }));
+  } catch (e) {
+    Logger.log('[Guerra] No se pudo guardar la huella de la última fusión (' + e.message + '); la próxima corrida fusiona como siempre.');
+  }
 }
 
 /**
