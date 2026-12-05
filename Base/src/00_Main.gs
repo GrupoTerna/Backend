@@ -2615,6 +2615,35 @@ function _medidorSeg_(ms) { return Math.round(ms / 100) / 10; }
 function _medidorEjec_() {
   return 'la ejecución lleva ' + _medidorSeg_(Date.now() - MEDIDOR_T0_MS_) + ' s de ' + Math.round(CFG.PLATAFORMA_LIMITE_EJECUCION_MS / 1000);
 }
+
+/**
+ * _avisarUnaVezPorDia_(clave, texto) - §PF658. Escribe `texto` en el registro solo la primera vez en el día (hora de Lima) que se pide esa `clave`; las siguientes veces del mismo día no escribe nada.
+ * Sirve para avisos que se repiten idénticos en cada corrida (el 2-dic el de Min_G salió 37 veces). Devuelve true si escribió. Guarda las claves del día en la propiedad AVISOS_UNA_VEZ_DIA
+ * (se reinicia al cambiar de día y guarda como máximo 150 claves); si la propiedad falla, escribe el aviso como siempre. [→ Contexto_Base_Web.md §PF658]
+ */
+var _AVISOS_DIA_MEM_ = null;
+function _avisarUnaVezPorDia_(clave, texto) {
+  var nueva = false;
+  try {
+    var hoy = Utilities.formatDate(new Date(), 'America/Lima', 'yyyy-MM-dd');
+    var props = PropertiesService.getScriptProperties();
+    if (!_AVISOS_DIA_MEM_ || _AVISOS_DIA_MEM_.fecha !== hoy) {
+      var guardado = null;
+      try { guardado = JSON.parse(props.getProperty('AVISOS_UNA_VEZ_DIA') || 'null'); } catch (eJs) { guardado = null; }
+      _AVISOS_DIA_MEM_ = (guardado && guardado.fecha === hoy && Array.isArray(guardado.claves)) ? guardado : { fecha: hoy, claves: [] };
+    }
+    if (_AVISOS_DIA_MEM_.claves.indexOf(clave) >= 0) return false;
+    if (_AVISOS_DIA_MEM_.claves.length < 150) {
+      _AVISOS_DIA_MEM_.claves.push(clave);
+      props.setProperty('AVISOS_UNA_VEZ_DIA', JSON.stringify(_AVISOS_DIA_MEM_));
+    }
+    nueva = true;
+  } catch (e) {
+    nueva = true; // sin propiedad no se puede recordar: se avisa como siempre
+  }
+  Logger.log(texto);
+  return nueva;
+}
 /** _medidorMarca_(etiqueta): una línea con lo que pasó desde la marca anterior y lo que lleva la ejecución. */
 function _medidorMarca_(etiqueta) {
   try {

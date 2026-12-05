@@ -215,11 +215,12 @@ function _getMinGClanMaps() {
       byNombre[b.clan] = minG;
     });
   } else if (idDescensoVigente) {
-    Logger.log('[Min_G] Extra!Descenso_Vigente_ID (' + idDescensoVigente + ') no matchea ninguna fila real de ' +
-      'CR_Lista. Sin respaldo (T_Requisitos dado de baja): sin datos de Min_G esta corrida.');
+    // §PF658: el mismo aviso salía en cada corrida (37 veces el 2-dic); ahora una vez al día por cada id.
+    _avisarUnaVezPorDia_('MING|' + idDescensoVigente, '[Min_G] Extra!Descenso_Vigente_ID (' + idDescensoVigente + ') no matchea ninguna fila real de ' +
+      'CR_Lista. Sin respaldo (T_Requisitos dado de baja): sin datos de Min_G (este aviso se repite una vez al día mientras siga igual).');
   } else {
-    Logger.log('[Min_G] Extra!Descenso_Vigente_ID está vacío. Sin respaldo (T_Requisitos dado de baja): ' +
-      'sin datos de Min_G esta corrida.');
+    _avisarUnaVezPorDia_('MING|vacio', '[Min_G] Extra!Descenso_Vigente_ID está vacío. Sin respaldo (T_Requisitos dado de baja): ' +
+      'sin datos de Min_G (este aviso se repite una vez al día mientras siga igual).');
   }
 
   var tMedMg2_ = Date.now();

@@ -3293,8 +3293,8 @@ function _aplicarCorreccionesGuerraImpl(correcciones, opciones) {
       var tocadasCompr = _gdsDiasComprobadosTocados_(indiceComprobadas, temporadaPropia, semana, tag, clanTag, 0, 3);
       medAc_.comprobadasMs += Date.now() - tMedX_; // §PF630
       if (tocadasCompr.length) {
-        nAvisosComprobadas++;
-        if (nAvisosComprobadas <= 20) Logger.log('[Corrección guerra] AVISO: ' + clave + ' toca ' + tocadasCompr.length + ' día(s) comprobado(s) en ' + GDS_CSV_NOMBRE + ' (' + tocadasCompr.map(function (x) { return x.dia + ' ' + x.estado; }).join(', ') + '). Se aplica igual; vuelve a correr generarGuerraDesglose() para recalcular.');
+        // §PF658: Tampermonkey reenvía las mismas filas y el aviso salía idéntico en cada corrida (220 líneas en 6 días); ahora una vez al día por clave, y el tope de 20 cuenta solo los que se escriben.
+        if (nAvisosComprobadas < 20 && _avisarUnaVezPorDia_('CGW|' + clave, '[Corrección guerra] AVISO: ' + clave + ' toca ' + tocadasCompr.length + ' día(s) comprobado(s) en ' + GDS_CSV_NOMBRE + ' (' + tocadasCompr.map(function (x) { return x.dia + ' ' + x.estado; }).join(', ') + '). Se aplica igual; vuelve a correr generarGuerraDesglose() para recalcular.')) nAvisosComprobadas++;
       }
     }
 
