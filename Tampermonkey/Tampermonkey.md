@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Familia Terna - Corrección de Guerra + Miembros Nuevos + Verificar Semana (RoyaleAPI)
 // @namespace    familia-terna-correccion-guerra
-// @version      3.46
+// @version      3.47
 // @description  Corrección de guerra (Ataques/Fame/Barcos de clanes Terna), detección de miembros nuevos (historial en otro clan) y verificación de la semana en curso contra /war/race (cuarto flujo independiente, deja discrepancias pendientes de aprobación manual) desde RoyaleAPI. Corrección de guerra: PRIMERO lee las 4 páginas "War Log" (fuente principal, con Barcos, sin pegar nada a mano), usa "War Analytics" SOLO de respaldo para los clanes cuyo Log no cargó, y SOLO para los jugadores que sigan sin cubrirse recurre al método anterior (perfil por perfil). v2.3: los tokens ya no van escritos en el script; se guardan en Tampermonkey (botón 🔑 del panel) y un 401 del backend se reporta como tal. v2.4: los tokens se piden en un formulario dentro de la página (no se cierra al cambiar de pestaña) y los 3 botones muestran «Cargando». v2.5: si Cloudflare pide verificación, el proceso se queda en espera (sin recargar ni saltar jugadores), te avisa con notificación/sonido/título parpadeante y continúa solo al resolverla. v2.6: un 401 ya no borra el token guardado (un solo rechazo puntual dejaba todos los envíos siguientes con token vacío), los lotes que fallan se conservan en cola en vez de perderse, y tras repetidos rechazos/fallos el proceso se pausa solo en vez de seguir sin poder guardar. v2.7: botón 🩺 que prueba la URL y cada token (sin tocar datos) y limpia lo que se pega en el formulario de tokens (comillas, «NOMBRE=», espacios invisibles). v2.8 (pedido usuario): el panel ahora se puede redimensionar a voluntad arrastrando su esquina inferior derecha (como cualquier ventana), y el tamaño elegido se recuerda entre páginas aunque el script navegue constantemente. Además, la verificación de Cloudflare ya NO reproduce sonido ni muestra notificación de escritorio — el aviso queda solo en el título de la pestaña (parpadeante) y el banner rojo en pantalla. v2.9 (pedido usuario, Fase 15a del plan): el Log pasa a ser la fuente principal y Analytics queda solo de respaldo (se visita únicamente si el Log de algún clan no cargó); si un jugador aparece en el Log de 2 o más clanes Terna la misma semana, ataques/fame/barcos se SUMAN antes de enviarlos (antes la segunda fila pisaba a la primera); y el Perfil ya no reenvía semanas que Log/Analytics aportaron en la misma corrida. v3.0 (pedido usuario, Fase 15 tanda 2): el script DEJA DE SUMAR entre clanes; cada fila de Log/Analytics se envía por separado con su clanTag (una fila por jugador, semana y clan) y el backend hace la suma para Control/Control_2. Las filas del Perfil siguen saliendo sin clanTag. v3.1 (pedido usuaria, Verificar semana en curso sin respuesta): ese botón ya no pide la lista completa de jugadores (pide solo los clanes, modo=clanes) y su envío final tiene un tiempo máximo con aviso en el panel. [→ Contexto_Base_Web.md §PF041] v3.2 (pedido usuaria, formato ancho de Correcciones_Guerra.csv, §PF164): cada fila del Perfil sale marcada con fuente:'perfil' (el backend guarda así de dónde salió la columna RoyaleAPI: «perfil» o «desconocido»), y al iniciar la Corrección de Guerra se puede FORZAR la lectura del perfil de ciertos jugadores (las cuentas con varios clanes o los tags que se escriban): se visita su perfil aunque Log/Analytics ya los cubrieran y se reenvían TODAS sus semanas, aunque ya estén guardadas, para llenar de verdad la columna RoyaleAPI. v3.4 (pedido usuaria, 24-oct-2026, §PF234): cuarto botón «Corrección de jugadores elegidos»: escribes los tags y lee la semana en curso (River Race), el Log, Analytics y el perfil, pero guarda y envía SOLO a esos jugadores; al final lista las diferencias entre fuentes. Antes, forzar perfiles solo cambiaba la fase de Perfiles y el Log y Analytics enviaban a toda la comunidad. v3.5 (pedido usuaria, 25-oct-2026, §PF236): cuando se visita un perfil se envían TODAS sus filas (ya no se descartan las semanas cubiertas por Log/Analytics ni las ya guardadas) y el backend decide qué conserva: una fila igual a la guardada no se reescribe. v3.6 (pedido usuaria, 25-oct-2026, §PF237): el panel muestra «REVISAR PERFIL» cuando el backend reemplaza un valor del perfil ya guardado por otro distinto (antes/ahora), y el perfil ya no envía la semana en curso. v3.8 (pedido usuaria, 25-oct-2026, §PF243): el botón de miembros nuevos manda TODO lo que lee de cada perfil visitado (las semanas del perfil de todos los candidatos, no solo de los que cuentan como nuevos) y el backend decide qué guarda en la hoja «Nuevos» y qué en Correcciones_Guerra.csv; el panel muestra cuántas filas del perfil se aplicaron, cuántas estaban sin cambios y los avisos «REVISAR PERFIL». v3.15 (pedido usuaria, 30-oct-2026, §PF303): los cuatro botones del panel se ordenan de arriba abajo: Verificar Semana en Curso, miembros nuevos, jugadores elegidos y Corrección de Guerra completa. v3.20 (pedido usuaria, 2-nov-2026, §PF341): el perfil que visitan «Miembros nuevos» y «Corrección de jugadores elegidos» también se envía a los JSON individuales (Histórico de Guerra), incluso el de quien ya no está en los clanes Terna (solo en su JSON individual); «Miembros nuevos» ahora pide también el token del Histórico de Guerra. v3.21: el histórico de Guerra (JSON individual) manda el tag del clan en todas las filas, también las del Log, Analytics y River Race. v3.22: el nombre del clan de las filas del perfil sale limpio (sin la fecha pegada) también en las de clanes Terna. v3.24 (pedido usuaria, 4-nov-2026, §PF363): el botón «Corrección de Guerra» ya no abre el cuadro de perfiles a forzar (VARIOS o tags): trabaja con todos los jugadores; elegir perfiles es cosa de «Corrección de jugadores elegidos». v3.23 (pedido usuaria, 4-nov-2026, §PF362): al leer el Log de cada clan, los botones «Corrección de Guerra» y «Corrección de jugadores elegidos» también leen la tabla resumen de arriba (puesto, barcos, cambio de trofeos y trofeos finales de cada semana de cada temporada) y la envían al backend, que la guarda en Trofeos_Guerra_RoyaleAPI.csv y la compara con Guerra_Logs. v3.27 (§PF474): «Verificar Semana en Curso» manda el Tag de cada clan (clanTag) junto con el nombre en cada jugador, para que el backend compare cada clan contra lo que Guerra tiene de ESE clan y deje la diferencia con el clan al que corresponde. v3.34 (§PF507): si al visitar un perfil RoyaleAPI responde con la página 404 «Player tag … not found» (cuenta baneada o tag sin ningún registro), el script lo detecta de inmediato, manda el tag al backend (Tags_Sin_Perfil en Drive) y pasa al siguiente jugador, en lugar de esperar el botón, reintentar tres veces y saltarlo sin dejar marca. v3.39 (pedido usuaria, 24-nov-2026, §PF576): la Corrección de Guerra sin backfill también visita el perfil de los ingresos recientes y de quienes siguen en la hoja «Nuevos» (campo nuevosParaPerfil de la lista del backend), aunque Log o Analytics ya los cubran, para que la hoja «Nuevos» reciba su historial.
 // @author       Familia Terna
 // @match        https://royaleapi.com/*
@@ -231,8 +231,8 @@
     var prueba = DIAG_PRUEBAS[id];
     GM_xmlhttpRequest({
       method: 'POST',
-      url: WEBAPP_URL + '?accion=' + prueba.accion + '&token=' + encodeURIComponent(leerToken(id)),
-      data: JSON.stringify(prueba.cuerpo),
+      url: WEBAPP_URL + '?accion=' + prueba.accion, // v3.47 (§PF653 punto 5): el token va en el cuerpo
+      data: _cuerpoConToken(JSON.stringify(prueba.cuerpo), leerToken(id)),
       headers: { 'Content-Type': 'application/json' },
       timeout: 60000,
       onload: function (res) { callback(_clasificarPrueba(res.status, res.responseText)); },
@@ -450,6 +450,13 @@
     return function () { if (cerrada) return false; cerrada = true; clearTimeout(t); return true; };
   }
 
+  // v3.47 (§PF653 punto 5): el token viaja en el cuerpo del POST y no en la URL (la URL queda en historial, registros y cabeceras Referer). _cuerpoConToken(cuerpo, token) lo inserta como primera clave de un cuerpo JSON ya serializado, sin volver a leer ni reescribir el lote (puede pesar varios MB). El backend (_tokenPeticion_, 38_Web_Endpoints.gs) lo lee del cuerpo. Si el cuerpo no es un objeto JSON en texto, devuelve null y quien llama no debe enviar.
+  function _cuerpoConToken(cuerpo, token) {
+    if (typeof cuerpo !== 'string' || cuerpo.charAt(0) !== '{') return null;
+    var tokenJson = JSON.stringify(String(token || ''));
+    return cuerpo.charAt(1) === '}' ? '{"token":' + tokenJson + '}' : '{"token":' + tokenJson + ',' + cuerpo.slice(1);
+  }
+
   function _postBackend(accion, tokenId, cuerpo, prefijoError, prefijoRed, callback, opciones) {
     var reintento401 = false;
     var timeoutMs = (opciones && opciones.timeoutMs) || ENVIO_TIMEOUT_MS; // v3.46 (§PF601): siempre hay tope (antes, 0 = sin tope)
@@ -460,11 +467,19 @@
         callback(msgT, null);
       }
       var cerrar = _guardiaRespuesta(timeoutMs + GUARDIA_MARGEN_MS, vencer);
-      var url = WEBAPP_URL + '?accion=' + accion + '&token=' + encodeURIComponent(leerToken(tokenId));
+      var url = WEBAPP_URL + '?accion=' + accion; // v3.47 (§PF653 punto 5): sin token en la URL
+      var cuerpoEnvio = _cuerpoConToken(cuerpo, leerToken(tokenId));
+      if (cuerpoEnvio === null) {
+        var msgC = prefijoError + 'el cuerpo del envío no es un objeto JSON; no se envió.';
+        _registrarResultadoEnvio(msgC, null, tokenId);
+        cerrar();
+        callback(msgC, null);
+        return;
+      }
       GM_xmlhttpRequest({
         method: 'POST',
         url: url,
-        data: cuerpo,
+        data: cuerpoEnvio,
         headers: { 'Content-Type': 'application/json' },
         timeout: timeoutMs,
         ontimeout: function () { if (cerrar()) vencer(); },
@@ -1046,11 +1061,14 @@
   // =========================================================================
   function pedirListaJugadores(callback, soloClanes) {
     // PF041: soloClanes=true -> el backend omite Directorio y cobertura (Verificar semana en curso no los usa). [→ Contexto_Base_Web.md §PF041]
-    var url = WEBAPP_URL + '?accion=listaCorreccionGuerra' + (soloClanes ? '&modo=clanes' : '') + '&token=' + encodeURIComponent(leerToken('cg'));
+    // v3.47 (§PF653 punto 5): POST leerProtegido con el token en el cuerpo (antes GET con ?token= en la URL).
+    var url = WEBAPP_URL + '?accion=leerProtegido';
     var cerrar = _guardiaRespuesta(LISTA_TIMEOUT_MS + GUARDIA_MARGEN_MS, function () { callback('Sin respuesta pidiendo la lista de jugadores.', null); });
     GM_xmlhttpRequest({
-      method: 'GET',
+      method: 'POST',
       url: url,
+      data: JSON.stringify({ accion: 'listaCorreccionGuerra', token: leerToken('cg'), params: soloClanes ? { modo: 'clanes' } : {} }),
+      headers: { 'Content-Type': 'application/json' },
       timeout: LISTA_TIMEOUT_MS,
       onload: function (res) {
         if (cerrar()) _interpretarRespuesta(res, 'cg', 'Respuesta inválida del backend', callback);
@@ -1458,11 +1476,14 @@
   // COMUNICACIÓN CON EL BACKEND — MIEMBROS NUEVOS (NUEVO)
   // =========================================================================
   function pedirListaCandidatosNuevos(callback) {
-    var url = WEBAPP_URL + '?accion=listaNuevosRoyaleAPI&token=' + encodeURIComponent(leerToken('nuevos'));
+    // v3.47 (§PF653 punto 5): POST leerProtegido con el token en el cuerpo (antes GET con ?token= en la URL).
+    var url = WEBAPP_URL + '?accion=leerProtegido';
     var cerrar = _guardiaRespuesta(LISTA_TIMEOUT_MS + GUARDIA_MARGEN_MS, function () { callback('Sin respuesta pidiendo la lista de candidatos.', null); });
     GM_xmlhttpRequest({
-      method: 'GET',
+      method: 'POST',
       url: url,
+      data: JSON.stringify({ accion: 'listaNuevosRoyaleAPI', token: leerToken('nuevos') }),
+      headers: { 'Content-Type': 'application/json' },
       timeout: LISTA_TIMEOUT_MS,
       onload: function (res) {
         if (cerrar()) _interpretarRespuesta(res, 'nuevos', 'Respuesta inválida del backend', callback);
@@ -2557,8 +2578,8 @@
     var cerrar = _guardiaRespuesta(90000 + GUARDIA_MARGEN_MS, function () { callback('Sin respuesta al enviar los trofeos del Log.', null); });
     GM_xmlhttpRequest({
       method: 'POST',
-      url: WEBAPP_URL + '?accion=trofeosLogGuerra&token=' + encodeURIComponent(token),
-      data: JSON.stringify({ semanas: semanas }),
+      url: WEBAPP_URL + '?accion=trofeosLogGuerra', // v3.47 (§PF653 punto 5): el token va en el cuerpo
+      data: JSON.stringify({ token: token, semanas: semanas }),
       headers: { 'Content-Type': 'application/json' },
       timeout: 90000,
       onload: function (res) {
