@@ -1352,8 +1352,8 @@ Ninguno.
 | `_leerIndiceGuardado` | función | 43_Menu_Dinamico.gs | 204 | Contexto_Base_Web.md §43B014 |
 | `_leerInsignias2CSV` | función | 32_Insignias.gs | 337 | Contexto_Base_Web.md §32B006 |
 | `_leerInsigniasCSV` | función | 32_Insignias.gs | 170 | Contexto_Base_Web.md §32B003 |
-| `_leerLinksComoMapaPorTagConUrls` | función | 12_Players_Links.gs | 209 | Contexto_Base_Web.md §12B011 |
-| `_leerLinksRichTextPorTag` | función | 12_Players_Links.gs | 184 | Contexto_Base_Web.md §12B010 |
+| `_leerLinksComoMapaPorTagConUrls` | función | 12_Players_Links.gs | 237 | Contexto_Base_Web.md §12B011 |
+| `_leerLinksRichTextPorTag` | función | 12_Players_Links.gs | 212 | Contexto_Base_Web.md §12B010 |
 | `_leerLogros2CSV` | función | 34_Logros.gs | 130 |  |
 | `_leerLogrosCSV` | función | 34_Logros.gs | 90 |  |
 | `_leerMapaCodigosClanContactos` | función | 38_Web_Endpoints.gs | 2345 | Contexto_Base_Web.md §38B101 |
