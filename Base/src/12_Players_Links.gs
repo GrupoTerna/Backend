@@ -32,10 +32,26 @@ function _escribirPlayers(ss, filas) {
   var sh = ss.getSheetByName(CFG.SHEETS.PLAYERS);
   if (!sh) { Logger.log('[Players] Hoja no encontrada, se omite.'); return; }
   var lastRow = sh.getLastRow();
+  var filasPlayers = filas.map(function(f) { return _proyectarPlayers(f); });
+  // PF660: si lo que hay en la hoja es igual a lo que se iba a escribir, no se borra ni se reescribe ni se vuelve a dar formato (en el registro del 18-nov el tramo de Players y Links tomo 29 s
+  // de 84). Se compara con getValues() (una sola lectura) y celda por celda como texto; ante cualquier diferencia o error se escribe como siempre. [→ Contexto_Base_Web.md §PF660]
+  try {
+    if (filasPlayers.length > 0 && lastRow - 1 === filasPlayers.length) {
+      var actualesPl = sh.getRange(2, 1, lastRow - 1, PLAYERS_TOTAL_COLS).getValues();
+      var igualesPl = true;
+      for (var rPl = 0; rPl < filasPlayers.length && igualesPl; rPl++) {
+        for (var cPl = 0; cPl < PLAYERS_TOTAL_COLS; cPl++) {
+          if (String(actualesPl[rPl][cPl]) !== String(filasPlayers[rPl][cPl])) { igualesPl = false; break; }
+        }
+      }
+      if (igualesPl) { Logger.log('[Players] Sin cambios (' + filasPlayers.length + ' fila(s)): no se reescribe la hoja.'); return; }
+    }
+  } catch (ePlIg) {
+    Logger.log('[Players] No se pudo comparar con la hoja; se reescribe: ' + ePlIg.message);
+  }
   if (lastRow >= 2) sh.getRange(2, 1, lastRow - 1, PLAYERS_TOTAL_COLS).clearContent();
   if (filas.length === 0) return;
 
-  var filasPlayers = filas.map(function(f) { return _proyectarPlayers(f); });
   sh.getRange(2, 1, filasPlayers.length, PLAYERS_TOTAL_COLS).setValues(filasPlayers);
 
   // Limpiar bordes de todo el rango de datos posible antes de reponerlos, [→ Contexto_Base_Web.md §12B004]
