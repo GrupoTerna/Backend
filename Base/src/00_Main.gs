@@ -1591,6 +1591,21 @@ function _runGuerraPasoPublicar_(clave, nombre, margenMinMs, trabajo) {
   var claveUlt = 'RUNGUERRA_PUBLICAR_ULT_MS_' + clave;
   var intentos = Number(props.getProperty(claveIntentos)) || 0;
   var msUltimo = Number(props.getProperty(claveUlt)) || 0;
+  // §PF655: si la ejecución anterior se cortó DENTRO de esta publicación, su marca de arranque sigue puesta. Hasta ahora solo se guardaba lo que tardó la última vez que terminó bien (en caliente: 22 s el Dashboard que en frío tarda 300 s), y el paso se volvía a empezar sin tiempo.
+  var claveArr = 'RUNGUERRA_PUBLICAR_ARR_' + clave;
+  try {
+    var crudoArr = props.getProperty(claveArr);
+    if (crudoArr) {
+      props.deleteProperty(claveArr);
+      var oArr = JSON.parse(crudoArr);
+      var minArrMs = Math.max(CFG.PLATAFORMA_LIMITE_EJECUCION_MS - (Number(oArr.t0) - Number(oArr.te)), 0);
+      if (minArrMs > msUltimo) {
+        msUltimo = minArrMs;
+        props.setProperty(claveUlt, String(msUltimo));
+        Logger.log('[runGuerra] ' + nombre + ': la ejecución anterior se cortó por tiempo dentro de este paso; se anota que tarda al menos ' + Math.round(msUltimo / 1000) + ' s.');
+      }
+    }
+  } catch (eArr) { /* la marca es solo una ayuda */ }
   var msNecesarios = Math.min(Math.max(margenMinMs, Math.round(msUltimo * 1.5)), CFG.PLATAFORMA_LIMITE_EJECUCION_MS - 60000);
   var quedaMs = _msRestantesDeEjecucion_();
   if (quedaMs < msNecesarios) {
@@ -1606,13 +1621,16 @@ function _runGuerraPasoPublicar_(clave, nombre, margenMinMs, trabajo) {
   }
   var t = Date.now();
   var completo = true;
+  try { props.setProperty(claveArr, JSON.stringify({ t0: t, te: MEDIDOR_T0_MS_ })); } catch (eMarcaArr) { /* la marca es solo una ayuda */ } // §PF655
   try {
     completo = trabajo() !== false;
   } catch (eTrabajo) {
+    try { props.deleteProperty(claveArr); } catch (eBorraArr1) { /* ayuda */ }
     Logger.log('[runGuerra] ' + nombre + ': falló: ' + eTrabajo.message + '. Se reintenta en la próxima hora.');
     props.deleteProperty(claveIntentos);
     return true;
   }
+  try { props.deleteProperty(claveArr); } catch (eBorraArr2) { /* la marca es solo una ayuda */ } // §PF655: terminó o quedó incompleto sin que la plataforma lo cortara
   var ms = Date.now() - t;
   Logger.log('[runGuerra] ' + nombre + ' terminado en ' + Math.round(ms / 1000) + ' s' + (completo ? '' : ' (quedó incompleto por falta de tiempo)') + '.');
   if (completo) {
@@ -2284,6 +2302,12 @@ function _ejecutarPorTandas(idEjecucion, pasos, presupuestoMs, nombreHandlerCont
   // así «paso 29/29» es el último. Tras completar el paso `paso` (índice), quedan hechos `paso` pasos. [→ Contexto_Base_Web.md §PF274]
   // §PF605 (1-dic-2026): duración de cada paso en las últimas corridas (propiedad <ID>_DURS) y cuántos pasos lleva esta tanda. Un paso que NO es el primero de la tanda no empieza si el tiempo que queda hasta el límite de la plataforma no le alcanza según esas duraciones: se deja para la tanda siguiente (donde sí es el primero y no se aplaza nunca, así que siempre hay avance).
   var duracionesPasos = _leerDuracionesPasos_(props, idEjecucion);
+  var cortadoPrevio = _leerPasoCortado_(props, idEjecucion, pasos, nombresPasos, duracionesPasos); // §PF655
+  if (cortadoPrevio) {
+    Logger.log('[' + idEjecucion + '] La ejecución anterior se cortó por tiempo dentro del paso ' + (cortadoPrevio.paso + 1) + '/' + pasos.length +
+      (nombresPasos && nombresPasos[cortadoPrevio.paso] ? ' (' + nombresPasos[cortadoPrevio.paso] + ')' : '') + ': ' +
+      (cortadoPrevio.mismo ? 'se anota que ese paso tarda al menos ' + Math.round(cortadoPrevio.minMs / 1000) + ' s, para que el planificador no lo empiece sin ese tiempo disponible.' : 'la lista de pasos cambió desde entonces, así que no se anota su duración.'));
+  }
   var pasosEnTanda = 0;
   while (paso < pasos.length) {
   if (pasosEnTanda > 0) {
@@ -2300,7 +2324,7 @@ function _ejecutarPorTandas(idEjecucion, pasos, presupuestoMs, nombreHandlerCont
     (nombresPasos && nombresPasos[paso] ? ': ' + nombresPasos[paso] : ''));
   PROGRESO_PASO_ = null;
   var tInicioLlamada = Date.now();
-  var resultado = pasos[paso]();
+  var resultado = _llamarPasoMarcado_(props, idEjecucion, pasos, nombresPasos, paso);
 
     // PF292: si el paso quedó incompleto pero avanzó y a la tanda aún le sobra tiempo, se vuelve a llamar al MISMO paso en esta misma tanda (cada llamada trae su propio presupuesto interno) en vez de cortar y esperar la continuación. [→ Contexto_Base_Web.md §PF292]
     var rellamadasPaso = 0;
@@ -2319,7 +2343,7 @@ function _ejecutarPorTandas(idEjecucion, pasos, presupuestoMs, nombreHandlerCont
       _refrescarLockEjecucion(idEjecucion);
       PROGRESO_PASO_ = null;
       tInicioLlamada = Date.now();
-      resultado = pasos[paso]();
+      resultado = _llamarPasoMarcado_(props, idEjecucion, pasos, nombresPasos, paso);
     }
 
     // §PF605: las escrituras que el paso dejó en cola se aplican aquí y no en la primera lectura del paso siguiente (el 25 al 30-nov unas 15 corridas se cortaron en «_syncGuerraCSV: leyendo la hoja» justo después de Control y Pendientes, que terminan en 1 a 3 s). Así el tiempo cuenta en el paso que lo causó y queda en el registro. Un error aquí no detiene nada.
@@ -2386,6 +2410,39 @@ function _ejecutarPorTandas(idEjecucion, pasos, presupuestoMs, nombreHandlerCont
   _revisarCsvAlSalir_(INICIO_TANDA_MS_); // PF291
   _borrarTriggersDeContinuacion(nombreHandlerContinuacion);
   return true;
+}
+
+/**
+ * §PF655 (5-dic-2026). Marca de arranque de un paso, para que el planificador de §PF605 aprenda también de los pasos que la plataforma CORTA.
+ * Hasta ahora solo se anotaba la duración de los pasos que terminaban; un paso que se pasaba de los 360 s nunca dejaba medida, así que el planificador nunca supo que tardaba
+ * (4-dic-2026 11:17 p.m.: el paso 8 empezó con 96 s gastados porque su última medida era de una corrida en caliente, 22 s, y tardaba 300 s en frío).
+ * _llamarPasoMarcado_(props, id, pasos, nombresPasos, paso): escribe <id>_ARRANQUE antes de llamar al paso y lo borra al volver o al lanzar un error; si la plataforma corta la ejecución, la marca queda.
+ * _leerPasoCortado_(props, id, pasos, nombresPasos, durs): la lee al empezar la tanda siguiente, la borra y, si el paso sigue siendo el mismo de esa posición, anota como duración el tiempo mínimo que
+ * llevaba (los 360 s del límite menos lo que la ejecución ya había gastado cuando el paso empezó). Devuelve { paso, minMs, mismo } o null si no hubo corte.
+ * Un error al leer o escribir la marca se ignora: nunca detiene la cadena. [→ Contexto_Base_Web.md §PF655]
+ */
+function _llamarPasoMarcado_(props, idEjecucion, pasos, nombresPasos, paso) {
+  try {
+    props.setProperty(idEjecucion + '_ARRANQUE', JSON.stringify({ p: paso, m: _marcaDePasoDeCadena_(pasos, nombresPasos, paso), t0: Date.now(), te: MEDIDOR_T0_MS_ }));
+  } catch (eMarca) { /* la marca es solo una ayuda */ }
+  try {
+    return pasos[paso]();
+  } finally {
+    try { props.deleteProperty(idEjecucion + '_ARRANQUE'); } catch (eBorra) { /* la marca es solo una ayuda */ }
+  }
+}
+function _leerPasoCortado_(props, idEjecucion, pasos, nombresPasos, durs) {
+  try {
+    var crudo = props.getProperty(idEjecucion + '_ARRANQUE');
+    if (!crudo) return null;
+    props.deleteProperty(idEjecucion + '_ARRANQUE');
+    var o = JSON.parse(crudo);
+    if (!o || typeof o.p !== 'number' || !o.t0 || !o.te) return null;
+    var minMs = Math.max(CFG.PLATAFORMA_LIMITE_EJECUCION_MS - (o.t0 - o.te), 0);
+    var mismo = o.p < pasos.length && o.m === _marcaDePasoDeCadena_(pasos, nombresPasos, o.p);
+    if (mismo && minMs > 0) _anotarDuracionPaso_(props, idEjecucion, durs, o.p, minMs);
+    return { paso: o.p, minMs: minMs, mismo: mismo };
+  } catch (e) { return null; }
 }
 
 /**
