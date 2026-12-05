@@ -1248,8 +1248,10 @@ function doPost(e) {
         return _webRespuesta429Login();
       }
       // FASE 5 (26-ago-2026): el login manda Celular+Clave en vez de una única password; ver _webAuthLogin() en 37_Web_API.gs. [→ Contexto_Base_Web.md §38B073]
+      var resultadoLogin = _webAuthLogin(payloadLogin && payloadLogin.celular, payloadLogin && payloadLogin.clave);
+      if (resultadoLogin && resultadoLogin.ok) _webLoginRateLimitLimpiar_(payloadLogin && payloadLogin.celular); // §PF653 punto 4
       return ContentService
-        .createTextOutput(JSON.stringify(_webAuthLogin(payloadLogin && payloadLogin.celular, payloadLogin && payloadLogin.clave)))
+        .createTextOutput(JSON.stringify(resultadoLogin))
         .setMimeType(ContentService.MimeType.JSON);
     } catch (errLogin) {
       Logger.log('[Web] Error interno: ' + errLogin.toString());
@@ -2057,8 +2059,21 @@ function _webRespuesta429() {
     .setMimeType(ContentService.MimeType.JSON);
 }
 
-// _webLoginRateLimitExcedido(celular): true si se superaron los intentos de login del celular en la ventana; cuenta cada intento (exitoso o no); clave fija si el celular viene vacío; si CacheService falla, deja pasar. [→ Contexto_Base_Web.md §38B012]
+// _webLoginRateLimitExcedido(celular): true si se superaron los intentos de login del celular en la ventana; cuenta cada intento y el login correcto lo borra (_webLoginRateLimitLimpiar_, §PF653 punto 4); clave fija si el celular viene vacío; el contador va dentro de un bloqueo de usuario y, si no se obtiene el bloqueo o la caché falla, rechaza el intento. [→ Contexto_Base_Web.md §38B012]
 function _webLoginRateLimitExcedido(celular) {
+  // §PF653 punto 4: el contador se lee y se escribe dentro de un bloqueo de usuario (no el de script, que usan las cadenas largas y dejaría esperando al login), porque con lecturas y escrituras sueltas varias peticiones simultáneas veían el mismo valor y se saltaban el tope. Si no se obtiene el bloqueo o la caché falla, el intento se rechaza: sin caché tampoco hay sesiones, así que dejar pasar no serviría de nada.
+  var candado = null;
+  var tomado = false;
+  try {
+    candado = LockService.getUserLock();
+    tomado = candado.tryLock(2000);
+  } catch (eLock) {
+    tomado = false;
+  }
+  if (!tomado) {
+    Logger.log('[WebLoginRateLimit] No se obtuvo el bloqueo; se rechaza el intento.');
+    return true;
+  }
   try {
     var cache = CacheService.getScriptCache();
     var celularKey = soloDigitos(celular) || '_sin_celular_';
@@ -2069,8 +2084,21 @@ function _webLoginRateLimitExcedido(celular) {
     cache.put(key, String(actual + 1), WEB_LOGIN_RATE_LIMIT_VENTANA_SEG + 10); // TTL un poco mayor que la ventana
     return false;
   } catch (e) {
-    Logger.log('[WebLoginRateLimit] Error verificando límite, se deja pasar el pedido: ' + e.message);
-    return false;
+    Logger.log('[WebLoginRateLimit] Error verificando límite, se rechaza el intento: ' + e.message);
+    return true;
+  } finally {
+    try { candado.releaseLock(); } catch (eLib) { /* ya liberado */ }
+  }
+}
+
+// _webLoginRateLimitLimpiar_(celular): §PF653 punto 4. Borra el contador de intentos de la ventana actual de ese celular después de un login correcto, para que entrar varias veces seguidas no deje fuera a quien sí tiene la clave; solo se llama con credenciales válidas, así que no ayuda a adivinar. [→ Contexto_Base_Web.md §PF653]
+function _webLoginRateLimitLimpiar_(celular) {
+  try {
+    var celularKey = soloDigitos(celular) || '_sin_celular_';
+    var ventana = Math.floor(Date.now() / (WEB_LOGIN_RATE_LIMIT_VENTANA_SEG * 1000));
+    CacheService.getScriptCache().remove('WEBLOGINRL_' + celularKey + '_' + ventana);
+  } catch (e) {
+    Logger.log('[WebLoginRateLimit] No se pudo limpiar el contador: ' + e.message);
   }
 }
 
