@@ -3248,6 +3248,7 @@ function _aplicarCorreccionesGuerraImpl(correcciones, opciones) {
   CGW_MED_ = { jsonN: 0, jsonMs: 0, cierreN: 0, cierreMs: 0 };
   var medAc_ = { comprobadasMs: 0, posibleMs: 0 }, medUltLatido_ = Date.now(), tMedLoop_ = Date.now(), tMedX_ = 0;
   _medidorMarca_('[CorreccionGuerra] empieza el bucle de ' + correcciones.length + ' fila(s) (preparación ' + Math.round((Date.now() - tCgIni_) / 100) / 10 + ' s)');
+  var offsetRoyaleApiLote_ = _getTemporadaOffsetRoyaleApi(); // PF663: el valor no cambia durante el lote
   for (var i = 0; i < correcciones.length; i++) {
     if (Date.now() - medUltLatido_ >= 15000) {
       medUltLatido_ = Date.now();
@@ -3273,7 +3274,7 @@ function _aplicarCorreccionesGuerraImpl(correcciones, opciones) {
       continue;
     }
 
-    var temporadaPropia = temporadaRoyale - _getTemporadaOffsetRoyaleApi();
+    var temporadaPropia = temporadaRoyale - offsetRoyaleApiLote_; // PF663: antes se leía la propiedad del script en cada fila (4951 lecturas)
     // §PF247: ya NO se descartan las temporadas propias menores que 1. El sistema registra desde mayo de 2026 (T1), pero los clanes existen desde antes;
     // el plan (pendiente de la reenumeración de temporadas) es traer ese historial de RoyaleAPI y, cuando se conozca la más antigua con un clan Terna,
     // correr runReenumerarTemporadas(): suma el mismo delta a toda «Temporada» (también a Correcciones_Guerra.csv) y esas filas pasan a ser T1 en adelante.
@@ -3468,16 +3469,23 @@ function _aplicarCorreccionesGuerraImpl(correcciones, opciones) {
     if (pcl[2] === '') continue;
     triples[pcl[0] + '|' + pcl[1] + '|' + pcl[3]] = true;
   }
+  // PF663: antes cada jugador-semana recorría las ~137 000 claves del mapa (miles de jugadores-semana x 137 000 = más de 100 s sin una línea, el corte del 5-dic 12:04 p.m.). Ahora se indexa el mapa una vez
+  // por temporada|semana|tag, en el mismo orden de claves, y el resultado es el mismo. [→ Contexto_Base_Web.md §PF663]
   var clavesMapa = Object.keys(mapa);
+  var porTriple = {};
+  clavesMapa.forEach(function (ck) {
+    var q = ck.split('|');
+    if (q[2] === '') return;
+    var kTr = q[0] + '|' + q[1] + '|' + q[3];
+    if (!porTriple[kTr]) porTriple[kTr] = [];
+    porTriple[kTr].push({ clan: q[2], ataques: mapa[ck].ataquesSemana });
+  });
   Object.keys(triples).forEach(function (tr) {
     var tp = tr.split('|');
     var sumaAtaques = 0, clanesTr = [];
-    clavesMapa.forEach(function (ck) {
-      var q = ck.split('|');
-      if (q[0] === tp[0] && q[1] === tp[1] && q[3] === tp[2] && q[2] !== '') {
-        sumaAtaques += mapa[ck].ataquesSemana;
-        clanesTr.push(q[2] + '=' + mapa[ck].ataquesSemana);
-      }
+    (porTriple[tr] || []).forEach(function (e) {
+      sumaAtaques += e.ataques;
+      clanesTr.push(e.clan + '=' + e.ataques);
     });
     if (clanesTr.length > 1) {
       revisarManual.push('T' + tp[0] + ' semana ' + tp[1] + ' ' + tp[2] + ': ' + clanesTr.length + ' clanes (' +
