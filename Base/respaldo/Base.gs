@@ -36,7 +36,7 @@ AVISO PARA CUALQUIER IA O PERSONA QUE EDITE ESTE PROYECTO:
    y es más difícil de manejar en archivos largos.
 */
 
-/* CÓDIGO CONSOLIDADO GENERADO EL 05/12/2026 10:52:53 */
+/* CÓDIGO CONSOLIDADO GENERADO EL 05/12/2026 11:55:14 */
 
 
 
@@ -610,6 +610,20 @@ var NOMBRES_PASOS_RUNSYNCCSV = [
 // SECCIÓN 1: FUNCIONES MANUALES (entry points del usuario y de triggers) [→ Contexto_Base_Web.md §B077]
 
 // PUNTOS DE ENTRADA PRINCIPALES (orden de lectura recomendado) [→ Contexto_Base_Web.md §B078]
+
+/**
+ * verRegistroTandas() - §PF655 (5-dic-2026). Función MANUAL de solo lectura: escribe en el registro cuántas tandas anotó cada cadena (RUNALL, RUNGUERRA, RUNUPDATE…), cuántas terminaron,
+ * cuántas siguieron en otra, cuántas dieron error y cuántas la plataforma cortó por tiempo (y en qué paso), con la duración mediana y máxima de las que no se cortaron; y después las últimas 15 tandas.
+ * Guarda las últimas 120 tandas (TANDAS_REGISTRO). No cambia nada. [→ Contexto_Base_Web.md §PF655]
+ */
+function verRegistroTandas() {
+  var filas = _tandasRegistroLeer_(PropertiesService.getScriptProperties());
+  Logger.log('=== Registro de tandas: ' + filas.length + ' anotada(s)' + (filas.length ? ' (de ' + _horaLimaCortaMs_(filas[0][0]) + ' a ' + _horaLimaCortaMs_(filas[filas.length - 1][0]) + ', hora de Lima)' : '') + ' ===');
+  _tandasResumenTexto_(filas).forEach(function (l) { Logger.log(l); });
+  filas.slice(-15).forEach(function (f) {
+    Logger.log('  ' + _horaLimaCortaMs_(f[0]) + ' | ' + f[1] + ' | ' + _tandasEstadoTexto_(f[2]) + ' | ' + f[3] + ' s | paso ' + f[4] + ' a ' + f[5] + (f[6] ? ' | cortada en el paso ' + f[6] : ''));
+  });
+}
 
 /**
  * cancelarEjecucion() - Función PÚBLICA para detener manualmente runAll()/ [→ Contexto_Base_Web.md §B079]
@@ -1634,6 +1648,21 @@ function _runGuerraPasoPublicar_(clave, nombre, margenMinMs, trabajo) {
   var claveUlt = 'RUNGUERRA_PUBLICAR_ULT_MS_' + clave;
   var intentos = Number(props.getProperty(claveIntentos)) || 0;
   var msUltimo = Number(props.getProperty(claveUlt)) || 0;
+  // §PF655: si la ejecución anterior se cortó DENTRO de esta publicación, su marca de arranque sigue puesta. Hasta ahora solo se guardaba lo que tardó la última vez que terminó bien (en caliente: 22 s el Dashboard que en frío tarda 300 s), y el paso se volvía a empezar sin tiempo.
+  var claveArr = 'RUNGUERRA_PUBLICAR_ARR_' + clave;
+  try {
+    var crudoArr = props.getProperty(claveArr);
+    if (crudoArr) {
+      props.deleteProperty(claveArr);
+      var oArr = JSON.parse(crudoArr);
+      var minArrMs = Math.max(CFG.PLATAFORMA_LIMITE_EJECUCION_MS - (Number(oArr.t0) - Number(oArr.te)), 0);
+      if (minArrMs > msUltimo) {
+        msUltimo = minArrMs;
+        props.setProperty(claveUlt, String(msUltimo));
+        Logger.log('[runGuerra] ' + nombre + ': la ejecución anterior se cortó por tiempo dentro de este paso; se anota que tarda al menos ' + Math.round(msUltimo / 1000) + ' s.');
+      }
+    }
+  } catch (eArr) { /* la marca es solo una ayuda */ }
   var msNecesarios = Math.min(Math.max(margenMinMs, Math.round(msUltimo * 1.5)), CFG.PLATAFORMA_LIMITE_EJECUCION_MS - 60000);
   var quedaMs = _msRestantesDeEjecucion_();
   if (quedaMs < msNecesarios) {
@@ -1649,13 +1678,16 @@ function _runGuerraPasoPublicar_(clave, nombre, margenMinMs, trabajo) {
   }
   var t = Date.now();
   var completo = true;
+  try { props.setProperty(claveArr, JSON.stringify({ t0: t, te: MEDIDOR_T0_MS_ })); } catch (eMarcaArr) { /* la marca es solo una ayuda */ } // §PF655
   try {
     completo = trabajo() !== false;
   } catch (eTrabajo) {
+    try { props.deleteProperty(claveArr); } catch (eBorraArr1) { /* ayuda */ }
     Logger.log('[runGuerra] ' + nombre + ': falló: ' + eTrabajo.message + '. Se reintenta en la próxima hora.');
     props.deleteProperty(claveIntentos);
     return true;
   }
+  try { props.deleteProperty(claveArr); } catch (eBorraArr2) { /* la marca es solo una ayuda */ } // §PF655: terminó o quedó incompleto sin que la plataforma lo cortara
   var ms = Date.now() - t;
   Logger.log('[runGuerra] ' + nombre + ' terminado en ' + Math.round(ms / 1000) + ' s' + (completo ? '' : ' (quedó incompleto por falta de tiempo)') + '.');
   if (completo) {
@@ -2218,10 +2250,44 @@ function _logAvanceTanda_(id, paso, total, tandaDelPaso, progPrevio, prog) {
 }
 
 /**
- * _ejecutarPorTandas(idEjecucion, pasos, presupuestoMs, props) [→ Contexto_Base_Web.md §B135]
+ * _ejecutarPorTandas(idEjecucion, pasos, presupuestoMs, nombreHandlerContinuacion, nombresPasos) [→ Contexto_Base_Web.md §B135]
+ * §PF655 (5-dic-2026): envoltorio del motor (_ejecutarPorTandasMotor_, que es el cuerpo de siempre). Después de cada tanda anota una fila en el registro completo de tandas
+ * (propiedad TANDAS_REGISTRO, ver _tandasRegistroAnotar_()): inicio, cadena, estado (C = la cadena terminó, S = la tanda terminó y sigue en otra, E = lanzó un error), segundos,
+ * paso con que empezó y paso con que terminó. Las tandas que la plataforma corta no pueden anotarse a sí mismas: las anota la tanda siguiente (estado X) a partir de la marca de arranque.
+ * Así se puede medir cuántas tandas se cuelgan sobre el total y en qué paso (verRegistroTandas()), no solo mirar las fallidas. Un error al anotar nunca detiene la cadena.
+ */
+function _ejecutarPorTandas(idEjecucion, pasos, presupuestoMs, nombreHandlerContinuacion, nombresPasos) {
+  var inicioMs = Date.now();
+  var props = null, pasoIni = 0;
+  try {
+    props = PropertiesService.getScriptProperties();
+    pasoIni = parseInt(props.getProperty(idEjecucion + '_PASO') || '0', 10) || 0;
+  } catch (eIni) { props = null; }
+  var resultado = false, errorTanda = null;
+  try {
+    resultado = _ejecutarPorTandasMotor_(idEjecucion, pasos, presupuestoMs, nombreHandlerContinuacion, nombresPasos);
+  } catch (eTanda) {
+    errorTanda = eTanda;
+  }
+  if (props) {
+    try {
+      var pasoFin = resultado === true ? pasos.length : (parseInt(props.getProperty(idEjecucion + '_PASO') || '0', 10) || 0);
+      var estadoTanda = errorTanda ? 'E' : (resultado === true ? 'C' : 'S');
+      var durSeg = Math.round((Date.now() - inicioMs) / 1000);
+      _tandasRegistroAnotar_(props, [inicioMs, idEjecucion, estadoTanda, durSeg, pasoIni + 1, Math.min(pasoFin + (resultado === true ? 0 : 1), pasos.length), 0]);
+      Logger.log('[' + idEjecucion + '] Registro de tanda: ' + _tandasEstadoTexto_(estadoTanda) + ' en ' + durSeg + ' s; empezó en el paso ' + (pasoIni + 1) + '/' + pasos.length +
+        (resultado === true ? ' y la cadena terminó.' : ' y quedó en el paso ' + Math.min(pasoFin + 1, pasos.length) + '/' + pasos.length + '.'));
+    } catch (eReg) { /* el registro es solo una ayuda */ }
+  }
+  if (errorTanda) throw errorTanda;
+  return resultado;
+}
+
+/**
+ * _ejecutarPorTandasMotor_(idEjecucion, pasos, presupuestoMs, nombreHandlerContinuacion, nombresPasos) - el motor de tandas (cuerpo de siempre de _ejecutarPorTandas()). [→ Contexto_Base_Web.md §B135]
  */
 var INICIO_TANDA_MS_ = 0; // PF263: instante en que empezó la ejecución actual de _ejecutarPorTandas(); lo usa _reenumSinTiempo_() (47_Migraciones.gs) para repartir los 6 min entre los pasos de una misma tanda
-function _ejecutarPorTandas(idEjecucion, pasos, presupuestoMs, nombreHandlerContinuacion, nombresPasos) {
+function _ejecutarPorTandasMotor_(idEjecucion, pasos, presupuestoMs, nombreHandlerContinuacion, nombresPasos) {
   INICIO_TANDA_MS_ = Date.now();
   var props = PropertiesService.getScriptProperties();
 
@@ -2327,6 +2393,13 @@ function _ejecutarPorTandas(idEjecucion, pasos, presupuestoMs, nombreHandlerCont
   // así «paso 29/29» es el último. Tras completar el paso `paso` (índice), quedan hechos `paso` pasos. [→ Contexto_Base_Web.md §PF274]
   // §PF605 (1-dic-2026): duración de cada paso en las últimas corridas (propiedad <ID>_DURS) y cuántos pasos lleva esta tanda. Un paso que NO es el primero de la tanda no empieza si el tiempo que queda hasta el límite de la plataforma no le alcanza según esas duraciones: se deja para la tanda siguiente (donde sí es el primero y no se aplaza nunca, así que siempre hay avance).
   var duracionesPasos = _leerDuracionesPasos_(props, idEjecucion);
+  var cortadoPrevio = _leerPasoCortado_(props, idEjecucion, pasos, nombresPasos, duracionesPasos); // §PF655
+  if (cortadoPrevio) {
+    _tandasRegistroAnotar_(props, [cortadoPrevio.te, idEjecucion, 'X', Math.round(CFG.PLATAFORMA_LIMITE_EJECUCION_MS / 1000), cortadoPrevio.paso + 1, cortadoPrevio.paso + 1, cortadoPrevio.paso + 1]);
+    Logger.log('[' + idEjecucion + '] La ejecución anterior se cortó por tiempo dentro del paso ' + (cortadoPrevio.paso + 1) + '/' + pasos.length +
+      (nombresPasos && nombresPasos[cortadoPrevio.paso] ? ' (' + nombresPasos[cortadoPrevio.paso] + ')' : '') + ': ' +
+      (cortadoPrevio.mismo ? 'se anota que ese paso tarda al menos ' + Math.round(cortadoPrevio.minMs / 1000) + ' s, para que el planificador no lo empiece sin ese tiempo disponible.' : 'la lista de pasos cambió desde entonces, así que no se anota su duración.'));
+  }
   var pasosEnTanda = 0;
   while (paso < pasos.length) {
   if (pasosEnTanda > 0) {
@@ -2343,7 +2416,7 @@ function _ejecutarPorTandas(idEjecucion, pasos, presupuestoMs, nombreHandlerCont
     (nombresPasos && nombresPasos[paso] ? ': ' + nombresPasos[paso] : ''));
   PROGRESO_PASO_ = null;
   var tInicioLlamada = Date.now();
-  var resultado = pasos[paso]();
+  var resultado = _llamarPasoMarcado_(props, idEjecucion, pasos, nombresPasos, paso);
 
     // PF292: si el paso quedó incompleto pero avanzó y a la tanda aún le sobra tiempo, se vuelve a llamar al MISMO paso en esta misma tanda (cada llamada trae su propio presupuesto interno) en vez de cortar y esperar la continuación. [→ Contexto_Base_Web.md §PF292]
     var rellamadasPaso = 0;
@@ -2362,7 +2435,7 @@ function _ejecutarPorTandas(idEjecucion, pasos, presupuestoMs, nombreHandlerCont
       _refrescarLockEjecucion(idEjecucion);
       PROGRESO_PASO_ = null;
       tInicioLlamada = Date.now();
-      resultado = pasos[paso]();
+      resultado = _llamarPasoMarcado_(props, idEjecucion, pasos, nombresPasos, paso);
     }
 
     // §PF605: las escrituras que el paso dejó en cola se aplican aquí y no en la primera lectura del paso siguiente (el 25 al 30-nov unas 15 corridas se cortaron en «_syncGuerraCSV: leyendo la hoja» justo después de Control y Pendientes, que terminan en 1 a 3 s). Así el tiempo cuenta en el paso que lo causó y queda en el registro. Un error aquí no detiene nada.
@@ -2429,6 +2502,90 @@ function _ejecutarPorTandas(idEjecucion, pasos, presupuestoMs, nombreHandlerCont
   _revisarCsvAlSalir_(INICIO_TANDA_MS_); // PF291
   _borrarTriggersDeContinuacion(nombreHandlerContinuacion);
   return true;
+}
+
+/**
+ * §PF655 (5-dic-2026). Marca de arranque de un paso, para que el planificador de §PF605 aprenda también de los pasos que la plataforma CORTA.
+ * Hasta ahora solo se anotaba la duración de los pasos que terminaban; un paso que se pasaba de los 360 s nunca dejaba medida, así que el planificador nunca supo que tardaba
+ * (4-dic-2026 11:17 p.m.: el paso 8 empezó con 96 s gastados porque su última medida era de una corrida en caliente, 22 s, y tardaba 300 s en frío).
+ * _llamarPasoMarcado_(props, id, pasos, nombresPasos, paso): escribe <id>_ARRANQUE antes de llamar al paso y lo borra al volver o al lanzar un error; si la plataforma corta la ejecución, la marca queda.
+ * _leerPasoCortado_(props, id, pasos, nombresPasos, durs): la lee al empezar la tanda siguiente, la borra y, si el paso sigue siendo el mismo de esa posición, anota como duración el tiempo mínimo que
+ * llevaba (los 360 s del límite menos lo que la ejecución ya había gastado cuando el paso empezó). Devuelve { paso, minMs, mismo } o null si no hubo corte.
+ * Un error al leer o escribir la marca se ignora: nunca detiene la cadena. [→ Contexto_Base_Web.md §PF655]
+ */
+function _llamarPasoMarcado_(props, idEjecucion, pasos, nombresPasos, paso) {
+  try {
+    props.setProperty(idEjecucion + '_ARRANQUE', JSON.stringify({ p: paso, m: _marcaDePasoDeCadena_(pasos, nombresPasos, paso), t0: Date.now(), te: MEDIDOR_T0_MS_ }));
+  } catch (eMarca) { /* la marca es solo una ayuda */ }
+  try {
+    return pasos[paso]();
+  } finally {
+    try { props.deleteProperty(idEjecucion + '_ARRANQUE'); } catch (eBorra) { /* la marca es solo una ayuda */ }
+  }
+}
+function _leerPasoCortado_(props, idEjecucion, pasos, nombresPasos, durs) {
+  try {
+    var crudo = props.getProperty(idEjecucion + '_ARRANQUE');
+    if (!crudo) return null;
+    props.deleteProperty(idEjecucion + '_ARRANQUE');
+    var o = JSON.parse(crudo);
+    if (!o || typeof o.p !== 'number' || !o.t0 || !o.te) return null;
+    var minMs = Math.max(CFG.PLATAFORMA_LIMITE_EJECUCION_MS - (o.t0 - o.te), 0);
+    var mismo = o.p < pasos.length && o.m === _marcaDePasoDeCadena_(pasos, nombresPasos, o.p);
+    if (mismo && minMs > 0) _anotarDuracionPaso_(props, idEjecucion, durs, o.p, minMs);
+    return { paso: o.p, minMs: minMs, mismo: mismo, te: o.te };
+  } catch (e) { return null; }
+}
+
+/**
+ * §PF655 (5-dic-2026). Registro completo de las tandas de las cadenas por tandas, para medir qué tan seguido se cuelgan.
+ * Hasta ahora solo quedaban a la vista las ejecuciones fallidas (el archivo del 29-nov al 4-dic traía 24 cortadas y ninguna buena), así que no se podía calcular qué proporción se corta ni si
+ * las cortadas se parecían a las buenas. Cada tanda deja una fila [inicioMs, cadena, estado, segundos, pasoInicial, pasoFinal, pasoCortado]:
+ * estado C = la cadena terminó en esa tanda; S = la tanda terminó y la cadena sigue en otra; E = lanzó un error; X = la plataforma la cortó por tiempo (la anota la tanda siguiente, con pasoCortado
+ * = el paso en que iba, y 360 s). Se guardan en la propiedad TANDAS_REGISTRO las últimas TANDAS_REGISTRO_MAX_ filas (unos 50 caracteres cada una, muy por debajo de los 9 KB de una propiedad).
+ * _tandasRegistroAnotar_(props, fila): agrega la fila y recorta; _tandasRegistroLeer_(props): devuelve las filas; _tandasEstadoTexto_(estado): el nombre del estado;
+ * _tandasResumenTexto_(filas): arma el resumen por cadena (función pura, sin leer nada); verRegistroTandas() (manual) lo escribe en el registro. Un error aquí nunca detiene una cadena. [→ Contexto_Base_Web.md §PF655]
+ */
+var TANDAS_REGISTRO_MAX_ = 120;
+function _tandasRegistroLeer_(props) {
+  try {
+    var a = JSON.parse(props.getProperty('TANDAS_REGISTRO') || '[]');
+    return Array.isArray(a) ? a : [];
+  } catch (e) { return []; }
+}
+function _tandasRegistroAnotar_(props, fila) {
+  try {
+    var a = _tandasRegistroLeer_(props);
+    a.push(fila);
+    if (a.length > TANDAS_REGISTRO_MAX_) a = a.slice(a.length - TANDAS_REGISTRO_MAX_);
+    props.setProperty('TANDAS_REGISTRO', JSON.stringify(a));
+  } catch (e) { /* el registro es solo una ayuda */ }
+}
+function _tandasEstadoTexto_(estado) {
+  return { C: 'tanda completa (la cadena terminó)', S: 'tanda terminada (la cadena sigue en otra)', E: 'tanda con error', X: 'tanda CORTADA por tiempo' }[estado] || String(estado);
+}
+function _tandasResumenTexto_(filas) {
+  var lineas = [];
+  if (!filas || !filas.length) return ['Todavía no hay tandas anotadas.'];
+  var porCadena = {}, orden = [];
+  filas.forEach(function (f) {
+    var id = String(f[1]);
+    if (!porCadena[id]) { porCadena[id] = { n: 0, C: 0, S: 0, E: 0, X: 0, durs: [], cortes: {} }; orden.push(id); }
+    var c = porCadena[id];
+    c.n++;
+    c[f[2]] = (c[f[2]] || 0) + 1;
+    if (f[2] === 'X') c.cortes[f[6]] = (c.cortes[f[6]] || 0) + 1; else c.durs.push(Number(f[3]) || 0);
+  });
+  orden.forEach(function (id) {
+    var c = porCadena[id];
+    c.durs.sort(function (a, b) { return a - b; });
+    var mediana = c.durs.length ? c.durs[Math.floor((c.durs.length - 1) / 2)] : 0;
+    var maximo = c.durs.length ? c.durs[c.durs.length - 1] : 0;
+    var pasosCortados = Object.keys(c.cortes).sort(function (a, b) { return c.cortes[b] - c.cortes[a]; }).map(function (k) { return 'paso ' + k + ': ' + c.cortes[k]; });
+    lineas.push(id + ': ' + c.n + ' tanda(s); ' + c.C + ' completa(s), ' + c.S + ' que siguieron en otra, ' + c.E + ' con error y ' + c.X + ' cortada(s) por tiempo (' + Math.round(c.X * 100 / c.n) + ' %). ' +
+      'Las que no se cortaron duraron ' + mediana + ' s de mediana y ' + maximo + ' s como máximo.' + (pasosCortados.length ? ' Cortes por paso: ' + pasosCortados.join(', ') + '.' : ''));
+  });
+  return lineas;
 }
 
 /**
@@ -2522,6 +2679,33 @@ function _medidorTermina_(etiqueta, t0, detalle) {
     MEDIDOR_ULT_MS_ = Date.now();
     Logger.log('[Medidor] TERMINÓ ' + etiqueta + ' en ' + _medidorSeg_(Date.now() - t0) + ' s' + (detalle ? ' (' + detalle + ')' : '') + ' | ' + _medidorEjec_());
   } catch (e) { /* solo registro */ }
+}
+
+/**
+ * Latido de progreso (§PF655, 5-dic-2026). Una línea cada 15 s dentro de un bucle largo, escrita en el momento en que se cumple el plazo (no al terminar el tramo).
+ * Motivo: en las 24 ejecuciones «En tiempo de espera» del 29-nov al 4-dic (§PF654) hubo tramos de 200 a 350 s sin una sola línea (conversión de fechas del respaldo,
+ * subtramos del Dashboard), y con el registro de entonces no se podía saber si el corte llegó por exceso de trabajo o por lentitud de Drive u Hojas: el latido dice en qué
+ * elemento iba y cuánto había pasado. SOLO escribe en el registro; no cambia ningún resultado.
+ * _latidoCrear_(etiqueta, total): crea el latido (total = cuántos elementos tiene el bucle; 0 si no se sabe). _latidoTick_(l, hecho, detalle): se llama en cada vuelta;
+ * casi siempre solo compara dos números, y cada 15 s escribe «[Latido] etiqueta: hecho de total (x %) | lleva N s en este tramo | la ejecución lleva N s de 361». Un error aquí nunca detiene nada.
+ * [→ Contexto_Base_Web.md §PF655]
+ */
+var LATIDO_CADA_MS_ = 15000;
+function _latidoCrear_(etiqueta, total) {
+  var ahora = Date.now();
+  return { etiqueta: String(etiqueta || ''), total: Number(total) || 0, t0: ahora, ult: ahora, n: 0 };
+}
+function _latidoTick_(l, hecho, detalle) {
+  if (!l) return;
+  try {
+    var ahora = Date.now();
+    if (ahora - l.ult < LATIDO_CADA_MS_) return;
+    l.ult = ahora;
+    l.n++;
+    var pct = l.total > 0 ? ' (' + Math.round(hecho * 100 / l.total) + ' %)' : '';
+    Logger.log('[Latido] ' + l.etiqueta + ': ' + hecho + (l.total > 0 ? ' de ' + l.total : '') + pct + ' | lleva ' + _medidorSeg_(ahora - l.t0) + ' s en este tramo' +
+      (detalle ? ' | ' + detalle : '') + ' | ' + _medidorEjec_());
+  } catch (e) { /* el latido nunca debe detener nada */ }
 }
 
 /**
@@ -17112,7 +17296,10 @@ function _construirFilasDirectorio(activosPorTag, existingRows, csvMap, multiDat
   // tagsReactivados: tags que estaban en Inactivos (sin datos "en vivo" ni [→ Contexto_Base_Web.md §11B061]
   var tagsReactivados = [];
 
+  var latDirAct = _latidoCrear_('Directorio: filas de activos', Object.keys(activosPorTag).length); // §PF655: «armar las filas del Directorio» pasó 161 s sin una línea (1-dic-2026)
+  var nDirAct = 0;
   for (var tag in activosPorTag) {
+    _latidoTick_(latDirAct, nDirAct++);
     var dato = activosPorTag[tag];
     var existingParaFila = existingRows[tag] || null;
     var csvRowParaFila = csvMap[tag] || null;
@@ -17186,7 +17373,10 @@ function _construirFilasDirectorio(activosPorTag, existingRows, csvMap, multiDat
   // CAMBIO CRÍTICO (8/7/2026): Filtro de inactivos por Admin [→ Contexto_Base_Web.md §11B065]
   var filasInactivasCompletas = filasVetadoActivoNoAdmin.slice();
   var noAdminFiltrados = 0;
+  var latDirInact = _latidoCrear_('Directorio: filas de inactivos', Object.keys(inactivosTags).length); // §PF655
+  var nDirInact = 0;
   for (var tag in inactivosTags) {
+    _latidoTick_(latDirInact, nDirInact++);
     var playersParaFilaInactiva = playersPorTag[String(tag).toUpperCase()] || null;
     var linksParaFilaInactiva   = linksPorTag[String(tag).toUpperCase()]   || null;
     var fila = _construirFilaInactiva(tag, existingRows[tag] || null, csvMap[tag] || null, tagMulticuenta, multiData, colIdxMap, playersParaFilaInactiva, linksParaFilaInactiva, inactivosPorTag[tag] ? inactivosPorTag[tag].ic : null);
@@ -32378,7 +32568,9 @@ function _syncGuerraCSV(sh, forzar) {
       _medidorTermina_('_syncGuerraCSV: getValues de la hoja Guerra', tValIni);
       var colFechaGuerra     = valoresHoja.map(function (rV) { return [rV[GC.FECHA - 1]]; });
       var colDiaGuerraGuerra = valoresHoja.map(function (rV) { return [rV[GC.DIA_GUERRA - 1]]; });
+      var latFechasSync = _latidoCrear_('_syncGuerraCSV: conversión de fechas de la hoja Guerra', colFechaGuerra.length); // §PF655: el corte del 3-dic 4:11 a.m. cayó aquí, con 275 s sin una línea
       for (var rg = 0; rg < colFechaGuerra.length; rg++) {
+        _latidoTick_(latFechasSync, rg);
         if (colFechaGuerra[rg][0] instanceof Date && !isNaN(colFechaGuerra[rg][0].getTime())) {
           data[rg + 1][GC.FECHA - 1] = _formatFechaCanonica(colFechaGuerra[rg][0], true);
         }
@@ -32461,7 +32653,9 @@ function _syncGuerraCSV(sh, forzar) {
                ' s; armar filas ' + Math.round((tParseFin - tRefFin - msRelectura) / 100) / 10 + ' s; total ' + Math.round((tParseFin - tIniSync) / 100) / 10 + ' s.');
 
     var tMedFusion = _medidorEmpieza_('_syncGuerraCSV: fusión de ' + (data.length - 1) + ' fila(s) de la hoja con el CSV'); // §PF630
+    var latFusionSync = _latidoCrear_('_syncGuerraCSV: fusión de la hoja con el CSV', data.length - 1); // §PF655
     for (var si = 1; si < data.length; si++) {
+      _latidoTick_(latFusionSync, si);
       var filaHoja = data[si];
       var idHoja = _idFilaGuerraCSV(filaHoja);
       if (!idHoja) continue;
@@ -34398,13 +34592,17 @@ function _quitarFilasCeroSinClub_(aplicar) {
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(30000)) { Logger.log('[CerosSinClub] Ocupado guardando otra corrección; intenta de nuevo en unos segundos.'); return; }
   try {
+    var medCsc1 = _medidorEmpieza_('_quitarFilasCeroSinClub_: _loadCSVFromDrive(' + CORRECCIONES_GUERRA_CSV + ')'); // §PF655: el corte del 2-dic en quitarFilasCeroSinClubRevisar no dejó ninguna línea
     var texto = _loadCSVFromDrive(CORRECCIONES_GUERRA_CSV);
+    _medidorTermina_('_quitarFilasCeroSinClub_: _loadCSVFromDrive', medCsc1, (texto ? texto.length : 0) + ' caracteres');
     if (!texto) { Logger.log('[CerosSinClub] ' + CORRECCIONES_GUERRA_CSV + ' no existe o está vacío: nada que hacer.'); return; }
+    var medCsc2 = _medidorEmpieza_('_quitarFilasCeroSinClub_: _cgwLeerOverlayDeTexto_ de ' + texto.length + ' caracteres'); // §PF655
     var mapa = _cgwLeerOverlayDeTexto_(texto);
     var claves = Object.keys(mapa);
-    var enLista = Object.keys(_cgwFilasCeroSinClubSet_()).length;
+    _medidorTermina_('_quitarFilasCeroSinClub_: _cgwLeerOverlayDeTexto_', medCsc2, claves.length + ' clave(s)');
     var offsetRoyale = _getTemporadaOffsetRoyaleApi(); // una sola lectura: leerlo por fila (PropertiesService) agotó los 6 minutos con las miles de filas del archivo (§PF242, §PF616)
-    var setLista = _cgwFilasCeroSinClubSet_();
+    var setLista = _cgwFilasCeroSinClubSet_(); // §PF655: una sola variable en vez de dos llamadas (la función guarda su resultado, así que no cambia el tiempo; solo queda más claro)
+    var enLista = Object.keys(setLista).length;
 
     var gruposConClan = {}; // temporada|semana|tag con alguna entrada de clan
     claves.forEach(function (k) {
@@ -34413,7 +34611,9 @@ function _quitarFilasCeroSinClub_(aplicar) {
     });
 
     var quitar = [], conDatosClan = 0, soloPerfil = 0, yaConValores = [], noPerfil = 0, tagsQuitados = {};
-    claves.forEach(function (k) {
+    var latCsc = _latidoCrear_('_quitarFilasCeroSinClub_: revisión de claves', claves.length); // §PF655
+    claves.forEach(function (k, ikCsc) {
+      _latidoTick_(latCsc, ikCsc);
       var p = k.split('|');
       if (p[2] !== '') return;
       var e = mapa[k];
@@ -66673,7 +66873,9 @@ function _construirIngresosRecientesUnificado(dataDirPrefetch, ctxPrefetch, data
   var lista = [];
   var memoDiasOpcionalesIR = {}; // PF225 caso (b): un cálculo por clan
   var _tIrBucle = Date.now(); // PF627: medidores del tramo sin detalle (≈136 s de los 153 s de «ingresos» en frío el 3-dic-2026): bucle de candidatos y, dentro, lo que puede ir a Drive o al CSV
+  var latIngresos = _latidoCrear_('Dashboard: ingresos (candidatos)', candidatosBase.length); // §PF655
   for (var i = 0; i < candidatosBase.length; i++) {
+    _latidoTick_(latIngresos, i);
     var cand = candidatosBase[i];
     var filaDir = cand.filaDir;
     var tagLimpio = cand.tagLimpio;
@@ -73793,6 +73995,8 @@ function _dashAcum_(etiqueta, desde) {
 function _dashTiempoMarca_(t, etiqueta) {
   var ahora = Date.now();
   t.partes.push(etiqueta + '=' + (ahora - t.ult));
+  // §PF655: la línea [Dashboard] con todas las etapas se escribe al terminar, y si la ejecución se corta antes no sale nunca (4-dic-2026 11:17 p.m.: ~204 s sin ninguna línea). Cada etapa que cierra deja ahora su propia línea en el momento.
+  try { Logger.log('[Latido] Dashboard: terminó «' + etiqueta + '» en ' + _medidorSeg_(ahora - t.ult) + ' s | el Dashboard lleva ' + _medidorSeg_(ahora - t.t0) + ' s | ' + _medidorEjec_()); } catch (eLatidoDash) { /* solo registro */ }
   t.ult = ahora;
 }
 
@@ -74034,7 +74238,10 @@ function _getValoresDiariosSelectores(ctx, temporadasDisponibles) {
 function _getValoresDiariosPorSemana(dataDir, ctx, selectores) {
   var resultado = {};
   if (!selectores) return resultado;
-  Object.keys(selectores.semanasPorTemporada).forEach(function (temporada) {
+  var temporadasVd = Object.keys(selectores.semanasPorTemporada);
+  var latVd = _latidoCrear_('Dashboard: valores diarios por temporada', temporadasVd.length); // §PF655
+  temporadasVd.forEach(function (temporada, iVd) {
+    _latidoTick_(latVd, iVd, 'temporada ' + temporada);
     resultado[temporada] = _getControlActivosGridPorTemporada(dataDir, Number(temporada), ctx.temporada, selectores.semanasPorTemporada[temporada], ctx);
   });
   return resultado;
@@ -74062,7 +74269,9 @@ function _getControlActivosGridPorTemporada(dataDir, temporada, temporadaReal, s
 
   // NUEVO 08-oct-2026: el roster sale de quienes PARTICIPARON en la temporada (activos o no). Temporada vigente: ademas siguen los Activos (regla de ingreso de siempre). Temporada pasada: un Activo sin filas en esa temporada NO aparece. Cada fila lleva `activo`. [→ Contexto_Base_Web.md §38B155]
   var _tVdPart = Date.now(); // PF627
+  var medVdPart = _medidorEmpieza_('Dashboard: participantes de la temporada ' + temporada); // §PF655: línea «EMPIEZA» para que un corte aquí quede señalado
   var participantes = _getParticipantesGuerraTemporada_(temporada, temporadaReal);
+  _medidorTermina_('Dashboard: participantes de la temporada ' + temporada, medVdPart);
   _dashAcum_('vd.participantes', _tVdPart);
   var esVigenteRoster = String(temporada) === String(temporadaReal);
   var universo = {};
@@ -74080,7 +74289,9 @@ function _getControlActivosGridPorTemporada(dataDir, temporada, temporadaReal, s
   if (Object.keys(universo).length === 0) return resultado;
 
   var _tVdGd = Date.now(); // PF627
+  var medVdGd = _medidorEmpieza_('Dashboard: datos de guerra de la temporada ' + temporada); // §PF655
   var guerraData = _getDatosGuerraParaControl({ temporada: temporada }, temporadaReal); // { tag: { sIdx: { dia_0..dia_3 } } }
+  _medidorTermina_('Dashboard: datos de guerra de la temporada ' + temporada, medVdGd);
   _dashAcum_('vd.guerraData', _tVdGd);
   var LETRAS = ['j', 'v', 's', 'd'];
 
