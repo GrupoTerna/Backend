@@ -36,7 +36,7 @@ AVISO PARA CUALQUIER IA O PERSONA QUE EDITE ESTE PROYECTO:
    y es más difícil de manejar en archivos largos.
 */
 
-/* CÓDIGO CONSOLIDADO GENERADO EL 03/12/2026 17:10:35 */
+/* CÓDIGO CONSOLIDADO GENERADO EL 05/12/2026 10:45:41 */
 
 
 
@@ -72,6 +72,11 @@ AVISO PARA CUALQUIER IA O PERSONA QUE EDITE ESTE PROYECTO:
 // script; un token escrito aquí dejó de coincidir y el Web App respondía
 // {"error":"No autorizado"}. Ver LEEME.md de esta carpeta.
 //
+// MODIFICACIÓN (5-dic-2026, hora de Lima; §PF653 punto 5): el token ya no va en la URL (`?token=`) sino en el
+// cuerpo de un POST a `?accion=leerProtegido` (_respuestaContactos_, reemplaza a _urlContactos_). Las
+// Propiedades del script no cambian: URL_CONTACTOS_BASE sigue sin `?token=`. Requiere que Base ya tenga el
+// puente leerProtegido (38_Web_Endpoints.gs) en la versión publicada del Web App. [→ Contexto_Base_Web.md §PF653]
+//
 // MODIFICACIÓN (25-oct-2026, hora de Lima; pedido de la usuaria): el registro ahora
 // tiene el mismo nivel de detalle que SincronizarContactosNube() de Base
 // (16_ContactsSync.gs): al final lista, AGRUPADO POR CLAN, quiénes se agregaron y
@@ -100,7 +105,7 @@ function SincronizarDesdeWebAPI() {
   var MAX_TIME = 200000; // ~3.3 min
 
   // 1. Obtener los datos mediante UrlFetchApp desde tu Web App
-  var response = UrlFetchApp.fetch(_urlContactos_(), { muteHttpExceptions: true });
+  var response = _respuestaContactos_();
   var contactosAPI = [];
 
   try {
@@ -409,9 +414,11 @@ function SincronizarDesdeWebAPI() {
 
 // ----- Sincronización de contactos: ayudas -----
 
-// _urlContactos_(): arma la URL del Web App con el token, ambos desde las
-// Propiedades del script. Corta con un mensaje claro si falta alguna.
-function _urlContactos_() {
+// _respuestaContactos_(): pide los contactos al Web App de Base con POST ?accion=leerProtegido y el token en el
+// cuerpo ({"accion":"contactos","token":"..."}), no en la URL: así el token no queda en historiales, registros
+// ni Referer (§PF653 punto 5). La URL y el token salen de las Propiedades del script; corta con un mensaje
+// claro si falta alguna. Devuelve la HTTPResponse de UrlFetchApp.
+function _respuestaContactos_() {
   var p = PropertiesService.getScriptProperties();
   var base = p.getProperty('URL_CONTACTOS_BASE');
   var token = p.getProperty('CONTACTOS_TOKEN');
@@ -419,7 +426,12 @@ function _urlContactos_() {
     throw new Error('Faltan URL_CONTACTOS_BASE o CONTACTOS_TOKEN en Propiedades del script ' +
       '(Configuración del proyecto > Propiedades del script).');
   }
-  return base + '?token=' + encodeURIComponent(token);
+  return UrlFetchApp.fetch(base + '?accion=leerProtegido', {
+    method: 'post',
+    contentType: 'application/json',
+    payload: JSON.stringify({ accion: 'contactos', token: token }),
+    muteHttpExceptions: true
+  });
 }
 
 // _logResumenSecundario_(resumen): escribe el resumen por clan (agregados y eliminados) y, si hubo fallos, su explicación.
