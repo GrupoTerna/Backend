@@ -36,7 +36,7 @@ AVISO PARA CUALQUIER IA O PERSONA QUE EDITE ESTE PROYECTO:
    y es más difícil de manejar en archivos largos.
 */
 
-/* CÓDIGO CONSOLIDADO GENERADO EL 04/12/2026 01:29:09 */
+/* CÓDIGO CONSOLIDADO GENERADO EL 04/12/2026 23:10:03 */
 
 
 
@@ -17902,10 +17902,16 @@ function _limpiarLinksAccidentalesEnHoja(sh, headerRow) {
  * _generarClaveAdmin() [→ Contexto_Base_Web.md §11B022]
  */
 function _generarClaveAdmin() {
+  // §PF653 punto 3: antes usaba Math.random(), que no es una fuente segura; ahora toma los bytes de Utilities.getUuid() (UUID v4, aleatorio) y descarta los de los nibbles fijos de versión y variante. Se rechazan los bytes >= 248 para que las 31 letras y cifras salgan con la misma probabilidad (248 = 31 x 8). Longitud y alfabeto no cambian, para no alterar lo que ven los administradores.
   var ALFABETO_CLAVE_ADMIN = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
   var clave = '';
-  for (var c = 0; c < 8; c++) {
-    clave += ALFABETO_CLAVE_ADMIN.charAt(Math.floor(Math.random() * ALFABETO_CLAVE_ADMIN.length));
+  while (clave.length < 8) {
+    var hex = Utilities.getUuid().replace(/-/g, '');
+    hex = hex.substring(0, 12) + hex.substring(13, 16) + hex.substring(17); // sin los nibbles fijos de versión (posición 12) y variante (posición 16)
+    for (var h = 0; h + 1 < hex.length && clave.length < 8; h += 2) {
+      var octeto = parseInt(hex.substring(h, h + 2), 16);
+      if (octeto < 248) clave += ALFABETO_CLAVE_ADMIN.charAt(octeto % ALFABETO_CLAVE_ADMIN.length);
+    }
   }
   return clave;
 }
@@ -64145,6 +64151,9 @@ var WEB_MEMBER_TOKEN = _scriptToken('WEB_MEMBER_TOKEN');
 // Duración de la sesión de admin en segundos; CacheService tiene tope duro de 21600 s (6 h) por entrada. [→ Contexto_Base_Web.md §37B006]
 var WEB_SESSION_DURACION_SEG = 21600; // 6 horas
 
+// §PF653 punto 6: cada cuántos segundos _webAuthValidar() vuelve a leer al administrador en la hoja para cerrar la sesión si ya no existe o cambió su clave, y para refrescar sus Funciones y Clanes_Admin. Es el tiempo máximo que tarda en notarse un permiso quitado o una clave cambiada en una sesión abierta.
+var WEB_SESSION_REVERIFICAR_SEG = 300; // 5 minutos
+
 // PF125 (03-nov-2026): instantánea de la última guerra de la temporada anterior para «Ingresos recientes». Va en Script Properties (no vence como CacheService, que tiene tope de 6 h); el valor va comprimido porque una propiedad admite ~9 KB. [→ Contexto_Base_Web.md §PF125]
 var WEB_ULTIMA_GUERRA_PREVIA_PROP   = 'WEB_ULTIMA_GUERRA_PREVIA_V1';
 var WEB_ULTIMA_GUERRA_PREVIA_MAX_MS = 10 * 60 * 1000; // pasados 10 min se recalcula desde el CSV: la usuaria corrige guerra a diario y no debe verse un valor desfasado (cambio del 3-nov-2026; antes 24 h)
@@ -64377,9 +64386,9 @@ function _webAuthLogin(celular, clave) {
 
   var credencialesOk;
   if (admin.claveHash) {
-    credencialesOk = (_hashClaveAdmin(claveIngresada, admin.tag) === admin.claveHash);
+    credencialesOk = _igualConstante_(_hashClaveAdmin(claveIngresada, admin.tag), admin.claveHash); // §PF653 punto 2: comparación en tiempo constante; claveHash no está vacío en esta rama
   } else {
-    credencialesOk = !!admin.clave && admin.clave === claveIngresada;
+    credencialesOk = !!admin.clave && _igualConstante_(admin.clave, claveIngresada); // §PF653 punto 2: comparación en tiempo constante (la rama existe a propósito, §11B037: Clave_Hash se crea en el primer login correcto)
     if (credencialesOk) {
       // Migración perezosa del hash: si falla (hoja no disponible) no se corta el login y se reintenta en el siguiente. [→ Contexto_Base_Web.md §37B013]
       try {
@@ -64401,9 +64410,13 @@ function _webAuthLogin(celular, clave) {
     nombre:      admin.nombre,
     nomMulti:    admin.nomMulti,
     funciones:   admin.funciones,
-    clanesAdmin: admin.clanesAdmin
+    clanesAdmin: admin.clanesAdmin,
+    emitida:     Date.now(),                         // §PF653 punto 6: para recalcular cuánto le queda al reescribirla
+    sello:       _webSelloCredencialAdmin_(admin)    // §PF653 punto 6: huella de la credencial vigente; si cambia, la sesión se cierra
   };
-  CacheService.getScriptCache().put('WEBSESSION_' + token, JSON.stringify(sesion), WEB_SESSION_DURACION_SEG);
+  var cacheLogin = CacheService.getScriptCache();
+  cacheLogin.put('WEBSESSION_' + token, JSON.stringify(sesion), WEB_SESSION_DURACION_SEG);
+  try { cacheLogin.put('WEBVER_' + token, '1', WEB_SESSION_REVERIFICAR_SEG); } catch (eVer) { /* sin marca, la primera validación relee al administrador */ }
   _accesosRegistrarIngreso_(celularNorm); // §PF602: último ingreso, actividad, contador e historial (61_Registro_Accesos.gs)
   return {
     ok: true,
@@ -64417,10 +64430,106 @@ function _webAuthLogin(celular, clave) {
   };
 }
 
-// _webAuthValidar(token): true si el token sigue vigente; no renueva la expiración (dura WEB_SESSION_DURACION_SEG desde el login); desde FASE 5 el valor guardado es un JSON con la identidad, el chequeo es 'hay algo guardado'. [→ Contexto_Base_Web.md §37B014]
+// _webAuthValidar(token): true si el token sigue vigente; no renueva la expiración (dura WEB_SESSION_DURACION_SEG desde el login). §PF653 punto 6: además, cada WEB_SESSION_REVERIFICAR_SEG relee al administrador en la hoja (_webAuthReverificar_()); la marca de «ya verificada» vive en 'WEBVER_'+token, aparte de la sesión, para no reescribir la sesión en cada petición ni resucitarla si se cierra a la vez. [→ Contexto_Base_Web.md §PF653]
 function _webAuthValidar(token) {
   if (!token) return false;
-  return !!CacheService.getScriptCache().get('WEBSESSION_' + String(token));
+  var cache = CacheService.getScriptCache();
+  var claveSesion = 'WEBSESSION_' + String(token);
+  var claveVer = 'WEBVER_' + String(token);
+  var guardado = cache.getAll([claveSesion, claveVer]);
+  var raw = guardado[claveSesion];
+  if (!raw) return false;
+  if (guardado[claveVer]) return true;
+  return _webAuthReverificar_(cache, String(token), raw);
+}
+
+// _webSelloCredencialAdmin_(admin): §PF653 punto 6. Huella corta de la credencial vigente de un administrador ({ tag, clave, claveHash } de _webBuscarAdminPorCelular()). Usa el hash guardado o, si todavía no hay, el que la migración perezosa va a guardar en el primer login, para que la huella no cambie al migrar. '' si no hay credencial.
+function _webSelloCredencialAdmin_(admin) {
+  if (!admin) return '';
+  var hash = String(admin.claveHash || '') || (admin.clave ? _hashClaveAdmin(admin.clave, admin.tag) : '');
+  if (!hash) return '';
+  var bytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, 'SELLO:' + hash, Utilities.Charset.UTF_8);
+  var hex = '';
+  for (var i = 0; i < 8; i++) {
+    var b = (bytes[i] < 0) ? bytes[i] + 256 : bytes[i];
+    hex += (b < 16 ? '0' : '') + b.toString(16);
+  }
+  return hex;
+}
+
+// _webAdministradoresLegibles_(): §PF653 punto 6. true si hay con qué decidir si un administrador existe: la hoja Administradores con filas o, si no, Backup_Administradores.csv con contenido. Misma cadena de respaldo que _webBuscarAdminPorCelular().
+function _webAdministradoresLegibles_() {
+  try {
+    var shAdm = _getSs().getSheetByName(CFG.SHEETS.ADMINISTRADORES);
+    if (shAdm && shAdm.getLastRow() >= 2) return true;
+    var csv = _loadCSVFromDrive('Backup_Administradores.csv');
+    return !!csv && String(csv).length > 0;
+  } catch (e) {
+    return false;
+  }
+}
+
+// _webAuthReverificar_(cache, token, raw): §PF653 punto 6. Contrasta la sesión con la fila vigente de Administradores: si el administrador ya no existe o su credencial cambió, borra la sesión y devuelve false; si cambiaron Funciones, Clanes_Admin, nombre o Tag, reescribe la sesión con lo nuevo conservando el tiempo que le queda. Si la lectura falla no cierra la sesión (un fallo de Drive o de la hoja no debe sacar a todos los administradores) y se reintenta en la próxima petición. Una sesión anterior a este cambio (sin `sello` ni `emitida`) se completa aquí: no se puede saber si su clave cambió antes, pero sí desde ahora.
+function _webAuthReverificar_(cache, token, raw) {
+  var claveSesion = 'WEBSESSION_' + token;
+  var sesion = null;
+  try { sesion = JSON.parse(raw); } catch (eParse) { sesion = null; }
+  if (!sesion || typeof sesion !== 'object' || !sesion.celular) {
+    try { cache.remove(claveSesion); } catch (eRem0) { /* vence sola */ }
+    return false;
+  }
+
+  var fresco = null;
+  try {
+    fresco = _webBuscarAdminPorCelular(soloDigitos(sesion.celular));
+  } catch (eLee) {
+    Logger.log('[Web-Auth] No se pudo releer al administrador para revalidar la sesión (se conserva): ' + eLee);
+    return true;
+  }
+
+  // Sin hoja ni CSV legibles (por ejemplo Demoler + runAll en curso) no se puede saber si el administrador existe: se conserva la sesión y se reintenta.
+  if (!fresco && !_webAdministradoresLegibles_()) {
+    Logger.log('[Web-Auth] Administradores no legible (hoja vacía y sin CSV); se conserva la sesión.');
+    return true;
+  }
+
+  var ahora = Date.now();
+  var selloFresco = _webSelloCredencialAdmin_(fresco);
+  if (!fresco || !selloFresco || (sesion.sello && sesion.sello !== selloFresco)) {
+    try { cache.remove(claveSesion); } catch (eRem) { /* vence sola */ }
+    Logger.log('[Web-Auth] Sesión cerrada: ' + (!fresco ? 'el administrador ya no figura en la hoja.' : 'cambió su clave.'));
+    return false;
+  }
+
+  var cambio = !sesion.sello || !sesion.emitida ||
+               String(sesion.funciones || '') !== fresco.funciones ||
+               String(sesion.clanesAdmin || '') !== fresco.clanesAdmin ||
+               String(sesion.nombre || '') !== fresco.nombre ||
+               String(sesion.nomMulti || '') !== fresco.nomMulti ||
+               String(sesion.tag || '') !== fresco.tag;
+  if (cambio) {
+    var emitida = Number(sesion.emitida) || ahora;
+    var restante = WEB_SESSION_DURACION_SEG - Math.floor((ahora - emitida) / 1000);
+    if (restante <= 0) {
+      try { cache.remove(claveSesion); } catch (eRem2) { /* vence sola */ }
+      return false;
+    }
+    sesion.funciones = fresco.funciones;
+    sesion.clanesAdmin = fresco.clanesAdmin;
+    sesion.nombre = fresco.nombre;
+    sesion.nomMulti = fresco.nomMulti;
+    sesion.tag = fresco.tag;
+    sesion.emitida = emitida;
+    sesion.sello = selloFresco;
+    try {
+      cache.put(claveSesion, JSON.stringify(sesion), Math.min(restante, WEB_SESSION_DURACION_SEG));
+    } catch (ePut) {
+      Logger.log('[Web-Auth] No se pudo guardar la sesión refrescada (se reintenta): ' + ePut);
+      return true;
+    }
+  }
+  try { cache.put('WEBVER_' + token, '1', WEB_SESSION_REVERIFICAR_SEG); } catch (eMarca) { /* sin marca se vuelve a leer en la próxima petición */ }
+  return true;
 }
 
 // _webAuthLogout(token): FIX B-27 (18-sep-2026) borra 'WEBSESSION_'+token de CacheService para invalidar de verdad la sesión (antes 'Cerrar sesión' solo borraba el localStorage); idempotente, siempre ok:true; solo para el botón explícito 'Cerrar sesión'. [→ Contexto_Base_Web.md §37B015]
@@ -64433,7 +64542,7 @@ function _webAuthLogout(token) {
       Logger.log('[Web-Auth] Cierre no anotado en el registro de accesos: ' + eCierre.message);
     }
     try {
-      CacheService.getScriptCache().remove('WEBSESSION_' + String(token));
+      CacheService.getScriptCache().removeAll(['WEBSESSION_' + String(token), 'WEBVER_' + String(token)]);
     } catch (e) {
       Logger.log('[Web-Auth] Error al cerrar sesión (se ignora, el token igual vencerá solo): ' + e.message);
     }
@@ -70975,7 +71084,8 @@ function doGet(e) {
   // Verificación del webhook de WhatsApp (Meta hace este GET una vez): devuelve hub.challenge si hub.verify_token coincide con Script Properties. [→ Contexto_Base_Web.md §38B017]
   if (e && e.parameter && e.parameter['hub.mode'] === 'subscribe') {
     var verifyToken = PropertiesService.getScriptProperties().getProperty('WHATSAPP_VERIFY_TOKEN');
-    if (e.parameter['hub.verify_token'] === verifyToken) {
+    // §PF653 punto 1: además del verify_token, si hay WHATSAPP_WEBHOOK_SECRET la URL del callback debe traer ?k=<secreto>; sin verify_token configurado nunca se acepta.
+    if (verifyToken && _igualConstante_(e.parameter['hub.verify_token'], verifyToken) && _whatsappSecretoValido_(e)) {
       return ContentService.createTextOutput(e.parameter['hub.challenge']);
     }
     return ContentService.createTextOutput('Verify token incorrecto');
@@ -70983,7 +71093,7 @@ function doGet(e) {
 
   // Modo ?dashboard=json (24-ago-2026): mismo token y fuente que el dashboard HTML pero devuelve JSON crudo; se resuelve antes del modo HTML. [→ Contexto_Base_Web.md §38B018]
   if (e && e.parameter && e.parameter.dashboard === 'json') {
-    if (e.parameter.token !== DASHBOARD_TOKEN) {
+    if (!_igualConstante_(e.parameter.token, DASHBOARD_TOKEN)) {
       return ContentService
         .createTextOutput(JSON.stringify({ error: 'No autorizado', code: 401 }))
         .setMimeType(ContentService.MimeType.JSON);
@@ -71001,7 +71111,7 @@ function doGet(e) {
   }
 
   if (e && e.parameter && e.parameter.dashboard) {
-    if (e.parameter.token !== DASHBOARD_TOKEN) {
+    if (!_igualConstante_(e.parameter.token, DASHBOARD_TOKEN)) {
       return HtmlService.createHtmlOutput('<p style="font-family:sans-serif;padding:24px">🔒 No autorizado.</p>');
     }
     try {
@@ -71016,7 +71126,7 @@ function doGet(e) {
 
   // Endpoint de corrección de guerra (Tampermonkey, 18_CorreccionGuerra.gs): va antes del token de contactos porque usa CORRECCION_GUERRA_TOKEN. [→ Contexto_Base_Web.md §38B019]
   if (e && e.parameter && e.parameter.accion === 'listaCorreccionGuerra') {
-    if (e.parameter.token !== CORRECCION_GUERRA_TOKEN) {
+    if (!_igualConstante_(e.parameter.token, CORRECCION_GUERRA_TOKEN)) {
       return ContentService
         .createTextOutput(JSON.stringify({ error: 'No autorizado', code: 401 }))
         .setMimeType(ContentService.MimeType.JSON);
@@ -71035,7 +71145,7 @@ function doGet(e) {
  // Endpoint de candidatos "Nuevos" (Tampermonkey) — ver 14_Nuevos_RoyaleAPI.gs.
   // Mismo patrón que listaCorreccionGuerra, con su propio token.
   if (e && e.parameter && e.parameter.accion === 'listaNuevosRoyaleAPI') {
-    if (e.parameter.token !== NUEVOS_ROYALEAPI_TOKEN) {
+    if (!_igualConstante_(e.parameter.token, NUEVOS_ROYALEAPI_TOKEN)) {
       return ContentService
         .createTextOutput(JSON.stringify({ error: 'No autorizado', code: 401 }))
         .setMimeType(ContentService.MimeType.JSON);
@@ -71058,7 +71168,7 @@ function doGet(e) {
     if (esAdminValidoGet) _accesosRegistrarActividad_(e.parameter.sessionToken); // §PF602: «última actividad» del administrador, limitada a una escritura cada 2 min por sesión
   }
   if (e && e.parameter && e.parameter.accion === 'webRoster') {
-    if (e.parameter.token !== WEB_MEMBER_TOKEN) {
+    if (!_igualConstante_(e.parameter.token, WEB_MEMBER_TOKEN)) {
       return ContentService
         .createTextOutput(JSON.stringify({ error: 'No autorizado', code: 401 }))
         .setMimeType(ContentService.MimeType.JSON);
@@ -71076,7 +71186,7 @@ function doGet(e) {
   }
   // FASE 0 (24-ago-2026): webClanInfo, info real de los 4 clanes Terna (_webClanInfo). [→ Contexto_Base_Web.md §38B021]
   if (e && e.parameter && e.parameter.accion === 'webClanInfo') {
-    if (e.parameter.token !== WEB_MEMBER_TOKEN) {
+    if (!_igualConstante_(e.parameter.token, WEB_MEMBER_TOKEN)) {
       return ContentService
         .createTextOutput(JSON.stringify({ error: 'No autorizado', code: 401 }))
         .setMimeType(ContentService.MimeType.JSON);
@@ -71094,7 +71204,7 @@ function doGet(e) {
   }
   // FIX 30-ago-2026 (seguridad): webGuerraEnVivo, endpoint público de guerra.html con WEB_MEMBER_TOKEN para dejar de usar DASHBOARD_TOKEN; misma fuente _getDatosDashboard(). CORRECCIÓN 28-sep-2026: sessionToken opcional; sin sesión admin los pendientes salen sin nomMulti ni prestamo. [→ Contexto_Base_Web.md §38B022]
   if (e && e.parameter && e.parameter.accion === 'webGuerraEnVivo') {
-    if (e.parameter.token !== WEB_MEMBER_TOKEN) {
+    if (!_igualConstante_(e.parameter.token, WEB_MEMBER_TOKEN)) {
       return ContentService
         .createTextOutput(JSON.stringify({ error: 'No autorizado', code: 401 }))
         .setMimeType(ContentService.MimeType.JSON);
@@ -71112,7 +71222,7 @@ function doGet(e) {
   }
   // webGuerraPendientes (NUEVO 08-oct-2026): solo la lista de pendientes, para que guerra.html lea lo demás del archivo estático (GitHub) y un admin con sesión complete nomMulti/prestamo sin bajar los ~920 KB de webGuerraEnVivo. Mismo token público; sin sesión admin válida sale la versión de visitante.
   if (e && e.parameter && e.parameter.accion === 'webGuerraPendientes') {
-    if (e.parameter.token !== WEB_MEMBER_TOKEN) {
+    if (!_igualConstante_(e.parameter.token, WEB_MEMBER_TOKEN)) {
       return ContentService
         .createTextOutput(JSON.stringify({ error: 'No autorizado', code: 401 }))
         .setMimeType(ContentService.MimeType.JSON);
@@ -71131,7 +71241,7 @@ function doGet(e) {
   }
   // webPronosticoGuerra (19-sep-2026): techo de fame de cada clan con los mazos que le quedan (21_Pronostico_Guerra.gs); mismo token público que webGuerraEnVivo. [→ Contexto_Base_Web.md §38B023]
   if (e && e.parameter && e.parameter.accion === 'webPronosticoGuerra') {
-    if (e.parameter.token !== WEB_MEMBER_TOKEN) {
+    if (!_igualConstante_(e.parameter.token, WEB_MEMBER_TOKEN)) {
       return ContentService
         .createTextOutput(JSON.stringify({ error: 'No autorizado', code: 401 }))
         .setMimeType(ContentService.MimeType.JSON);
@@ -71149,7 +71259,7 @@ function doGet(e) {
   }
   // CAMBIO 28-sep-2026 (Fase 5b A): webPerfil acepta sessionToken opcional; con sesión válida una cuenta de Inactivos sale 'Inactivo', si no 'Sin registro con nosotros'. [→ Contexto_Base_Web.md §38B024]
   if (e && e.parameter && e.parameter.accion === 'webPerfil') {
-    if (e.parameter.token !== WEB_MEMBER_TOKEN) {
+    if (!_igualConstante_(e.parameter.token, WEB_MEMBER_TOKEN)) {
       return ContentService
         .createTextOutput(JSON.stringify({ error: 'No autorizado', code: 401 }))
         .setMimeType(ContentService.MimeType.JSON);
@@ -71167,7 +71277,7 @@ function doGet(e) {
   }
   // FASE 1 (24-ago-2026): webTorneos, listado y ganadores del más reciente. CAMBIO 28-sep-2026 (Fase 5b D, A9): se pasa {esAdmin} para decidir si el Tag de un participante oculto sale real o null. [→ Contexto_Base_Web.md §38B025]
   if (e && e.parameter && e.parameter.accion === 'webTorneos') {
-    if (e.parameter.token !== WEB_MEMBER_TOKEN) {
+    if (!_igualConstante_(e.parameter.token, WEB_MEMBER_TOKEN)) {
       return ContentService
         .createTextOutput(JSON.stringify({ error: 'No autorizado', code: 401 }))
         .setMimeType(ContentService.MimeType.JSON);
@@ -71185,7 +71295,7 @@ function doGet(e) {
   }
   // FASE 9 (30-ago-2026): webHistorialTorneos, top 3 de cada torneo (salón de la fama); mismo {esAdmin} que webTorneos (Fase 5b D, A9). [→ Contexto_Base_Web.md §38B026]
   if (e && e.parameter && e.parameter.accion === 'webHistorialTorneos') {
-    if (e.parameter.token !== WEB_MEMBER_TOKEN) {
+    if (!_igualConstante_(e.parameter.token, WEB_MEMBER_TOKEN)) {
       return ContentService
         .createTextOutput(JSON.stringify({ error: 'No autorizado', code: 401 }))
         .setMimeType(ContentService.MimeType.JSON);
@@ -71203,7 +71313,7 @@ function doGet(e) {
   }
   // FASE 10 (30-ago-2026): webRankings, top 10 de donadores/racha/torneos/victorias (_webRankings). [→ Contexto_Base_Web.md §38B027]
   if (e && e.parameter && e.parameter.accion === 'webRankings') {
-    if (e.parameter.token !== WEB_MEMBER_TOKEN) {
+    if (!_igualConstante_(e.parameter.token, WEB_MEMBER_TOKEN)) {
       return ContentService
         .createTextOutput(JSON.stringify({ error: 'No autorizado', code: 401 }))
         .setMimeType(ContentService.MimeType.JSON);
@@ -71221,7 +71331,7 @@ function doGet(e) {
   }
   // FASE 10 (30-ago-2026): webAniversarios, aniversarios en la Familia (_webAniversarios). [→ Contexto_Base_Web.md §38B028]
   if (e && e.parameter && e.parameter.accion === 'webAniversarios') {
-    if (e.parameter.token !== WEB_MEMBER_TOKEN) {
+    if (!_igualConstante_(e.parameter.token, WEB_MEMBER_TOKEN)) {
       return ContentService
         .createTextOutput(JSON.stringify({ error: 'No autorizado', code: 401 }))
         .setMimeType(ContentService.MimeType.JSON);
@@ -71239,7 +71349,7 @@ function doGet(e) {
   }
   // FASE 10 (30-ago-2026): webCompararJugadores (tag1/tag2); sessionToken opcional desde el 28-sep-2026 (Fase 5b A). [→ Contexto_Base_Web.md §38B029]
   if (e && e.parameter && e.parameter.accion === 'webCompararJugadores') {
-    if (e.parameter.token !== WEB_MEMBER_TOKEN) {
+    if (!_igualConstante_(e.parameter.token, WEB_MEMBER_TOKEN)) {
       return ContentService
         .createTextOutput(JSON.stringify({ error: 'No autorizado', code: 401 }))
         .setMimeType(ContentService.MimeType.JSON);
@@ -71257,7 +71367,7 @@ function doGet(e) {
   }
   // FASE 25 (02-sep-2026): webHistorialGuerraComparador, historial diario de Ataques y Fame de los dos Tags; sessionToken opcional (Fase 5b A3), sin sesión admin el lado inactivo sale vacío; `antes` opcional pide el bloque de días anterior (§PF612). [→ Contexto_Base_Web.md §38B030]
   if (e && e.parameter && e.parameter.accion === 'webHistorialGuerraComparador') {
-    if (e.parameter.token !== WEB_MEMBER_TOKEN) {
+    if (!_igualConstante_(e.parameter.token, WEB_MEMBER_TOKEN)) {
       return ContentService
         .createTextOutput(JSON.stringify({ error: 'No autorizado', code: 401 }))
         .setMimeType(ContentService.MimeType.JSON);
@@ -71275,7 +71385,7 @@ function doGet(e) {
   }
   // FASE 13 (07-sep-2026): webGuerraLog, histórico Temporada→Semana→Rank/Boat/Trophy desde Guerra_Logs (fallback Backup_Guerra_Logs.csv, FIX 15-sep-2026); tag opcional, uno no Terna devuelve clanes:[] (_webGuerraLog, 17_GuerraSheet.gs). [→ Contexto_Base_Web.md §38B031]
   if (e && e.parameter && e.parameter.accion === 'webGuerraLog') {
-    if (e.parameter.token !== WEB_MEMBER_TOKEN) {
+    if (!_igualConstante_(e.parameter.token, WEB_MEMBER_TOKEN)) {
       return ContentService
         .createTextOutput(JSON.stringify({ error: 'No autorizado', code: 401 }))
         .setMimeType(ContentService.MimeType.JSON);
@@ -71293,7 +71403,7 @@ function doGet(e) {
   }
   // webClanCopas (12-oct-2026): copas del clan por día desde Guerra_Logs, para la gráfica de clan.html; tag obligatorio y Terna (_webClanCopas). [→ Contexto_Base_Web.md §PF062]
   if (e && e.parameter && e.parameter.accion === 'webClanCopas') {
-    if (e.parameter.token !== WEB_MEMBER_TOKEN) {
+    if (!_igualConstante_(e.parameter.token, WEB_MEMBER_TOKEN)) {
       return ContentService
         .createTextOutput(JSON.stringify({ error: 'No autorizado', code: 401 }))
         .setMimeType(ContentService.MimeType.JSON);
@@ -71311,7 +71421,7 @@ function doGet(e) {
   }
   // webGuerraPuestosDia (19-sep-2026): puesto de cada clan Terna al cierre de cada día Jue-Dom de la última semana en Guerra_Logs; el día en curso queda en 0 y guerra.html lo toma de webPronosticoGuerra. [→ Contexto_Base_Web.md §38B032]
   if (e && e.parameter && e.parameter.accion === 'webGuerraPuestosDia') {
-    if (e.parameter.token !== WEB_MEMBER_TOKEN) {
+    if (!_igualConstante_(e.parameter.token, WEB_MEMBER_TOKEN)) {
       return ContentService
         .createTextOutput(JSON.stringify({ error: 'No autorizado', code: 401 }))
         .setMimeType(ContentService.MimeType.JSON);
@@ -71329,7 +71439,7 @@ function doGet(e) {
   }
   // FASE 10 (30-ago-2026): webEstadisticasCartas, top 10 de cartas más usadas; depende de PLAYERS_API_ENABLED (puede devolver top10 vacío). [→ Contexto_Base_Web.md §38B033]
   if (e && e.parameter && e.parameter.accion === 'webEstadisticasCartas') {
-    if (e.parameter.token !== WEB_MEMBER_TOKEN) {
+    if (!_igualConstante_(e.parameter.token, WEB_MEMBER_TOKEN)) {
       return ContentService
         .createTextOutput(JSON.stringify({ error: 'No autorizado', code: 401 }))
         .setMimeType(ContentService.MimeType.JSON);
@@ -71347,7 +71457,7 @@ function doGet(e) {
   }
   // FASE 6 (28-ago-2026): webIngresosRecientes, reemplaza la sección Torneos de index.html; sessionToken opcional (Fase 5b B): sin sesión admin no salen esRivalTemporada ni clanRivalDetectado. [→ Contexto_Base_Web.md §38B034]
   if (e && e.parameter && e.parameter.accion === 'webIngresosRecientes') {
-    if (e.parameter.token !== WEB_MEMBER_TOKEN) {
+    if (!_igualConstante_(e.parameter.token, WEB_MEMBER_TOKEN)) {
       return ContentService
         .createTextOutput(JSON.stringify({ error: 'No autorizado', code: 401 }))
         .setMimeType(ContentService.MimeType.JSON);
@@ -71365,7 +71475,7 @@ function doGet(e) {
   }
   // FASE 8 (30-ago-2026): webAscensosRecientes, solo Ascensos (nunca Degradaciones ni cambios de cuentas Administradoras). [→ Contexto_Base_Web.md §38B035]
   if (e && e.parameter && e.parameter.accion === 'webAscensosRecientes') {
-    if (e.parameter.token !== WEB_MEMBER_TOKEN) {
+    if (!_igualConstante_(e.parameter.token, WEB_MEMBER_TOKEN)) {
       return ContentService
         .createTextOutput(JSON.stringify({ error: 'No autorizado', code: 401 }))
         .setMimeType(ContentService.MimeType.JSON);
@@ -71383,7 +71493,7 @@ function doGet(e) {
   }
   // FASE 7 (29-ago-2026): webTorneosJugador, torneos de un jugador (botón Ver Torneos); sessionToken opcional (Fase 5b A3), una cuenta inactiva sin sesión admin responde torneos:[]. [→ Contexto_Base_Web.md §38B036]
   if (e && e.parameter && e.parameter.accion === 'webTorneosJugador') {
-    if (e.parameter.token !== WEB_MEMBER_TOKEN) {
+    if (!_igualConstante_(e.parameter.token, WEB_MEMBER_TOKEN)) {
       return ContentService
         .createTextOutput(JSON.stringify({ error: 'No autorizado', code: 401 }))
         .setMimeType(ContentService.MimeType.JSON);
@@ -71401,7 +71511,7 @@ function doGet(e) {
   }
   // NUEVO 27-sep-2026: webCofresJugador, ciclo de cofres de un jugador. CAMBIO 29-sep-2026: lee el JSON de Drive (una descarga por Tag y por día, Lima), no la API en vivo; un no admin solo ve miembros activos; admin con panel de permisos puede mandar forzar=1 (AVISO A8, 37_Web_API.gs). [→ Contexto_Base_Web.md §38B037]
   if (e && e.parameter && e.parameter.accion === 'webCofresJugador') {
-    if (e.parameter.token !== WEB_MEMBER_TOKEN) {
+    if (!_igualConstante_(e.parameter.token, WEB_MEMBER_TOKEN)) {
       return ContentService
         .createTextOutput(JSON.stringify({ error: 'No autorizado', code: 401 }))
         .setMimeType(ContentService.MimeType.JSON);
@@ -71419,7 +71529,7 @@ function doGet(e) {
   }
   // NUEVO 27-sep-2026: webBattlelogJugador, batallas recientes de un jugador. El comentario original decía que llamaba en vivo a la API; desde el 29-sep-2026 lee el JSON de Drive igual que webCofresJugador (ver nota en el .md). [→ Contexto_Base_Web.md §38B038]
   if (e && e.parameter && e.parameter.accion === 'webBattlelogJugador') {
-    if (e.parameter.token !== WEB_MEMBER_TOKEN) {
+    if (!_igualConstante_(e.parameter.token, WEB_MEMBER_TOKEN)) {
       return ContentService
         .createTextOutput(JSON.stringify({ error: 'No autorizado', code: 401 }))
         .setMimeType(ContentService.MimeType.JSON);
@@ -72035,7 +72145,7 @@ function doGet(e) {
   }
 
   // 1. Validar token
-  if (!e || !e.parameter || e.parameter.token !== CONTACTOS_TOKEN) {
+  if (!e || !e.parameter || !_igualConstante_(e.parameter.token, CONTACTOS_TOKEN)) {
     return ContentService
       .createTextOutput(JSON.stringify({ error: 'No autorizado', code: 401 }))
       .setMimeType(ContentService.MimeType.JSON);
@@ -72102,8 +72212,10 @@ function doPost(e) {
         return _webRespuesta429Login();
       }
       // FASE 5 (26-ago-2026): el login manda Celular+Clave en vez de una única password; ver _webAuthLogin() en 37_Web_API.gs. [→ Contexto_Base_Web.md §38B073]
+      var resultadoLogin = _webAuthLogin(payloadLogin && payloadLogin.celular, payloadLogin && payloadLogin.clave);
+      if (resultadoLogin && resultadoLogin.ok) _webLoginRateLimitLimpiar_(payloadLogin && payloadLogin.celular); // §PF653 punto 4
       return ContentService
-        .createTextOutput(JSON.stringify(_webAuthLogin(payloadLogin && payloadLogin.celular, payloadLogin && payloadLogin.clave)))
+        .createTextOutput(JSON.stringify(resultadoLogin))
         .setMimeType(ContentService.MimeType.JSON);
     } catch (errLogin) {
       Logger.log('[Web] Error interno: ' + errLogin.toString());
@@ -72160,7 +72272,7 @@ function doPost(e) {
   if (e && e.parameter && e.parameter.accion === 'webAdminVetarClan') {
     try {
       var payloadVetarClan = JSON.parse(e.postData.contents);
-      var resultadoVetarClan = _webAdminVetarClan(payloadVetarClan && payloadVetarClan.sessionToken, payloadVetarClan && payloadVetarClan.datos);
+      var resultadoVetarClan = _webConTurnoEscritura_(payloadVetarClan && payloadVetarClan.sessionToken, 'webAdminVetarClan', function () { return _webAdminVetarClan(payloadVetarClan && payloadVetarClan.sessionToken, payloadVetarClan && payloadVetarClan.datos); });
       return ContentService
         .createTextOutput(JSON.stringify(resultadoVetarClan))
         .setMimeType(ContentService.MimeType.JSON);
@@ -72175,7 +72287,7 @@ function doPost(e) {
   if (e && e.parameter && e.parameter.accion === 'webAdminVetar') {
     try {
       var payloadVetar = JSON.parse(e.postData.contents);
-      var resultadoVetar = _webAdminVetar(payloadVetar && payloadVetar.sessionToken, payloadVetar && payloadVetar.datos);
+      var resultadoVetar = _webConTurnoEscritura_(payloadVetar && payloadVetar.sessionToken, 'webAdminVetar', function () { return _webAdminVetar(payloadVetar && payloadVetar.sessionToken, payloadVetar && payloadVetar.datos); });
       return ContentService
         .createTextOutput(JSON.stringify(resultadoVetar))
         .setMimeType(ContentService.MimeType.JSON);
@@ -72205,10 +72317,10 @@ function doPost(e) {
   if (e && e.parameter && e.parameter.accion === 'webAdminEditarAutorAscenso') {
     try {
       var payloadEditAutorAsc = JSON.parse(e.postData.contents);
-      var resultadoEditAutorAsc = _webAdminEditarAutorAscenso(
+      var resultadoEditAutorAsc = _webConTurnoEscritura_(payloadEditAutorAsc && payloadEditAutorAsc.sessionToken, 'webAdminEditarAutorAscenso', function () { return _webAdminEditarAutorAscenso(
         payloadEditAutorAsc && payloadEditAutorAsc.sessionToken,
         payloadEditAutorAsc && payloadEditAutorAsc.datos
-      );
+      ); });
       return ContentService
         .createTextOutput(JSON.stringify(resultadoEditAutorAsc))
         .setMimeType(ContentService.MimeType.JSON);
@@ -72223,7 +72335,7 @@ function doPost(e) {
   if (e && e.parameter && e.parameter.accion === 'webPermisosGuardar') {
     try {
       var payloadPermisos = JSON.parse(e.postData.contents);
-      var resultadoPermisos = _webPermisosGuardar(payloadPermisos && payloadPermisos.sessionToken, payloadPermisos && payloadPermisos.datos);
+      var resultadoPermisos = _webConTurnoEscritura_(payloadPermisos && payloadPermisos.sessionToken, 'webPermisosGuardar', function () { return _webPermisosGuardar(payloadPermisos && payloadPermisos.sessionToken, payloadPermisos && payloadPermisos.datos); });
       return ContentService
         .createTextOutput(JSON.stringify(resultadoPermisos))
         .setMimeType(ContentService.MimeType.JSON);
@@ -72253,7 +72365,7 @@ function doPost(e) {
   if (e && e.parameter && e.parameter.accion === 'webAdminTorneoRegistrar') {
     try {
       var payloadTReg = JSON.parse(e.postData.contents);
-      var resultadoTReg = _webAdminTorneoRegistrar(
+      var resultadoTReg = _webConTurnoEscritura_(payloadTReg && payloadTReg.sessionToken, 'webAdminTorneoRegistrar', function () { return _webAdminTorneoRegistrar(
         payloadTReg && payloadTReg.sessionToken,
         payloadTReg && payloadTReg.link,
         payloadTReg && payloadTReg.fecha,
@@ -72266,7 +72378,7 @@ function doPost(e) {
         payloadTReg && payloadTReg.tagOrg,
         payloadTReg && payloadTReg.clanOrg,
         payloadTReg && payloadTReg.clanTagOrg
-      );
+      ); });
       return ContentService
         .createTextOutput(JSON.stringify(resultadoTReg))
         .setMimeType(ContentService.MimeType.JSON);
@@ -72281,7 +72393,7 @@ function doPost(e) {
   if (e && e.parameter && e.parameter.accion === 'webAdminTorneoPlanificarGuardar') {
     try {
       var payloadTPlan = JSON.parse(e.postData.contents);
-      var resultadoTPlan = _webAdminTorneoPlanificarGuardar(
+      var resultadoTPlan = _webConTurnoEscritura_(payloadTPlan && payloadTPlan.sessionToken, 'webAdminTorneoPlanificarGuardar', function () { return _webAdminTorneoPlanificarGuardar(
         payloadTPlan && payloadTPlan.sessionToken,
         payloadTPlan && payloadTPlan.fecha,
         payloadTPlan && payloadTPlan.hora,
@@ -72294,7 +72406,7 @@ function doPost(e) {
         payloadTPlan && payloadTPlan.tagOrg,
         payloadTPlan && payloadTPlan.clanOrg,
         payloadTPlan && payloadTPlan.clanTagOrg
-      );
+      ); });
       return ContentService
         .createTextOutput(JSON.stringify(resultadoTPlan))
         .setMimeType(ContentService.MimeType.JSON);
@@ -72309,7 +72421,7 @@ function doPost(e) {
   if (e && e.parameter && e.parameter.accion === 'webAdminTorneoModificar') {
     try {
       var payloadTMod = JSON.parse(e.postData.contents);
-      var resultadoTMod = _webAdminTorneoModificar(
+      var resultadoTMod = _webConTurnoEscritura_(payloadTMod && payloadTMod.sessionToken, 'webAdminTorneoModificar', function () { return _webAdminTorneoModificar(
         payloadTMod && payloadTMod.sessionToken,
         payloadTMod && payloadTMod.id,
         payloadTMod && payloadTMod.fecha,
@@ -72325,7 +72437,7 @@ function doPost(e) {
         payloadTMod && payloadTMod.clanTagOrg,
         payloadTMod && payloadTMod.link,
         payloadTMod && payloadTMod.tipoTorneo
-      );
+      ); });
       return ContentService
         .createTextOutput(JSON.stringify(resultadoTMod))
         .setMimeType(ContentService.MimeType.JSON);
@@ -72340,7 +72452,7 @@ function doPost(e) {
   if (e && e.parameter && e.parameter.accion === 'webAdminSorteoRegistrar') {
     try {
       var payloadSReg = JSON.parse(e.postData.contents);
-      var resultadoSReg = _webAdminSorteoRegistrar(
+      var resultadoSReg = _webConTurnoEscritura_(payloadSReg && payloadSReg.sessionToken, 'webAdminSorteoRegistrar', function () { return _webAdminSorteoRegistrar(
         payloadSReg && payloadSReg.sessionToken,
         payloadSReg && payloadSReg.fecha,
         payloadSReg && payloadSReg.hora,
@@ -72352,7 +72464,7 @@ function doPost(e) {
         payloadSReg && payloadSReg.tagOrg,
         payloadSReg && payloadSReg.clanOrg,
         payloadSReg && payloadSReg.clanTagOrg
-      );
+      ); });
       return ContentService
         .createTextOutput(JSON.stringify(resultadoSReg))
         .setMimeType(ContentService.MimeType.JSON);
@@ -72367,7 +72479,7 @@ function doPost(e) {
   if (e && e.parameter && e.parameter.accion === 'webAdminSorteoPlanificarGuardar') {
     try {
       var payloadSPlan = JSON.parse(e.postData.contents);
-      var resultadoSPlan = _webAdminSorteoPlanificarGuardar(
+      var resultadoSPlan = _webConTurnoEscritura_(payloadSPlan && payloadSPlan.sessionToken, 'webAdminSorteoPlanificarGuardar', function () { return _webAdminSorteoPlanificarGuardar(
         payloadSPlan && payloadSPlan.sessionToken,
         payloadSPlan && payloadSPlan.fecha,
         payloadSPlan && payloadSPlan.hora,
@@ -72380,7 +72492,7 @@ function doPost(e) {
         payloadSPlan && payloadSPlan.tagOrg,
         payloadSPlan && payloadSPlan.clanOrg,
         payloadSPlan && payloadSPlan.clanTagOrg
-      );
+      ); });
       return ContentService
         .createTextOutput(JSON.stringify(resultadoSPlan))
         .setMimeType(ContentService.MimeType.JSON);
@@ -72395,7 +72507,7 @@ function doPost(e) {
   if (e && e.parameter && e.parameter.accion === 'webAdminSorteoModificar') {
     try {
       var payloadSMod = JSON.parse(e.postData.contents);
-      var resultadoSMod = _webAdminSorteoModificar(
+      var resultadoSMod = _webConTurnoEscritura_(payloadSMod && payloadSMod.sessionToken, 'webAdminSorteoModificar', function () { return _webAdminSorteoModificar(
         payloadSMod && payloadSMod.sessionToken,
         payloadSMod && payloadSMod.id,
         payloadSMod && payloadSMod.fecha,
@@ -72410,7 +72522,7 @@ function doPost(e) {
         payloadSMod && payloadSMod.clanOrg,
         payloadSMod && payloadSMod.clanTagOrg,
         payloadSMod && payloadSMod.tipoSorteo
-      );
+      ); });
       return ContentService
         .createTextOutput(JSON.stringify(resultadoSMod))
         .setMimeType(ContentService.MimeType.JSON);
@@ -72425,10 +72537,10 @@ function doPost(e) {
   if (e && e.parameter && e.parameter.accion === 'webAdminTorneoResolucionGuardar') {
     try {
       var payloadTRes = JSON.parse(e.postData.contents);
-      var resultadoTRes = _webAdminTorneoResolucionGuardar(
+      var resultadoTRes = _webConTurnoEscritura_(payloadTRes && payloadTRes.sessionToken, 'webAdminTorneoResolucionGuardar', function () { return _webAdminTorneoResolucionGuardar(
         payloadTRes && payloadTRes.sessionToken,
         payloadTRes && payloadTRes.datos
-      );
+      ); });
       return ContentService
         .createTextOutput(JSON.stringify(resultadoTRes))
         .setMimeType(ContentService.MimeType.JSON);
@@ -72443,10 +72555,10 @@ function doPost(e) {
   if (e && e.parameter && e.parameter.accion === 'webCRListaGuardar') {
     try {
       var payloadCRG = JSON.parse(e.postData.contents);
-      var resultadoCRG = _webCRListaGuardar(
+      var resultadoCRG = _webConTurnoEscritura_(payloadCRG && payloadCRG.sessionToken, 'webCRListaGuardar', function () { return _webCRListaGuardar(
         payloadCRG && payloadCRG.sessionToken,
         payloadCRG && payloadCRG.datos
-      );
+      ); });
       if (resultadoCRG && resultadoCRG.ok) _webCRListaRefrescarDocs_(resultadoCRG.idAscenso, resultadoCRG.idDescenso); // PF286
       return ContentService
         .createTextOutput(JSON.stringify(resultadoCRG))
@@ -72462,7 +72574,7 @@ function doPost(e) {
   if (e && e.parameter && e.parameter.accion === 'webCRListaVerificarYMarcar') {
     try {
       var payloadCRVM = JSON.parse(e.postData.contents);
-      var resultadoCRVM = _webCRListaVerificarYMarcar(payloadCRVM && payloadCRVM.sessionToken, payloadCRVM && payloadCRVM.idAscenso);
+      var resultadoCRVM = _webConTurnoEscritura_(payloadCRVM && payloadCRVM.sessionToken, 'webCRListaVerificarYMarcar', function () { return _webCRListaVerificarYMarcar(payloadCRVM && payloadCRVM.sessionToken, payloadCRVM && payloadCRVM.idAscenso); });
       // Los documentos de cambio de rango leen los «Realizado»: si se marcó algo y la corrida es la del par vigente, se actualizan.
       if (resultadoCRVM && resultadoCRVM.ok && resultadoCRVM.marcadas && resultadoCRVM.marcadas.length && resultadoCRVM.parId) {
         _webCRListaRefrescarDocs_(resultadoCRVM.parId, 'D_' + String(resultadoCRVM.parId).slice(2));
@@ -72481,11 +72593,11 @@ function doPost(e) {
   if (e && e.parameter && e.parameter.accion === 'webCRListaGenerarPropuestas') {
     try {
       var payloadCRGP = JSON.parse(e.postData.contents);
-      var resultadoCRGP = _webCRListaGenerarPropuestas(
+      var resultadoCRGP = _webConTurnoEscritura_(payloadCRGP && payloadCRGP.sessionToken, 'webCRListaGenerarPropuestas', function () { return _webCRListaGenerarPropuestas(
         payloadCRGP && payloadCRGP.sessionToken,
         payloadCRGP && payloadCRGP.idAscenso,
         payloadCRGP && payloadCRGP.idDescenso
-      );
+      ); });
       if (resultadoCRGP && resultadoCRGP.ok) _webCRListaRefrescarDocs_(payloadCRGP.idAscenso, payloadCRGP.idDescenso); // PF286
       return ContentService
         .createTextOutput(JSON.stringify(resultadoCRGP))
@@ -72501,11 +72613,11 @@ function doPost(e) {
   if (e && e.parameter && e.parameter.accion === 'webAdminVigenteGuardar') {
     try {
       var payloadVIG = JSON.parse(e.postData.contents);
-      var resultadoVIG = _webAdminVigenteGuardar(
+      var resultadoVIG = _webConTurnoEscritura_(payloadVIG && payloadVIG.sessionToken, 'webAdminVigenteGuardar', function () { return _webAdminVigenteGuardar(
         payloadVIG && payloadVIG.sessionToken,
         payloadVIG && payloadVIG.categoria,
         payloadVIG && payloadVIG.id
-      );
+      ); });
       return ContentService
         .createTextOutput(JSON.stringify(resultadoVIG))
         .setMimeType(ContentService.MimeType.JSON);
@@ -72520,11 +72632,11 @@ function doPost(e) {
   if (e && e.parameter && e.parameter.accion === 'webAdminMarcarVistoEnGrupo') {
     try {
       var payloadMVG = JSON.parse(e.postData.contents);
-      var resultadoMVG = _webAdminMarcarVistoEnGrupo(
+      var resultadoMVG = _webConTurnoEscritura_(payloadMVG && payloadMVG.sessionToken, 'webAdminMarcarVistoEnGrupo', function () { return _webAdminMarcarVistoEnGrupo(
         payloadMVG && payloadMVG.sessionToken,
         payloadMVG && payloadMVG.tag,
         payloadMVG && payloadMVG.nombre
-      );
+      ); });
       return ContentService
         .createTextOutput(JSON.stringify(resultadoMVG))
         .setMimeType(ContentService.MimeType.JSON);
@@ -72539,10 +72651,10 @@ function doPost(e) {
   if (e && e.parameter && e.parameter.accion === 'webAdminSorteoResolucionGuardar') {
     try {
       var payloadSRes = JSON.parse(e.postData.contents);
-      var resultadoSRes = _webAdminSorteoResolucionGuardar(
+      var resultadoSRes = _webConTurnoEscritura_(payloadSRes && payloadSRes.sessionToken, 'webAdminSorteoResolucionGuardar', function () { return _webAdminSorteoResolucionGuardar(
         payloadSRes && payloadSRes.sessionToken,
         payloadSRes && payloadSRes.datos
-      );
+      ); });
       return ContentService
         .createTextOutput(JSON.stringify(resultadoSRes))
         .setMimeType(ContentService.MimeType.JSON);
@@ -72557,11 +72669,11 @@ function doPost(e) {
   if (e && e.parameter && e.parameter.accion === 'webAdminSorteoActualizarDocGanadores') {
     try {
       var payloadSDoc = JSON.parse(e.postData.contents);
-      var resultadoSDoc = _webAdminSorteoActualizarDocGanadores(
+      var resultadoSDoc = _webConTurnoEscritura_(payloadSDoc && payloadSDoc.sessionToken, 'webAdminSorteoActualizarDocGanadores', function () { return _webAdminSorteoActualizarDocGanadores(
         payloadSDoc && payloadSDoc.sessionToken,
         payloadSDoc && payloadSDoc.extra,
         !!(payloadSDoc && payloadSDoc.descargar)
-      );
+      ); });
       return ContentService
         .createTextOutput(JSON.stringify(resultadoSDoc))
         .setMimeType(ContentService.MimeType.JSON);
@@ -72575,7 +72687,7 @@ function doPost(e) {
 
   // Endpoint de corrección de guerra (Tampermonkey, ver 18_CorreccionGuerra.gs): se resuelve ANTES de parsear el payload de Meta (que llega sin query string), así que solo entra con ?accion=corregirGuerra&token=... [→ Contexto_Base_Web.md §38B094]
   if (e && e.parameter && e.parameter.accion === 'corregirGuerra') {
-    if (e.parameter.token !== CORRECCION_GUERRA_TOKEN) {
+    if (!_igualConstante_(e.parameter.token, CORRECCION_GUERRA_TOKEN)) {
       return ContentService
         .createTextOutput(JSON.stringify({ error: 'No autorizado', code: 401 }))
         .setMimeType(ContentService.MimeType.JSON);
@@ -72627,7 +72739,7 @@ function doPost(e) {
   }
   // Endpoint 'resumenElegidos' (Tampermonkey, los cuatro botones; 21-nov-2026, §PF555): guarda el registro final del botón (payload.boton) en su propio CSV de CSV/Tampermonkey; ver _guardarResumenTampermonkey_() en 18_CorreccionGuerra.gs. Sin payload.boton se asume 'Elegidos' (v3.37).
   if (e && e.parameter && e.parameter.accion === 'resumenElegidos') {
-    if (e.parameter.token !== CORRECCION_GUERRA_TOKEN) {
+    if (!_igualConstante_(e.parameter.token, CORRECCION_GUERRA_TOKEN)) {
       return ContentService
         .createTextOutput(JSON.stringify({ error: 'No autorizado', code: 401 }))
         .setMimeType(ContentService.MimeType.JSON);
@@ -72647,7 +72759,7 @@ function doPost(e) {
   }
   // Endpoint de importación 'Nuevos' (Tampermonkey); ver 14_Nuevos_RoyaleAPI.gs. [→ Contexto_Base_Web.md §38B096]
   if (e && e.parameter && e.parameter.accion === 'importarNuevos') {
-    if (e.parameter.token !== NUEVOS_ROYALEAPI_TOKEN) {
+    if (!_igualConstante_(e.parameter.token, NUEVOS_ROYALEAPI_TOKEN)) {
       return ContentService
         .createTextOutput(JSON.stringify({ error: 'No autorizado', code: 401 }))
         .setMimeType(ContentService.MimeType.JSON);
@@ -72670,7 +72782,7 @@ function doPost(e) {
   }
     // Endpoint del histórico de Guerra por jugador (Tampermonkey); ver 20_HistorialGuerraJugador.gs; mismo patrón de token + payload por lotes que 'importarNuevos'. [→ Contexto_Base_Web.md §38B098]
   if (e && e.parameter && e.parameter.accion === 'historialGuerra') {
-    if (e.parameter.token !== HISTORIAL_GUERRA_TOKEN) {
+    if (!_igualConstante_(e.parameter.token, HISTORIAL_GUERRA_TOKEN)) {
       return ContentService
         .createTextOutput(JSON.stringify({ error: 'No autorizado', code: 401 }))
         .setMimeType(ContentService.MimeType.JSON);
@@ -72691,7 +72803,7 @@ function doPost(e) {
   }
   // Endpoint 'trofeosLogGuerra' (Tampermonkey, fase Log; 04-nov-2026): guarda en CSV/Tampermonkey/Trofeos_Guerra_RoyaleAPI.csv los trofeos, el puesto y los barcos por semana de la tabla resumen de /war/log y los compara con Guerra_Logs (_aplicarTrofeosLogRoyaleApi, 17_GuerraSheet.gs); mismo token que 'historialGuerra'. [→ Contexto_Base_Web.md §PF362]
   if (e && e.parameter && e.parameter.accion === 'trofeosLogGuerra') {
-    if (e.parameter.token !== HISTORIAL_GUERRA_TOKEN) {
+    if (!_igualConstante_(e.parameter.token, HISTORIAL_GUERRA_TOKEN)) {
       return ContentService
         .createTextOutput(JSON.stringify({ error: 'No autorizado', code: 401 }))
         .setMimeType(ContentService.MimeType.JSON);
@@ -72712,7 +72824,7 @@ function doPost(e) {
   }
   // Endpoint 'tagsSinPerfil' (Tampermonkey, fases que visitan perfiles; 18-nov-2026, §PF507): Tampermonkey vio la página 404 de RoyaleAPI («Player tag … not found») y manda los tags; se registran en CSV/Tampermonkey/Tags_Sin_Perfil.csv y JSON/RoyaleAPI/Sin_Perfil/Tags_Sin_Perfil.json sin pisar lo confirmado a mano, ver _aplicarTagsSinPerfil_() en 20_HistorialGuerraJugador.gs. Usa HISTORIAL_GUERRA_TOKEN porque esas fases ya lo piden. [→ Contexto_Base_Web.md §PF507]
   if (e && e.parameter && e.parameter.accion === 'tagsSinPerfil') {
-    if (e.parameter.token !== HISTORIAL_GUERRA_TOKEN) {
+    if (!_igualConstante_(e.parameter.token, HISTORIAL_GUERRA_TOKEN)) {
       return ContentService
         .createTextOutput(JSON.stringify({ error: 'No autorizado', code: 401 }))
         .setMimeType(ContentService.MimeType.JSON);
@@ -72733,7 +72845,7 @@ function doPost(e) {
   }
   // Endpoint 'lecturasRiverRace' (Tampermonkey, fase riverrace del flujo de corrección; 25-nov-2026, §PF584 punto 13): guarda en Lecturas_RiverRace.csv lo leído de la página River Race, ex-miembros incluidos. Mismo token que el histórico. Solo guarda; no toca las hojas.
   if (e && e.parameter && e.parameter.accion === 'lecturasRiverRace') {
-    if (e.parameter.token !== HISTORIAL_GUERRA_TOKEN) {
+    if (!_igualConstante_(e.parameter.token, HISTORIAL_GUERRA_TOKEN)) {
       return ContentService
         .createTextOutput(JSON.stringify({ error: 'No autorizado', code: 401 }))
         .setMimeType(ContentService.MimeType.JSON);
@@ -72755,7 +72867,7 @@ function doPost(e) {
   }
   // Endpoint 'Verificar Semana en Curso' (fase race, Tampermonkey; ver 19_CorreccionRiverRace.gs): nunca escribe directo sobre Guerra/Control_2, solo deja discrepancias pendientes de aprobación manual (aprobarCorreccionesRiverRacePendientes()). [→ Contexto_Base_Web.md §38B099]
   if (e && e.parameter && e.parameter.accion === 'verificarSemanaActual') {
-    if (e.parameter.token !== VERIFICAR_RIVERRACE_TOKEN) {
+    if (!_igualConstante_(e.parameter.token, VERIFICAR_RIVERRACE_TOKEN)) {
       return ContentService
         .createTextOutput(JSON.stringify({ error: 'No autorizado', code: 401 }))
         .setMimeType(ContentService.MimeType.JSON);
@@ -72777,8 +72889,18 @@ function doPost(e) {
   }
   try {
     var body = JSON.parse(e.postData.contents);
+    // §PF653 punto 1: el origen se comprueba antes de leer nada del cuerpo; se responde 'OK' igual para no darle pistas a quien prueba y para que Meta no reintente.
+    var origenBot = _whatsappOrigenValido_(e, body);
+    if (!origenBot.ok) {
+      Logger.log('[Bot] Petición rechazada (' + origenBot.motivo + ').');
+      return ContentService.createTextOutput('OK');
+    }
     var msg  = _extraerMensajeMeta(body);
     if (!msg) return ContentService.createTextOutput('OK'); // evento sin mensaje (status, etc.)
+    if (_botRateLimitExcedido_(msg.telefono)) { // §PF653 punto 1: tope por teléfono; el mensaje excedido no se procesa ni se responde
+      Logger.log('[Bot] Tope de mensajes por minuto superado; se ignora el mensaje.');
+      return ContentService.createTextOutput('OK');
+    }
 
     var resultado = _procesarMensajeEntrante(msg.telefono, msg.texto);
     _enviarRespuestaBot(msg.telefono, resultado);
@@ -72901,8 +73023,21 @@ function _webRespuesta429() {
     .setMimeType(ContentService.MimeType.JSON);
 }
 
-// _webLoginRateLimitExcedido(celular): true si se superaron los intentos de login del celular en la ventana; cuenta cada intento (exitoso o no); clave fija si el celular viene vacío; si CacheService falla, deja pasar. [→ Contexto_Base_Web.md §38B012]
+// _webLoginRateLimitExcedido(celular): true si se superaron los intentos de login del celular en la ventana; cuenta cada intento y el login correcto lo borra (_webLoginRateLimitLimpiar_, §PF653 punto 4); clave fija si el celular viene vacío; el contador va dentro de un bloqueo de usuario y, si no se obtiene el bloqueo o la caché falla, rechaza el intento. [→ Contexto_Base_Web.md §38B012]
 function _webLoginRateLimitExcedido(celular) {
+  // §PF653 punto 4: el contador se lee y se escribe dentro de un bloqueo de usuario (no el de script, que usan las cadenas largas y dejaría esperando al login), porque con lecturas y escrituras sueltas varias peticiones simultáneas veían el mismo valor y se saltaban el tope. Si no se obtiene el bloqueo o la caché falla, el intento se rechaza: sin caché tampoco hay sesiones, así que dejar pasar no serviría de nada.
+  var candado = null;
+  var tomado = false;
+  try {
+    candado = LockService.getUserLock();
+    tomado = candado.tryLock(2000);
+  } catch (eLock) {
+    tomado = false;
+  }
+  if (!tomado) {
+    Logger.log('[WebLoginRateLimit] No se obtuvo el bloqueo; se rechaza el intento.');
+    return true;
+  }
   try {
     var cache = CacheService.getScriptCache();
     var celularKey = soloDigitos(celular) || '_sin_celular_';
@@ -72913,8 +73048,21 @@ function _webLoginRateLimitExcedido(celular) {
     cache.put(key, String(actual + 1), WEB_LOGIN_RATE_LIMIT_VENTANA_SEG + 10); // TTL un poco mayor que la ventana
     return false;
   } catch (e) {
-    Logger.log('[WebLoginRateLimit] Error verificando límite, se deja pasar el pedido: ' + e.message);
-    return false;
+    Logger.log('[WebLoginRateLimit] Error verificando límite, se rechaza el intento: ' + e.message);
+    return true;
+  } finally {
+    try { candado.releaseLock(); } catch (eLib) { /* ya liberado */ }
+  }
+}
+
+// _webLoginRateLimitLimpiar_(celular): §PF653 punto 4. Borra el contador de intentos de la ventana actual de ese celular después de un login correcto, para que entrar varias veces seguidas no deje fuera a quien sí tiene la clave; solo se llama con credenciales válidas, así que no ayuda a adivinar. [→ Contexto_Base_Web.md §PF653]
+function _webLoginRateLimitLimpiar_(celular) {
+  try {
+    var celularKey = soloDigitos(celular) || '_sin_celular_';
+    var ventana = Math.floor(Date.now() / (WEB_LOGIN_RATE_LIMIT_VENTANA_SEG * 1000));
+    CacheService.getScriptCache().remove('WEBLOGINRL_' + celularKey + '_' + ventana);
+  } catch (e) {
+    Logger.log('[WebLoginRateLimit] No se pudo limpiar el contador: ' + e.message);
   }
 }
 
@@ -72923,6 +73071,99 @@ function _webRespuesta429Login() {
   return ContentService
     .createTextOutput(JSON.stringify({ ok: false, error: 'Demasiados intentos de inicio de sesión. Espera unos minutos e intenta de nuevo.', code: 429 }))
     .setMimeType(ContentService.MimeType.JSON);
+}
+
+// _igualConstante_(a, b): §PF653 punto 5. Compara dos textos recorriendo siempre el largo del mayor, para que el tiempo no dependa de en qué posición difieren; devuelve true también si ambos están vacíos, así que quien la llama debe exigir antes que el secreto no esté vacío. [→ Contexto_Base_Web.md §PF653]
+function _igualConstante_(a, b) {
+  a = String(a === undefined || a === null ? '' : a);
+  b = String(b === undefined || b === null ? '' : b);
+  var largo = Math.max(a.length, b.length);
+  var dif = a.length ^ b.length;
+  for (var i = 0; i < largo; i++) {
+    dif |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0);
+  }
+  return dif === 0;
+}
+
+// ----- §PF653 punto 8: turno de escritura de las acciones de administrador -----
+// Dos administradores que guardan a la vez (torneos, sorteos, cambios de rango, permisos, vetos...) leían la hoja, modificaban y escribían sin que nada los ordenara, y el segundo podía pisar al primero. El turno los pone en fila. NO retiene LockService durante la acción: las cadenas programadas (runGuerra, runAll...) toman ese mismo bloqueo unos segundos para registrarse y una acción web larga las haría cancelarse. Por eso el turno es una propiedad de script con dueño y caducidad, que se toma y se suelta con el bloqueo de script solo unos milisegundos (mismo patrón que _adquirirLockEjecucion(), 00_Main.gs). No protege contra lo que escriben las cadenas programadas: eso queda como estaba.
+var WEB_TURNO_ESCRITURA_PROP = 'WEB_ESCRITURA_ADMIN_EN_CURSO';
+var WEB_TURNO_ESCRITURA_ESPERA_MS = 25000;   // cuánto espera quien llega con el turno ocupado
+var WEB_TURNO_ESCRITURA_MAX_MS = 360000;     // 6 min = tope de una ejecución web; pasado ese tiempo el dueño ya no puede seguir vivo
+
+// _webTomarTurnoEscritura_(accion): devuelve el identificador del turno tomado o '' si no se pudo en WEB_TURNO_ESCRITURA_ESPERA_MS. Un turno más viejo que WEB_TURNO_ESCRITURA_MAX_MS se da por abandonado (ejecución cortada por tiempo).
+function _webTomarTurnoEscritura_(accion) {
+  var dueno = Utilities.getUuid();
+  var limite = Date.now() + WEB_TURNO_ESCRITURA_ESPERA_MS;
+  while (true) {
+    var mini = LockService.getScriptLock();
+    var tomado = false;
+    if (mini.tryLock(3000)) {
+      try {
+        var props = PropertiesService.getScriptProperties();
+        var raw = props.getProperty(WEB_TURNO_ESCRITURA_PROP);
+        var libre = true;
+        if (raw) {
+          try {
+            var info = JSON.parse(raw);
+            libre = !(Date.now() - Number(info.inicio) < WEB_TURNO_ESCRITURA_MAX_MS);
+          } catch (eInfo) {
+            libre = true; // propiedad corrupta: se sobrescribe
+          }
+        }
+        if (libre) {
+          props.setProperty(WEB_TURNO_ESCRITURA_PROP, JSON.stringify({ dueno: dueno, accion: String(accion || ''), inicio: Date.now() }));
+          tomado = true;
+        }
+      } finally {
+        mini.releaseLock();
+      }
+    }
+    if (tomado) return dueno;
+    if (Date.now() >= limite) return '';
+    Utilities.sleep(500);
+  }
+}
+
+// _webSoltarTurnoEscritura_(dueno): borra el turno solo si sigue siendo de este dueño (si caducó y otro lo tomó, no se toca). Nunca lanza error.
+function _webSoltarTurnoEscritura_(dueno) {
+  try {
+    var mini = LockService.getScriptLock();
+    var tieneMini = mini.tryLock(3000);
+    try {
+      var props = PropertiesService.getScriptProperties();
+      var raw = props.getProperty(WEB_TURNO_ESCRITURA_PROP);
+      if (raw) {
+        var info = null;
+        try { info = JSON.parse(raw); } catch (eInfo) { info = null; }
+        if (info && info.dueno === dueno) props.deleteProperty(WEB_TURNO_ESCRITURA_PROP);
+      }
+    } finally {
+      if (tieneMini) mini.releaseLock();
+    }
+  } catch (e) {
+    Logger.log('[Web] No se pudo soltar el turno de escritura (caduca solo): ' + e);
+  }
+}
+
+// _webConTurnoEscritura_(token, accion, fn): ejecuta fn() con el turno de escritura. Sin sesión válida no toma turno (fn() devuelve su propio error de sesión sin escribir), para que quien no es administrador no pueda ocupar el turno. Si el turno sigue ocupado tras la espera, devuelve un error claro y no ejecuta fn(). Si falla el propio mecanismo (Script Properties o bloqueo no disponibles) se registra y se ejecuta fn() como antes de este cambio, para no dejar sin escribir a los administradores por un fallo de infraestructura.
+function _webConTurnoEscritura_(token, accion, fn) {
+  if (!_webAuthValidar(token)) return fn();
+  var turno = '';
+  try {
+    turno = _webTomarTurnoEscritura_(accion);
+  } catch (eTurno) {
+    Logger.log('[Web] Turno de escritura no disponible, se sigue sin él (' + accion + '): ' + eTurno);
+    return fn();
+  }
+  if (!turno) {
+    return { ok: false, error: 'Otro administrador está guardando en este momento. Espera unos segundos e intenta de nuevo.' };
+  }
+  try {
+    return fn();
+  } finally {
+    _webSoltarTurnoEscritura_(turno);
+  }
 }
 
 // _webMarcarSesionVencida(resultado, sessionToken, esAdminValido): agrega sesionVencida:true (copia superficial) cuando llega un sessionToken no vacío e inválido; no toca errores ni no-objetos; se aplica en doGet() después de las cachés (03-oct-2026, tanda 3). [→ Contexto_Base_Web.md §38B014]
@@ -76602,7 +76843,60 @@ function simularMensajeBot() {
   if (opciones) Logger.log('--- Opciones (' + opciones.length + ') ---\n' + JSON.stringify(opciones));
 }
 
+// configurarSecretoWebhookWhatsApp(): §PF653 punto 1. Crea WHATSAPP_WEBHOOK_SECRET en Propiedades del script (si ya existe no lo cambia) y deja en el registro lo que hay que agregar a la URL del callback en Meta (?k=...). Hasta que exista la propiedad, el bot acepta peticiones sin secreto y lo avisa en el registro; en cuanto existe, exige el secreto en doPost y en la verificación de Meta. Después de correrla hay que cambiar la URL en Meta; si se cambia el secreto, también. [→ Contexto_Base_Web.md §PF653]
+function configurarSecretoWebhookWhatsApp() {
+  var props = PropertiesService.getScriptProperties();
+  var secreto = props.getProperty('WHATSAPP_WEBHOOK_SECRET');
+  if (secreto) {
+    Logger.log('Ya existe WHATSAPP_WEBHOOK_SECRET; no se cambió. Para generar otro, bórralo en Propiedades del script y vuelve a correr esta función.');
+  } else {
+    secreto = (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, '');
+    props.setProperty('WHATSAPP_WEBHOOK_SECRET', secreto);
+    Logger.log('Secreto creado.');
+  }
+  Logger.log('En Meta (WhatsApp > Configuración > Webhook), la URL del callback debe ser la del Web App terminada en:\n  ?k=' + secreto + '\n(si la URL ya tiene un «?», usa «&k=» en vez de «?k=»). Después vuelve a verificar y guardar el webhook en Meta.');
+}
+
 // ===== PARTE 2 — Funciones que no se corren a mano =====
+
+// _whatsappSecretoValido_(e): §PF653 punto 1. true si no hay WHATSAPP_WEBHOOK_SECRET configurado (periodo de transición, queda un aviso en el registro) o si ?k= coincide con él en tiempo constante. [→ Contexto_Base_Web.md §PF653]
+function _whatsappSecretoValido_(e) {
+  var secreto = PropertiesService.getScriptProperties().getProperty('WHATSAPP_WEBHOOK_SECRET');
+  if (!secreto) {
+    Logger.log('[Bot] AVISO: falta WHATSAPP_WEBHOOK_SECRET; el webhook acepta peticiones de cualquier origen. Corre configurarSecretoWebhookWhatsApp().');
+    return true;
+  }
+  var k = (e && e.parameter && e.parameter.k) ? e.parameter.k : '';
+  return !!k && _igualConstante_(k, secreto);
+}
+
+// _whatsappOrigenValido_(e, body): §PF653 punto 1. Devuelve { ok, motivo }: exige el secreto de la URL (_whatsappSecretoValido_) y que metadata.phone_number_id del payload sea el de WHATSAPP_PHONE_ID (si esa propiedad existe). Apps Script no entrega cabeceras, por eso no se puede comprobar X-Hub-Signature. [→ Contexto_Base_Web.md §PF653]
+function _whatsappOrigenValido_(e, body) {
+  if (!_whatsappSecretoValido_(e)) return { ok: false, motivo: 'secreto' };
+  var esperado = PropertiesService.getScriptProperties().getProperty('WHATSAPP_PHONE_ID');
+  if (esperado) {
+    var recibido = '';
+    try { recibido = String(body.entry[0].changes[0].value.metadata.phone_number_id || ''); } catch (eMeta) { recibido = ''; }
+    if (!_igualConstante_(recibido, esperado)) return { ok: false, motivo: 'phone_number_id' };
+  }
+  return { ok: true, motivo: '' };
+}
+
+// _botRateLimitExcedido_(telefono): §PF653 punto 1. Máximo BOT_MAX_MENSAJES_POR_MINUTO por teléfono y minuto; contador de CacheService sin bloqueo (una carrera deja pasar uno o dos de más, no importa para un tope de abuso); si la caché falla, deja pasar. [→ Contexto_Base_Web.md §PF653]
+var BOT_MAX_MENSAJES_POR_MINUTO = 20;
+function _botRateLimitExcedido_(telefono) {
+  try {
+    var cache = CacheService.getScriptCache();
+    var key = 'BOTRL_' + String(telefono || '').replace(/\D/g, '') + '_' + Math.floor(Date.now() / 60000);
+    var actual = Number(cache.get(key) || 0);
+    if (actual >= BOT_MAX_MENSAJES_POR_MINUTO) return true;
+    cache.put(key, String(actual + 1), 70);
+    return false;
+  } catch (e) {
+    Logger.log('[Bot] No se pudo verificar el tope de mensajes, se deja pasar: ' + e.message);
+    return false;
+  }
+}
 
 // _extraerMensajeMeta(body): saca {telefono, texto} del payload de Cloud API (tipos text e interactive). [→ Contexto_Base_Web.md §44B010]
 function _extraerMensajeMeta(body) {
