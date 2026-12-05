@@ -36,7 +36,7 @@ AVISO PARA CUALQUIER IA O PERSONA QUE EDITE ESTE PROYECTO:
    y es más difícil de manejar en archivos largos.
 */
 
-/* CÓDIGO CONSOLIDADO GENERADO EL 04/12/2026 23:10:03 */
+/* CÓDIGO CONSOLIDADO GENERADO EL 05/12/2026 10:17:14 */
 
 
 
@@ -71126,7 +71126,7 @@ function doGet(e) {
 
   // Endpoint de corrección de guerra (Tampermonkey, 18_CorreccionGuerra.gs): va antes del token de contactos porque usa CORRECCION_GUERRA_TOKEN. [→ Contexto_Base_Web.md §38B019]
   if (e && e.parameter && e.parameter.accion === 'listaCorreccionGuerra') {
-    if (!_igualConstante_(e.parameter.token, CORRECCION_GUERRA_TOKEN)) {
+    if (!_igualConstante_(_tokenPeticion_(e), CORRECCION_GUERRA_TOKEN)) {
       return ContentService
         .createTextOutput(JSON.stringify({ error: 'No autorizado', code: 401 }))
         .setMimeType(ContentService.MimeType.JSON);
@@ -71145,7 +71145,7 @@ function doGet(e) {
  // Endpoint de candidatos "Nuevos" (Tampermonkey) — ver 14_Nuevos_RoyaleAPI.gs.
   // Mismo patrón que listaCorreccionGuerra, con su propio token.
   if (e && e.parameter && e.parameter.accion === 'listaNuevosRoyaleAPI') {
-    if (!_igualConstante_(e.parameter.token, NUEVOS_ROYALEAPI_TOKEN)) {
+    if (!_igualConstante_(_tokenPeticion_(e), NUEVOS_ROYALEAPI_TOKEN)) {
       return ContentService
         .createTextOutput(JSON.stringify({ error: 'No autorizado', code: 401 }))
         .setMimeType(ContentService.MimeType.JSON);
@@ -72145,7 +72145,7 @@ function doGet(e) {
   }
 
   // 1. Validar token
-  if (!e || !e.parameter || !_igualConstante_(e.parameter.token, CONTACTOS_TOKEN)) {
+  if (!e || !e.parameter || !_igualConstante_(_tokenPeticion_(e), CONTACTOS_TOKEN)) {
     return ContentService
       .createTextOutput(JSON.stringify({ error: 'No autorizado', code: 401 }))
       .setMimeType(ContentService.MimeType.JSON);
@@ -72177,6 +72177,10 @@ function doPost(e) {
   // §PF652: varias lecturas de admin en una sola petición; va aquí por los mismos dos motivos que webLeer.
   if (e && e.parameter && e.parameter.accion === 'webLeerVarias') {
     return _webLeerVariasPorPost_(e);
+  }
+  // §PF653 punto 5 (paso 1): lecturas protegidas por token (lista de corrección de guerra, lista de nuevos y contactos) con el token en el cuerpo y no en la URL del GET. Mismo lugar y mismas razones que webLeer: solo lee. Ver _leerProtegidoPorPost_().
+  if (e && e.parameter && e.parameter.accion === 'leerProtegido') {
+    return _leerProtegidoPorPost_(e);
   }
   // PF260 (25-oct-2026): con una reenumeración de temporadas en curso, doPost no escribe nada (Tampermonkey, correcciones, administración web): grabaría con numeración mezclada. Login y logout siguen.
   var tMedRe_ = _medidorEmpieza_('doPost «' + accionMedPost_ + '»: comprobar si hay una reenumeración en curso'); // §PF630
@@ -72687,7 +72691,7 @@ function doPost(e) {
 
   // Endpoint de corrección de guerra (Tampermonkey, ver 18_CorreccionGuerra.gs): se resuelve ANTES de parsear el payload de Meta (que llega sin query string), así que solo entra con ?accion=corregirGuerra&token=... [→ Contexto_Base_Web.md §38B094]
   if (e && e.parameter && e.parameter.accion === 'corregirGuerra') {
-    if (!_igualConstante_(e.parameter.token, CORRECCION_GUERRA_TOKEN)) {
+    if (!_igualConstante_(_tokenPeticion_(e), CORRECCION_GUERRA_TOKEN)) {
       return ContentService
         .createTextOutput(JSON.stringify({ error: 'No autorizado', code: 401 }))
         .setMimeType(ContentService.MimeType.JSON);
@@ -72739,7 +72743,7 @@ function doPost(e) {
   }
   // Endpoint 'resumenElegidos' (Tampermonkey, los cuatro botones; 21-nov-2026, §PF555): guarda el registro final del botón (payload.boton) en su propio CSV de CSV/Tampermonkey; ver _guardarResumenTampermonkey_() en 18_CorreccionGuerra.gs. Sin payload.boton se asume 'Elegidos' (v3.37).
   if (e && e.parameter && e.parameter.accion === 'resumenElegidos') {
-    if (!_igualConstante_(e.parameter.token, CORRECCION_GUERRA_TOKEN)) {
+    if (!_igualConstante_(_tokenPeticion_(e), CORRECCION_GUERRA_TOKEN)) {
       return ContentService
         .createTextOutput(JSON.stringify({ error: 'No autorizado', code: 401 }))
         .setMimeType(ContentService.MimeType.JSON);
@@ -72759,7 +72763,7 @@ function doPost(e) {
   }
   // Endpoint de importación 'Nuevos' (Tampermonkey); ver 14_Nuevos_RoyaleAPI.gs. [→ Contexto_Base_Web.md §38B096]
   if (e && e.parameter && e.parameter.accion === 'importarNuevos') {
-    if (!_igualConstante_(e.parameter.token, NUEVOS_ROYALEAPI_TOKEN)) {
+    if (!_igualConstante_(_tokenPeticion_(e), NUEVOS_ROYALEAPI_TOKEN)) {
       return ContentService
         .createTextOutput(JSON.stringify({ error: 'No autorizado', code: 401 }))
         .setMimeType(ContentService.MimeType.JSON);
@@ -72782,7 +72786,7 @@ function doPost(e) {
   }
     // Endpoint del histórico de Guerra por jugador (Tampermonkey); ver 20_HistorialGuerraJugador.gs; mismo patrón de token + payload por lotes que 'importarNuevos'. [→ Contexto_Base_Web.md §38B098]
   if (e && e.parameter && e.parameter.accion === 'historialGuerra') {
-    if (!_igualConstante_(e.parameter.token, HISTORIAL_GUERRA_TOKEN)) {
+    if (!_igualConstante_(_tokenPeticion_(e), HISTORIAL_GUERRA_TOKEN)) {
       return ContentService
         .createTextOutput(JSON.stringify({ error: 'No autorizado', code: 401 }))
         .setMimeType(ContentService.MimeType.JSON);
@@ -72803,7 +72807,7 @@ function doPost(e) {
   }
   // Endpoint 'trofeosLogGuerra' (Tampermonkey, fase Log; 04-nov-2026): guarda en CSV/Tampermonkey/Trofeos_Guerra_RoyaleAPI.csv los trofeos, el puesto y los barcos por semana de la tabla resumen de /war/log y los compara con Guerra_Logs (_aplicarTrofeosLogRoyaleApi, 17_GuerraSheet.gs); mismo token que 'historialGuerra'. [→ Contexto_Base_Web.md §PF362]
   if (e && e.parameter && e.parameter.accion === 'trofeosLogGuerra') {
-    if (!_igualConstante_(e.parameter.token, HISTORIAL_GUERRA_TOKEN)) {
+    if (!_igualConstante_(_tokenPeticion_(e), HISTORIAL_GUERRA_TOKEN)) {
       return ContentService
         .createTextOutput(JSON.stringify({ error: 'No autorizado', code: 401 }))
         .setMimeType(ContentService.MimeType.JSON);
@@ -72824,7 +72828,7 @@ function doPost(e) {
   }
   // Endpoint 'tagsSinPerfil' (Tampermonkey, fases que visitan perfiles; 18-nov-2026, §PF507): Tampermonkey vio la página 404 de RoyaleAPI («Player tag … not found») y manda los tags; se registran en CSV/Tampermonkey/Tags_Sin_Perfil.csv y JSON/RoyaleAPI/Sin_Perfil/Tags_Sin_Perfil.json sin pisar lo confirmado a mano, ver _aplicarTagsSinPerfil_() en 20_HistorialGuerraJugador.gs. Usa HISTORIAL_GUERRA_TOKEN porque esas fases ya lo piden. [→ Contexto_Base_Web.md §PF507]
   if (e && e.parameter && e.parameter.accion === 'tagsSinPerfil') {
-    if (!_igualConstante_(e.parameter.token, HISTORIAL_GUERRA_TOKEN)) {
+    if (!_igualConstante_(_tokenPeticion_(e), HISTORIAL_GUERRA_TOKEN)) {
       return ContentService
         .createTextOutput(JSON.stringify({ error: 'No autorizado', code: 401 }))
         .setMimeType(ContentService.MimeType.JSON);
@@ -72845,7 +72849,7 @@ function doPost(e) {
   }
   // Endpoint 'lecturasRiverRace' (Tampermonkey, fase riverrace del flujo de corrección; 25-nov-2026, §PF584 punto 13): guarda en Lecturas_RiverRace.csv lo leído de la página River Race, ex-miembros incluidos. Mismo token que el histórico. Solo guarda; no toca las hojas.
   if (e && e.parameter && e.parameter.accion === 'lecturasRiverRace') {
-    if (!_igualConstante_(e.parameter.token, HISTORIAL_GUERRA_TOKEN)) {
+    if (!_igualConstante_(_tokenPeticion_(e), HISTORIAL_GUERRA_TOKEN)) {
       return ContentService
         .createTextOutput(JSON.stringify({ error: 'No autorizado', code: 401 }))
         .setMimeType(ContentService.MimeType.JSON);
@@ -72867,7 +72871,7 @@ function doPost(e) {
   }
   // Endpoint 'Verificar Semana en Curso' (fase race, Tampermonkey; ver 19_CorreccionRiverRace.gs): nunca escribe directo sobre Guerra/Control_2, solo deja discrepancias pendientes de aprobación manual (aprobarCorreccionesRiverRacePendientes()). [→ Contexto_Base_Web.md §38B099]
   if (e && e.parameter && e.parameter.accion === 'verificarSemanaActual') {
-    if (!_igualConstante_(e.parameter.token, VERIFICAR_RIVERRACE_TOKEN)) {
+    if (!_igualConstante_(_tokenPeticion_(e), VERIFICAR_RIVERRACE_TOKEN)) {
       return ContentService
         .createTextOutput(JSON.stringify({ error: 'No autorizado', code: 401 }))
         .setMimeType(ContentService.MimeType.JSON);
@@ -72950,6 +72954,32 @@ function _webLeerVariasPorPost_(e) {
       .setMimeType(ContentService.MimeType.JSON);
   } catch (errVarias) {
     Logger.log('[Web] Error interno en webLeerVarias: ' + errVarias.toString());
+    return _webLeerError_('Ocurrió un error interno. Si el problema persiste, avisa al administrador.', 500);
+  }
+}
+
+// Lecturas con token que _leerProtegidoPorPost_() acepta, y los parámetros de cada una que pasan a doGet() (§PF653 punto 5). 'contactos' es el modo de doGet() sin 'accion'. El dashboard (?dashboard=) NO está aquí: se abre desde el navegador y solo puede ir por URL.
+var LEER_PROTEGIDO_ACCIONES_ = { listaCorreccionGuerra: ['modo'], listaNuevosRoyaleAPI: [], contactos: [] };
+
+// _leerProtegidoPorPost_(e): §PF653 punto 5; resuelve POST ?accion=leerProtegido con cuerpo JSON { accion, token, params }. Arma un evento de doGet() en el servidor con el token del cuerpo, así la validación del token sigue en un único lugar (la de doGet()). Solo acepta las acciones de LEER_PROTEGIDO_ACCIONES_ y de 'params' solo pasa las claves que esa acción usa, con valores de texto, número o booleano. Sin token o con uno malo responde lo mismo que el GET: 401. [→ Contexto_Base_Web.md §PF653]
+function _leerProtegidoPorPost_(e) {
+  try {
+    var payloadProt = JSON.parse(e.postData.contents);
+    var accionProt = payloadProt && payloadProt.accion;
+    if (typeof accionProt !== 'string' || !Object.prototype.hasOwnProperty.call(LEER_PROTEGIDO_ACCIONES_, accionProt)) {
+      return _webLeerError_('Acción de lectura no válida.', 400);
+    }
+    var origenProt = (payloadProt.params && typeof payloadProt.params === 'object' && !Array.isArray(payloadProt.params)) ? payloadProt.params : {};
+    var parametrosProt = { token: (typeof payloadProt.token === 'string') ? payloadProt.token : '' };
+    if (accionProt !== 'contactos') parametrosProt.accion = accionProt;
+    LEER_PROTEGIDO_ACCIONES_[accionProt].forEach(function (clave) {
+      var valorProt = origenProt[clave];
+      var tipoProt = typeof valorProt;
+      if (tipoProt === 'string' || tipoProt === 'number' || tipoProt === 'boolean') parametrosProt[clave] = String(valorProt);
+    });
+    return doGet({ parameter: parametrosProt });
+  } catch (errProt) {
+    Logger.log('[Web] Error interno en leerProtegido: ' + errProt.toString());
     return _webLeerError_('Ocurrió un error interno. Si el problema persiste, avisa al administrador.', 500);
   }
 }
@@ -73071,6 +73101,23 @@ function _webRespuesta429Login() {
   return ContentService
     .createTextOutput(JSON.stringify({ ok: false, error: 'Demasiados intentos de inicio de sesión. Espera unos minutos e intenta de nuevo.', code: 429 }))
     .setMimeType(ContentService.MimeType.JSON);
+}
+
+// _tokenPeticion_(e): §PF653 punto 5 (paso 1). Devuelve el token de la petición: el de la URL (?token=, como hasta ahora) y, si no viene, el campo 'token' del cuerpo JSON de un POST, para que los clientes puedan dejar de ponerlo en la URL (historial, registros y Referer). El cuerpo se lee una sola vez por petición (queda en e._tokenCuerpo_). Devuelve '' si no hay; quien compara debe seguir usando _igualConstante_() contra un secreto no vacío. [→ Contexto_Base_Web.md §PF653]
+function _tokenPeticion_(e) {
+  if (e && e.parameter && e.parameter.token) return e.parameter.token;
+  if (!e) return '';
+  if (typeof e._tokenCuerpo_ === 'string') return e._tokenCuerpo_;
+  var tokenCuerpo = '';
+  try {
+    var crudo = e.postData && e.postData.contents;
+    if (typeof crudo === 'string' && crudo.charAt(0) === '{') {
+      var objCuerpo = JSON.parse(crudo);
+      if (objCuerpo && typeof objCuerpo.token === 'string') tokenCuerpo = objCuerpo.token;
+    }
+  } catch (errTokCuerpo) { tokenCuerpo = ''; }
+  e._tokenCuerpo_ = tokenCuerpo;
+  return tokenCuerpo;
 }
 
 // _igualConstante_(a, b): §PF653 punto 5. Compara dos textos recorriendo siempre el largo del mayor, para que el tiempo no dependa de en qué posición difieren; devuelve true también si ambos están vacíos, así que quien la llama debe exigir antes que el secreto no esté vacío. [→ Contexto_Base_Web.md §PF653]
