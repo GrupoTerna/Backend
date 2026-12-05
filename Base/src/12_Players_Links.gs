@@ -138,11 +138,12 @@ function _escribirLinks(ss, filas) {
     }
   }
 
-  if (lastRow >= 2) sh.getRange(2, 1, lastRow - 1, LINKS_TOTAL_COLS).clearContent();
-  if (filas.length === 0) return;
+  if (filas.length === 0) {
+    if (lastRow >= 2) sh.getRange(2, 1, lastRow - 1, LINKS_TOTAL_COLS).clearContent();
+    return;
+  }
 
   var filasIdentidad = filas.map(function(f) { return _proyectarLinksIdentidad(f); });
-  sh.getRange(2, 1, filasIdentidad.length, LINKS_TOTAL_COLS).setValues(filasIdentidad);
 
   var wspVals = [], royaleVals = [], cwstatsVals = [], renderVals = [], deckVals = [], deck2Vals = [];
   var linkVacio = makeLink('', '');
@@ -167,6 +168,33 @@ function _escribirLinks(ss, filas) {
     deck2Vals.push([deckUrl2 ? makeLink('Mazos', deckUrl2) : (oldDeck2ByTag[tagMazo] || linkVacio)]);
   }
 
+  // PF661: si lo que hay en la hoja (valores de identidad y texto y URL de cada enlace) es igual a lo calculado, no se borra ni se reescribe ni se vuelve a dar formato. Ante cualquier
+  // diferencia o error se escribe como siempre. [→ Contexto_Base_Web.md §PF661]
+  try {
+    if (lastRow - 1 === filas.length) {
+      var igualesLk = true;
+      var actualesLk = sh.getRange(2, 1, lastRow - 1, LINKS_TOTAL_COLS).getValues();
+      for (var rLk = 0; rLk < filasIdentidad.length && igualesLk; rLk++) {
+        for (var cLk = 0; cLk < LINKS_TOTAL_COLS; cLk++) {
+          if (cLk + 1 === LC.WSP || cLk + 1 === LC.ROYALE_API || cLk + 1 === LC.CW_STATS || cLk + 1 === LC.RENDER || cLk + 1 === LC.DECK || cLk + 1 === LC.DECK_2) continue;
+          if (String(actualesLk[rLk][cLk]) !== String(filasIdentidad[rLk][cLk])) { igualesLk = false; break; }
+        }
+      }
+      var camposLk = [[LC.WSP, wspVals], [LC.ROYALE_API, royaleVals], [LC.CW_STATS, cwstatsVals], [LC.RENDER, renderVals], [LC.DECK, deckVals], [LC.DECK_2, deck2Vals]];
+      for (var kLk = 0; kLk < camposLk.length && igualesLk; kLk++) {
+        var rtActual = sh.getRange(2, camposLk[kLk][0], filas.length, 1).getRichTextValues();
+        for (var fLk = 0; fLk < filas.length; fLk++) {
+          var rtA = rtActual[fLk][0], rtN = camposLk[kLk][1][fLk][0];
+          if (rtA.getText() !== rtN.getText() || String(rtA.getLinkUrl() || '') !== String(rtN.getLinkUrl() || '')) { igualesLk = false; break; }
+        }
+      }
+      if (igualesLk) { Logger.log('[Links] Sin cambios (' + filas.length + ' fila(s)): no se reescribe la hoja.'); return; }
+    }
+  } catch (eLkIg) {
+    Logger.log('[Links] No se pudo comparar con la hoja; se reescribe: ' + eLkIg.message);
+  }
+  if (lastRow >= 2) sh.getRange(2, 1, lastRow - 1, LINKS_TOTAL_COLS).clearContent();
+  sh.getRange(2, 1, filasIdentidad.length, LINKS_TOTAL_COLS).setValues(filasIdentidad);
   sh.getRange(2, LC.WSP,        filas.length, 1).setRichTextValues(wspVals);
   sh.getRange(2, LC.ROYALE_API, filas.length, 1).setRichTextValues(royaleVals);
   sh.getRange(2, LC.CW_STATS,   filas.length, 1).setRichTextValues(cwstatsVals);
