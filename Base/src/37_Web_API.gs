@@ -264,9 +264,9 @@ function _webAuthLogin(celular, clave) {
 
   var credencialesOk;
   if (admin.claveHash) {
-    credencialesOk = (_hashClaveAdmin(claveIngresada, admin.tag) === admin.claveHash);
+    credencialesOk = _igualConstante_(_hashClaveAdmin(claveIngresada, admin.tag), admin.claveHash); // §PF653 punto 2: comparación en tiempo constante; claveHash no está vacío en esta rama
   } else {
-    credencialesOk = !!admin.clave && admin.clave === claveIngresada;
+    credencialesOk = !!admin.clave && _igualConstante_(admin.clave, claveIngresada); // §PF653 punto 2: comparación en tiempo constante (la rama existe a propósito, §11B037: Clave_Hash se crea en el primer login correcto)
     if (credencialesOk) {
       // Migración perezosa del hash: si falla (hoja no disponible) no se corta el login y se reintenta en el siguiente. [→ Contexto_Base_Web.md §37B013]
       try {
