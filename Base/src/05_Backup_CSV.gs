@@ -1390,17 +1390,47 @@ function _csvCacheGet_(filename) {
 
 function _csvCachePut_(filename, text) {
   try {
+    // §PF659: Correcciones_Guerra.csv (16,9 MB) gastaba ~4 s en comprimirse en cada lectura para descubrir que no cabe. Si ya se comprobó que no cupo con un texto de este tamaño, no se vuelve a intentar.
+    if (_csvCacheNoCabe_(filename, text.length)) return false;
     var bytes = Utilities.gzip(Utilities.newBlob(text, 'text/plain', 'x.txt')).getBytes();
     var b64 = Utilities.base64Encode(bytes);
     var n = Math.ceil(b64.length / CSV_CACHE_CHUNK);
-    if (n < 1 || n > CSV_CACHE_MAX_CHUNK) return false; // PF627: devuelve false si no cupo (antes, undefined), para el medidor
+    if (n < 1 || n > CSV_CACHE_MAX_CHUNK) { _csvCacheMarcarNoCabe_(filename, text.length); return false; } // PF627: devuelve false si no cupo (antes, undefined), para el medidor
     var base = _csvCacheKey_(filename);
     var obj = {};
     for (var i = 0; i < n; i++) obj[base + '_' + i] = b64.substr(i * CSV_CACHE_CHUNK, CSV_CACHE_CHUNK);
     obj[base + '_n'] = String(n);
     CacheService.getScriptCache().putAll(obj, CSV_CACHE_TTL_SEG);
+    if (_CSV_NOCABE_MEM_ && _CSV_NOCABE_MEM_[filename]) { // §PF659: ya cabe de nuevo; se quita la marca para que, si vuelve a crecer, se compruebe otra vez
+      delete _CSV_NOCABE_MEM_[filename];
+      PropertiesService.getScriptProperties().setProperty('CSVDRV_NOCABE', JSON.stringify(_CSV_NOCABE_MEM_));
+    }
     return true;
   } catch (e) { return false; /* sin caché: no pasa nada */ }
+}
+
+/**
+ * _csvCacheNoCabe_(filename, largo) - §PF659. true si ya se comprobó que un texto de este archivo con ese largo (o hasta un 10 % menor) no cabe en la caché. La marca vive en la propiedad
+ * CSVDRV_NOCABE del script ({ archivo: largo que no cupo }); si el archivo se achica más de un 10 %, se vuelve a intentar. Ante cualquier error devuelve false. [→ Contexto_Base_Web.md §PF659]
+ */
+var _CSV_NOCABE_MEM_ = null;
+function _csvCacheNoCabe_(filename, largo) {
+  try {
+    if (_CSV_NOCABE_MEM_ === null) _CSV_NOCABE_MEM_ = JSON.parse(PropertiesService.getScriptProperties().getProperty('CSVDRV_NOCABE') || '{}') || {};
+    var previo = Number(_CSV_NOCABE_MEM_[filename]) || 0;
+    return previo > 0 && largo >= previo * 0.9;
+  } catch (e) { return false; }
+}
+
+/**
+ * _csvCacheMarcarNoCabe_(filename, largo) - §PF659. Deja la marca de que un texto de este largo no cupo en la caché. Un fallo de la propiedad solo hace que se vuelva a intentar. [→ Contexto_Base_Web.md §PF659]
+ */
+function _csvCacheMarcarNoCabe_(filename, largo) {
+  try {
+    if (_CSV_NOCABE_MEM_ === null) _CSV_NOCABE_MEM_ = JSON.parse(PropertiesService.getScriptProperties().getProperty('CSVDRV_NOCABE') || '{}') || {};
+    _CSV_NOCABE_MEM_[filename] = largo;
+    PropertiesService.getScriptProperties().setProperty('CSVDRV_NOCABE', JSON.stringify(_CSV_NOCABE_MEM_));
+  } catch (e) { /* sin marca se vuelve a intentar */ }
 }
 
 function _csvCacheBorrar_(filename) {
@@ -1626,7 +1656,9 @@ function _setContentConConteo_(file, contenido) {
   var t0 = Date.now();
   try { nombre = file.getName(); } catch (eNombre) { contar = false; }
   if (contar && /^Log_/i.test(nombre)) contar = false;
-  if (contar) {
+  // §PF659: con un texto nuevo de más de 12 000 000 de caracteres el conteo dice «demasiado grande para contar» y no hay [BAJA] posible; leer los 17 MB anteriores solo para eso costaba varios segundos en cada escritura de Correcciones_Guerra.csv.
+  var contarAntes_ = !(typeof contenido === 'string' && contenido.length > 12000000);
+  if (contar && contarAntes_) {
     try { antes = file.getBlob().getDataAsString('UTF-8'); } catch (eLeer) { antes = null; }
   }
   file.setContent(contenido);
