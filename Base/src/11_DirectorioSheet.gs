@@ -984,7 +984,10 @@ function _construirFilasDirectorio(activosPorTag, existingRows, csvMap, multiDat
   // tagsReactivados: tags que estaban en Inactivos (sin datos "en vivo" ni [→ Contexto_Base_Web.md §11B061]
   var tagsReactivados = [];
 
+  var latDirAct = _latidoCrear_('Directorio: filas de activos', Object.keys(activosPorTag).length); // §PF655: «armar las filas del Directorio» pasó 161 s sin una línea (1-dic-2026)
+  var nDirAct = 0;
   for (var tag in activosPorTag) {
+    _latidoTick_(latDirAct, nDirAct++);
     var dato = activosPorTag[tag];
     var existingParaFila = existingRows[tag] || null;
     var csvRowParaFila = csvMap[tag] || null;
@@ -1058,7 +1061,10 @@ function _construirFilasDirectorio(activosPorTag, existingRows, csvMap, multiDat
   // CAMBIO CRÍTICO (8/7/2026): Filtro de inactivos por Admin [→ Contexto_Base_Web.md §11B065]
   var filasInactivasCompletas = filasVetadoActivoNoAdmin.slice();
   var noAdminFiltrados = 0;
+  var latDirInact = _latidoCrear_('Directorio: filas de inactivos', Object.keys(inactivosTags).length); // §PF655
+  var nDirInact = 0;
   for (var tag in inactivosTags) {
+    _latidoTick_(latDirInact, nDirInact++);
     var playersParaFilaInactiva = playersPorTag[String(tag).toUpperCase()] || null;
     var linksParaFilaInactiva   = linksPorTag[String(tag).toUpperCase()]   || null;
     var fila = _construirFilaInactiva(tag, existingRows[tag] || null, csvMap[tag] || null, tagMulticuenta, multiData, colIdxMap, playersParaFilaInactiva, linksParaFilaInactiva, inactivosPorTag[tag] ? inactivosPorTag[tag].ic : null);
