@@ -569,6 +569,20 @@ var NOMBRES_PASOS_RUNSYNCCSV = [
 // PUNTOS DE ENTRADA PRINCIPALES (orden de lectura recomendado) [→ Contexto_Base_Web.md §B078]
 
 /**
+ * verRegistroTandas() - §PF655 (5-dic-2026). Función MANUAL de solo lectura: escribe en el registro cuántas tandas anotó cada cadena (RUNALL, RUNGUERRA, RUNUPDATE…), cuántas terminaron,
+ * cuántas siguieron en otra, cuántas dieron error y cuántas la plataforma cortó por tiempo (y en qué paso), con la duración mediana y máxima de las que no se cortaron; y después las últimas 15 tandas.
+ * Guarda las últimas 120 tandas (TANDAS_REGISTRO). No cambia nada. [→ Contexto_Base_Web.md §PF655]
+ */
+function verRegistroTandas() {
+  var filas = _tandasRegistroLeer_(PropertiesService.getScriptProperties());
+  Logger.log('=== Registro de tandas: ' + filas.length + ' anotada(s)' + (filas.length ? ' (de ' + _horaLimaCortaMs_(filas[0][0]) + ' a ' + _horaLimaCortaMs_(filas[filas.length - 1][0]) + ', hora de Lima)' : '') + ' ===');
+  _tandasResumenTexto_(filas).forEach(function (l) { Logger.log(l); });
+  filas.slice(-15).forEach(function (f) {
+    Logger.log('  ' + _horaLimaCortaMs_(f[0]) + ' | ' + f[1] + ' | ' + _tandasEstadoTexto_(f[2]) + ' | ' + f[3] + ' s | paso ' + f[4] + ' a ' + f[5] + (f[6] ? ' | cortada en el paso ' + f[6] : ''));
+  });
+}
+
+/**
  * cancelarEjecucion() - Función PÚBLICA para detener manualmente runAll()/ [→ Contexto_Base_Web.md §B079]
  */
 function cancelarEjecucion() {
@@ -2193,10 +2207,44 @@ function _logAvanceTanda_(id, paso, total, tandaDelPaso, progPrevio, prog) {
 }
 
 /**
- * _ejecutarPorTandas(idEjecucion, pasos, presupuestoMs, props) [→ Contexto_Base_Web.md §B135]
+ * _ejecutarPorTandas(idEjecucion, pasos, presupuestoMs, nombreHandlerContinuacion, nombresPasos) [→ Contexto_Base_Web.md §B135]
+ * §PF655 (5-dic-2026): envoltorio del motor (_ejecutarPorTandasMotor_, que es el cuerpo de siempre). Después de cada tanda anota una fila en el registro completo de tandas
+ * (propiedad TANDAS_REGISTRO, ver _tandasRegistroAnotar_()): inicio, cadena, estado (C = la cadena terminó, S = la tanda terminó y sigue en otra, E = lanzó un error), segundos,
+ * paso con que empezó y paso con que terminó. Las tandas que la plataforma corta no pueden anotarse a sí mismas: las anota la tanda siguiente (estado X) a partir de la marca de arranque.
+ * Así se puede medir cuántas tandas se cuelgan sobre el total y en qué paso (verRegistroTandas()), no solo mirar las fallidas. Un error al anotar nunca detiene la cadena.
+ */
+function _ejecutarPorTandas(idEjecucion, pasos, presupuestoMs, nombreHandlerContinuacion, nombresPasos) {
+  var inicioMs = Date.now();
+  var props = null, pasoIni = 0;
+  try {
+    props = PropertiesService.getScriptProperties();
+    pasoIni = parseInt(props.getProperty(idEjecucion + '_PASO') || '0', 10) || 0;
+  } catch (eIni) { props = null; }
+  var resultado = false, errorTanda = null;
+  try {
+    resultado = _ejecutarPorTandasMotor_(idEjecucion, pasos, presupuestoMs, nombreHandlerContinuacion, nombresPasos);
+  } catch (eTanda) {
+    errorTanda = eTanda;
+  }
+  if (props) {
+    try {
+      var pasoFin = resultado === true ? pasos.length : (parseInt(props.getProperty(idEjecucion + '_PASO') || '0', 10) || 0);
+      var estadoTanda = errorTanda ? 'E' : (resultado === true ? 'C' : 'S');
+      var durSeg = Math.round((Date.now() - inicioMs) / 1000);
+      _tandasRegistroAnotar_(props, [inicioMs, idEjecucion, estadoTanda, durSeg, pasoIni + 1, Math.min(pasoFin + (resultado === true ? 0 : 1), pasos.length), 0]);
+      Logger.log('[' + idEjecucion + '] Registro de tanda: ' + _tandasEstadoTexto_(estadoTanda) + ' en ' + durSeg + ' s; empezó en el paso ' + (pasoIni + 1) + '/' + pasos.length +
+        (resultado === true ? ' y la cadena terminó.' : ' y quedó en el paso ' + Math.min(pasoFin + 1, pasos.length) + '/' + pasos.length + '.'));
+    } catch (eReg) { /* el registro es solo una ayuda */ }
+  }
+  if (errorTanda) throw errorTanda;
+  return resultado;
+}
+
+/**
+ * _ejecutarPorTandasMotor_(idEjecucion, pasos, presupuestoMs, nombreHandlerContinuacion, nombresPasos) - el motor de tandas (cuerpo de siempre de _ejecutarPorTandas()). [→ Contexto_Base_Web.md §B135]
  */
 var INICIO_TANDA_MS_ = 0; // PF263: instante en que empezó la ejecución actual de _ejecutarPorTandas(); lo usa _reenumSinTiempo_() (47_Migraciones.gs) para repartir los 6 min entre los pasos de una misma tanda
-function _ejecutarPorTandas(idEjecucion, pasos, presupuestoMs, nombreHandlerContinuacion, nombresPasos) {
+function _ejecutarPorTandasMotor_(idEjecucion, pasos, presupuestoMs, nombreHandlerContinuacion, nombresPasos) {
   INICIO_TANDA_MS_ = Date.now();
   var props = PropertiesService.getScriptProperties();
 
@@ -2304,6 +2352,7 @@ function _ejecutarPorTandas(idEjecucion, pasos, presupuestoMs, nombreHandlerCont
   var duracionesPasos = _leerDuracionesPasos_(props, idEjecucion);
   var cortadoPrevio = _leerPasoCortado_(props, idEjecucion, pasos, nombresPasos, duracionesPasos); // §PF655
   if (cortadoPrevio) {
+    _tandasRegistroAnotar_(props, [cortadoPrevio.te, idEjecucion, 'X', Math.round(CFG.PLATAFORMA_LIMITE_EJECUCION_MS / 1000), cortadoPrevio.paso + 1, cortadoPrevio.paso + 1, cortadoPrevio.paso + 1]);
     Logger.log('[' + idEjecucion + '] La ejecución anterior se cortó por tiempo dentro del paso ' + (cortadoPrevio.paso + 1) + '/' + pasos.length +
       (nombresPasos && nombresPasos[cortadoPrevio.paso] ? ' (' + nombresPasos[cortadoPrevio.paso] + ')' : '') + ': ' +
       (cortadoPrevio.mismo ? 'se anota que ese paso tarda al menos ' + Math.round(cortadoPrevio.minMs / 1000) + ' s, para que el planificador no lo empiece sin ese tiempo disponible.' : 'la lista de pasos cambió desde entonces, así que no se anota su duración.'));
@@ -2441,8 +2490,59 @@ function _leerPasoCortado_(props, idEjecucion, pasos, nombresPasos, durs) {
     var minMs = Math.max(CFG.PLATAFORMA_LIMITE_EJECUCION_MS - (o.t0 - o.te), 0);
     var mismo = o.p < pasos.length && o.m === _marcaDePasoDeCadena_(pasos, nombresPasos, o.p);
     if (mismo && minMs > 0) _anotarDuracionPaso_(props, idEjecucion, durs, o.p, minMs);
-    return { paso: o.p, minMs: minMs, mismo: mismo };
+    return { paso: o.p, minMs: minMs, mismo: mismo, te: o.te };
   } catch (e) { return null; }
+}
+
+/**
+ * §PF655 (5-dic-2026). Registro completo de las tandas de las cadenas por tandas, para medir qué tan seguido se cuelgan.
+ * Hasta ahora solo quedaban a la vista las ejecuciones fallidas (el archivo del 29-nov al 4-dic traía 24 cortadas y ninguna buena), así que no se podía calcular qué proporción se corta ni si
+ * las cortadas se parecían a las buenas. Cada tanda deja una fila [inicioMs, cadena, estado, segundos, pasoInicial, pasoFinal, pasoCortado]:
+ * estado C = la cadena terminó en esa tanda; S = la tanda terminó y la cadena sigue en otra; E = lanzó un error; X = la plataforma la cortó por tiempo (la anota la tanda siguiente, con pasoCortado
+ * = el paso en que iba, y 360 s). Se guardan en la propiedad TANDAS_REGISTRO las últimas TANDAS_REGISTRO_MAX_ filas (unos 50 caracteres cada una, muy por debajo de los 9 KB de una propiedad).
+ * _tandasRegistroAnotar_(props, fila): agrega la fila y recorta; _tandasRegistroLeer_(props): devuelve las filas; _tandasEstadoTexto_(estado): el nombre del estado;
+ * _tandasResumenTexto_(filas): arma el resumen por cadena (función pura, sin leer nada); verRegistroTandas() (manual) lo escribe en el registro. Un error aquí nunca detiene una cadena. [→ Contexto_Base_Web.md §PF655]
+ */
+var TANDAS_REGISTRO_MAX_ = 120;
+function _tandasRegistroLeer_(props) {
+  try {
+    var a = JSON.parse(props.getProperty('TANDAS_REGISTRO') || '[]');
+    return Array.isArray(a) ? a : [];
+  } catch (e) { return []; }
+}
+function _tandasRegistroAnotar_(props, fila) {
+  try {
+    var a = _tandasRegistroLeer_(props);
+    a.push(fila);
+    if (a.length > TANDAS_REGISTRO_MAX_) a = a.slice(a.length - TANDAS_REGISTRO_MAX_);
+    props.setProperty('TANDAS_REGISTRO', JSON.stringify(a));
+  } catch (e) { /* el registro es solo una ayuda */ }
+}
+function _tandasEstadoTexto_(estado) {
+  return { C: 'tanda completa (la cadena terminó)', S: 'tanda terminada (la cadena sigue en otra)', E: 'tanda con error', X: 'tanda CORTADA por tiempo' }[estado] || String(estado);
+}
+function _tandasResumenTexto_(filas) {
+  var lineas = [];
+  if (!filas || !filas.length) return ['Todavía no hay tandas anotadas.'];
+  var porCadena = {}, orden = [];
+  filas.forEach(function (f) {
+    var id = String(f[1]);
+    if (!porCadena[id]) { porCadena[id] = { n: 0, C: 0, S: 0, E: 0, X: 0, durs: [], cortes: {} }; orden.push(id); }
+    var c = porCadena[id];
+    c.n++;
+    c[f[2]] = (c[f[2]] || 0) + 1;
+    if (f[2] === 'X') c.cortes[f[6]] = (c.cortes[f[6]] || 0) + 1; else c.durs.push(Number(f[3]) || 0);
+  });
+  orden.forEach(function (id) {
+    var c = porCadena[id];
+    c.durs.sort(function (a, b) { return a - b; });
+    var mediana = c.durs.length ? c.durs[Math.floor((c.durs.length - 1) / 2)] : 0;
+    var maximo = c.durs.length ? c.durs[c.durs.length - 1] : 0;
+    var pasosCortados = Object.keys(c.cortes).sort(function (a, b) { return c.cortes[b] - c.cortes[a]; }).map(function (k) { return 'paso ' + k + ': ' + c.cortes[k]; });
+    lineas.push(id + ': ' + c.n + ' tanda(s); ' + c.C + ' completa(s), ' + c.S + ' que siguieron en otra, ' + c.E + ' con error y ' + c.X + ' cortada(s) por tiempo (' + Math.round(c.X * 100 / c.n) + ' %). ' +
+      'Las que no se cortaron duraron ' + mediana + ' s de mediana y ' + maximo + ' s como máximo.' + (pasosCortados.length ? ' Cortes por paso: ' + pasosCortados.join(', ') + '.' : ''));
+  });
+  return lineas;
 }
 
 /**
