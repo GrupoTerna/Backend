@@ -129,7 +129,7 @@ function doGet(e) {
 
   // Modo ?dashboard=json (24-ago-2026): mismo token y fuente que el dashboard HTML pero devuelve JSON crudo; se resuelve antes del modo HTML. [→ Contexto_Base_Web.md §38B018]
   if (e && e.parameter && e.parameter.dashboard === 'json') {
-    if (e.parameter.token !== DASHBOARD_TOKEN) {
+    if (!_igualConstante_(e.parameter.token, DASHBOARD_TOKEN)) {
       return ContentService
         .createTextOutput(JSON.stringify({ error: 'No autorizado', code: 401 }))
         .setMimeType(ContentService.MimeType.JSON);
@@ -147,7 +147,7 @@ function doGet(e) {
   }
 
   if (e && e.parameter && e.parameter.dashboard) {
-    if (e.parameter.token !== DASHBOARD_TOKEN) {
+    if (!_igualConstante_(e.parameter.token, DASHBOARD_TOKEN)) {
       return HtmlService.createHtmlOutput('<p style="font-family:sans-serif;padding:24px">🔒 No autorizado.</p>');
     }
     try {
@@ -162,7 +162,7 @@ function doGet(e) {
 
   // Endpoint de corrección de guerra (Tampermonkey, 18_CorreccionGuerra.gs): va antes del token de contactos porque usa CORRECCION_GUERRA_TOKEN. [→ Contexto_Base_Web.md §38B019]
   if (e && e.parameter && e.parameter.accion === 'listaCorreccionGuerra') {
-    if (e.parameter.token !== CORRECCION_GUERRA_TOKEN) {
+    if (!_igualConstante_(e.parameter.token, CORRECCION_GUERRA_TOKEN)) {
       return ContentService
         .createTextOutput(JSON.stringify({ error: 'No autorizado', code: 401 }))
         .setMimeType(ContentService.MimeType.JSON);
@@ -181,7 +181,7 @@ function doGet(e) {
  // Endpoint de candidatos "Nuevos" (Tampermonkey) — ver 14_Nuevos_RoyaleAPI.gs.
   // Mismo patrón que listaCorreccionGuerra, con su propio token.
   if (e && e.parameter && e.parameter.accion === 'listaNuevosRoyaleAPI') {
-    if (e.parameter.token !== NUEVOS_ROYALEAPI_TOKEN) {
+    if (!_igualConstante_(e.parameter.token, NUEVOS_ROYALEAPI_TOKEN)) {
       return ContentService
         .createTextOutput(JSON.stringify({ error: 'No autorizado', code: 401 }))
         .setMimeType(ContentService.MimeType.JSON);
@@ -204,7 +204,7 @@ function doGet(e) {
     if (esAdminValidoGet) _accesosRegistrarActividad_(e.parameter.sessionToken); // §PF602: «última actividad» del administrador, limitada a una escritura cada 2 min por sesión
   }
   if (e && e.parameter && e.parameter.accion === 'webRoster') {
-    if (e.parameter.token !== WEB_MEMBER_TOKEN) {
+    if (!_igualConstante_(e.parameter.token, WEB_MEMBER_TOKEN)) {
       return ContentService
         .createTextOutput(JSON.stringify({ error: 'No autorizado', code: 401 }))
         .setMimeType(ContentService.MimeType.JSON);
@@ -222,7 +222,7 @@ function doGet(e) {
   }
   // FASE 0 (24-ago-2026): webClanInfo, info real de los 4 clanes Terna (_webClanInfo). [→ Contexto_Base_Web.md §38B021]
   if (e && e.parameter && e.parameter.accion === 'webClanInfo') {
-    if (e.parameter.token !== WEB_MEMBER_TOKEN) {
+    if (!_igualConstante_(e.parameter.token, WEB_MEMBER_TOKEN)) {
       return ContentService
         .createTextOutput(JSON.stringify({ error: 'No autorizado', code: 401 }))
         .setMimeType(ContentService.MimeType.JSON);
@@ -240,7 +240,7 @@ function doGet(e) {
   }
   // FIX 30-ago-2026 (seguridad): webGuerraEnVivo, endpoint público de guerra.html con WEB_MEMBER_TOKEN para dejar de usar DASHBOARD_TOKEN; misma fuente _getDatosDashboard(). CORRECCIÓN 28-sep-2026: sessionToken opcional; sin sesión admin los pendientes salen sin nomMulti ni prestamo. [→ Contexto_Base_Web.md §38B022]
   if (e && e.parameter && e.parameter.accion === 'webGuerraEnVivo') {
-    if (e.parameter.token !== WEB_MEMBER_TOKEN) {
+    if (!_igualConstante_(e.parameter.token, WEB_MEMBER_TOKEN)) {
       return ContentService
         .createTextOutput(JSON.stringify({ error: 'No autorizado', code: 401 }))
         .setMimeType(ContentService.MimeType.JSON);
@@ -258,7 +258,7 @@ function doGet(e) {
   }
   // webGuerraPendientes (NUEVO 08-oct-2026): solo la lista de pendientes, para que guerra.html lea lo demás del archivo estático (GitHub) y un admin con sesión complete nomMulti/prestamo sin bajar los ~920 KB de webGuerraEnVivo. Mismo token público; sin sesión admin válida sale la versión de visitante.
   if (e && e.parameter && e.parameter.accion === 'webGuerraPendientes') {
-    if (e.parameter.token !== WEB_MEMBER_TOKEN) {
+    if (!_igualConstante_(e.parameter.token, WEB_MEMBER_TOKEN)) {
       return ContentService
         .createTextOutput(JSON.stringify({ error: 'No autorizado', code: 401 }))
         .setMimeType(ContentService.MimeType.JSON);
@@ -277,7 +277,7 @@ function doGet(e) {
   }
   // webPronosticoGuerra (19-sep-2026): techo de fame de cada clan con los mazos que le quedan (21_Pronostico_Guerra.gs); mismo token público que webGuerraEnVivo. [→ Contexto_Base_Web.md §38B023]
   if (e && e.parameter && e.parameter.accion === 'webPronosticoGuerra') {
-    if (e.parameter.token !== WEB_MEMBER_TOKEN) {
+    if (!_igualConstante_(e.parameter.token, WEB_MEMBER_TOKEN)) {
       return ContentService
         .createTextOutput(JSON.stringify({ error: 'No autorizado', code: 401 }))
         .setMimeType(ContentService.MimeType.JSON);
@@ -295,7 +295,7 @@ function doGet(e) {
   }
   // CAMBIO 28-sep-2026 (Fase 5b A): webPerfil acepta sessionToken opcional; con sesión válida una cuenta de Inactivos sale 'Inactivo', si no 'Sin registro con nosotros'. [→ Contexto_Base_Web.md §38B024]
   if (e && e.parameter && e.parameter.accion === 'webPerfil') {
-    if (e.parameter.token !== WEB_MEMBER_TOKEN) {
+    if (!_igualConstante_(e.parameter.token, WEB_MEMBER_TOKEN)) {
       return ContentService
         .createTextOutput(JSON.stringify({ error: 'No autorizado', code: 401 }))
         .setMimeType(ContentService.MimeType.JSON);
@@ -313,7 +313,7 @@ function doGet(e) {
   }
   // FASE 1 (24-ago-2026): webTorneos, listado y ganadores del más reciente. CAMBIO 28-sep-2026 (Fase 5b D, A9): se pasa {esAdmin} para decidir si el Tag de un participante oculto sale real o null. [→ Contexto_Base_Web.md §38B025]
   if (e && e.parameter && e.parameter.accion === 'webTorneos') {
-    if (e.parameter.token !== WEB_MEMBER_TOKEN) {
+    if (!_igualConstante_(e.parameter.token, WEB_MEMBER_TOKEN)) {
       return ContentService
         .createTextOutput(JSON.stringify({ error: 'No autorizado', code: 401 }))
         .setMimeType(ContentService.MimeType.JSON);
@@ -331,7 +331,7 @@ function doGet(e) {
   }
   // FASE 9 (30-ago-2026): webHistorialTorneos, top 3 de cada torneo (salón de la fama); mismo {esAdmin} que webTorneos (Fase 5b D, A9). [→ Contexto_Base_Web.md §38B026]
   if (e && e.parameter && e.parameter.accion === 'webHistorialTorneos') {
-    if (e.parameter.token !== WEB_MEMBER_TOKEN) {
+    if (!_igualConstante_(e.parameter.token, WEB_MEMBER_TOKEN)) {
       return ContentService
         .createTextOutput(JSON.stringify({ error: 'No autorizado', code: 401 }))
         .setMimeType(ContentService.MimeType.JSON);
@@ -349,7 +349,7 @@ function doGet(e) {
   }
   // FASE 10 (30-ago-2026): webRankings, top 10 de donadores/racha/torneos/victorias (_webRankings). [→ Contexto_Base_Web.md §38B027]
   if (e && e.parameter && e.parameter.accion === 'webRankings') {
-    if (e.parameter.token !== WEB_MEMBER_TOKEN) {
+    if (!_igualConstante_(e.parameter.token, WEB_MEMBER_TOKEN)) {
       return ContentService
         .createTextOutput(JSON.stringify({ error: 'No autorizado', code: 401 }))
         .setMimeType(ContentService.MimeType.JSON);
@@ -367,7 +367,7 @@ function doGet(e) {
   }
   // FASE 10 (30-ago-2026): webAniversarios, aniversarios en la Familia (_webAniversarios). [→ Contexto_Base_Web.md §38B028]
   if (e && e.parameter && e.parameter.accion === 'webAniversarios') {
-    if (e.parameter.token !== WEB_MEMBER_TOKEN) {
+    if (!_igualConstante_(e.parameter.token, WEB_MEMBER_TOKEN)) {
       return ContentService
         .createTextOutput(JSON.stringify({ error: 'No autorizado', code: 401 }))
         .setMimeType(ContentService.MimeType.JSON);
@@ -385,7 +385,7 @@ function doGet(e) {
   }
   // FASE 10 (30-ago-2026): webCompararJugadores (tag1/tag2); sessionToken opcional desde el 28-sep-2026 (Fase 5b A). [→ Contexto_Base_Web.md §38B029]
   if (e && e.parameter && e.parameter.accion === 'webCompararJugadores') {
-    if (e.parameter.token !== WEB_MEMBER_TOKEN) {
+    if (!_igualConstante_(e.parameter.token, WEB_MEMBER_TOKEN)) {
       return ContentService
         .createTextOutput(JSON.stringify({ error: 'No autorizado', code: 401 }))
         .setMimeType(ContentService.MimeType.JSON);
@@ -403,7 +403,7 @@ function doGet(e) {
   }
   // FASE 25 (02-sep-2026): webHistorialGuerraComparador, historial diario de Ataques y Fame de los dos Tags; sessionToken opcional (Fase 5b A3), sin sesión admin el lado inactivo sale vacío; `antes` opcional pide el bloque de días anterior (§PF612). [→ Contexto_Base_Web.md §38B030]
   if (e && e.parameter && e.parameter.accion === 'webHistorialGuerraComparador') {
-    if (e.parameter.token !== WEB_MEMBER_TOKEN) {
+    if (!_igualConstante_(e.parameter.token, WEB_MEMBER_TOKEN)) {
       return ContentService
         .createTextOutput(JSON.stringify({ error: 'No autorizado', code: 401 }))
         .setMimeType(ContentService.MimeType.JSON);
@@ -421,7 +421,7 @@ function doGet(e) {
   }
   // FASE 13 (07-sep-2026): webGuerraLog, histórico Temporada→Semana→Rank/Boat/Trophy desde Guerra_Logs (fallback Backup_Guerra_Logs.csv, FIX 15-sep-2026); tag opcional, uno no Terna devuelve clanes:[] (_webGuerraLog, 17_GuerraSheet.gs). [→ Contexto_Base_Web.md §38B031]
   if (e && e.parameter && e.parameter.accion === 'webGuerraLog') {
-    if (e.parameter.token !== WEB_MEMBER_TOKEN) {
+    if (!_igualConstante_(e.parameter.token, WEB_MEMBER_TOKEN)) {
       return ContentService
         .createTextOutput(JSON.stringify({ error: 'No autorizado', code: 401 }))
         .setMimeType(ContentService.MimeType.JSON);
@@ -439,7 +439,7 @@ function doGet(e) {
   }
   // webClanCopas (12-oct-2026): copas del clan por día desde Guerra_Logs, para la gráfica de clan.html; tag obligatorio y Terna (_webClanCopas). [→ Contexto_Base_Web.md §PF062]
   if (e && e.parameter && e.parameter.accion === 'webClanCopas') {
-    if (e.parameter.token !== WEB_MEMBER_TOKEN) {
+    if (!_igualConstante_(e.parameter.token, WEB_MEMBER_TOKEN)) {
       return ContentService
         .createTextOutput(JSON.stringify({ error: 'No autorizado', code: 401 }))
         .setMimeType(ContentService.MimeType.JSON);
@@ -457,7 +457,7 @@ function doGet(e) {
   }
   // webGuerraPuestosDia (19-sep-2026): puesto de cada clan Terna al cierre de cada día Jue-Dom de la última semana en Guerra_Logs; el día en curso queda en 0 y guerra.html lo toma de webPronosticoGuerra. [→ Contexto_Base_Web.md §38B032]
   if (e && e.parameter && e.parameter.accion === 'webGuerraPuestosDia') {
-    if (e.parameter.token !== WEB_MEMBER_TOKEN) {
+    if (!_igualConstante_(e.parameter.token, WEB_MEMBER_TOKEN)) {
       return ContentService
         .createTextOutput(JSON.stringify({ error: 'No autorizado', code: 401 }))
         .setMimeType(ContentService.MimeType.JSON);
@@ -475,7 +475,7 @@ function doGet(e) {
   }
   // FASE 10 (30-ago-2026): webEstadisticasCartas, top 10 de cartas más usadas; depende de PLAYERS_API_ENABLED (puede devolver top10 vacío). [→ Contexto_Base_Web.md §38B033]
   if (e && e.parameter && e.parameter.accion === 'webEstadisticasCartas') {
-    if (e.parameter.token !== WEB_MEMBER_TOKEN) {
+    if (!_igualConstante_(e.parameter.token, WEB_MEMBER_TOKEN)) {
       return ContentService
         .createTextOutput(JSON.stringify({ error: 'No autorizado', code: 401 }))
         .setMimeType(ContentService.MimeType.JSON);
@@ -493,7 +493,7 @@ function doGet(e) {
   }
   // FASE 6 (28-ago-2026): webIngresosRecientes, reemplaza la sección Torneos de index.html; sessionToken opcional (Fase 5b B): sin sesión admin no salen esRivalTemporada ni clanRivalDetectado. [→ Contexto_Base_Web.md §38B034]
   if (e && e.parameter && e.parameter.accion === 'webIngresosRecientes') {
-    if (e.parameter.token !== WEB_MEMBER_TOKEN) {
+    if (!_igualConstante_(e.parameter.token, WEB_MEMBER_TOKEN)) {
       return ContentService
         .createTextOutput(JSON.stringify({ error: 'No autorizado', code: 401 }))
         .setMimeType(ContentService.MimeType.JSON);
@@ -511,7 +511,7 @@ function doGet(e) {
   }
   // FASE 8 (30-ago-2026): webAscensosRecientes, solo Ascensos (nunca Degradaciones ni cambios de cuentas Administradoras). [→ Contexto_Base_Web.md §38B035]
   if (e && e.parameter && e.parameter.accion === 'webAscensosRecientes') {
-    if (e.parameter.token !== WEB_MEMBER_TOKEN) {
+    if (!_igualConstante_(e.parameter.token, WEB_MEMBER_TOKEN)) {
       return ContentService
         .createTextOutput(JSON.stringify({ error: 'No autorizado', code: 401 }))
         .setMimeType(ContentService.MimeType.JSON);
@@ -529,7 +529,7 @@ function doGet(e) {
   }
   // FASE 7 (29-ago-2026): webTorneosJugador, torneos de un jugador (botón Ver Torneos); sessionToken opcional (Fase 5b A3), una cuenta inactiva sin sesión admin responde torneos:[]. [→ Contexto_Base_Web.md §38B036]
   if (e && e.parameter && e.parameter.accion === 'webTorneosJugador') {
-    if (e.parameter.token !== WEB_MEMBER_TOKEN) {
+    if (!_igualConstante_(e.parameter.token, WEB_MEMBER_TOKEN)) {
       return ContentService
         .createTextOutput(JSON.stringify({ error: 'No autorizado', code: 401 }))
         .setMimeType(ContentService.MimeType.JSON);
@@ -547,7 +547,7 @@ function doGet(e) {
   }
   // NUEVO 27-sep-2026: webCofresJugador, ciclo de cofres de un jugador. CAMBIO 29-sep-2026: lee el JSON de Drive (una descarga por Tag y por día, Lima), no la API en vivo; un no admin solo ve miembros activos; admin con panel de permisos puede mandar forzar=1 (AVISO A8, 37_Web_API.gs). [→ Contexto_Base_Web.md §38B037]
   if (e && e.parameter && e.parameter.accion === 'webCofresJugador') {
-    if (e.parameter.token !== WEB_MEMBER_TOKEN) {
+    if (!_igualConstante_(e.parameter.token, WEB_MEMBER_TOKEN)) {
       return ContentService
         .createTextOutput(JSON.stringify({ error: 'No autorizado', code: 401 }))
         .setMimeType(ContentService.MimeType.JSON);
@@ -565,7 +565,7 @@ function doGet(e) {
   }
   // NUEVO 27-sep-2026: webBattlelogJugador, batallas recientes de un jugador. El comentario original decía que llamaba en vivo a la API; desde el 29-sep-2026 lee el JSON de Drive igual que webCofresJugador (ver nota en el .md). [→ Contexto_Base_Web.md §38B038]
   if (e && e.parameter && e.parameter.accion === 'webBattlelogJugador') {
-    if (e.parameter.token !== WEB_MEMBER_TOKEN) {
+    if (!_igualConstante_(e.parameter.token, WEB_MEMBER_TOKEN)) {
       return ContentService
         .createTextOutput(JSON.stringify({ error: 'No autorizado', code: 401 }))
         .setMimeType(ContentService.MimeType.JSON);
@@ -1181,7 +1181,7 @@ function doGet(e) {
   }
 
   // 1. Validar token
-  if (!e || !e.parameter || e.parameter.token !== CONTACTOS_TOKEN) {
+  if (!e || !e.parameter || !_igualConstante_(e.parameter.token, CONTACTOS_TOKEN)) {
     return ContentService
       .createTextOutput(JSON.stringify({ error: 'No autorizado', code: 401 }))
       .setMimeType(ContentService.MimeType.JSON);
@@ -1723,7 +1723,7 @@ function doPost(e) {
 
   // Endpoint de corrección de guerra (Tampermonkey, ver 18_CorreccionGuerra.gs): se resuelve ANTES de parsear el payload de Meta (que llega sin query string), así que solo entra con ?accion=corregirGuerra&token=... [→ Contexto_Base_Web.md §38B094]
   if (e && e.parameter && e.parameter.accion === 'corregirGuerra') {
-    if (e.parameter.token !== CORRECCION_GUERRA_TOKEN) {
+    if (!_igualConstante_(e.parameter.token, CORRECCION_GUERRA_TOKEN)) {
       return ContentService
         .createTextOutput(JSON.stringify({ error: 'No autorizado', code: 401 }))
         .setMimeType(ContentService.MimeType.JSON);
@@ -1775,7 +1775,7 @@ function doPost(e) {
   }
   // Endpoint 'resumenElegidos' (Tampermonkey, los cuatro botones; 21-nov-2026, §PF555): guarda el registro final del botón (payload.boton) en su propio CSV de CSV/Tampermonkey; ver _guardarResumenTampermonkey_() en 18_CorreccionGuerra.gs. Sin payload.boton se asume 'Elegidos' (v3.37).
   if (e && e.parameter && e.parameter.accion === 'resumenElegidos') {
-    if (e.parameter.token !== CORRECCION_GUERRA_TOKEN) {
+    if (!_igualConstante_(e.parameter.token, CORRECCION_GUERRA_TOKEN)) {
       return ContentService
         .createTextOutput(JSON.stringify({ error: 'No autorizado', code: 401 }))
         .setMimeType(ContentService.MimeType.JSON);
@@ -1795,7 +1795,7 @@ function doPost(e) {
   }
   // Endpoint de importación 'Nuevos' (Tampermonkey); ver 14_Nuevos_RoyaleAPI.gs. [→ Contexto_Base_Web.md §38B096]
   if (e && e.parameter && e.parameter.accion === 'importarNuevos') {
-    if (e.parameter.token !== NUEVOS_ROYALEAPI_TOKEN) {
+    if (!_igualConstante_(e.parameter.token, NUEVOS_ROYALEAPI_TOKEN)) {
       return ContentService
         .createTextOutput(JSON.stringify({ error: 'No autorizado', code: 401 }))
         .setMimeType(ContentService.MimeType.JSON);
@@ -1818,7 +1818,7 @@ function doPost(e) {
   }
     // Endpoint del histórico de Guerra por jugador (Tampermonkey); ver 20_HistorialGuerraJugador.gs; mismo patrón de token + payload por lotes que 'importarNuevos'. [→ Contexto_Base_Web.md §38B098]
   if (e && e.parameter && e.parameter.accion === 'historialGuerra') {
-    if (e.parameter.token !== HISTORIAL_GUERRA_TOKEN) {
+    if (!_igualConstante_(e.parameter.token, HISTORIAL_GUERRA_TOKEN)) {
       return ContentService
         .createTextOutput(JSON.stringify({ error: 'No autorizado', code: 401 }))
         .setMimeType(ContentService.MimeType.JSON);
@@ -1839,7 +1839,7 @@ function doPost(e) {
   }
   // Endpoint 'trofeosLogGuerra' (Tampermonkey, fase Log; 04-nov-2026): guarda en CSV/Tampermonkey/Trofeos_Guerra_RoyaleAPI.csv los trofeos, el puesto y los barcos por semana de la tabla resumen de /war/log y los compara con Guerra_Logs (_aplicarTrofeosLogRoyaleApi, 17_GuerraSheet.gs); mismo token que 'historialGuerra'. [→ Contexto_Base_Web.md §PF362]
   if (e && e.parameter && e.parameter.accion === 'trofeosLogGuerra') {
-    if (e.parameter.token !== HISTORIAL_GUERRA_TOKEN) {
+    if (!_igualConstante_(e.parameter.token, HISTORIAL_GUERRA_TOKEN)) {
       return ContentService
         .createTextOutput(JSON.stringify({ error: 'No autorizado', code: 401 }))
         .setMimeType(ContentService.MimeType.JSON);
@@ -1860,7 +1860,7 @@ function doPost(e) {
   }
   // Endpoint 'tagsSinPerfil' (Tampermonkey, fases que visitan perfiles; 18-nov-2026, §PF507): Tampermonkey vio la página 404 de RoyaleAPI («Player tag … not found») y manda los tags; se registran en CSV/Tampermonkey/Tags_Sin_Perfil.csv y JSON/RoyaleAPI/Sin_Perfil/Tags_Sin_Perfil.json sin pisar lo confirmado a mano, ver _aplicarTagsSinPerfil_() en 20_HistorialGuerraJugador.gs. Usa HISTORIAL_GUERRA_TOKEN porque esas fases ya lo piden. [→ Contexto_Base_Web.md §PF507]
   if (e && e.parameter && e.parameter.accion === 'tagsSinPerfil') {
-    if (e.parameter.token !== HISTORIAL_GUERRA_TOKEN) {
+    if (!_igualConstante_(e.parameter.token, HISTORIAL_GUERRA_TOKEN)) {
       return ContentService
         .createTextOutput(JSON.stringify({ error: 'No autorizado', code: 401 }))
         .setMimeType(ContentService.MimeType.JSON);
@@ -1881,7 +1881,7 @@ function doPost(e) {
   }
   // Endpoint 'lecturasRiverRace' (Tampermonkey, fase riverrace del flujo de corrección; 25-nov-2026, §PF584 punto 13): guarda en Lecturas_RiverRace.csv lo leído de la página River Race, ex-miembros incluidos. Mismo token que el histórico. Solo guarda; no toca las hojas.
   if (e && e.parameter && e.parameter.accion === 'lecturasRiverRace') {
-    if (e.parameter.token !== HISTORIAL_GUERRA_TOKEN) {
+    if (!_igualConstante_(e.parameter.token, HISTORIAL_GUERRA_TOKEN)) {
       return ContentService
         .createTextOutput(JSON.stringify({ error: 'No autorizado', code: 401 }))
         .setMimeType(ContentService.MimeType.JSON);
@@ -1903,7 +1903,7 @@ function doPost(e) {
   }
   // Endpoint 'Verificar Semana en Curso' (fase race, Tampermonkey; ver 19_CorreccionRiverRace.gs): nunca escribe directo sobre Guerra/Control_2, solo deja discrepancias pendientes de aprobación manual (aprobarCorreccionesRiverRacePendientes()). [→ Contexto_Base_Web.md §38B099]
   if (e && e.parameter && e.parameter.accion === 'verificarSemanaActual') {
-    if (e.parameter.token !== VERIFICAR_RIVERRACE_TOKEN) {
+    if (!_igualConstante_(e.parameter.token, VERIFICAR_RIVERRACE_TOKEN)) {
       return ContentService
         .createTextOutput(JSON.stringify({ error: 'No autorizado', code: 401 }))
         .setMimeType(ContentService.MimeType.JSON);
