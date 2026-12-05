@@ -1189,13 +1189,19 @@ function _indiceClanesCorrerProgramado_() {
   INDICE_CLANES_T0_EJECUCION_ = Date.now(); // §PF629
   var props = PropertiesService.getScriptProperties();
   // §PF286 punto 43 (21-nov-2026): el índice NO corre mientras dura una reenumeración. Una pasada en medio leería numeración vieja y, como la lectura nueva pisa la temporada interna de cada semana, devolvería esa numeración a los archivos de clan ya reenumerados. Se retiran la continuación y el activador de seguridad; la próxima corrida semanal (martes) lo retoma. [→ Contexto_Base_Web.md §PF286]
-  if (_reenumClanesExternosPendiente_()) { // 22-nov-2026: ver _reenumClanesExternosPendiente_() (47_Migraciones.gs)
+  var tMedPre_ = _medidorEmpieza_('Índice de clanes: comprobar si hay reenumeración pendiente'); // PF662: el 1-dic 9:33 pasaron 81 s antes de la línea «Pasada 5 … empieza» y ninguna línea decía en qué
+  var hayReenumPend_ = _reenumClanesExternosPendiente_();
+  _medidorTermina_('Índice de clanes: comprobar si hay reenumeración pendiente', tMedPre_, hayReenumPend_ ? 'hay' : 'no hay');
+  if (hayReenumPend_) { // 22-nov-2026: ver _reenumClanesExternosPendiente_() (47_Migraciones.gs)
     try { _borrarTriggersDeContinuacion(INDICE_CLANES_HANDLER_CONT); } catch (ePend) { /* sin activador que retirar */ }
     props.deleteProperty(INDICE_CLANES_CONT_PROP);
     Logger.log('[IndiceClanes] Pasada omitida: hay archivos de Clanes_Externos aplazados de la reenumeración. Se retoma cuando termine reenumerarClanesExternosPendientes().');
     return;
   }
-  if (_bloquearSiReenumerando_('_indiceClanesCorrerProgramado_')) {
+  tMedPre_ = _medidorEmpieza_('Índice de clanes: comprobar si hay reenumeración en curso'); // PF662
+  var reenumEnCurso_ = _bloquearSiReenumerando_('_indiceClanesCorrerProgramado_');
+  _medidorTermina_('Índice de clanes: comprobar si hay reenumeración en curso', tMedPre_, reenumEnCurso_ ? 'en curso' : 'no hay');
+  if (reenumEnCurso_) {
     try { _borrarTriggersDeContinuacion(INDICE_CLANES_HANDLER_CONT); } catch (eBloq) { /* sin activador que retirar */ }
     props.deleteProperty(INDICE_CLANES_CONT_PROP);
     Logger.log('[IndiceClanes] Pasada omitida por la reenumeración en curso; el índice se retoma en la próxima corrida semanal.');
