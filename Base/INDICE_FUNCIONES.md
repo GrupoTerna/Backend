@@ -1994,7 +1994,7 @@ Ninguno.
 | `_tiemposLeerProp_` | función | 42_Web_TiemposActualizacion.gs | 169 |  |
 | `_tiemposMensajesWeb_` | función | 42_Web_TiemposActualizacion.gs | 129 |  |
 | `_tocaProtegida_` | función | 05_Backup_CSV.gs | 2110 |  |
-| `_tokenPeticion_` | función | 38_Web_Endpoints.gs | 2143 | Contexto_Base_Web.md §PF653 |
+| `_tokenPeticion_` | función | 38_Web_Endpoints.gs | 2144 | Contexto_Base_Web.md §PF653 |
 | `_topNTrasResoluciones` | función | 26_Torneos_Core.gs | 2807 | Contexto_Base_Web.md §26B269 |
 | `_totalesSemanaDesdeAcumulados` | función | 28_Torneos_Docs.gs | 920 | Contexto_Base_Web.md §28B080 |
 | `_totSemanaPorDias_` | función | 57_ReconstruirSemanaPorDias.gs | 141 |  |
@@ -2283,14 +2283,14 @@ Ninguno.
 | `_webIngresosRecientes` | función | 37_Web_API.gs | 2094 | Contexto_Base_Web.md §37B255 |
 | `_webIngresosRecientesCalcular` | función | 37_Web_API.gs | 2110 |  |
 | `_webInsigniasBloqueadas` | función | 37_Web_API.gs | 3364 | Contexto_Base_Web.md §37B088 |
-| `_webLeerConMedida_` | función | 38_Web_Endpoints.gs | 2053 | Contexto_Base_Web.md §PF651 |
+| `_webLeerConMedida_` | función | 38_Web_Endpoints.gs | 2054 | Contexto_Base_Web.md §PF651 |
 | `_webLeerDirectorioComoDC` | función | 37_Web_API.gs | 1539 | Contexto_Base_Web.md §37B050 |
-| `_webLeerError_` | función | 38_Web_Endpoints.gs | 2024 |  |
+| `_webLeerError_` | función | 38_Web_Endpoints.gs | 2025 |  |
 | `_webLeerPorPost_` | función | 38_Web_Endpoints.gs | 1959 | Contexto_Base_Web.md §PF651 |
-| `_webLeerUna_` | función | 38_Web_Endpoints.gs | 2031 | Contexto_Base_Web.md §PF651 |
+| `_webLeerUna_` | función | 38_Web_Endpoints.gs | 2032 | Contexto_Base_Web.md §PF651 |
 | `_webLeerVariasPorPost_` | función | 38_Web_Endpoints.gs | 1970 |  |
-| `_webLoginRateLimitExcedido` | función | 38_Web_Endpoints.gs | 2093 | Contexto_Base_Web.md §38B012 |
-| `_webLoginRateLimitLimpiar_` | función | 38_Web_Endpoints.gs | 2125 | Contexto_Base_Web.md §PF653 |
+| `_webLoginRateLimitExcedido` | función | 38_Web_Endpoints.gs | 2094 | Contexto_Base_Web.md §38B012 |
+| `_webLoginRateLimitLimpiar_` | función | 38_Web_Endpoints.gs | 2126 | Contexto_Base_Web.md §PF653 |
 | `_webLogrosCsvPrimero` | función | 34_Logros.gs | 269 | Contexto_Base_Web.md §34B008 |
 | `_webManualArchivoVigente_` | función | 37_Web_API.gs | 1186 |  |
 | `_webManualArmarDoc` | función | 37_Web_API.gs | 1217 | Contexto_Base_Web.md §PF607, §PF620 |
@@ -2341,10 +2341,10 @@ Ninguno.
 | `_webPronosticoGuerra` | función | 21_Pronostico_Guerra.gs | 201 | Contexto_Base_Web.md §21B028 |
 | `_webPuedeVerCofresBattlelog` | función | 37_Web_API.gs | 4188 | Contexto_Base_Web.md §37B280 |
 | `_webRankings` | función | 37_Web_API.gs | 1872 | Contexto_Base_Web.md §37B165 |
-| `_webRateLimitExcedido` | función | 38_Web_Endpoints.gs | 2068 | Contexto_Base_Web.md §38B009 |
+| `_webRateLimitExcedido` | función | 38_Web_Endpoints.gs | 2069 | Contexto_Base_Web.md §38B009 |
 | `_webResolverArenaEsEnProgreso` | función | 35_ProgresoEventos.gs | 206 | Contexto_Base_Web.md §35B008 |
-| `_webRespuesta429` | función | 38_Web_Endpoints.gs | 2086 | Contexto_Base_Web.md §38B010 |
-| `_webRespuesta429Login` | función | 38_Web_Endpoints.gs | 2136 | Contexto_Base_Web.md §38B013 |
+| `_webRespuesta429` | función | 38_Web_Endpoints.gs | 2087 | Contexto_Base_Web.md §38B010 |
+| `_webRespuesta429Login` | función | 38_Web_Endpoints.gs | 2137 | Contexto_Base_Web.md §38B013 |
 | `_webRoster` | función | 37_Web_API.gs | 1716 | Contexto_Base_Web.md §37B041 |
 | `_webRosterCalcular` | función | 37_Web_API.gs | 1720 |  |
 | `_webSelloCredencialAdmin_` | función | 37_Web_API.gs | 328 |  |

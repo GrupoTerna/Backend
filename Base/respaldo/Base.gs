@@ -36,7 +36,7 @@ AVISO PARA CUALQUIER IA O PERSONA QUE EDITE ESTE PROYECTO:
    y es más difícil de manejar en archivos largos.
 */
 
-/* CÓDIGO CONSOLIDADO GENERADO EL 05/12/2026 10:17:14 */
+/* CÓDIGO CONSOLIDADO GENERADO EL 05/12/2026 10:52:53 */
 
 
 
@@ -72970,14 +72970,15 @@ function _leerProtegidoPorPost_(e) {
       return _webLeerError_('Acción de lectura no válida.', 400);
     }
     var origenProt = (payloadProt.params && typeof payloadProt.params === 'object' && !Array.isArray(payloadProt.params)) ? payloadProt.params : {};
-    var parametrosProt = { token: (typeof payloadProt.token === 'string') ? payloadProt.token : '' };
+    var parametrosProt = {};
     if (accionProt !== 'contactos') parametrosProt.accion = accionProt;
     LEER_PROTEGIDO_ACCIONES_[accionProt].forEach(function (clave) {
       var valorProt = origenProt[clave];
       var tipoProt = typeof valorProt;
       if (tipoProt === 'string' || tipoProt === 'number' || tipoProt === 'boolean') parametrosProt[clave] = String(valorProt);
     });
-    return doGet({ parameter: parametrosProt });
+    // El token va en el evento (lo lee _tokenPeticion_), no en parameter: por URL ya no se acepta (§PF653 punto 5, paso 2).
+    return doGet({ parameter: parametrosProt, _tokenCuerpo_: (typeof payloadProt.token === 'string') ? payloadProt.token : '' });
   } catch (errProt) {
     Logger.log('[Web] Error interno en leerProtegido: ' + errProt.toString());
     return _webLeerError_('Ocurrió un error interno. Si el problema persiste, avisa al administrador.', 500);
@@ -73103,9 +73104,8 @@ function _webRespuesta429Login() {
     .setMimeType(ContentService.MimeType.JSON);
 }
 
-// _tokenPeticion_(e): §PF653 punto 5 (paso 1). Devuelve el token de la petición: el de la URL (?token=, como hasta ahora) y, si no viene, el campo 'token' del cuerpo JSON de un POST, para que los clientes puedan dejar de ponerlo en la URL (historial, registros y Referer). El cuerpo se lee una sola vez por petición (queda en e._tokenCuerpo_). Devuelve '' si no hay; quien compara debe seguir usando _igualConstante_() contra un secreto no vacío. [→ Contexto_Base_Web.md §PF653]
+// _tokenPeticion_(e): §PF653 punto 5. Devuelve el token de la petición: solo el del cuerpo JSON de un POST (campo 'token'), o el que _leerProtegidoPorPost_() deja en e._tokenCuerpo_; desde el paso 2 (5-dic-2026) ya NO se lee de la URL (?token=), para que no quede en historial, registros ni Referer: un ?token= recibe 401. El cuerpo se lee una sola vez por petición (queda en e._tokenCuerpo_, que un cliente no puede poner: no viaja en la petición). Devuelve '' si no hay; quien compara debe seguir usando _igualConstante_() contra un secreto no vacío. DASHBOARD_TOKEN y WEB_MEMBER_TOKEN no pasan por aquí (siguen por URL, a propósito). [→ Contexto_Base_Web.md §PF653]
 function _tokenPeticion_(e) {
-  if (e && e.parameter && e.parameter.token) return e.parameter.token;
   if (!e) return '';
   if (typeof e._tokenCuerpo_ === 'string') return e._tokenCuerpo_;
   var tokenCuerpo = '';
