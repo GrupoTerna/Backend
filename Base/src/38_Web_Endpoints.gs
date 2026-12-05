@@ -1308,7 +1308,7 @@ function doPost(e) {
   if (e && e.parameter && e.parameter.accion === 'webAdminVetarClan') {
     try {
       var payloadVetarClan = JSON.parse(e.postData.contents);
-      var resultadoVetarClan = _webAdminVetarClan(payloadVetarClan && payloadVetarClan.sessionToken, payloadVetarClan && payloadVetarClan.datos);
+      var resultadoVetarClan = _webConTurnoEscritura_(payloadVetarClan && payloadVetarClan.sessionToken, 'webAdminVetarClan', function () { return _webAdminVetarClan(payloadVetarClan && payloadVetarClan.sessionToken, payloadVetarClan && payloadVetarClan.datos); });
       return ContentService
         .createTextOutput(JSON.stringify(resultadoVetarClan))
         .setMimeType(ContentService.MimeType.JSON);
@@ -1323,7 +1323,7 @@ function doPost(e) {
   if (e && e.parameter && e.parameter.accion === 'webAdminVetar') {
     try {
       var payloadVetar = JSON.parse(e.postData.contents);
-      var resultadoVetar = _webAdminVetar(payloadVetar && payloadVetar.sessionToken, payloadVetar && payloadVetar.datos);
+      var resultadoVetar = _webConTurnoEscritura_(payloadVetar && payloadVetar.sessionToken, 'webAdminVetar', function () { return _webAdminVetar(payloadVetar && payloadVetar.sessionToken, payloadVetar && payloadVetar.datos); });
       return ContentService
         .createTextOutput(JSON.stringify(resultadoVetar))
         .setMimeType(ContentService.MimeType.JSON);
@@ -1353,10 +1353,10 @@ function doPost(e) {
   if (e && e.parameter && e.parameter.accion === 'webAdminEditarAutorAscenso') {
     try {
       var payloadEditAutorAsc = JSON.parse(e.postData.contents);
-      var resultadoEditAutorAsc = _webAdminEditarAutorAscenso(
+      var resultadoEditAutorAsc = _webConTurnoEscritura_(payloadEditAutorAsc && payloadEditAutorAsc.sessionToken, 'webAdminEditarAutorAscenso', function () { return _webAdminEditarAutorAscenso(
         payloadEditAutorAsc && payloadEditAutorAsc.sessionToken,
         payloadEditAutorAsc && payloadEditAutorAsc.datos
-      );
+      ); });
       return ContentService
         .createTextOutput(JSON.stringify(resultadoEditAutorAsc))
         .setMimeType(ContentService.MimeType.JSON);
@@ -1371,7 +1371,7 @@ function doPost(e) {
   if (e && e.parameter && e.parameter.accion === 'webPermisosGuardar') {
     try {
       var payloadPermisos = JSON.parse(e.postData.contents);
-      var resultadoPermisos = _webPermisosGuardar(payloadPermisos && payloadPermisos.sessionToken, payloadPermisos && payloadPermisos.datos);
+      var resultadoPermisos = _webConTurnoEscritura_(payloadPermisos && payloadPermisos.sessionToken, 'webPermisosGuardar', function () { return _webPermisosGuardar(payloadPermisos && payloadPermisos.sessionToken, payloadPermisos && payloadPermisos.datos); });
       return ContentService
         .createTextOutput(JSON.stringify(resultadoPermisos))
         .setMimeType(ContentService.MimeType.JSON);
@@ -1401,7 +1401,7 @@ function doPost(e) {
   if (e && e.parameter && e.parameter.accion === 'webAdminTorneoRegistrar') {
     try {
       var payloadTReg = JSON.parse(e.postData.contents);
-      var resultadoTReg = _webAdminTorneoRegistrar(
+      var resultadoTReg = _webConTurnoEscritura_(payloadTReg && payloadTReg.sessionToken, 'webAdminTorneoRegistrar', function () { return _webAdminTorneoRegistrar(
         payloadTReg && payloadTReg.sessionToken,
         payloadTReg && payloadTReg.link,
         payloadTReg && payloadTReg.fecha,
@@ -1414,7 +1414,7 @@ function doPost(e) {
         payloadTReg && payloadTReg.tagOrg,
         payloadTReg && payloadTReg.clanOrg,
         payloadTReg && payloadTReg.clanTagOrg
-      );
+      ); });
       return ContentService
         .createTextOutput(JSON.stringify(resultadoTReg))
         .setMimeType(ContentService.MimeType.JSON);
@@ -1429,7 +1429,7 @@ function doPost(e) {
   if (e && e.parameter && e.parameter.accion === 'webAdminTorneoPlanificarGuardar') {
     try {
       var payloadTPlan = JSON.parse(e.postData.contents);
-      var resultadoTPlan = _webAdminTorneoPlanificarGuardar(
+      var resultadoTPlan = _webConTurnoEscritura_(payloadTPlan && payloadTPlan.sessionToken, 'webAdminTorneoPlanificarGuardar', function () { return _webAdminTorneoPlanificarGuardar(
         payloadTPlan && payloadTPlan.sessionToken,
         payloadTPlan && payloadTPlan.fecha,
         payloadTPlan && payloadTPlan.hora,
@@ -1442,7 +1442,7 @@ function doPost(e) {
         payloadTPlan && payloadTPlan.tagOrg,
         payloadTPlan && payloadTPlan.clanOrg,
         payloadTPlan && payloadTPlan.clanTagOrg
-      );
+      ); });
       return ContentService
         .createTextOutput(JSON.stringify(resultadoTPlan))
         .setMimeType(ContentService.MimeType.JSON);
@@ -1457,7 +1457,7 @@ function doPost(e) {
   if (e && e.parameter && e.parameter.accion === 'webAdminTorneoModificar') {
     try {
       var payloadTMod = JSON.parse(e.postData.contents);
-      var resultadoTMod = _webAdminTorneoModificar(
+      var resultadoTMod = _webConTurnoEscritura_(payloadTMod && payloadTMod.sessionToken, 'webAdminTorneoModificar', function () { return _webAdminTorneoModificar(
         payloadTMod && payloadTMod.sessionToken,
         payloadTMod && payloadTMod.id,
         payloadTMod && payloadTMod.fecha,
@@ -1473,7 +1473,7 @@ function doPost(e) {
         payloadTMod && payloadTMod.clanTagOrg,
         payloadTMod && payloadTMod.link,
         payloadTMod && payloadTMod.tipoTorneo
-      );
+      ); });
       return ContentService
         .createTextOutput(JSON.stringify(resultadoTMod))
         .setMimeType(ContentService.MimeType.JSON);
@@ -1488,7 +1488,7 @@ function doPost(e) {
   if (e && e.parameter && e.parameter.accion === 'webAdminSorteoRegistrar') {
     try {
       var payloadSReg = JSON.parse(e.postData.contents);
-      var resultadoSReg = _webAdminSorteoRegistrar(
+      var resultadoSReg = _webConTurnoEscritura_(payloadSReg && payloadSReg.sessionToken, 'webAdminSorteoRegistrar', function () { return _webAdminSorteoRegistrar(
         payloadSReg && payloadSReg.sessionToken,
         payloadSReg && payloadSReg.fecha,
         payloadSReg && payloadSReg.hora,
@@ -1500,7 +1500,7 @@ function doPost(e) {
         payloadSReg && payloadSReg.tagOrg,
         payloadSReg && payloadSReg.clanOrg,
         payloadSReg && payloadSReg.clanTagOrg
-      );
+      ); });
       return ContentService
         .createTextOutput(JSON.stringify(resultadoSReg))
         .setMimeType(ContentService.MimeType.JSON);
@@ -1515,7 +1515,7 @@ function doPost(e) {
   if (e && e.parameter && e.parameter.accion === 'webAdminSorteoPlanificarGuardar') {
     try {
       var payloadSPlan = JSON.parse(e.postData.contents);
-      var resultadoSPlan = _webAdminSorteoPlanificarGuardar(
+      var resultadoSPlan = _webConTurnoEscritura_(payloadSPlan && payloadSPlan.sessionToken, 'webAdminSorteoPlanificarGuardar', function () { return _webAdminSorteoPlanificarGuardar(
         payloadSPlan && payloadSPlan.sessionToken,
         payloadSPlan && payloadSPlan.fecha,
         payloadSPlan && payloadSPlan.hora,
@@ -1528,7 +1528,7 @@ function doPost(e) {
         payloadSPlan && payloadSPlan.tagOrg,
         payloadSPlan && payloadSPlan.clanOrg,
         payloadSPlan && payloadSPlan.clanTagOrg
-      );
+      ); });
       return ContentService
         .createTextOutput(JSON.stringify(resultadoSPlan))
         .setMimeType(ContentService.MimeType.JSON);
@@ -1543,7 +1543,7 @@ function doPost(e) {
   if (e && e.parameter && e.parameter.accion === 'webAdminSorteoModificar') {
     try {
       var payloadSMod = JSON.parse(e.postData.contents);
-      var resultadoSMod = _webAdminSorteoModificar(
+      var resultadoSMod = _webConTurnoEscritura_(payloadSMod && payloadSMod.sessionToken, 'webAdminSorteoModificar', function () { return _webAdminSorteoModificar(
         payloadSMod && payloadSMod.sessionToken,
         payloadSMod && payloadSMod.id,
         payloadSMod && payloadSMod.fecha,
@@ -1558,7 +1558,7 @@ function doPost(e) {
         payloadSMod && payloadSMod.clanOrg,
         payloadSMod && payloadSMod.clanTagOrg,
         payloadSMod && payloadSMod.tipoSorteo
-      );
+      ); });
       return ContentService
         .createTextOutput(JSON.stringify(resultadoSMod))
         .setMimeType(ContentService.MimeType.JSON);
@@ -1573,10 +1573,10 @@ function doPost(e) {
   if (e && e.parameter && e.parameter.accion === 'webAdminTorneoResolucionGuardar') {
     try {
       var payloadTRes = JSON.parse(e.postData.contents);
-      var resultadoTRes = _webAdminTorneoResolucionGuardar(
+      var resultadoTRes = _webConTurnoEscritura_(payloadTRes && payloadTRes.sessionToken, 'webAdminTorneoResolucionGuardar', function () { return _webAdminTorneoResolucionGuardar(
         payloadTRes && payloadTRes.sessionToken,
         payloadTRes && payloadTRes.datos
-      );
+      ); });
       return ContentService
         .createTextOutput(JSON.stringify(resultadoTRes))
         .setMimeType(ContentService.MimeType.JSON);
@@ -1591,10 +1591,10 @@ function doPost(e) {
   if (e && e.parameter && e.parameter.accion === 'webCRListaGuardar') {
     try {
       var payloadCRG = JSON.parse(e.postData.contents);
-      var resultadoCRG = _webCRListaGuardar(
+      var resultadoCRG = _webConTurnoEscritura_(payloadCRG && payloadCRG.sessionToken, 'webCRListaGuardar', function () { return _webCRListaGuardar(
         payloadCRG && payloadCRG.sessionToken,
         payloadCRG && payloadCRG.datos
-      );
+      ); });
       if (resultadoCRG && resultadoCRG.ok) _webCRListaRefrescarDocs_(resultadoCRG.idAscenso, resultadoCRG.idDescenso); // PF286
       return ContentService
         .createTextOutput(JSON.stringify(resultadoCRG))
@@ -1610,7 +1610,7 @@ function doPost(e) {
   if (e && e.parameter && e.parameter.accion === 'webCRListaVerificarYMarcar') {
     try {
       var payloadCRVM = JSON.parse(e.postData.contents);
-      var resultadoCRVM = _webCRListaVerificarYMarcar(payloadCRVM && payloadCRVM.sessionToken, payloadCRVM && payloadCRVM.idAscenso);
+      var resultadoCRVM = _webConTurnoEscritura_(payloadCRVM && payloadCRVM.sessionToken, 'webCRListaVerificarYMarcar', function () { return _webCRListaVerificarYMarcar(payloadCRVM && payloadCRVM.sessionToken, payloadCRVM && payloadCRVM.idAscenso); });
       // Los documentos de cambio de rango leen los «Realizado»: si se marcó algo y la corrida es la del par vigente, se actualizan.
       if (resultadoCRVM && resultadoCRVM.ok && resultadoCRVM.marcadas && resultadoCRVM.marcadas.length && resultadoCRVM.parId) {
         _webCRListaRefrescarDocs_(resultadoCRVM.parId, 'D_' + String(resultadoCRVM.parId).slice(2));
@@ -1629,11 +1629,11 @@ function doPost(e) {
   if (e && e.parameter && e.parameter.accion === 'webCRListaGenerarPropuestas') {
     try {
       var payloadCRGP = JSON.parse(e.postData.contents);
-      var resultadoCRGP = _webCRListaGenerarPropuestas(
+      var resultadoCRGP = _webConTurnoEscritura_(payloadCRGP && payloadCRGP.sessionToken, 'webCRListaGenerarPropuestas', function () { return _webCRListaGenerarPropuestas(
         payloadCRGP && payloadCRGP.sessionToken,
         payloadCRGP && payloadCRGP.idAscenso,
         payloadCRGP && payloadCRGP.idDescenso
-      );
+      ); });
       if (resultadoCRGP && resultadoCRGP.ok) _webCRListaRefrescarDocs_(payloadCRGP.idAscenso, payloadCRGP.idDescenso); // PF286
       return ContentService
         .createTextOutput(JSON.stringify(resultadoCRGP))
@@ -1649,11 +1649,11 @@ function doPost(e) {
   if (e && e.parameter && e.parameter.accion === 'webAdminVigenteGuardar') {
     try {
       var payloadVIG = JSON.parse(e.postData.contents);
-      var resultadoVIG = _webAdminVigenteGuardar(
+      var resultadoVIG = _webConTurnoEscritura_(payloadVIG && payloadVIG.sessionToken, 'webAdminVigenteGuardar', function () { return _webAdminVigenteGuardar(
         payloadVIG && payloadVIG.sessionToken,
         payloadVIG && payloadVIG.categoria,
         payloadVIG && payloadVIG.id
-      );
+      ); });
       return ContentService
         .createTextOutput(JSON.stringify(resultadoVIG))
         .setMimeType(ContentService.MimeType.JSON);
@@ -1668,11 +1668,11 @@ function doPost(e) {
   if (e && e.parameter && e.parameter.accion === 'webAdminMarcarVistoEnGrupo') {
     try {
       var payloadMVG = JSON.parse(e.postData.contents);
-      var resultadoMVG = _webAdminMarcarVistoEnGrupo(
+      var resultadoMVG = _webConTurnoEscritura_(payloadMVG && payloadMVG.sessionToken, 'webAdminMarcarVistoEnGrupo', function () { return _webAdminMarcarVistoEnGrupo(
         payloadMVG && payloadMVG.sessionToken,
         payloadMVG && payloadMVG.tag,
         payloadMVG && payloadMVG.nombre
-      );
+      ); });
       return ContentService
         .createTextOutput(JSON.stringify(resultadoMVG))
         .setMimeType(ContentService.MimeType.JSON);
@@ -1687,10 +1687,10 @@ function doPost(e) {
   if (e && e.parameter && e.parameter.accion === 'webAdminSorteoResolucionGuardar') {
     try {
       var payloadSRes = JSON.parse(e.postData.contents);
-      var resultadoSRes = _webAdminSorteoResolucionGuardar(
+      var resultadoSRes = _webConTurnoEscritura_(payloadSRes && payloadSRes.sessionToken, 'webAdminSorteoResolucionGuardar', function () { return _webAdminSorteoResolucionGuardar(
         payloadSRes && payloadSRes.sessionToken,
         payloadSRes && payloadSRes.datos
-      );
+      ); });
       return ContentService
         .createTextOutput(JSON.stringify(resultadoSRes))
         .setMimeType(ContentService.MimeType.JSON);
@@ -1705,11 +1705,11 @@ function doPost(e) {
   if (e && e.parameter && e.parameter.accion === 'webAdminSorteoActualizarDocGanadores') {
     try {
       var payloadSDoc = JSON.parse(e.postData.contents);
-      var resultadoSDoc = _webAdminSorteoActualizarDocGanadores(
+      var resultadoSDoc = _webConTurnoEscritura_(payloadSDoc && payloadSDoc.sessionToken, 'webAdminSorteoActualizarDocGanadores', function () { return _webAdminSorteoActualizarDocGanadores(
         payloadSDoc && payloadSDoc.sessionToken,
         payloadSDoc && payloadSDoc.extra,
         !!(payloadSDoc && payloadSDoc.descargar)
-      );
+      ); });
       return ContentService
         .createTextOutput(JSON.stringify(resultadoSDoc))
         .setMimeType(ContentService.MimeType.JSON);
@@ -2119,6 +2119,87 @@ function _igualConstante_(a, b) {
     dif |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0);
   }
   return dif === 0;
+}
+
+// ----- §PF653 punto 8: turno de escritura de las acciones de administrador -----
+// Dos administradores que guardan a la vez (torneos, sorteos, cambios de rango, permisos, vetos...) leían la hoja, modificaban y escribían sin que nada los ordenara, y el segundo podía pisar al primero. El turno los pone en fila. NO retiene LockService durante la acción: las cadenas programadas (runGuerra, runAll...) toman ese mismo bloqueo unos segundos para registrarse y una acción web larga las haría cancelarse. Por eso el turno es una propiedad de script con dueño y caducidad, que se toma y se suelta con el bloqueo de script solo unos milisegundos (mismo patrón que _adquirirLockEjecucion(), 00_Main.gs). No protege contra lo que escriben las cadenas programadas: eso queda como estaba.
+var WEB_TURNO_ESCRITURA_PROP = 'WEB_ESCRITURA_ADMIN_EN_CURSO';
+var WEB_TURNO_ESCRITURA_ESPERA_MS = 25000;   // cuánto espera quien llega con el turno ocupado
+var WEB_TURNO_ESCRITURA_MAX_MS = 360000;     // 6 min = tope de una ejecución web; pasado ese tiempo el dueño ya no puede seguir vivo
+
+// _webTomarTurnoEscritura_(accion): devuelve el identificador del turno tomado o '' si no se pudo en WEB_TURNO_ESCRITURA_ESPERA_MS. Un turno más viejo que WEB_TURNO_ESCRITURA_MAX_MS se da por abandonado (ejecución cortada por tiempo).
+function _webTomarTurnoEscritura_(accion) {
+  var dueno = Utilities.getUuid();
+  var limite = Date.now() + WEB_TURNO_ESCRITURA_ESPERA_MS;
+  while (true) {
+    var mini = LockService.getScriptLock();
+    var tomado = false;
+    if (mini.tryLock(3000)) {
+      try {
+        var props = PropertiesService.getScriptProperties();
+        var raw = props.getProperty(WEB_TURNO_ESCRITURA_PROP);
+        var libre = true;
+        if (raw) {
+          try {
+            var info = JSON.parse(raw);
+            libre = !(Date.now() - Number(info.inicio) < WEB_TURNO_ESCRITURA_MAX_MS);
+          } catch (eInfo) {
+            libre = true; // propiedad corrupta: se sobrescribe
+          }
+        }
+        if (libre) {
+          props.setProperty(WEB_TURNO_ESCRITURA_PROP, JSON.stringify({ dueno: dueno, accion: String(accion || ''), inicio: Date.now() }));
+          tomado = true;
+        }
+      } finally {
+        mini.releaseLock();
+      }
+    }
+    if (tomado) return dueno;
+    if (Date.now() >= limite) return '';
+    Utilities.sleep(500);
+  }
+}
+
+// _webSoltarTurnoEscritura_(dueno): borra el turno solo si sigue siendo de este dueño (si caducó y otro lo tomó, no se toca). Nunca lanza error.
+function _webSoltarTurnoEscritura_(dueno) {
+  try {
+    var mini = LockService.getScriptLock();
+    var tieneMini = mini.tryLock(3000);
+    try {
+      var props = PropertiesService.getScriptProperties();
+      var raw = props.getProperty(WEB_TURNO_ESCRITURA_PROP);
+      if (raw) {
+        var info = null;
+        try { info = JSON.parse(raw); } catch (eInfo) { info = null; }
+        if (info && info.dueno === dueno) props.deleteProperty(WEB_TURNO_ESCRITURA_PROP);
+      }
+    } finally {
+      if (tieneMini) mini.releaseLock();
+    }
+  } catch (e) {
+    Logger.log('[Web] No se pudo soltar el turno de escritura (caduca solo): ' + e);
+  }
+}
+
+// _webConTurnoEscritura_(token, accion, fn): ejecuta fn() con el turno de escritura. Sin sesión válida no toma turno (fn() devuelve su propio error de sesión sin escribir), para que quien no es administrador no pueda ocupar el turno. Si el turno sigue ocupado tras la espera, devuelve un error claro y no ejecuta fn(). Si falla el propio mecanismo (Script Properties o bloqueo no disponibles) se registra y se ejecuta fn() como antes de este cambio, para no dejar sin escribir a los administradores por un fallo de infraestructura.
+function _webConTurnoEscritura_(token, accion, fn) {
+  if (!_webAuthValidar(token)) return fn();
+  var turno = '';
+  try {
+    turno = _webTomarTurnoEscritura_(accion);
+  } catch (eTurno) {
+    Logger.log('[Web] Turno de escritura no disponible, se sigue sin él (' + accion + '): ' + eTurno);
+    return fn();
+  }
+  if (!turno) {
+    return { ok: false, error: 'Otro administrador está guardando en este momento. Espera unos segundos e intenta de nuevo.' };
+  }
+  try {
+    return fn();
+  } finally {
+    _webSoltarTurnoEscritura_(turno);
+  }
 }
 
 // _webMarcarSesionVencida(resultado, sessionToken, esAdminValido): agrega sesionVencida:true (copia superficial) cuando llega un sessionToken no vacío e inválido; no toca errores ni no-objetos; se aplica en doGet() después de las cachés (03-oct-2026, tanda 3). [→ Contexto_Base_Web.md §38B014]
