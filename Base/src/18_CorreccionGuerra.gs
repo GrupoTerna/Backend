@@ -1438,13 +1438,17 @@ function _quitarFilasCeroSinClub_(aplicar) {
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(30000)) { Logger.log('[CerosSinClub] Ocupado guardando otra corrección; intenta de nuevo en unos segundos.'); return; }
   try {
+    var medCsc1 = _medidorEmpieza_('_quitarFilasCeroSinClub_: _loadCSVFromDrive(' + CORRECCIONES_GUERRA_CSV + ')'); // §PF655: el corte del 2-dic en quitarFilasCeroSinClubRevisar no dejó ninguna línea
     var texto = _loadCSVFromDrive(CORRECCIONES_GUERRA_CSV);
+    _medidorTermina_('_quitarFilasCeroSinClub_: _loadCSVFromDrive', medCsc1, (texto ? texto.length : 0) + ' caracteres');
     if (!texto) { Logger.log('[CerosSinClub] ' + CORRECCIONES_GUERRA_CSV + ' no existe o está vacío: nada que hacer.'); return; }
+    var medCsc2 = _medidorEmpieza_('_quitarFilasCeroSinClub_: _cgwLeerOverlayDeTexto_ de ' + texto.length + ' caracteres'); // §PF655
     var mapa = _cgwLeerOverlayDeTexto_(texto);
     var claves = Object.keys(mapa);
-    var enLista = Object.keys(_cgwFilasCeroSinClubSet_()).length;
+    _medidorTermina_('_quitarFilasCeroSinClub_: _cgwLeerOverlayDeTexto_', medCsc2, claves.length + ' clave(s)');
     var offsetRoyale = _getTemporadaOffsetRoyaleApi(); // una sola lectura: leerlo por fila (PropertiesService) agotó los 6 minutos con las miles de filas del archivo (§PF242, §PF616)
-    var setLista = _cgwFilasCeroSinClubSet_();
+    var setLista = _cgwFilasCeroSinClubSet_(); // §PF655: una sola variable en vez de dos llamadas (la función guarda su resultado, así que no cambia el tiempo; solo queda más claro)
+    var enLista = Object.keys(setLista).length;
 
     var gruposConClan = {}; // temporada|semana|tag con alguna entrada de clan
     claves.forEach(function (k) {
@@ -1453,7 +1457,9 @@ function _quitarFilasCeroSinClub_(aplicar) {
     });
 
     var quitar = [], conDatosClan = 0, soloPerfil = 0, yaConValores = [], noPerfil = 0, tagsQuitados = {};
-    claves.forEach(function (k) {
+    var latCsc = _latidoCrear_('_quitarFilasCeroSinClub_: revisión de claves', claves.length); // §PF655
+    claves.forEach(function (k, ikCsc) {
+      _latidoTick_(latCsc, ikCsc);
       var p = k.split('|');
       if (p[2] !== '') return;
       var e = mapa[k];

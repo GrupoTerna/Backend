@@ -2829,6 +2829,8 @@ function _dashAcum_(etiqueta, desde) {
 function _dashTiempoMarca_(t, etiqueta) {
   var ahora = Date.now();
   t.partes.push(etiqueta + '=' + (ahora - t.ult));
+  // §PF655: la línea [Dashboard] con todas las etapas se escribe al terminar, y si la ejecución se corta antes no sale nunca (4-dic-2026 11:17 p.m.: ~204 s sin ninguna línea). Cada etapa que cierra deja ahora su propia línea en el momento.
+  try { Logger.log('[Latido] Dashboard: terminó «' + etiqueta + '» en ' + _medidorSeg_(ahora - t.ult) + ' s | el Dashboard lleva ' + _medidorSeg_(ahora - t.t0) + ' s | ' + _medidorEjec_()); } catch (eLatidoDash) { /* solo registro */ }
   t.ult = ahora;
 }
 
@@ -3070,7 +3072,10 @@ function _getValoresDiariosSelectores(ctx, temporadasDisponibles) {
 function _getValoresDiariosPorSemana(dataDir, ctx, selectores) {
   var resultado = {};
   if (!selectores) return resultado;
-  Object.keys(selectores.semanasPorTemporada).forEach(function (temporada) {
+  var temporadasVd = Object.keys(selectores.semanasPorTemporada);
+  var latVd = _latidoCrear_('Dashboard: valores diarios por temporada', temporadasVd.length); // §PF655
+  temporadasVd.forEach(function (temporada, iVd) {
+    _latidoTick_(latVd, iVd, 'temporada ' + temporada);
     resultado[temporada] = _getControlActivosGridPorTemporada(dataDir, Number(temporada), ctx.temporada, selectores.semanasPorTemporada[temporada], ctx);
   });
   return resultado;
@@ -3098,7 +3103,9 @@ function _getControlActivosGridPorTemporada(dataDir, temporada, temporadaReal, s
 
   // NUEVO 08-oct-2026: el roster sale de quienes PARTICIPARON en la temporada (activos o no). Temporada vigente: ademas siguen los Activos (regla de ingreso de siempre). Temporada pasada: un Activo sin filas en esa temporada NO aparece. Cada fila lleva `activo`. [→ Contexto_Base_Web.md §38B155]
   var _tVdPart = Date.now(); // PF627
+  var medVdPart = _medidorEmpieza_('Dashboard: participantes de la temporada ' + temporada); // §PF655: línea «EMPIEZA» para que un corte aquí quede señalado
   var participantes = _getParticipantesGuerraTemporada_(temporada, temporadaReal);
+  _medidorTermina_('Dashboard: participantes de la temporada ' + temporada, medVdPart);
   _dashAcum_('vd.participantes', _tVdPart);
   var esVigenteRoster = String(temporada) === String(temporadaReal);
   var universo = {};
@@ -3116,7 +3123,9 @@ function _getControlActivosGridPorTemporada(dataDir, temporada, temporadaReal, s
   if (Object.keys(universo).length === 0) return resultado;
 
   var _tVdGd = Date.now(); // PF627
+  var medVdGd = _medidorEmpieza_('Dashboard: datos de guerra de la temporada ' + temporada); // §PF655
   var guerraData = _getDatosGuerraParaControl({ temporada: temporada }, temporadaReal); // { tag: { sIdx: { dia_0..dia_3 } } }
+  _medidorTermina_('Dashboard: datos de guerra de la temporada ' + temporada, medVdGd);
   _dashAcum_('vd.guerraData', _tVdGd);
   var LETRAS = ['j', 'v', 's', 'd'];
 

@@ -2554,7 +2554,9 @@ function _construirIngresosRecientesUnificado(dataDirPrefetch, ctxPrefetch, data
   var lista = [];
   var memoDiasOpcionalesIR = {}; // PF225 caso (b): un cálculo por clan
   var _tIrBucle = Date.now(); // PF627: medidores del tramo sin detalle (≈136 s de los 153 s de «ingresos» en frío el 3-dic-2026): bucle de candidatos y, dentro, lo que puede ir a Drive o al CSV
+  var latIngresos = _latidoCrear_('Dashboard: ingresos (candidatos)', candidatosBase.length); // §PF655
   for (var i = 0; i < candidatosBase.length; i++) {
+    _latidoTick_(latIngresos, i);
     var cand = candidatosBase[i];
     var filaDir = cand.filaDir;
     var tagLimpio = cand.tagLimpio;

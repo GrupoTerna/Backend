@@ -6666,7 +6666,9 @@ function _syncGuerraCSV(sh, forzar) {
       _medidorTermina_('_syncGuerraCSV: getValues de la hoja Guerra', tValIni);
       var colFechaGuerra     = valoresHoja.map(function (rV) { return [rV[GC.FECHA - 1]]; });
       var colDiaGuerraGuerra = valoresHoja.map(function (rV) { return [rV[GC.DIA_GUERRA - 1]]; });
+      var latFechasSync = _latidoCrear_('_syncGuerraCSV: conversión de fechas de la hoja Guerra', colFechaGuerra.length); // §PF655: el corte del 3-dic 4:11 a.m. cayó aquí, con 275 s sin una línea
       for (var rg = 0; rg < colFechaGuerra.length; rg++) {
+        _latidoTick_(latFechasSync, rg);
         if (colFechaGuerra[rg][0] instanceof Date && !isNaN(colFechaGuerra[rg][0].getTime())) {
           data[rg + 1][GC.FECHA - 1] = _formatFechaCanonica(colFechaGuerra[rg][0], true);
         }
@@ -6749,7 +6751,9 @@ function _syncGuerraCSV(sh, forzar) {
                ' s; armar filas ' + Math.round((tParseFin - tRefFin - msRelectura) / 100) / 10 + ' s; total ' + Math.round((tParseFin - tIniSync) / 100) / 10 + ' s.');
 
     var tMedFusion = _medidorEmpieza_('_syncGuerraCSV: fusión de ' + (data.length - 1) + ' fila(s) de la hoja con el CSV'); // §PF630
+    var latFusionSync = _latidoCrear_('_syncGuerraCSV: fusión de la hoja con el CSV', data.length - 1); // §PF655
     for (var si = 1; si < data.length; si++) {
+      _latidoTick_(latFusionSync, si);
       var filaHoja = data[si];
       var idHoja = _idFilaGuerraCSV(filaHoja);
       if (!idHoja) continue;

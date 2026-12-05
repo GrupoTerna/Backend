@@ -2482,6 +2482,33 @@ function _medidorTermina_(etiqueta, t0, detalle) {
 }
 
 /**
+ * Latido de progreso (§PF655, 5-dic-2026). Una línea cada 15 s dentro de un bucle largo, escrita en el momento en que se cumple el plazo (no al terminar el tramo).
+ * Motivo: en las 24 ejecuciones «En tiempo de espera» del 29-nov al 4-dic (§PF654) hubo tramos de 200 a 350 s sin una sola línea (conversión de fechas del respaldo,
+ * subtramos del Dashboard), y con el registro de entonces no se podía saber si el corte llegó por exceso de trabajo o por lentitud de Drive u Hojas: el latido dice en qué
+ * elemento iba y cuánto había pasado. SOLO escribe en el registro; no cambia ningún resultado.
+ * _latidoCrear_(etiqueta, total): crea el latido (total = cuántos elementos tiene el bucle; 0 si no se sabe). _latidoTick_(l, hecho, detalle): se llama en cada vuelta;
+ * casi siempre solo compara dos números, y cada 15 s escribe «[Latido] etiqueta: hecho de total (x %) | lleva N s en este tramo | la ejecución lleva N s de 361». Un error aquí nunca detiene nada.
+ * [→ Contexto_Base_Web.md §PF655]
+ */
+var LATIDO_CADA_MS_ = 15000;
+function _latidoCrear_(etiqueta, total) {
+  var ahora = Date.now();
+  return { etiqueta: String(etiqueta || ''), total: Number(total) || 0, t0: ahora, ult: ahora, n: 0 };
+}
+function _latidoTick_(l, hecho, detalle) {
+  if (!l) return;
+  try {
+    var ahora = Date.now();
+    if (ahora - l.ult < LATIDO_CADA_MS_) return;
+    l.ult = ahora;
+    l.n++;
+    var pct = l.total > 0 ? ' (' + Math.round(hecho * 100 / l.total) + ' %)' : '';
+    Logger.log('[Latido] ' + l.etiqueta + ': ' + hecho + (l.total > 0 ? ' de ' + l.total : '') + pct + ' | lleva ' + _medidorSeg_(ahora - l.t0) + ' s en este tramo' +
+      (detalle ? ' | ' + detalle : '') + ' | ' + _medidorEjec_());
+  } catch (e) { /* el latido nunca debe detener nada */ }
+}
+
+/**
  * _decidirRellamadaPaso_(idEjecucion, presupuestoMs, inicioTanda, duracionUltimaMs, rellamadas, acumBase, prog) - Decide si _ejecutarPorTandas() vuelve a llamar, en la misma tanda,
  * a un paso que acaba de devolver false (PF292). Devuelve { si: boolean, motivo: string }; el motivo (vacío en la reenumeración, que reparte su propio tiempo) se imprime cuando no se vuelve a llamar.
  * Solo vuelve a llamar si se cumplen TODAS: (1) el paso anotó su avance y este subió respecto de la llamada anterior (o, en la primera, es mayor que 0 o que lo guardado por la tanda anterior);
