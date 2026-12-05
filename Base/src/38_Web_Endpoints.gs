@@ -120,7 +120,8 @@ function doGet(e) {
   // Verificación del webhook de WhatsApp (Meta hace este GET una vez): devuelve hub.challenge si hub.verify_token coincide con Script Properties. [→ Contexto_Base_Web.md §38B017]
   if (e && e.parameter && e.parameter['hub.mode'] === 'subscribe') {
     var verifyToken = PropertiesService.getScriptProperties().getProperty('WHATSAPP_VERIFY_TOKEN');
-    if (e.parameter['hub.verify_token'] === verifyToken) {
+    // §PF653 punto 1: además del verify_token, si hay WHATSAPP_WEBHOOK_SECRET la URL del callback debe traer ?k=<secreto>; sin verify_token configurado nunca se acepta.
+    if (verifyToken && _igualConstante_(e.parameter['hub.verify_token'], verifyToken) && _whatsappSecretoValido_(e)) {
       return ContentService.createTextOutput(e.parameter['hub.challenge']);
     }
     return ContentService.createTextOutput('Verify token incorrecto');
@@ -1922,8 +1923,18 @@ function doPost(e) {
   }
   try {
     var body = JSON.parse(e.postData.contents);
+    // §PF653 punto 1: el origen se comprueba antes de leer nada del cuerpo; se responde 'OK' igual para no darle pistas a quien prueba y para que Meta no reintente.
+    var origenBot = _whatsappOrigenValido_(e, body);
+    if (!origenBot.ok) {
+      Logger.log('[Bot] Petición rechazada (' + origenBot.motivo + ').');
+      return ContentService.createTextOutput('OK');
+    }
     var msg  = _extraerMensajeMeta(body);
     if (!msg) return ContentService.createTextOutput('OK'); // evento sin mensaje (status, etc.)
+    if (_botRateLimitExcedido_(msg.telefono)) { // §PF653 punto 1: tope por teléfono; el mensaje excedido no se procesa ni se responde
+      Logger.log('[Bot] Tope de mensajes por minuto superado; se ignora el mensaje.');
+      return ContentService.createTextOutput('OK');
+    }
 
     var resultado = _procesarMensajeEntrante(msg.telefono, msg.texto);
     _enviarRespuestaBot(msg.telefono, resultado);
@@ -2068,6 +2079,18 @@ function _webRespuesta429Login() {
   return ContentService
     .createTextOutput(JSON.stringify({ ok: false, error: 'Demasiados intentos de inicio de sesión. Espera unos minutos e intenta de nuevo.', code: 429 }))
     .setMimeType(ContentService.MimeType.JSON);
+}
+
+// _igualConstante_(a, b): §PF653 punto 5. Compara dos textos recorriendo siempre el largo del mayor, para que el tiempo no dependa de en qué posición difieren; devuelve true también si ambos están vacíos, así que quien la llama debe exigir antes que el secreto no esté vacío. [→ Contexto_Base_Web.md §PF653]
+function _igualConstante_(a, b) {
+  a = String(a === undefined || a === null ? '' : a);
+  b = String(b === undefined || b === null ? '' : b);
+  var largo = Math.max(a.length, b.length);
+  var dif = a.length ^ b.length;
+  for (var i = 0; i < largo; i++) {
+    dif |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0);
+  }
+  return dif === 0;
 }
 
 // _webMarcarSesionVencida(resultado, sessionToken, esAdminValido): agrega sesionVencida:true (copia superficial) cuando llega un sessionToken no vacío e inválido; no toca errores ni no-objetos; se aplica en doGet() después de las cachés (03-oct-2026, tanda 3). [→ Contexto_Base_Web.md §38B014]

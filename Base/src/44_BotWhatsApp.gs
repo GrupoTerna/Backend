@@ -76,7 +76,60 @@ function simularMensajeBot() {
   if (opciones) Logger.log('--- Opciones (' + opciones.length + ') ---\n' + JSON.stringify(opciones));
 }
 
+// configurarSecretoWebhookWhatsApp(): §PF653 punto 1. Crea WHATSAPP_WEBHOOK_SECRET en Propiedades del script (si ya existe no lo cambia) y deja en el registro lo que hay que agregar a la URL del callback en Meta (?k=...). Hasta que exista la propiedad, el bot acepta peticiones sin secreto y lo avisa en el registro; en cuanto existe, exige el secreto en doPost y en la verificación de Meta. Después de correrla hay que cambiar la URL en Meta; si se cambia el secreto, también. [→ Contexto_Base_Web.md §PF653]
+function configurarSecretoWebhookWhatsApp() {
+  var props = PropertiesService.getScriptProperties();
+  var secreto = props.getProperty('WHATSAPP_WEBHOOK_SECRET');
+  if (secreto) {
+    Logger.log('Ya existe WHATSAPP_WEBHOOK_SECRET; no se cambió. Para generar otro, bórralo en Propiedades del script y vuelve a correr esta función.');
+  } else {
+    secreto = (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, '');
+    props.setProperty('WHATSAPP_WEBHOOK_SECRET', secreto);
+    Logger.log('Secreto creado.');
+  }
+  Logger.log('En Meta (WhatsApp > Configuración > Webhook), la URL del callback debe ser la del Web App terminada en:\n  ?k=' + secreto + '\n(si la URL ya tiene un «?», usa «&k=» en vez de «?k=»). Después vuelve a verificar y guardar el webhook en Meta.');
+}
+
 // ===== PARTE 2 — Funciones que no se corren a mano =====
+
+// _whatsappSecretoValido_(e): §PF653 punto 1. true si no hay WHATSAPP_WEBHOOK_SECRET configurado (periodo de transición, queda un aviso en el registro) o si ?k= coincide con él en tiempo constante. [→ Contexto_Base_Web.md §PF653]
+function _whatsappSecretoValido_(e) {
+  var secreto = PropertiesService.getScriptProperties().getProperty('WHATSAPP_WEBHOOK_SECRET');
+  if (!secreto) {
+    Logger.log('[Bot] AVISO: falta WHATSAPP_WEBHOOK_SECRET; el webhook acepta peticiones de cualquier origen. Corre configurarSecretoWebhookWhatsApp().');
+    return true;
+  }
+  var k = (e && e.parameter && e.parameter.k) ? e.parameter.k : '';
+  return !!k && _igualConstante_(k, secreto);
+}
+
+// _whatsappOrigenValido_(e, body): §PF653 punto 1. Devuelve { ok, motivo }: exige el secreto de la URL (_whatsappSecretoValido_) y que metadata.phone_number_id del payload sea el de WHATSAPP_PHONE_ID (si esa propiedad existe). Apps Script no entrega cabeceras, por eso no se puede comprobar X-Hub-Signature. [→ Contexto_Base_Web.md §PF653]
+function _whatsappOrigenValido_(e, body) {
+  if (!_whatsappSecretoValido_(e)) return { ok: false, motivo: 'secreto' };
+  var esperado = PropertiesService.getScriptProperties().getProperty('WHATSAPP_PHONE_ID');
+  if (esperado) {
+    var recibido = '';
+    try { recibido = String(body.entry[0].changes[0].value.metadata.phone_number_id || ''); } catch (eMeta) { recibido = ''; }
+    if (!_igualConstante_(recibido, esperado)) return { ok: false, motivo: 'phone_number_id' };
+  }
+  return { ok: true, motivo: '' };
+}
+
+// _botRateLimitExcedido_(telefono): §PF653 punto 1. Máximo BOT_MAX_MENSAJES_POR_MINUTO por teléfono y minuto; contador de CacheService sin bloqueo (una carrera deja pasar uno o dos de más, no importa para un tope de abuso); si la caché falla, deja pasar. [→ Contexto_Base_Web.md §PF653]
+var BOT_MAX_MENSAJES_POR_MINUTO = 20;
+function _botRateLimitExcedido_(telefono) {
+  try {
+    var cache = CacheService.getScriptCache();
+    var key = 'BOTRL_' + String(telefono || '').replace(/\D/g, '') + '_' + Math.floor(Date.now() / 60000);
+    var actual = Number(cache.get(key) || 0);
+    if (actual >= BOT_MAX_MENSAJES_POR_MINUTO) return true;
+    cache.put(key, String(actual + 1), 70);
+    return false;
+  } catch (e) {
+    Logger.log('[Bot] No se pudo verificar el tope de mensajes, se deja pasar: ' + e.message);
+    return false;
+  }
+}
 
 // _extraerMensajeMeta(body): saca {telefono, texto} del payload de Cloud API (tipos text e interactive). [→ Contexto_Base_Web.md §44B010]
 function _extraerMensajeMeta(body) {
