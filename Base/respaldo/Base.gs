@@ -36,7 +36,7 @@ AVISO PARA CUALQUIER IA O PERSONA QUE EDITE ESTE PROYECTO:
    y es más difícil de manejar en archivos largos.
 */
 
-/* CÓDIGO CONSOLIDADO GENERADO EL 05/12/2026 11:55:14 */
+/* CÓDIGO CONSOLIDADO GENERADO EL 05/12/2026 12:41:05 */
 
 
 
@@ -2657,6 +2657,35 @@ var MEDIDOR_ULT_MS_ = MEDIDOR_T0_MS_;
 function _medidorSeg_(ms) { return Math.round(ms / 100) / 10; }
 function _medidorEjec_() {
   return 'la ejecución lleva ' + _medidorSeg_(Date.now() - MEDIDOR_T0_MS_) + ' s de ' + Math.round(CFG.PLATAFORMA_LIMITE_EJECUCION_MS / 1000);
+}
+
+/**
+ * _avisarUnaVezPorDia_(clave, texto) - §PF658. Escribe `texto` en el registro solo la primera vez en el día (hora de Lima) que se pide esa `clave`; las siguientes veces del mismo día no escribe nada.
+ * Sirve para avisos que se repiten idénticos en cada corrida (el 2-dic el de Min_G salió 37 veces). Devuelve true si escribió. Guarda las claves del día en la propiedad AVISOS_UNA_VEZ_DIA
+ * (se reinicia al cambiar de día y guarda como máximo 150 claves); si la propiedad falla, escribe el aviso como siempre. [→ Contexto_Base_Web.md §PF658]
+ */
+var _AVISOS_DIA_MEM_ = null;
+function _avisarUnaVezPorDia_(clave, texto) {
+  var nueva = false;
+  try {
+    var hoy = Utilities.formatDate(new Date(), 'America/Lima', 'yyyy-MM-dd');
+    var props = PropertiesService.getScriptProperties();
+    if (!_AVISOS_DIA_MEM_ || _AVISOS_DIA_MEM_.fecha !== hoy) {
+      var guardado = null;
+      try { guardado = JSON.parse(props.getProperty('AVISOS_UNA_VEZ_DIA') || 'null'); } catch (eJs) { guardado = null; }
+      _AVISOS_DIA_MEM_ = (guardado && guardado.fecha === hoy && Array.isArray(guardado.claves)) ? guardado : { fecha: hoy, claves: [] };
+    }
+    if (_AVISOS_DIA_MEM_.claves.indexOf(clave) >= 0) return false;
+    if (_AVISOS_DIA_MEM_.claves.length < 150) {
+      _AVISOS_DIA_MEM_.claves.push(clave);
+      props.setProperty('AVISOS_UNA_VEZ_DIA', JSON.stringify(_AVISOS_DIA_MEM_));
+    }
+    nueva = true;
+  } catch (e) {
+    nueva = true; // sin propiedad no se puede recordar: se avisa como siempre
+  }
+  Logger.log(texto);
+  return nueva;
 }
 /** _medidorMarca_(etiqueta): una línea con lo que pasó desde la marca anterior y lo que lleva la ejecución. */
 function _medidorMarca_(etiqueta) {
@@ -9582,17 +9611,47 @@ function _csvCacheGet_(filename) {
 
 function _csvCachePut_(filename, text) {
   try {
+    // §PF659: Correcciones_Guerra.csv (16,9 MB) gastaba ~4 s en comprimirse en cada lectura para descubrir que no cabe. Si ya se comprobó que no cupo con un texto de este tamaño, no se vuelve a intentar.
+    if (_csvCacheNoCabe_(filename, text.length)) return false;
     var bytes = Utilities.gzip(Utilities.newBlob(text, 'text/plain', 'x.txt')).getBytes();
     var b64 = Utilities.base64Encode(bytes);
     var n = Math.ceil(b64.length / CSV_CACHE_CHUNK);
-    if (n < 1 || n > CSV_CACHE_MAX_CHUNK) return false; // PF627: devuelve false si no cupo (antes, undefined), para el medidor
+    if (n < 1 || n > CSV_CACHE_MAX_CHUNK) { _csvCacheMarcarNoCabe_(filename, text.length); return false; } // PF627: devuelve false si no cupo (antes, undefined), para el medidor
     var base = _csvCacheKey_(filename);
     var obj = {};
     for (var i = 0; i < n; i++) obj[base + '_' + i] = b64.substr(i * CSV_CACHE_CHUNK, CSV_CACHE_CHUNK);
     obj[base + '_n'] = String(n);
     CacheService.getScriptCache().putAll(obj, CSV_CACHE_TTL_SEG);
+    if (_CSV_NOCABE_MEM_ && _CSV_NOCABE_MEM_[filename]) { // §PF659: ya cabe de nuevo; se quita la marca para que, si vuelve a crecer, se compruebe otra vez
+      delete _CSV_NOCABE_MEM_[filename];
+      PropertiesService.getScriptProperties().setProperty('CSVDRV_NOCABE', JSON.stringify(_CSV_NOCABE_MEM_));
+    }
     return true;
   } catch (e) { return false; /* sin caché: no pasa nada */ }
+}
+
+/**
+ * _csvCacheNoCabe_(filename, largo) - §PF659. true si ya se comprobó que un texto de este archivo con ese largo (o hasta un 10 % menor) no cabe en la caché. La marca vive en la propiedad
+ * CSVDRV_NOCABE del script ({ archivo: largo que no cupo }); si el archivo se achica más de un 10 %, se vuelve a intentar. Ante cualquier error devuelve false. [→ Contexto_Base_Web.md §PF659]
+ */
+var _CSV_NOCABE_MEM_ = null;
+function _csvCacheNoCabe_(filename, largo) {
+  try {
+    if (_CSV_NOCABE_MEM_ === null) _CSV_NOCABE_MEM_ = JSON.parse(PropertiesService.getScriptProperties().getProperty('CSVDRV_NOCABE') || '{}') || {};
+    var previo = Number(_CSV_NOCABE_MEM_[filename]) || 0;
+    return previo > 0 && largo >= previo * 0.9;
+  } catch (e) { return false; }
+}
+
+/**
+ * _csvCacheMarcarNoCabe_(filename, largo) - §PF659. Deja la marca de que un texto de este largo no cupo en la caché. Un fallo de la propiedad solo hace que se vuelva a intentar. [→ Contexto_Base_Web.md §PF659]
+ */
+function _csvCacheMarcarNoCabe_(filename, largo) {
+  try {
+    if (_CSV_NOCABE_MEM_ === null) _CSV_NOCABE_MEM_ = JSON.parse(PropertiesService.getScriptProperties().getProperty('CSVDRV_NOCABE') || '{}') || {};
+    _CSV_NOCABE_MEM_[filename] = largo;
+    PropertiesService.getScriptProperties().setProperty('CSVDRV_NOCABE', JSON.stringify(_CSV_NOCABE_MEM_));
+  } catch (e) { /* sin marca se vuelve a intentar */ }
 }
 
 function _csvCacheBorrar_(filename) {
@@ -9818,7 +9877,9 @@ function _setContentConConteo_(file, contenido) {
   var t0 = Date.now();
   try { nombre = file.getName(); } catch (eNombre) { contar = false; }
   if (contar && /^Log_/i.test(nombre)) contar = false;
-  if (contar) {
+  // §PF659: con un texto nuevo de más de 12 000 000 de caracteres el conteo dice «demasiado grande para contar» y no hay [BAJA] posible; leer los 17 MB anteriores solo para eso costaba varios segundos en cada escritura de Correcciones_Guerra.csv.
+  var contarAntes_ = !(typeof contenido === 'string' && contenido.length > 12000000);
+  if (contar && contarAntes_) {
     try { antes = file.getBlob().getDataAsString('UTF-8'); } catch (eLeer) { antes = null; }
   }
   file.setContent(contenido);
@@ -16053,11 +16114,12 @@ function _getMinGClanMaps() {
       byNombre[b.clan] = minG;
     });
   } else if (idDescensoVigente) {
-    Logger.log('[Min_G] Extra!Descenso_Vigente_ID (' + idDescensoVigente + ') no matchea ninguna fila real de ' +
-      'CR_Lista. Sin respaldo (T_Requisitos dado de baja): sin datos de Min_G esta corrida.');
+    // §PF658: el mismo aviso salía en cada corrida (37 veces el 2-dic); ahora una vez al día por cada id.
+    _avisarUnaVezPorDia_('MING|' + idDescensoVigente, '[Min_G] Extra!Descenso_Vigente_ID (' + idDescensoVigente + ') no matchea ninguna fila real de ' +
+      'CR_Lista. Sin respaldo (T_Requisitos dado de baja): sin datos de Min_G (este aviso se repite una vez al día mientras siga igual).');
   } else {
-    Logger.log('[Min_G] Extra!Descenso_Vigente_ID está vacío. Sin respaldo (T_Requisitos dado de baja): ' +
-      'sin datos de Min_G esta corrida.');
+    _avisarUnaVezPorDia_('MING|vacio', '[Min_G] Extra!Descenso_Vigente_ID está vacío. Sin respaldo (T_Requisitos dado de baja): ' +
+      'sin datos de Min_G (este aviso se repite una vez al día mientras siga igual).');
   }
 
   var tMedMg2_ = Date.now();
@@ -18606,10 +18668,26 @@ function _escribirPlayers(ss, filas) {
   var sh = ss.getSheetByName(CFG.SHEETS.PLAYERS);
   if (!sh) { Logger.log('[Players] Hoja no encontrada, se omite.'); return; }
   var lastRow = sh.getLastRow();
+  var filasPlayers = filas.map(function(f) { return _proyectarPlayers(f); });
+  // PF660: si lo que hay en la hoja es igual a lo que se iba a escribir, no se borra ni se reescribe ni se vuelve a dar formato (en el registro del 18-nov el tramo de Players y Links tomo 29 s
+  // de 84). Se compara con getValues() (una sola lectura) y celda por celda como texto; ante cualquier diferencia o error se escribe como siempre. [→ Contexto_Base_Web.md §PF660]
+  try {
+    if (filasPlayers.length > 0 && lastRow - 1 === filasPlayers.length) {
+      var actualesPl = sh.getRange(2, 1, lastRow - 1, PLAYERS_TOTAL_COLS).getValues();
+      var igualesPl = true;
+      for (var rPl = 0; rPl < filasPlayers.length && igualesPl; rPl++) {
+        for (var cPl = 0; cPl < PLAYERS_TOTAL_COLS; cPl++) {
+          if (String(actualesPl[rPl][cPl]) !== String(filasPlayers[rPl][cPl])) { igualesPl = false; break; }
+        }
+      }
+      if (igualesPl) { Logger.log('[Players] Sin cambios (' + filasPlayers.length + ' fila(s)): no se reescribe la hoja.'); return; }
+    }
+  } catch (ePlIg) {
+    Logger.log('[Players] No se pudo comparar con la hoja; se reescribe: ' + ePlIg.message);
+  }
   if (lastRow >= 2) sh.getRange(2, 1, lastRow - 1, PLAYERS_TOTAL_COLS).clearContent();
   if (filas.length === 0) return;
 
-  var filasPlayers = filas.map(function(f) { return _proyectarPlayers(f); });
   sh.getRange(2, 1, filasPlayers.length, PLAYERS_TOTAL_COLS).setValues(filasPlayers);
 
   // Limpiar bordes de todo el rango de datos posible antes de reponerlos, [→ Contexto_Base_Web.md §12B004]
@@ -25984,6 +26062,11 @@ var GUERRA_CSV_BLINDAJE_RATIO     = 0.85;
 
 var GUERRA_CSV_PROP_TAM_BUENO     = 'GUERRA_CSV_TAM_BUENO';
 
+// §PF656 (5-dic-2026): firma de lo último que _syncGuerraCSV() dejó escrito. Si la hoja Guerra y Backup_Guerra.csv siguen iguales, la fusión se omite. Al cambiar la lógica de la fusión se sube la versión y la firma anterior deja de valer.
+var GUERRA_CSV_PROP_FIRMA         = 'GUERRA_CSV_SYNC_FIRMA';
+
+var GUERRA_CSV_FIRMA_VERSION      = 'v1';
+
 // Encabezados canónicos de la hoja Guerra (mismo orden que GC de arriba). [→ Contexto_Base_Web.md §17B007]
 var GUERRA_HEADERS = ['N°','Fecha','DiaGuerra','Etapa','Temporada','Temporada_2',
                        'Semana','Día','PeriodIndex','Clan','Tag','Nombre',
@@ -32557,6 +32640,7 @@ function _syncGuerraCSV(sh, forzar) {
     var data = sh.getRange(1, 1, lastRow, GUERRA_TOTAL_COLS).getDisplayValues();
     _medidorTermina_('_syncGuerraCSV: getDisplayValues de la hoja Guerra', tMedDisp);
     var tDisplayFin = Date.now();
+    var firmaHoja = null; // §PF656
     var valoresHoja = null, msValoresHoja = 0; // PF627: lectura única de valores (antes, cuatro lecturas de una columna cada una)
 
     // FASE 1 (Lista_de_cambios.md, 18-jul-2026): getDisplayValues() sobre [→ Contexto_Base_Web.md §17B175]
@@ -32566,6 +32650,12 @@ function _syncGuerraCSV(sh, forzar) {
       valoresHoja = sh.getRange(2, 1, lastRow - 1, GUERRA_TOTAL_COLS).getValues();
       msValoresHoja = Date.now() - tValIni;
       _medidorTermina_('_syncGuerraCSV: getValues de la hoja Guerra', tValIni);
+      // §PF656: el registro del 4-dic mostró ~37 s por corrida para escribir «0 nueva(s)». Si la hoja y el archivo son los mismos de la última fusión, el resultado sería idéntico: no se lee, fusiona ni escribe el CSV de 5,5 MB. Con forzar se fusiona siempre.
+      firmaHoja = _guerraFirmaHoja_(data, valoresHoja);
+      if (!forzar && _guerraCsvSinCambios_(firmaHoja)) {
+        Logger.log('[Guerra] _syncGuerraCSV: ' + (lastRow - 1) + ' fila(s) en la hoja, iguales a las de la última fusión, y Backup_Guerra.csv sin cambios desde entonces; no hay nada que fusionar (' + Math.round((Date.now() - tIniSync) / 100) / 10 + ' s).');
+        return;
+      }
       var colFechaGuerra     = valoresHoja.map(function (rV) { return [rV[GC.FECHA - 1]]; });
       var colDiaGuerraGuerra = valoresHoja.map(function (rV) { return [rV[GC.DIA_GUERRA - 1]]; });
       var latFechasSync = _latidoCrear_('_syncGuerraCSV: conversión de fechas de la hoja Guerra', colFechaGuerra.length); // §PF655: el corte del 3-dic 4:11 a.m. cayó aquí, con 275 s sin una línea
@@ -32710,6 +32800,7 @@ function _syncGuerraCSV(sh, forzar) {
     _saveCSVToDrive('Backup_Guerra.csv', textoSalida);
     _medidorTermina_('_syncGuerraCSV: _saveCSVToDrive(Backup_Guerra.csv)', tMedSave);
     _guerraCsvRegistrarTamBueno_(textoSalida.length);
+    _guerraCsvRegistrarFirma_(firmaHoja); // §PF656
     Logger.log('[Guerra] Backup_Guerra.csv fusionado (' + (salida.length - 1) + ' filas totales; ' +
       nuevasDesdeHoja + ' nueva(s) desde la hoja, el resto actualizadas o intactas de temporadas anteriores). Clan_Tag conservado del CSV (la hoja lo traía vacío): ' + tagsConservadosDelCsv + ' fila(s).');
   } catch(e) {
@@ -32760,6 +32851,54 @@ function _guerraCsvRegistrarTamBueno_(largoTexto) {
     if (!tam) tam = largoTexto;
     PropertiesService.getScriptProperties().setProperty(GUERRA_CSV_PROP_TAM_BUENO, String(tam));
   } catch (eReg) { Logger.log('[Guerra] No se pudo guardar el tamaño de referencia del CSV: ' + eReg.message); }
+}
+
+/**
+ * _guerraFirmaHoja_(valoresVisibles, valores) - §PF656. Huella (MD5, base64) de lo que _syncGuerraCSV() leyó de la hoja Guerra: los valores visibles y los valores reales, más la versión de la lógica de la fusión.
+ * Devuelve null si no se pudo calcular (entonces la fusión no se omite). [→ Contexto_Base_Web.md §PF656]
+ */
+function _guerraFirmaHoja_(valoresVisibles, valores) {
+  try {
+    var texto = GUERRA_CSV_FIRMA_VERSION + '|' + JSON.stringify(valoresVisibles) + '|' + JSON.stringify(valores);
+    return Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, texto, Utilities.Charset.UTF_8));
+  } catch (e) {
+    Logger.log('[Guerra] _guerraFirmaHoja_: no se pudo calcular la huella de la hoja (' + e.message + '); se fusiona como siempre.');
+    return null;
+  }
+}
+
+/**
+ * _guerraCsvSinCambios_(firma) - §PF656. true solo si la hoja tiene la misma huella que en la última fusión Y Backup_Guerra.csv conserva el mismo tamaño y la misma fecha de modificación que dejó esa fusión
+ * (cualquier otra función que escriba el archivo cambia la fecha y obliga a fusionar). Ante cualquier duda o error devuelve false. [→ Contexto_Base_Web.md §PF656]
+ */
+function _guerraCsvSinCambios_(firma) {
+  try {
+    if (!firma) return false;
+    var crudo = PropertiesService.getScriptProperties().getProperty(GUERRA_CSV_PROP_FIRMA);
+    if (!crudo) return false;
+    var previa = JSON.parse(crudo);
+    if (!previa || previa.firma !== firma) return false;
+    var hit = _csvBuscarArchivo_('Backup_Guerra.csv');
+    if (!hit) return false;
+    return (Number(hit.file.getSize()) || 0) === previa.tam && hit.file.getLastUpdated().getTime() === previa.mod;
+  } catch (e) {
+    return false;
+  }
+}
+
+/**
+ * _guerraCsvRegistrarFirma_(firma) - §PF656. Guarda la huella de la hoja y el tamaño y la fecha de modificación del archivo recién escrito. Con firma null borra la anterior. Un fallo solo hace que la próxima corrida fusione. [→ Contexto_Base_Web.md §PF656]
+ */
+function _guerraCsvRegistrarFirma_(firma) {
+  try {
+    var props = PropertiesService.getScriptProperties();
+    if (!firma) { props.deleteProperty(GUERRA_CSV_PROP_FIRMA); return; }
+    var hit = _csvBuscarArchivo_('Backup_Guerra.csv');
+    if (!hit) { props.deleteProperty(GUERRA_CSV_PROP_FIRMA); return; }
+    props.setProperty(GUERRA_CSV_PROP_FIRMA, JSON.stringify({ firma: firma, tam: Number(hit.file.getSize()) || 0, mod: hit.file.getLastUpdated().getTime() }));
+  } catch (e) {
+    Logger.log('[Guerra] No se pudo guardar la huella de la última fusión (' + e.message + '); la próxima corrida fusiona como siempre.');
+  }
 }
 
 /**
@@ -36447,8 +36586,8 @@ function _aplicarCorreccionesGuerraImpl(correcciones, opciones) {
       var tocadasCompr = _gdsDiasComprobadosTocados_(indiceComprobadas, temporadaPropia, semana, tag, clanTag, 0, 3);
       medAc_.comprobadasMs += Date.now() - tMedX_; // §PF630
       if (tocadasCompr.length) {
-        nAvisosComprobadas++;
-        if (nAvisosComprobadas <= 20) Logger.log('[Corrección guerra] AVISO: ' + clave + ' toca ' + tocadasCompr.length + ' día(s) comprobado(s) en ' + GDS_CSV_NOMBRE + ' (' + tocadasCompr.map(function (x) { return x.dia + ' ' + x.estado; }).join(', ') + '). Se aplica igual; vuelve a correr generarGuerraDesglose() para recalcular.');
+        // §PF658: Tampermonkey reenvía las mismas filas y el aviso salía idéntico en cada corrida (220 líneas en 6 días); ahora una vez al día por clave, y el tope de 20 cuenta solo los que se escriben.
+        if (nAvisosComprobadas < 20 && _avisarUnaVezPorDia_('CGW|' + clave, '[Corrección guerra] AVISO: ' + clave + ' toca ' + tocadasCompr.length + ' día(s) comprobado(s) en ' + GDS_CSV_NOMBRE + ' (' + tocadasCompr.map(function (x) { return x.dia + ' ' + x.estado; }).join(', ') + '). Se aplica igual; vuelve a correr generarGuerraDesglose() para recalcular.')) nAvisosComprobadas++;
       }
     }
 
@@ -42382,6 +42521,10 @@ var HISTORIAL_GUERRA_GRUPAL_ENCABEZADOS = [
 // CSV GRUPAL (desde el 1-nov-2026 en CSV/Tampermonkey, §PF321; antes carpeta DRIVE_FOLDER_ID_ROYALEAPI_GRUPAL, Sección 6 del [→ Contexto_Base_Web.md §20B005]
 var HISTORIAL_GUERRA_GRUPAL_FILENAME = 'HistorialGuerra_Grupal.csv';
 
+// §PF657 (5-dic-2026): si no se obtiene el candado, las actualizaciones del CSV grupal se guardan en un archivo pendiente (carpeta del CSV grupal) y se aplican en la siguiente escritura que sí lo obtenga. Antes se descartaban (el 30-nov se perdieron 572 de una vez).
+var HG_GRUPAL_PENDIENTE_PREFIJO   = 'HistorialGuerra_Grupal_Pendiente_';
+var HG_GRUPAL_PROP_PENDIENTES     = 'HG_GRUPAL_HAY_PENDIENTES';
+
 // TAGS SIN PERFIL EN RoyaleAPI (18-nov-2026, pedido de la usuaria): tags que Tampermonkey intenta leer y RoyaleAPI no devuelve (baneados o sin ningún registro). [→ Contexto_Base_Web.md §PF497]
 // El CSV va en CSV/Tampermonkey y el JSON en JSON/RoyaleAPI/Sin_Perfil (carpeta propia, dentro de RoyaleAPI y fuera de Grupal e Individual). Los dos llevan los mismos tags.
 var TAGS_SIN_PERFIL_CSV_FILENAME  = 'Tags_Sin_Perfil.csv';
@@ -42966,12 +43109,25 @@ function _actualizarFilasHistorialGuerraGrupalLote(items) {
   var obtuvoLockHg_ = lock.tryLock(30000);
   _medidorTermina_('[HistorialGuerra][Grupal] espera del candado', tHgLock_, obtuvoLockHg_ ? 'obtenido' : 'NO obtenido');
   if (!obtuvoLockHg_) {
-    Logger.log('[HistorialGuerra][Grupal] No se pudo obtener el lock — se omiten ' + items.length +
-               ' actualización(es) del CSV grupal para evitar pisar otra escritura en curso.');
+    // §PF657: no se escribe el CSV sin el candado (se pisaría otra escritura), pero tampoco se descarta lo recibido: queda en un archivo pendiente que la siguiente escritura con candado aplica primero.
+    var encoladoHg_ = _hgGrupalEncolar_(items);
+    Logger.log('[HistorialGuerra][Grupal] No se pudo obtener el lock: ' + items.length + ' actualización(es) del CSV grupal ' +
+               (encoladoHg_ ? 'quedaron en un archivo pendiente y se aplican en la próxima escritura que obtenga el candado.' : 'NO se pudieron guardar como pendientes (revisa Drive); se pierden hasta que Tampermonkey vuelva a enviarlas.'));
     res.sinLock = true;
+    res.encolados = encoladoHg_ ? items.length : 0;
     return res;
   }
+  var pendientesHg_ = [];
   try {
+    // §PF657: lo que quedó pendiente de una corrida sin candado va ANTES de lo nuevo (es más antiguo; si dos filas chocan, gana la más reciente).
+    pendientesHg_ = _hgGrupalLeerPendientes_();
+    if (pendientesHg_.length) {
+      var antiguosHg_ = [];
+      pendientesHg_.forEach(function (pn) { antiguosHg_ = antiguosHg_.concat(pn.items); });
+      Logger.log('[HistorialGuerra][Grupal] Se aplican primero ' + antiguosHg_.length + ' actualización(es) pendientes de ' + pendientesHg_.length + ' archivo(s) guardados cuando no hubo candado.');
+      items = antiguosHg_.concat(items);
+      res.pendientesAplicados = antiguosHg_.length;
+    }
     var tHgLee_ = _medidorEmpieza_('[HistorialGuerra][Grupal] leer y parsear HistorialGuerra_Grupal.csv'); // §PF630
     var csvText = _loadHistorialGuerraGrupalCSV();
     var filas = csvText ? _parseCSV(csvText) : [HISTORIAL_GUERRA_GRUPAL_ENCABEZADOS.slice()];
@@ -42995,12 +43151,70 @@ function _actualizarFilasHistorialGuerraGrupalLote(items) {
       _medidorTermina_('[HistorialGuerra][Grupal] guardar el CSV', tHgSv_);
       res.guardado = true;
     }
+    if (pendientesHg_.length) _hgGrupalBorrarPendientes_(pendientesHg_); // §PF657: solo llega aquí si el CSV quedó escrito (o no había cambios); un error antes deja los archivos para la próxima
   } catch (e) {
     Logger.log('[HistorialGuerra][Grupal] Error en el lote: ' + e.message);
   } finally {
     lock.releaseLock();
   }
   return res;
+}
+
+/**
+ * _hgGrupalEncolar_(items) - §PF657. Guarda en un archivo pendiente (JSON, nombre único, sin tocar el CSV grupal) las actualizaciones que no se pudieron escribir por falta de candado.
+ * Devuelve true si quedó guardado. [→ Contexto_Base_Web.md §PF657]
+ */
+function _hgGrupalEncolar_(items) {
+  try {
+    var nombre = HG_GRUPAL_PENDIENTE_PREFIJO + Utilities.formatDate(new Date(), 'America/Lima', 'yyyyMMdd_HHmmss') + '_' + Utilities.getUuid().slice(0, 8) + '.json';
+    _getHistorialGuerraGrupalFolder().createFile(nombre, JSON.stringify(items), MimeType.PLAIN_TEXT);
+    PropertiesService.getScriptProperties().setProperty(HG_GRUPAL_PROP_PENDIENTES, '1');
+    return true;
+  } catch (e) {
+    Logger.log('[HistorialGuerra][Grupal] No se pudo guardar el archivo pendiente (' + (e.message || e) + ').');
+    return false;
+  }
+}
+
+/**
+ * _hgGrupalLeerPendientes_() - §PF657. Lee los archivos pendientes del CSV grupal, del más antiguo al más nuevo. Devuelve [{ archivo, items }]. Un archivo ilegible se deja donde está y se avisa.
+ * Si la propiedad del script dice que no hay pendientes, no consulta Drive. Debe llamarse con el candado tomado. [→ Contexto_Base_Web.md §PF657]
+ */
+function _hgGrupalLeerPendientes_() {
+  var salida = [];
+  try {
+    if (PropertiesService.getScriptProperties().getProperty(HG_GRUPAL_PROP_PENDIENTES) !== '1') return salida;
+    var it = _getHistorialGuerraGrupalFolder().searchFiles("title contains '" + HG_GRUPAL_PENDIENTE_PREFIJO + "'");
+    while (it.hasNext()) {
+      var f = it.next();
+      if (f.getName().indexOf(HG_GRUPAL_PENDIENTE_PREFIJO) !== 0) continue;
+      try {
+        var lista = JSON.parse(f.getBlob().getDataAsString('UTF-8'));
+        if (Array.isArray(lista)) salida.push({ archivo: f, nombre: f.getName(), items: lista });
+      } catch (eLeer) {
+        Logger.log('[HistorialGuerra][Grupal] AVISO: el archivo pendiente ' + f.getName() + ' no se pudo leer (' + (eLeer.message || eLeer) + '); se deja en la carpeta para revisarlo.');
+      }
+    }
+    salida.sort(function (a, b) { return a.nombre < b.nombre ? -1 : (a.nombre > b.nombre ? 1 : 0); });
+    if (!salida.length) PropertiesService.getScriptProperties().deleteProperty(HG_GRUPAL_PROP_PENDIENTES);
+  } catch (e) {
+    Logger.log('[HistorialGuerra][Grupal] No se pudieron buscar los archivos pendientes (' + (e.message || e) + '); se sigue solo con lo nuevo.');
+    return [];
+  }
+  return salida;
+}
+
+/**
+ * _hgGrupalBorrarPendientes_(pendientes) - §PF657. Manda a la papelera los archivos pendientes ya aplicados y, si no queda ninguno, apaga la propiedad. [→ Contexto_Base_Web.md §PF657]
+ */
+function _hgGrupalBorrarPendientes_(pendientes) {
+  var fallidos = 0;
+  pendientes.forEach(function (pn) {
+    try { pn.archivo.setTrashed(true); } catch (e) { fallidos++; Logger.log('[HistorialGuerra][Grupal] No se pudo borrar el pendiente ' + pn.nombre + ' (' + (e.message || e) + '); se volverá a aplicar y no cambia el resultado.'); }
+  });
+  if (!fallidos) {
+    try { PropertiesService.getScriptProperties().deleteProperty(HG_GRUPAL_PROP_PENDIENTES); } catch (eP) { /* la próxima lectura lo apaga */ }
+  }
 }
 
 function _loadHistorialGuerraGrupalCSV() {
