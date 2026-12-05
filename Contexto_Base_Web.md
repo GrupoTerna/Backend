@@ -661,6 +661,7 @@ Las secciones `### PFxxx` están repartidas por el archivo (no van en orden de n
 | `PF658` | **Avisos repetidos una vez al día: Min_G y días comprobados** (5-dic-2026; sin probar) |
 | `PF659` | **Caché del CSV de correcciones de guerra sin recomprimir ni releer 17 MB** (5-dic-2026; sin probar) |
 | `PF660` | **Hoja Players sin reescribir si no cambió; falta Links e índice de clanes externos** (5-dic-2026; sin probar) |
+| `PF661` | **Hoja Links sin reescribir si valores y enlaces no cambiaron** (5-dic-2026; sin probar en Apps Script real) |
 
 
 ## Equivalencias de nombres de archivo `.gs`
@@ -12544,3 +12545,8 @@ Corrige `§PF644` punto 4 y la nota «quien solo tiene usuario vuelve a salir en
 1. **Qué cambió (`12_Players_Links.gs`, `_escribirPlayers`).** Si la hoja ya tiene exactamente los valores que se iban a escribir (misma cantidad de filas y cada celda igual como texto, con una sola lectura `getValues()`), no se borra, no se reescribe ni se vuelve a dar formato; deja `[Players] Sin cambios (N fila(s))`. Ante cualquier diferencia o error de lectura escribe como siempre. En el registro del 18-nov el tramo de Players y Links tomó 29 s de 84. **Límite:** si alguien quita el formato a mano sin cambiar valores, no se repone hasta el próximo cambio de datos.
 2. **Lo que NO se hizo del punto 4, y por qué.** (a) **Hoja Links:** no se tocó; mezcla texto enriquecido (enlaces de mazos que conserva de la corrida anterior) y compararla exige leer `getRichTextValues()` de seis columnas; no se hizo sin medir antes cuánto cuesta. (b) **Índice de clanes externos:** `_generarIndiceClanesExternosUnaCorrida_` ya tiene presupuesto, latido y medidores (`§PF510`, `§PF537`, `§PF629`, `§PF630`) y no hay en el repo un registro posterior que diga qué tramo sigue cortándose; cambiar el presupuesto o el orden sin ese dato sería adivinar. Queda en `Pendientes.md` hasta tener el registro de una pasada cortada.
 
+### PF661 — La hoja Links no se reescribe si sus valores y enlaces no cambiaron (parte 6, resto del punto 4; 5-dic-2026, Lima; `Base`; `node --check`, `validar_proyecto_gs.js Base`, `verificar_idioma.py` y `verificar_clanes_por_tag.py` en verde; **SIN probar en Apps Script real**)
+
+1. **Qué cambió (`12_Players_Links.gs`, `_escribirLinks`).** Antes de borrar, compara la hoja con lo calculado: las columnas de identidad con `getValues()` y las seis columnas de enlaces (WSP, RoyaleAPI, CWStats, Render, Mazo y Mazo 2) por texto y URL con `getRichTextValues()`. Si todo es igual, deja `[Links] Sin cambios (N fila(s))` y no escribe ni da formato. Si algo difiere o la comparación falla, escribe como siempre. El borrado pasó a hacerse después de calcular (los mazos anteriores ya se habían leído antes).
+2. **Costo y límite.** Agrega siete lecturas (una de valores y seis de texto enriquecido) a cambio de evitar el borrado y siete escrituras; no se midió. Si el registro muestra que no ahorra, se quita. Misma limitación que `§PF660`: un formato quitado a mano no se repone mientras los datos no cambien.
+3. **Sigue abierto:** el índice de clanes externos (`§PF660` punto 2, en `Pendientes.md`).
