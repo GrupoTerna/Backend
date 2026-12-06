@@ -1694,6 +1694,7 @@ function _clanesExternosEscribirPendientes_(estado, inicio, ahoraTxt) {
   var totalPendientes = pendientes.length;
   Logger.log('[IndiceClanes]   Archivos de clan: ' + totalPendientes + ' por fusionar' + (mapa ? ', carpeta listada' : ', cada archivo se busca por nombre') + ' (la pasada lleva ' + Math.round((Date.now() - inicio) / 1000) + ' s).'); // §PF537
   var latidoMedCe_ = Date.now(); // §PF630
+  var sumBus_ = 0, sumLee_ = 0, sumEsc_ = 0, sumArch_ = 0, nMedArch_ = 0; // §PF667: tiempo total de buscar, leer y escribir en la pasada
   for (var i = 0; i < pendientes.length; i++) {
     if (_indiceClanesTiempoUsado_(inicio) > INDICE_CLANES_PRESUPUESTO_MS) break;
     if (res.fallos >= CLANES_EXTERNOS_FALLOS_MAX) break;
@@ -1741,6 +1742,7 @@ function _clanesExternosEscribirPendientes_(estado, inicio, ahoraTxt) {
         }
         tMedEsc_ = Date.now() - tMedW0_;
       }
+      sumBus_ += tMedBus_; sumLee_ += tMedLee_; sumEsc_ += tMedEsc_; sumArch_ += Date.now() - tMedFile_; nMedArch_++; // §PF667
       if (Date.now() - tMedFile_ >= 5000) Logger.log('[Medidor] Clanes externos: el archivo de ' + tag + ' tardó ' + _medidorSeg_(Date.now() - tMedFile_) + ' s (buscar ' + _medidorSeg_(tMedBus_) + ' s, leer ' + _medidorSeg_(tMedLee_) + ' s, escribir ' + _medidorSeg_(tMedEsc_) + ' s) | ' + _medidorEjec_());
       firmas.clanes[tag] = nuevas[tag];
       res.pendientes--;
@@ -1756,6 +1758,7 @@ function _clanesExternosEscribirPendientes_(estado, inicio, ahoraTxt) {
       Logger.log('[IndiceClanes] No se pudo guardar el archivo del clan ' + tag + ': ' + eClan.message);
     }
   }
+  if (nMedArch_) Logger.log('[Medidor] Clanes externos: desglose de ' + nMedArch_ + ' archivo(s) de la pasada: buscar ' + _medidorSeg_(sumBus_) + ' s, leer ' + _medidorSeg_(sumLee_) + ' s, escribir ' + _medidorSeg_(sumEsc_) + ' s, total ' + _medidorSeg_(sumArch_) + ' s (' + _medidorSeg_(sumArch_ / nMedArch_) + ' s por archivo; ' + res.creados + ' creados, ' + res.actualizados + ' actualizados, ' + res.sinCambios + ' sin cambios). [→ Contexto_Base_Web.md §PF667]'); // §PF667
   tMedCe_ = _medidorEmpieza_('Clanes externos: guardar las firmas (final de la pasada)'); // §PF630
   _clanesExternosFirmasGuardar_(firmas);
   _medidorTermina_('Clanes externos: guardar las firmas', tMedCe_);
