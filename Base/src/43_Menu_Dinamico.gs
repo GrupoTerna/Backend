@@ -290,7 +290,18 @@ function _leerEntradasEstaticasDrive(ss) {
   var entradas = {};
   var orden    = [];
 
+  // §PF672: abrir cada Doc con DocumentApp.openById es lo que más tarda de esta lectura (5-dic-2026, runUpdate: 339 s sin una línea de registro). Medidores: latido cada 15 s, y al terminar cuánto sumó abrir y leer los Docs, el más lento y cuántos se reescribieron. Solo registro.
+  var tPlIni_ = _medidorEmpieza_('Plantillas: abrir y leer cada Doc de Drive');
+  var latPl_ = _latidoCrear_('Plantillas: abrir y leer los Docs', todosLosArchivos.length);
+  var msDocsPl_ = 0, msMaxPl_ = 0, nombreMaxPl_ = '', nReescritosPl_ = 0, nLeidosPl_ = 0;
+  function acumDocPl_(desde, nombreDoc) {
+    var ms = Date.now() - desde;
+    msDocsPl_ += ms; nLeidosPl_++;
+    if (ms > msMaxPl_) { msMaxPl_ = ms; nombreMaxPl_ = nombreDoc; }
+  }
+
   for (var idxArch = 0; idxArch < todosLosArchivos.length; idxArch++) {
+    _latidoTick_(latPl_, idxArch, function () { return 'abrir y leer ' + _medidorSeg_(msDocsPl_) + ' s en ' + nLeidosPl_ + ' Docs, más lento ' + _medidorSeg_(msMaxPl_) + ' s («' + nombreMaxPl_ + '»), ' + nReescritosPl_ + ' reescritos'; });
     var f = todosLosArchivos[idxArch];
     var nombre = f.getName();
 
@@ -320,11 +331,13 @@ function _leerEntradasEstaticasDrive(ss) {
     }
 
     var contenido = '';
+    var tDocPl_ = Date.now(); // §PF672
     try {
       var docPlantilla = DocumentApp.openById(f.getId());
       // PF186 (23-oct-2026, pedido de la usuaria): en los Docs de Bienvenida y Descripción, el bloque Líder / Colíderes / Administradores se reescribe con los datos reales de Directorio antes de leer el texto; solo se guarda el Doc si algo cambió. [→ Contexto_Base_Web.md §PF186]
       try {
         if (_adminDocActualizar_(docPlantilla, categoria, clan)) {
+          nReescritosPl_++; // §PF672
           docPlantilla.saveAndClose();
           docPlantilla = DocumentApp.openById(f.getId());
         }
@@ -333,9 +346,11 @@ function _leerEntradasEstaticasDrive(ss) {
       }
       contenido = docPlantilla.getBody().getText().trim();
     } catch(e2) {
+      acumDocPl_(tDocPl_, nombre); // §PF672
       Logger.log('[Plantillas] Error leyendo "' + nombre + '": ' + e2.message);
       continue;
     }
+    acumDocPl_(tDocPl_, nombre); // §PF672
     if (!contenido) continue;
 
     // Prioridad: el primer Doc de una misma clave gana; se guardan contenido y docId (permite al panel web armar el link de exportación a PDF). [→ Contexto_Base_Web.md §43B018]
@@ -346,6 +361,7 @@ function _leerEntradasEstaticasDrive(ss) {
     }
   }
 
+  _medidorTermina_('Plantillas: abrir y leer cada Doc de Drive', tPlIni_, nLeidosPl_ + ' Docs abiertos en ' + _medidorSeg_(msDocsPl_) + ' s (más lento ' + _medidorSeg_(msMaxPl_) + ' s: «' + nombreMaxPl_ + '»), ' + nReescritosPl_ + ' reescritos');
   return { entradas: entradas, orden: orden };
 }
 
