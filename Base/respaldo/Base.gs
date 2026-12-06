@@ -36,7 +36,7 @@ AVISO PARA CUALQUIER IA O PERSONA QUE EDITE ESTE PROYECTO:
    y es más difícil de manejar en archivos largos.
 */
 
-/* CÓDIGO CONSOLIDADO GENERADO EL 06/12/2026 01:06:01 */
+/* CÓDIGO CONSOLIDADO GENERADO EL 06/12/2026 01:38:01 */
 
 
 
@@ -27262,7 +27262,11 @@ function updatePendientesSheet() {
       if (!cdT) { ternaSinDatos.push(CFG.TERNA_TAGS[iT]); continue; }
       if (cdT.riverrace) continue;
       // §PF379: un clan con /clans correcto y /currentriverrace en 404 no tiene la guerra abierta (regla del juego: 10 miembros al inicio de la temporada); no es una falla de la API y no impide generar los mensajes de los demás clanes.
-      if (cdT.riverraceEstado === RIVERRACE_ESTADO_SIN_GUERRA) ternaSinGuerra.push(CFG.TERNA_TAGS[iT]);
+      if (cdT.riverraceEstado === RIVERRACE_ESTADO_SIN_GUERRA) {
+        // §PF669: el registro muestra el nombre del clan junto con su Tag, no solo el Tag
+        var nomSinGuerraT = (cdT.info && cdT.info.name) ? String(cdT.info.name) : '';
+        ternaSinGuerra.push(nomSinGuerraT ? nomSinGuerraT + ' (' + CFG.TERNA_TAGS[iT] + ')' : CFG.TERNA_TAGS[iT]);
+      }
       else ternaSinDatos.push(CFG.TERNA_TAGS[iT]);
     }
     if (ternaSinGuerra.length > 0) {
