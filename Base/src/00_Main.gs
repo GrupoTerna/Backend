@@ -2674,6 +2674,7 @@ function _medidorTermina_(etiqueta, t0, detalle) {
  * elemento iba y cuánto había pasado. SOLO escribe en el registro; no cambia ningún resultado.
  * _latidoCrear_(etiqueta, total): crea el latido (total = cuántos elementos tiene el bucle; 0 si no se sabe). _latidoTick_(l, hecho, detalle): se llama en cada vuelta;
  * casi siempre solo compara dos números, y cada 15 s escribe «[Latido] etiqueta: hecho de total (x %) | lleva N s en este tramo | la ejecución lleva N s de 361». Un error aquí nunca detiene nada.
+ * §PF672: `detalle` puede ser un texto o una función sin argumentos; una función se llama solo cuando el latido va a escribir, así que armar el detalle no cuesta nada en las vueltas silenciosas.
  * [→ Contexto_Base_Web.md §PF655]
  */
 var LATIDO_CADA_MS_ = 15000;
@@ -2689,6 +2690,7 @@ function _latidoTick_(l, hecho, detalle) {
     l.ult = ahora;
     l.n++;
     var pct = l.total > 0 ? ' (' + Math.round(hecho * 100 / l.total) + ' %)' : '';
+    if (typeof detalle === 'function') detalle = detalle(); // §PF672
     Logger.log('[Latido] ' + l.etiqueta + ': ' + hecho + (l.total > 0 ? ' de ' + l.total : '') + pct + ' | lleva ' + _medidorSeg_(ahora - l.t0) + ' s en este tramo' +
       (detalle ? ' | ' + detalle : '') + ' | ' + _medidorEjec_());
   } catch (e) { /* el latido nunca debe detener nada */ }

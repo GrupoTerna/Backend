@@ -2826,6 +2826,18 @@ function _dashAcum_(etiqueta, desde) {
   _DASH_T.acum[etiqueta] = a;
 }
 
+// _dashAcumResumen_(prefijo): §PF672, texto con lo acumulado hasta ahora por las etiquetas de _dashAcum_ que empiezan con el prefijo (un texto o una lista de prefijos) («ing.rivalPorTag=12,3 s/4x | …»); lo usa el latido de «ingresos» para decir qué parte pesa; solo lee, no cambia resultados.
+function _dashAcumResumen_(prefijo) {
+  if (!_DASH_T) return '';
+  var prefijos = [].concat(prefijo);
+  var partes = [];
+  for (var k in _DASH_T.acum) {
+    if (!prefijos.some(function (p) { return k.indexOf(p) === 0; })) continue;
+    partes.push(k + '=' + _medidorSeg_(_DASH_T.acum[k].ms) + ' s/' + _DASH_T.acum[k].n + 'x');
+  }
+  return partes.join(' | ');
+}
+
 function _dashTiempoMarca_(t, etiqueta) {
   var ahora = Date.now();
   t.partes.push(etiqueta + '=' + (ahora - t.ult));
