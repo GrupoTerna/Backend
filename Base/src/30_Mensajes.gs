@@ -355,11 +355,13 @@ function generarTodosMensajes() {
     // texto queda como está y solo se agrega la línea de generación.
     if (pb.categoria === 'Defensas de barcos' && !ctx.esDiaGuerra) {
       contenidoPlant = _textoMensajeEntrenamiento_(contenidoPlant, ctx, horaGeneracionMsj);
+      contenidoPlant = _anteponerEncabezadoDiaMensaje_(contenidoPlant, false, ctx.diaLetra); // §PF671: «🛡️ DÍA DE ENTRENAMIENTO - LUNES», por periodIndex
     }
     // 3-dic-2026 (pedido de la usuaria, §PF642): en semana de coliseo la plantilla «Día de guerra» sale sin las líneas que nombran barcos (no hay barcos). El Google Doc no se toca.
     if (pb.categoria === 'Día de guerra') {
       contenidoPlant = _textoMensajeDiaGuerra_(contenidoPlant, ctx);
       if (!String(contenidoPlant).trim()) continue;
+      contenidoPlant = _anteponerEncabezadoDiaMensaje_(contenidoPlant, true, ctx.diaLetra); // §PF671: «⚔️ DÍA DE GUERRA - DOMINGO», por periodIndex
     }
     bloques.push({
       categoria: pb.categoria, subcategoria: pb.subcategoria,
@@ -524,6 +526,33 @@ function _textoMensajeDiaGuerra_(textoDoc, ctx) {
   var quedan = lineas.filter(function(l) { return !/barco|🚤|⛵|🚢|⛴/i.test(l); });
   if (quedan.length === lineas.length) return texto;
   return quedan.join('\n').replace(/\n{3,}/g, '\n\n').replace(/^\s+|\s+$/g, '');
+}
+
+/**
+ * _encabezadoDiaMensaje_(esGuerra, diaLetra) [→ Contexto_Base_Web.md §PF671]
+ * 6-dic-2026 (pedido de la usuaria): primera línea de las plantillas de guerra y de entrenamiento con el día, p. ej. «*⚔️ DÍA DE GUERRA - DOMINGO*». El día sale de la letra del
+ * `periodIndex` del clan (`ctx.diaLetra`, `periodIdxToLetra`), NO del reloj: un domingo a las 3:50 a. m. (Lima) la API sigue en el día de guerra del viernes hasta que cambia el
+ * `periodIndex` (entre las 04:00 y las 05:00, y a cada clan en su momento). En negrita de WhatsApp, como los demás encabezados. Letra desconocida = '' (no se agrega nada).
+ */
+function _encabezadoDiaMensaje_(esGuerra, diaLetra) {
+  var nombres = { L: 'LUNES', M: 'MARTES', X: 'MIÉRCOLES', J: 'JUEVES', V: 'VIERNES', S: 'SÁBADO', D: 'DOMINGO' };
+  var nombre = nombres[String(diaLetra || '').trim().toUpperCase()];
+  if (!nombre) return '';
+  return _negritaWsp_((esGuerra ? '⚔️ DÍA DE GUERRA - ' : '🛡️ DÍA DE ENTRENAMIENTO - ') + nombre);
+}
+
+/**
+ * _anteponerEncabezadoDiaMensaje_(texto, esGuerra, diaLetra) [→ Contexto_Base_Web.md §PF671]
+ * Antepone el encabezado del día (arriba) y deja una línea en blanco. Función pura e idempotente: si el texto ya empieza con un encabezado «DÍA DE GUERRA -» o «DÍA DE ENTRENAMIENTO -»
+ * (por ejemplo, porque el Google Doc ya lo trae) no agrega nada; texto vacío se devuelve igual.
+ */
+function _anteponerEncabezadoDiaMensaje_(texto, esGuerra, diaLetra) {
+  var t = String(texto === undefined || texto === null ? '' : texto);
+  if (!t.trim()) return t;
+  var enc = _encabezadoDiaMensaje_(esGuerra, diaLetra);
+  if (!enc) return t;
+  if (/^\s*\*?\s*[^\sA-Za-z0-9]{0,4}\s*D[ÍI]A DE (GUERRA|ENTRENAMIENTO)\s*-/i.test(t)) return t;
+  return enc + '\n\n' + t.replace(/^\s+/, '');
 }
 
 // --- Tema: datos de entrada de los mensajes ---
