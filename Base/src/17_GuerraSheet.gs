@@ -383,6 +383,21 @@ function updateGuerraSheet() {
   var nuevasFilas = [];
   var controlMedallasItems = [];   // §PF584 parte 2: currentriverrace de la API de cada clan, para el control de medallas contra periodLogs (60_Control_Medallas_API.gs)
 
+  // §PF584 parte 5 (6-dic-2026): en qué clan(es) Terna figura hoy cada tag en el memberList. Sirve para decir, al registrar a alguien que NO es miembro del clan que se procesa,
+  // si hoy juega en otro de nuestros clanes (cuentas del líder que cubren ataques, jugadores mandados a otro clan): currentriverrace los muestra en cada clan en que atacaron. [→ Contexto_Base_Web.md §PF584]
+  var miembroEnClanesTerna = {};
+  for (var iPre = 0; iPre < CFG.TERNA_TAGS.length; iPre++) {
+    var cdPre = _getClanCache(CFG.TERNA_TAGS[iPre]);
+    var memPre = (cdPre && cdPre.members) || [];
+    var nomPre = (cdPre && cdPre.info && cdPre.info.name) || CFG.TERNA_TAGS[iPre];
+    for (var kPre = 0; kPre < memPre.length; kPre++) {
+      var tgPre = String(memPre[kPre].tag || '').trim();
+      if (!tgPre) continue;
+      if (!miembroEnClanesTerna[tgPre]) miembroEnClanesTerna[tgPre] = [];
+      miembroEnClanesTerna[tgPre].push({ clanTag: CFG.TERNA_TAGS[iPre], nombre: nomPre });
+    }
+  }
+
   // Procesar solo clanes Terna (no el clan vetado)
   for (var i = 0; i < CFG.TERNA_TAGS.length; i++) {
     var clanTag  = CFG.TERNA_TAGS[i];
@@ -471,13 +486,26 @@ function updateGuerraSheet() {
       var tag  = String(part.tag || '').trim();
       if (!tag) continue;
 
-      // Solo registrar jugadores que están actualmente en el memberList del clan
-      if (!memberMap[tag]) continue;
-
       var ataqHoy  = Number(part.decksUsedToday) || 0;
       var ataqSem  = Number(part.decksUsed)       || 0;
       var fame     = Number(part.fame)             || 0;
       var barcos   = Number(part.boatAttacks)      || 0;
+
+      // ID único de deduplicación: tag + clan + temporada + sectionIndex + periodIndex. [→ Contexto_Base_Web.md §17B046]
+      var idGuerra = tag.toUpperCase() + '│' + clanNombre + '│' + ctxClan.temporada + '│' + ctxClan.sectionIndex + '│' + ctxClan.periodIndex;
+
+      // §PF584 parte 5 (6-dic-2026, pedido de la usuaria): EX-MIEMBROS. Antes solo se registraba a quien estaba en el memberList del clan. Pero los que salen rápido del clan no siempre
+      // llegan al memberList y currentriverrace sí los trae, aunque hayan hecho 1 solo ataque: sus ataques y medallas cuentan para el clan igual que los de un activo. Ahora se registra a todo
+      // participante con dato de guerra (fame, decksUsed, boatAttacks o decksUsedToday > 0), esté o no en el memberList; uno sin ningún dato y sin fila previa no aporta nada y se salta.
+      // Ojo: «no está en el memberList de este clan» NO significa «inactivo»: puede estar en OTRO clan Terna (cuentas del líder que cubren ataques, jugadores mandados a otro clan) y aparecer
+      // en varios currentriverrace a la vez; cada clan trae solo lo que el jugador hizo en ese clan, por eso la clave de la fila ya incluye el clan.
+      var esMiembroClan = !!memberMap[tag];
+      if (!esMiembroClan && ataqHoy === 0 && ataqSem === 0 && fame === 0 && barcos === 0 && existingIds[idGuerra] === undefined) continue;
+      var otrosClanesTerna = [];
+      if (!esMiembroClan) {
+        var enClanes = miembroEnClanesTerna[tag] || [];
+        for (var iOc = 0; iOc < enClanes.length; iOc++) if (enClanes[iOc].clanTag !== clanTag) otrosClanesTerna.push(enClanes[iOc].nombre);
+      }
 
       // ALERTA especial: registrar en log si hay barcos [→ Contexto_Base_Web.md §17B043]
       if (barcos > 0) {
@@ -500,9 +528,6 @@ function updateGuerraSheet() {
 
       // Nombre: preferir el de /clans/{tag} (memberMap, mem.name), que [→ Contexto_Base_Web.md §17B045]
       var nombreActual = mem.name || part.name || '';
-
-      // ID único de deduplicación: tag + clan + temporada + sectionIndex + periodIndex. [→ Contexto_Base_Web.md §17B046]
-      var idGuerra = tag.toUpperCase() + '│' + clanNombre + '│' + ctxClan.temporada + '│' + ctxClan.sectionIndex + '│' + ctxClan.periodIndex;
 
       if (existingIds[idGuerra] !== undefined) {
         // FILA EXISTENTE: actualizar SOLO si el nuevo valor es MAYOR [→ Contexto_Base_Web.md §17B047]
@@ -541,6 +566,9 @@ function updateGuerraSheet() {
             ', periodIndex ' + ctxClan.periodIndex + '. API: decksUsed=' + ataqSem + ', decksUsedToday=' + ataqHoy + '. Se conserva la fama de la hoja.');
           fame = fameEx;
         }
+        if (!esMiembroClan && (ataqHoy > ataqHoyEx || ataqSem > ataqSemEx)) {
+          Logger.log(_textoAvisoExMiembroGuerra_(tag, nombreActual, clanNombre, ctxClan, ataqHoy, ataqSem, fame, barcos, otrosClanesTerna, false));
+        }
         if (ataqHoy !== ataqHoyEx) { existing[GC.ATAQUES_HOY - 1] = ataqHoy; huboCambiosExistentes = true; }
         if (ataqSem !== ataqSemEx) { existing[GC.ATAQUES_SEM - 1] = ataqSem; huboCambiosExistentes = true; }
         if (fame    !== fameEx)    { existing[GC.FAME - 1]        = fame;    huboCambiosExistentes = true; }
@@ -549,11 +577,14 @@ function updateGuerraSheet() {
         if ((ataqHoy !== ataqHoyEx || ataqSem !== ataqSemEx || fame !== fameEx || barcos !== barcosEx) && String(existing[GC.COMPROBADA - 1] || '').trim() !== '') existing[GC.COMPROBADA - 1] = '';
 
         // Donaciones, ranking y Nombre siempre se actualizan (son [→ Contexto_Base_Web.md §17B049]
-        existing[GC.DON_R - 1]   = donR;
-        existing[GC.DON_D - 1]   = donD;
-        existing[GC.RANKING - 1] = ranking;
+        // §PF584 parte 5: quien ya no está en el memberList no tiene donaciones, ranking ni copas en /clans: se conservan los últimos valores guardados (antes la fila quedaba congelada con ellos).
+        if (esMiembroClan) {
+          existing[GC.DON_R - 1]   = donR;
+          existing[GC.DON_D - 1]   = donD;
+          existing[GC.RANKING - 1] = ranking;
+        }
         existing[GC.CLAN_TAG - 1] = clanTag; // 7-nov-2026 (tanda 7): el Tag del clan que se procesa es seguro; completa las filas de antes de la columna y mantiene la clave de identidad
-        if (copas > 0) existing[GC.COPAS - 1] = copas; // 0 = la API no mandó trofeos; no se pisa un valor ya guardado
+        if (esMiembroClan && copas > 0) existing[GC.COPAS - 1] = copas; // 0 = la API no mandó trofeos; no se pisa un valor ya guardado
         if (nombreActual && nombreActual !== String(existing[GC.NOMBRE - 1] || '')) {
           existing[GC.NOMBRE - 1] = nombreActual;
         }
@@ -568,6 +599,10 @@ function updateGuerraSheet() {
       }
 
       // FILA NUEVA [→ Contexto_Base_Web.md §17B051]
+      // §PF584 parte 5: para un ex-miembro Donaciones_r, Donaciones_d, Copas y Ranking van VACÍOS (dato que no existe, no un 0: el ranking 0 de /clans no es un puesto). Las vistas ya leen vacío como 0.
+      if (!esMiembroClan) {
+        Logger.log(_textoAvisoExMiembroGuerra_(tag, nombreActual, clanNombre, ctxClan, ataqHoy, ataqSem, fame, barcos, otrosClanesTerna, true));
+      }
       nuevasFilas.push({
         id: idGuerra,
         row: [
@@ -589,10 +624,10 @@ function updateGuerraSheet() {
           '',                   // Merma_AtaquesSemana (idem)
           barcos,               // Barcos
           fame,                 // Fame
-          copas > 0 ? copas : '', // Copas (12-oct-2026)
-          ranking,              // Ranking
-          donR,                 // Donaciones_r
-          donD,                 // Donaciones_d
+          (esMiembroClan && copas > 0) ? copas : '', // Copas (12-oct-2026)
+          esMiembroClan ? ranking : '',              // Ranking
+          esMiembroClan ? donR : '',                 // Donaciones_r
+          esMiembroClan ? donD : '',                 // Donaciones_d
           'Original',           // Origen (punto 1.5)
           clanTag,              // Clan_Tag (7-nov-2026, tanda 7): Tag del clan, p. ej. #GCRG8L00
           ''                    // Comprobada (20-nov-2026, §PF437 F3): una fila nueva nace sin comprobar
@@ -2891,6 +2926,20 @@ function _contarParticipantesConDatoDeGuerra_(participants) {
 }
 
 /**
+ * _textoAvisoExMiembroGuerra_(tag, nombre, clanNombre, ctxClan, ataqHoy, ataqSem, fame, barcos, otrosClanesTerna, esNueva) [→ Contexto_Base_Web.md §PF584]
+ * Texto del aviso (solo para el registro) de un participante de currentriverrace que NO está en el memberList del clan que se procesa. No cambia nada de lo que se escribe.
+ * Si figura en el memberList de otro clan Terna se dice cuál (es lo esperado: cuentas del líder o jugadores mandados a otro clan). Si no figura en ninguno, no se puede saber si salió del
+ * clan después de atacar, volvió o juega en un clan que no es nuestro: se dice sin afirmar nada.
+ */
+function _textoAvisoExMiembroGuerra_(tag, nombre, clanNombre, ctxClan, ataqHoy, ataqSem, fame, barcos, otrosClanesTerna, esNueva) {
+  var donde = (otrosClanesTerna && otrosClanesTerna.length)
+    ? 'figura hoy en el memberList de ' + otrosClanesTerna.join(' y ') + ' (esperado: cuenta que cubre ataques o jugador mandado a otro clan Terna)'
+    : 'no figura en el memberList de ningún clan Terna (salió del clan, volvió o juega en un clan que no es nuestro; no se puede saber con este dato)';
+  return '[Guerra][Ex-miembro] ' + (esNueva ? 'fila nueva' : 'sube') + ': ' + tag + ' (' + (nombre || '') + ') en ' + clanNombre + ', periodIndex ' + ctxClan.periodIndex +
+    '. API: decksUsedToday=' + ataqHoy + ', decksUsed=' + ataqSem + ', fame=' + fame + ', boatAttacks=' + barcos + '. No está en el memberList de ' + clanNombre + '; ' + donde + '.';
+}
+
+/**
  * _cerrarDomingoConCapturaLunes_(clanTag, ctxClan, participants, memberMap, datosGuerra) [→ Contexto_Base_Web.md §PF430]
  * Usa una captura rezagada del lunes (periodType 'training' con fame o decksUsed > 0) para cerrar la fila del domingo de cada jugador. Para cada uno llama a
  * _autocorregirAtaqueDiaAnteriorDecksUsed() en modo domingo, que solo SUBE ataques, fame y barcos de la fila del domingo (nunca baja nada), con el tope de 4 por dia, la guardia de
@@ -2904,7 +2953,7 @@ function _cerrarDomingoConCapturaLunes_(clanTag, ctxClan, participants, memberMa
   for (var j = 0; j < participants.length; j++) {
     var part = participants[j] || {};
     var tag = String(part.tag || '').trim();
-    if (!tag || !memberMap[tag]) continue;
+    if (!tag) continue; // §PF584 parte 5: también los que ya no están en el memberList (tienen fila desde que se registran los ex-miembros); sin dato se saltan abajo
     var ataqSem = Number(part.decksUsed) || 0;
     var fame    = Number(part.fame) || 0;
     var barcos  = Number(part.boatAttacks) || 0;
