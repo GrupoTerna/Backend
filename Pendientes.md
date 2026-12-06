@@ -40,6 +40,8 @@ Ninguno abierto: se decidieron el 21-nov-2026 (`§PF550`). Lo que queda es de pr
 
 Ninguno abierto: decidido el 6-dic-2026 (`§PF584` punto 25). La opción B (`pointsEarned` como desempate) no se programa: la identidad cuadra en todo lo medido y el residuo contra la hoja sale de jugadores sin fila, que atiende el cambio del punto 22. Lo que queda es de prueba (B5).
 
+- [ ] `PF672` punto 8 — Decidir si se parte el Dashboard para que cada etapa se guarde y la tanda siguiente la reutilice (el paso 8 de `runGuerra` no cabe en frío: unos 800 s medidos el 6-dic-2026 contra 361 s por tanda). **Decidir después de ver los medidores nuevos** (`json.indice`, `json.lectura`): si explican los 24 a 40 s por candidato de «ingresos», primero se arregla eso (índice por Tag entre ejecuciones; una lectura de JSON por Tag) y partir el Dashboard queda como segundo paso.
+
 
 
 ---
@@ -100,6 +102,7 @@ Ninguno abierto: decidido el 6-dic-2026 (`§PF584` punto 25). La opción B (`poi
 
 ### B4. Cadenas por tandas, activadores y sincronización
 
+- [ ] `PF672` — Leer los medidores nuevos en el próximo registro y anotar los números en `§PF672` (proyecto **Base**). (1) En una ejecución del paso 8 de `runGuerra`: `[Medidor] TERMINÓ Índice de JSON individuales…` (segundos totales y segundos comparando fechas) y las líneas `[Latido] Dashboard: ingresos (candidatos)` con `ing.*` y `json.*`: ver cuál etiqueta crece más. (2) En `runUpdate`: `[Medidor] TERMINÓ Plantillas: abrir y leer cada Doc de Drive` (Docs abiertos, segundos sumados, el más lento) y los `[Latido] Plantillas…`. (3) Comprobar que los medidores no alargan visiblemente el paso: el recorrido del índice cronometra cada comparación de fechas.
 - [ ] `PF130` — Correr `carpetasApiJuntoAFankit()` (proyecto **Generador**, `11_Imagenes_API.gs`) y dar al token acceso al repo `Web`. El 21-nov-2026 el conector de Drive no encuentra ninguna carpeta `API` ni `Fankit`, así que la función no se ha corrido. 27 insignias dan 404 en el CDN (`§PF130`, `§PF309`).
 - [ ] `PF080` — (b) Probar que `_mig_etiquetarCarpetaClan` anota una sola vez cada línea de «Ignorados» (`05_Migrador_Formato.gs`, línea 264).
 - [ ] `PF144` — Probar en Apps Script que el segundo `Control` de una hora no liste Drive (`[TorneosMed] índice de currentriverrace ... tomado de la caché`), que el primero baje de los 17–52 s medidos, y que un archivo `currentriverrace` nuevo aparezca tras el relistado.
