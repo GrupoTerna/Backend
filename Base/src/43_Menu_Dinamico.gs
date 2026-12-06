@@ -70,7 +70,7 @@ function syncPlantillasDesdeDrive() {
 
 // Manual: fuerza la reconstrucción del índice desde Drive, Clan y Mensajes (ejecutar una vez tras instalar esta versión). [→ Contexto_Base_Web.md §43B016]
 function inicializarIndiceContenido() {
-  var idx = _reconstruirIndiceContenido();
+  var idx = _reconstruirIndiceContenido(true); // §PF673: a mano se vuelven a abrir todos los Docs, sin reutilizar lo guardado
   Logger.log('[Índice] Listo: ' + idx.length + ' entradas.');
 }
 
@@ -123,14 +123,17 @@ function _actualizarIndiceContenido(ss, entradas, orden) {
   var indice = [];
   for (var i = 0; i < lista.length; i++) {
     var e = lista[i];
-    indice.push({
+    var itemIdx = {
       categoria:    e.categoria,
       subcategoria: e.subcategoria,
       clan:         e.clan,
       tipo:         e.tipo,
       contenido:    (e.contenido !== undefined) ? e.contenido : '',
       docId:        e.docId || ''
-    });
+    };
+    // §PF673: fecha de modificación del Doc y momento de la lectura completa; sirven para no volver a abrir un Doc que no cambió. Solo las entradas Estático que no son de administración los traen.
+    if (e.docMod) { itemIdx.docMod = e.docMod; itemIdx.docLeido = e.docLeido || 0; }
+    indice.push(itemIdx);
   }
   _guardarIndiceContenido(indice);
   Logger.log('[Índice] Guardado con ' + indice.length + ' entradas.');
@@ -138,9 +141,9 @@ function _actualizarIndiceContenido(ss, entradas, orden) {
 }
 
 // Reconstruye el índice desde las fuentes reales; prioridad Estático > Información sobre el clan > Mensajes. [→ Contexto_Base_Web.md §43B013]
-function _reconstruirIndiceContenido() {
+function _reconstruirIndiceContenido(forzarLecturaCompleta) {
   var ss = _getSs();
-  var est = _leerEntradasEstaticasDrive(ss);
+  var est = _leerEntradasEstaticasDrive(ss, forzarLecturaCompleta);
   if (!est) {
     Logger.log('[Índice] Sin acceso a las carpetas de Drive: no se reconstruye el índice.');
     return _leerIndiceGuardado() || [];
@@ -266,7 +269,7 @@ function _leerEntradasIndiceGuardadoPorTipo(tipo) {
 // ----- Índice de contenido: entradas estáticas, dinámicas y orden -----
 
 // Lee los Docs de la carpeta raíz de plantillas y subcarpetas; devuelve {entradas, orden} o null si no pudo abrir ninguna carpeta. [→ Contexto_Base_Web.md §43B017]
-function _leerEntradasEstaticasDrive(ss) {
+function _leerEntradasEstaticasDrive(ss, forzarLecturaCompleta) {
   // Carpeta raíz "Plantillas" + sus 5 subcarpetas (Torneos y sorteos, Otras,
   // Mazos, Descripciones, Bienvenidas). Una carpeta que falle al abrirse se
   // omite (con log) sin cortar el resto — ver _getCarpetasPlantillas().
@@ -290,6 +293,23 @@ function _leerEntradasEstaticasDrive(ss) {
   var entradas = {};
   var orden    = [];
 
+  // §PF673: un Doc que no cambió desde la última lectura completa no se vuelve a abrir; se reutiliza su texto del índice guardado. Condiciones, todas a la vez: (1) no es de Bienvenida ni Descripción, porque a esos se les reescribe el bloque de administración con datos de Directorio y Players en cada lectura; (2) el índice guardado trae su docId con la misma fecha de modificación que Drive informa ahora y el mismo nombre (categoría, subcategoría y clan); (3) esa lectura completa tiene menos de 24 h, de modo que cada Doc se abre al menos una vez al día aunque Drive no avisara de un cambio; (4) no se pidió lectura completa a mano (`inicializarIndiceContenido`).
+  var RELECTURA_MAX_MS_ = 24 * 60 * 60 * 1000;
+  var previasPorDocId_ = {};
+  if (!forzarLecturaCompleta) {
+    try {
+      var previasEst_ = _leerEntradasIndiceGuardadoPorTipo('Estático');
+      for (var pv0_ = 0; pv0_ < previasEst_.length; pv0_++) {
+        var pvE_ = previasEst_[pv0_];
+        if (pvE_ && pvE_.docId && Number(pvE_.docMod) > 0 && Number(pvE_.docLeido) > 0 && pvE_.contenido) previasPorDocId_[pvE_.docId] = pvE_;
+      }
+    } catch (ePrev_) {
+      Logger.log('[Plantillas] No se pudo leer el índice guardado para reutilizar Docs sin cambios; se abren todos: ' + ePrev_.message);
+      previasPorDocId_ = {};
+    }
+  }
+  var nOmitidosPl_ = 0;
+
   // §PF672: abrir cada Doc con DocumentApp.openById es lo que más tarda de esta lectura (5-dic-2026, runUpdate: 339 s sin una línea de registro). Medidores: latido cada 15 s, y al terminar cuánto sumó abrir y leer los Docs, el más lento y cuántos se reescribieron. Solo registro.
   var tPlIni_ = _medidorEmpieza_('Plantillas: abrir y leer cada Doc de Drive');
   var latPl_ = _latidoCrear_('Plantillas: abrir y leer los Docs', todosLosArchivos.length);
@@ -301,7 +321,7 @@ function _leerEntradasEstaticasDrive(ss) {
   }
 
   for (var idxArch = 0; idxArch < todosLosArchivos.length; idxArch++) {
-    _latidoTick_(latPl_, idxArch, function () { return 'abrir y leer ' + _medidorSeg_(msDocsPl_) + ' s en ' + nLeidosPl_ + ' Docs, más lento ' + _medidorSeg_(msMaxPl_) + ' s («' + nombreMaxPl_ + '»), ' + nReescritosPl_ + ' reescritos'; });
+    _latidoTick_(latPl_, idxArch, function () { return 'abrir y leer ' + _medidorSeg_(msDocsPl_) + ' s en ' + nLeidosPl_ + ' Docs, más lento ' + _medidorSeg_(msMaxPl_) + ' s («' + nombreMaxPl_ + '»), ' + nReescritosPl_ + ' reescritos, ' + nOmitidosPl_ + ' omitidos sin abrir'; });
     var f = todosLosArchivos[idxArch];
     var nombre = f.getName();
 
@@ -328,6 +348,25 @@ function _leerEntradasEstaticasDrive(ss) {
     if (!categoria || !subcategoria || !clan) {
       Logger.log('[Plantillas] Ignorado (parte vacía): ' + nombre);
       continue;
+    }
+
+    // §PF673: la fecha de modificación se lee ANTES de abrir el Doc; si alguien lo edita entre las dos cosas, la fecha guardada queda más vieja que el texto y la próxima lectura lo vuelve a abrir (nunca al revés).
+    var esAdminPl_ = ADMIN_DOC_CATEGORIAS.indexOf(_adminDocNorm_(categoria)) >= 0;
+    var modAntesPl_ = 0;
+    if (!esAdminPl_) {
+      try { modAntesPl_ = f.getLastUpdated().getTime(); } catch (eMod_) { modAntesPl_ = 0; }
+      var pvDoc_ = previasPorDocId_[f.getId()];
+      if (modAntesPl_ > 0 && pvDoc_ && Number(pvDoc_.docMod) === modAntesPl_ &&
+          (Date.now() - Number(pvDoc_.docLeido)) < RELECTURA_MAX_MS_ &&
+          pvDoc_.categoria === categoria && pvDoc_.subcategoria === subcategoria && pvDoc_.clan === clan) { // clan-por-nombre-ok: no identifica un clan; compara el nombre del Doc con el guardado para detectar un renombrado y releerlo
+        var kOm_ = clave(categoria, subcategoria, clan);
+        if (!entradas[kOm_]) {
+          entradas[kOm_] = { categoria: categoria, subcategoria: subcategoria, clan: clan, tipo: 'Estático', contenido: pvDoc_.contenido, docId: f.getId(), docMod: modAntesPl_, docLeido: Number(pvDoc_.docLeido) };
+          orden.push(kOm_);
+        }
+        nOmitidosPl_++;
+        continue;
+      }
     }
 
     var contenido = '';
@@ -357,11 +396,12 @@ function _leerEntradasEstaticasDrive(ss) {
     var k = clave(categoria, subcategoria, clan);
     if (!entradas[k]) {
       entradas[k] = { categoria: categoria, subcategoria: subcategoria, clan: clan, tipo: 'Estático', contenido: contenido, docId: f.getId() };
+      if (!esAdminPl_ && modAntesPl_ > 0) { entradas[k].docMod = modAntesPl_; entradas[k].docLeido = Date.now(); } // §PF673
       orden.push(k);
     }
   }
 
-  _medidorTermina_('Plantillas: abrir y leer cada Doc de Drive', tPlIni_, nLeidosPl_ + ' Docs abiertos en ' + _medidorSeg_(msDocsPl_) + ' s (más lento ' + _medidorSeg_(msMaxPl_) + ' s: «' + nombreMaxPl_ + '»), ' + nReescritosPl_ + ' reescritos');
+  _medidorTermina_('Plantillas: abrir y leer cada Doc de Drive', tPlIni_, nLeidosPl_ + ' Docs abiertos en ' + _medidorSeg_(msDocsPl_) + ' s (más lento ' + _medidorSeg_(msMaxPl_) + ' s: «' + nombreMaxPl_ + '»), ' + nReescritosPl_ + ' reescritos, ' + nOmitidosPl_ + ' omitidos sin abrir porque no cambiaron');
   return { entradas: entradas, orden: orden };
 }
 
