@@ -1,4 +1,24 @@
 Corrida,Tags,Linea
+2026-12-06 10:56:44,,"[10:52:04 a.m.] Lista obtenida: 19 candidato(s) (Miembro, no-admin). Se consultan solo 5 sin datos recientes (se omiten 14)."
+2026-12-06 10:56:44,,[10:52:04 a.m.] [Verificar semana] Primero se leen los clanes; después se revisan los candidatos.
+2026-12-06 10:56:44,,[10:52:37 a.m.] Sigue la revisión de candidatos.
+2026-12-06 10:56:44,,[10:52:39 a.m.] Revisando 1/5: Baby Criss (#VJJ29JPLP)
+2026-12-06 10:56:44,,"[10:52:41 a.m.]   🆕 Baby Criss cuenta como NUEVO (última: Liberty, penúltima: Liberty, antepenúltima: Liberty). 60 registro(s) en cola para enviar; 79 semana(s) del perfil para Correcciones_Guerra.csv."
+2026-12-06 10:56:44,,[10:52:44 a.m.] Revisando 2/5: P3RFiLB4J0 7 (#URJV8809V)
+2026-12-06 10:56:44,,"[10:52:46 a.m.]   🆕 P3RFiLB4J0 7 cuenta como NUEVO (última: X-force, penúltima: PERU CLASH, antepenúltima: PERU CLASH). 60 registro(s) en cola para enviar; 75 semana(s) del perfil para Correcciones_Guerra.csv."
+2026-12-06 10:56:44,,[10:52:49 a.m.] Revisando 3/5: SK｜Wirtz (#LLUURU990)
+2026-12-06 10:56:44,,"[10:52:50 a.m.]   🆕 SK｜Wirtz cuenta como NUEVO (última: Élite hispana, penúltima: Élite hispana, antepenúltima: Élite hispana). 60 registro(s) en cola para enviar; 193 semana(s) del perfil para Correcciones_Guerra.csv."
+2026-12-06 10:56:44,,[10:52:53 a.m.] Revisando 4/5: chande:v (#PCVG8YYVU)
+2026-12-06 10:56:44,,[10:52:55 a.m.]   → [HistorialGuerra] Enviando lote de 4 jugador(es)…
+2026-12-06 10:56:44,,"[10:52:55 a.m.]   🆕 chande:v cuenta como NUEVO (última: RoyaleConLomo, penúltima: RoyaleConLomo, antepenúltima: RoyaleConLomo). 60 registro(s) en cola para enviar; 93 semana(s) del perfil para Correcciones_Guerra.csv."
+2026-12-06 10:56:44,,"[10:53:38 a.m.]   ✔ [HistorialGuerra] Backend actualizado: 440 registro(s) de 4 jugador(es) (438 de clan que no es Terna, solo en el JSON individual) (total acumulado: 440)."
+2026-12-06 10:56:44,,[10:53:41 a.m.] Revisando 5/5: §× SKIPER ×§ (#VV9Q0PY2U)
+2026-12-06 10:56:44,,"[10:53:42 a.m.]   🆕 §× SKIPER ×§ cuenta como NUEVO (última: Los Potrillos, penúltima: Los Potrillos, antepenúltima: Los Potrillos). 60 registro(s) en cola para enviar; 100 semana(s) del perfil para Correcciones_Guerra.csv."
+2026-12-06 10:56:44,,[10:53:44 a.m.]   → [HistorialGuerra] Enviando lote de 1 jugador(es) (cierre de fase)…
+2026-12-06 10:56:44,,"[10:54:11 a.m.]   ✔ [HistorialGuerra] Backend actualizado: 100 registro(s) de 1 jugador(es) (100 de clan que no es Terna, solo en el JSON individual) (total acumulado: 540)."
+2026-12-06 10:56:44,,"[10:56:40 a.m.] ✔ Último lote enviado (5 jugador(es), 0 fila(s) nueva(s))."
+2026-12-06 10:56:44,,"[10:56:40 a.m.]   ✔ Correcciones_Guerra.csv: 278 semana(s) del perfil aplicada(s), 262 sin cambios, 143 anterior(es) a T1 (guardadas con temporada 0 o negativa)."
+2026-12-06 10:56:44,,[10:56:40 a.m.] ✅ Búsqueda de nuevos terminada. Candidatos procesados: 5 (filas nuevas en la hoja: 0).
 2026-12-06 05:00:45,,"[4:54:00 a.m.] Lista obtenida: 15 candidato(s) (Miembro, no-admin). Se consultan todos."
 2026-12-06 05:00:45,,[4:54:00 a.m.] ℹ [Verificar semana] No se incluye: es la ventana de cambio de día de guerra (Lima).
 2026-12-06 05:00:45,,[4:54:02 a.m.] Revisando 1/15: ■ T I T Á N ■ (#LJU98YQL2)
@@ -157,7 +177,3 @@ Corrida,Tags,Linea
 2026-12-03 03:11:53,,"[3:11:50 a.m.] ✔ Último lote enviado (7 jugador(es), 2 fila(s) nueva(s))."
 2026-12-03 03:11:53,,"[3:11:50 a.m.]   ✔ Correcciones_Guerra.csv: 122 semana(s) del perfil aplicada(s), 679 sin cambios, 222 anterior(es) a T1 (guardadas con temporada 0 o negativa)."
 2026-12-03 03:11:53,,[3:11:50 a.m.] ✅ Búsqueda de nuevos terminada. Candidatos procesados: 18 (filas nuevas en la hoja: 2).
-2026-11-30 21:24:02,,"[9:23:36 p.m.] Lista obtenida: 25 candidato(s) (Miembro, no-admin). Se consultan solo 0 sin datos recientes (se omiten 25)."
-2026-11-30 21:24:02,,[9:23:36 p.m.] [Verificar semana] Primero se leen los clanes; después se revisan los candidatos.
-2026-11-30 21:24:02,,[9:23:59 p.m.] Sigue la revisión de candidatos.
-2026-11-30 21:24:02,,[9:23:59 p.m.] ✅ Búsqueda de nuevos terminada. Candidatos procesados: 0 (filas nuevas en la hoja: 0).
