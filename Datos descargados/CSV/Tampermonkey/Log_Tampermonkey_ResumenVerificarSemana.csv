@@ -1,4 +1,13 @@
 Corrida,Tags,Linea
+2026-12-06 05:03:23,,[5:02:46 a.m.] Clan 1/4: #GCRG8L00
+2026-12-06 05:03:23,,[5:02:47 a.m.]   ✔ 231 jugador(es) leído(s); detalle de la temporada: 80 fila(s) clan-día [Detail: pulsado].
+2026-12-06 05:03:23,,[5:02:50 a.m.] Clan 2/4: #GYCU9YRG
+2026-12-06 05:03:23,,[5:02:51 a.m.]   ✔ 402 jugador(es) leído(s); detalle de la temporada: 80 fila(s) clan-día [Detail: pulsado].
+2026-12-06 05:03:23,,[5:02:53 a.m.] Clan 3/4: #GQQPPJGR — sin guerra abierta (no participa esta temporada). Se omite; no es un error.
+2026-12-06 05:03:23,,[5:02:53 a.m.] Clan 4/4: #GG99LCJY — sin guerra abierta (no participa esta temporada). Se omite; no es un error.
+2026-12-06 05:03:23,,[5:02:53 a.m.] Enviando 633 jugador(es) al backend para comparar contra Guerra...
+2026-12-06 05:03:23,,"[5:03:17 a.m.] Detalle de la temporada: 158 fila(s) clan-día (2 sin dato en la web), 0 nueva(s), 0 actualizada(s)."
+2026-12-06 05:03:23,,"[5:03:17 a.m.] ✅ Verificación terminada: 633 jugador(es) comparado(s), 8 discrepancia(s) nueva(s) dejada(s) pendiente(s) de aprobación."
 2026-12-05 10:25:04,,[10:24:31 a.m.] Clan 1/4: #GCRG8L00
 2026-12-05 10:25:04,,[10:24:31 a.m.]   ✔ 230 jugador(es) leído(s); detalle de la temporada: 80 fila(s) clan-día [Detail: pulsado].
 2026-12-05 10:25:04,,[10:24:34 a.m.] Clan 2/4: #GYCU9YRG
@@ -35,12 +44,3 @@ Corrida,Tags,Linea
 2026-11-27 21:09:42,,[9:09:04 p.m.] Enviando 479 jugador(es) al backend para comparar contra Guerra...
 2026-11-27 21:09:42,,"[9:09:37 p.m.] Detalle de la temporada: 128 fila(s) clan-día (2 sin dato en la web), 0 nueva(s), 0 actualizada(s)."
 2026-11-27 21:09:42,,"[9:09:37 p.m.] ✅ Verificación terminada: 479 jugador(es) comparado(s), 3 discrepancia(s) nueva(s) dejada(s) pendiente(s) de aprobación."
-2026-11-27 21:02:04,,[9:01:23 p.m.] Clan 1/4: #GCRG8L00
-2026-11-27 21:02:04,,[9:01:24 p.m.]   ✔ 195 jugador(es) leído(s); detalle de la temporada: 65 fila(s) clan-día [Detail: pulsado].
-2026-11-27 21:02:04,,[9:01:36 p.m.] Clan 2/4: #GYCU9YRG
-2026-11-27 21:02:04,,[9:01:38 p.m.]   ✔ 284 jugador(es) leído(s); detalle de la temporada: 65 fila(s) clan-día [Detail: pulsado].
-2026-11-27 21:02:04,,[9:01:40 p.m.] Clan 3/4: #GQQPPJGR — sin guerra abierta (no participa esta temporada). Se omite; no es un error.
-2026-11-27 21:02:04,,[9:01:40 p.m.] Clan 4/4: #GG99LCJY — sin guerra abierta (no participa esta temporada). Se omite; no es un error.
-2026-11-27 21:02:04,,[9:01:40 p.m.] Enviando 479 jugador(es) al backend para comparar contra Guerra...
-2026-11-27 21:02:04,,"[9:02:00 p.m.] Detalle de la temporada: 128 fila(s) clan-día (2 sin dato en la web), 0 nueva(s), 0 actualizada(s)."
-2026-11-27 21:02:04,,"[9:02:00 p.m.] ✅ Verificación terminada: 479 jugador(es) comparado(s), 7 discrepancia(s) nueva(s) dejada(s) pendiente(s) de aprobación."

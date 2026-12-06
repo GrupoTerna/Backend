@@ -1,4 +1,204 @@
 Corrida,Tags,Linea
+2026-12-06 04:37:20,,"[4:27:31 a.m.]   ✔ 52 jugador(es) leído(s), 197 semana(s) con Ataques+Fame+Barcos vía Log."
+2026-12-06 04:37:20,,[4:28:14 a.m.]   ✔ [HistorialGuerra] Backend actualizado: 197 registro(s) de 52 jugador(es) (total acumulado: 3663).
+2026-12-06 04:37:20,,[4:28:18 a.m.] [Log] Clan 4/4: #GG99LCJY
+2026-12-06 04:37:20,,[4:28:21 a.m.]   … Log de #GG99LCJY: carga completa tras 2 intento(s).
+2026-12-06 04:37:20,,"[4:28:29 a.m.]   ✔ Trofeos del Log de #GG99LCJY: 10 semana(s) leídas; 0 nueva(s), 0 actualizada(s), 10 sin cambios. Contra Guerra_Logs: 1 coinciden, 8 difieren, 1 sin dato en Guerra_Logs (la última semana de cada temporada: aquí queda el valor de RoyaleAPI)."
+2026-12-06 04:37:20,,[4:28:29 a.m.]     ≠ T38 S3 Mini乂Ternas™: puesto 5 vs 4
+2026-12-06 04:37:20,,[4:28:29 a.m.]     ≠ T38 S2 Mini乂Ternas™: puesto 5 vs 4
+2026-12-06 04:37:20,,[4:28:29 a.m.]     ≠ T38 S1 Mini乂Ternas™: puesto 5 vs 4
+2026-12-06 04:37:20,,[4:28:29 a.m.]     ≠ T37 S4 Mini乂Ternas™: variación -100 vs 0
+2026-12-06 04:37:20,,[4:28:29 a.m.]     ≠ T37 S3 Mini乂Ternas™: trofeos 1816 (RoyaleAPI) vs 1716 (Guerra_Logs); variación -20 vs -120
+2026-12-06 04:37:20,,[4:28:29 a.m.]     ≠ T37 S2 Mini乂Ternas™: puesto 3 vs 2
+2026-12-06 04:37:20,,[4:28:29 a.m.]     ≠ T37 S1 Mini乂Ternas™: puesto 3 vs 5
+2026-12-06 04:37:20,,[4:28:29 a.m.]     ≠ T36 S4 Mini乂Ternas™: variación 20 vs 0
+2026-12-06 04:37:20,,[4:28:29 a.m.]   → [HistorialGuerra] Enviando lote de 60 jugador(es)…
+2026-12-06 04:37:20,,"[4:28:29 a.m.]   ✔ 60 jugador(es) leído(s), 211 semana(s) con Ataques+Fame+Barcos vía Log."
+2026-12-06 04:37:20,,"[4:28:31 a.m.] [Log] Fase terminada: 4 clan(es) OK, 0 con error. 943 jugador(es) cubiertos por Log."
+2026-12-06 04:37:20,,[4:28:31 a.m.] [Perfiles] 0 jugador(es) activo(s) cubiertos por Log/Analytics pero SIN ninguna fila de perfil en Correcciones_Guerra.csv: se visita su perfil (una sola vez). La lista del backend trae 227 tag(s) sin perfil; los que ya no están en los clanes Terna no se visitan (para esos usa «jugadores elegidos»).
+2026-12-06 04:37:20,,[4:28:31 a.m.] [Perfiles] 4 jugador(es) activo(s) tienen la fila de «Nuevos» incompleta o son ingresos recientes sin fila: se visita su perfil para alimentarla. La lista del backend trae 4 tag(s) (los que ya no están activos no se visitan).
+2026-12-06 04:37:20,,[4:28:31 a.m.] [Perfiles] 943 jugador(es) cubiertos por Log y 0 por Analytics. 13 jugador(es) pasan a Perfil (solo los que ni Log ni Analytics cubrieron).
+2026-12-06 04:37:20,,[4:28:31 a.m.]   ℹ 120 semana(s) de jugadores en 2 o más clanes Terna: se envían una fila por clan (el backend suma para Control).
+2026-12-06 04:37:20,,[4:29:20 a.m.]   ✔ [HistorialGuerra] Backend actualizado: 211 registro(s) de 60 jugador(es) (total acumulado: 3874).
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ✔ Backend actualizado con Log/Analytics: 0 corrección(es), 3241 sin cambios (total: 0)."
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T39 semana 4 #C0PGPR90U: 2 clanes (#GCRG8L00=16, #GYCU9YRG=0), suma de ataques 16"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T39 semana 4 #U8G029GUQ: 2 clanes (#GCRG8L00=4, #GYCU9YRG=0), suma de ataques 4"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T39 semana 4 #900PCRQ2R: 2 clanes (#GCRG8L00=4, #GYCU9YRG=0), suma de ataques 4"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T39 semana 4 #CJQPYGCY9: 2 clanes (#GCRG8L00=3, #GYCU9YRG=0), suma de ataques 3"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T39 semana 4 #UYU0PGUYJ: 2 clanes (#GCRG8L00=0, #GYCU9YRG=0), suma de ataques 0"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T39 semana 4 #P8Y0CQ9VR: 2 clanes (#GCRG8L00=0, #GYCU9YRG=0), suma de ataques 0"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T39 semana 4 #9C2LUV9CV: 2 clanes (#GCRG8L00=0, #GYCU9YRG=0), suma de ataques 0"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T39 semana 4 #UQJLQQ0L0: 2 clanes (#GCRG8L00=0, #GYCU9YRG=0), suma de ataques 0"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T39 semana 4 #22C090RVJ: 2 clanes (#GCRG8L00=0, #GYCU9YRG=16), suma de ataques 16"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T39 semana 4 #ULP8PQCCQ: 2 clanes (#GCRG8L00=0, #GYCU9YRG=0), suma de ataques 0"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T39 semana 4 #RGLJPPVVU: 2 clanes (#GCRG8L00=0, #GYCU9YRG=0), suma de ataques 0"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T39 semana 4 #V9L9V9YV0: 2 clanes (#GCRG8L00=0, #GYCU9YRG=0), suma de ataques 0"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T39 semana 4 #L28JYY2J: 2 clanes (#GCRG8L00=0, #GYCU9YRG=16), suma de ataques 16"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T39 semana 4 #RR8CRJPUV: 2 clanes (#GCRG8L00=0, #GYCU9YRG=0), suma de ataques 0"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T39 semana 4 #QRQULCCV8: 2 clanes (#GCRG8L00=0, #GYCU9YRG=12), suma de ataques 12"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T39 semana 4 #UQ2RJYLVQ: 2 clanes (#GCRG8L00=0, #GYCU9YRG=0), suma de ataques 0"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T39 semana 4 #JJCLV0GPR: 2 clanes (#GCRG8L00=0, #GYCU9YRG=0), suma de ataques 0"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T39 semana 4 #8YCLY8CRU: 2 clanes (#GCRG8L00=0, #GYCU9YRG=0), suma de ataques 0"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T39 semana 3 #C0PGPR90U: 2 clanes (#GCRG8L00=12, #GYCU9YRG=4), suma de ataques 16"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T39 semana 3 #900PCRQ2R: 2 clanes (#GCRG8L00=12, #GYCU9YRG=0), suma de ataques 12"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T39 semana 3 #U8G029GUQ: 2 clanes (#GCRG8L00=12, #GYCU9YRG=0), suma de ataques 12"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T39 semana 3 #8YCLY8CRU: 2 clanes (#GCRG8L00=8, #GYCU9YRG=0), suma de ataques 8"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T39 semana 3 #UYU0PGUYJ: 2 clanes (#GCRG8L00=8, #GYCU9YRG=0), suma de ataques 8"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T39 semana 3 #P8Y0CQ9VR: 2 clanes (#GCRG8L00=0, #GYCU9YRG=4), suma de ataques 4"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T39 semana 3 #UQJLQQ0L0: 2 clanes (#GCRG8L00=0, #GYCU9YRG=0), suma de ataques 0"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T39 semana 3 #22C090RVJ: 2 clanes (#GCRG8L00=0, #GYCU9YRG=16), suma de ataques 16"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T39 semana 3 #ULP8PQCCQ: 2 clanes (#GCRG8L00=0, #GYCU9YRG=0), suma de ataques 0"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T39 semana 3 #L28JYY2J: 2 clanes (#GCRG8L00=0, #GYCU9YRG=16), suma de ataques 16"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T39 semana 3 #RR8CRJPUV: 2 clanes (#GCRG8L00=0, #GYCU9YRG=4), suma de ataques 4"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T39 semana 3 #UQ2RJYLVQ: 2 clanes (#GCRG8L00=0, #GYCU9YRG=0), suma de ataques 0"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T39 semana 3 #V9L9V9YV0: 2 clanes (#GCRG8L00=0, #GYCU9YRG=4), suma de ataques 4"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T39 semana 2 #UYU0PGUYJ: 2 clanes (#GCRG8L00=12, #GYCU9YRG=0), suma de ataques 12"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T39 semana 2 #P8Y0CQ9VR: 2 clanes (#GCRG8L00=8, #GYCU9YRG=0), suma de ataques 8"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T39 semana 2 #900PCRQ2R: 2 clanes (#GCRG8L00=8, #GYCU9YRG=0), suma de ataques 8"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T39 semana 2 #U8G029GUQ: 2 clanes (#GCRG8L00=4, #GYCU9YRG=0), suma de ataques 4"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T39 semana 2 #RR8CRJPUV: 2 clanes (#GCRG8L00=4, #GYCU9YRG=0), suma de ataques 4"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T39 semana 2 #8YCLY8CRU: 2 clanes (#GCRG8L00=4, #GYCU9YRG=0), suma de ataques 4"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T39 semana 2 #V9L9V9YV0: 2 clanes (#GCRG8L00=4, #GYCU9YRG=7), suma de ataques 11"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T39 semana 2 #UQJLQQ0L0: 2 clanes (#GCRG8L00=0, #GYCU9YRG=0), suma de ataques 0"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T39 semana 2 #22C090RVJ: 2 clanes (#GCRG8L00=0, #GYCU9YRG=8), suma de ataques 8"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T39 semana 2 #ULP8PQCCQ: 2 clanes (#GCRG8L00=0, #GYCU9YRG=0), suma de ataques 0"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T39 semana 2 #L28JYY2J: 2 clanes (#GCRG8L00=0, #GYCU9YRG=16), suma de ataques 16"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T39 semana 2 #UQ2RJYLVQ: 2 clanes (#GCRG8L00=0, #GYCU9YRG=0), suma de ataques 0"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T39 semana 1 #UYU0PGUYJ: 2 clanes (#GCRG8L00=8, #GYCU9YRG=0), suma de ataques 8"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T39 semana 1 #900PCRQ2R: 2 clanes (#GCRG8L00=8, #GYCU9YRG=4), suma de ataques 12"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T39 semana 1 #U8G029GUQ: 2 clanes (#GCRG8L00=5, #GYCU9YRG=0), suma de ataques 5"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T39 semana 1 #8YCLY8CRU: 2 clanes (#GCRG8L00=4, #GYCU9YRG=0), suma de ataques 4"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T39 semana 1 #L28JYY2J: 2 clanes (#GCRG8L00=0, #GYCU9YRG=4), suma de ataques 4"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T39 semana 1 #ULP8PQCCQ: 2 clanes (#GCRG8L00=0, #GYCU9YRG=2), suma de ataques 2"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T39 semana 1 #UQJLQQ0L0: 2 clanes (#GCRG8L00=0, #GYCU9YRG=0), suma de ataques 0"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T38 semana 4 #L28JYY2J: 2 clanes (#GCRG8L00=16, #GYCU9YRG=0), suma de ataques 16"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T38 semana 4 #8YCLY8CRU: 2 clanes (#GCRG8L00=12, #GYCU9YRG=4), suma de ataques 16"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T38 semana 4 #RR8CRJPUV: 2 clanes (#GCRG8L00=12, #GYCU9YRG=0), suma de ataques 12"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T38 semana 4 #P8Y0CQ9VR: 2 clanes (#GCRG8L00=8, #GYCU9YRG=0), suma de ataques 8"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T38 semana 4 #U8G029GUQ: 3 clanes (#GCRG8L00=4, #GYCU9YRG=11, #GQQPPJGR=0), suma de ataques 15"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T38 semana 4 #UYU0PGUYJ: 2 clanes (#GCRG8L00=0, #GYCU9YRG=16), suma de ataques 16"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T38 semana 4 #JR9J0JCQ9: 2 clanes (#GCRG8L00=0, #GYCU9YRG=16), suma de ataques 16"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T38 semana 4 #2Q8GJVR8V: 2 clanes (#GCRG8L00=0, #GYCU9YRG=4), suma de ataques 4"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T38 semana 4 #UJY0PGPUV: 3 clanes (#GCRG8L00=0, #GYCU9YRG=4, #GQQPPJGR=0), suma de ataques 4"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T38 semana 4 #JU00QL908: 2 clanes (#GCRG8L00=0, #GYCU9YRG=0), suma de ataques 0"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T38 semana 4 #92QVLUGL2: 2 clanes (#GCRG8L00=0, #GYCU9YRG=0), suma de ataques 0"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T38 semana 4 #JVVG9YUG0: 2 clanes (#GCRG8L00=0, #GYCU9YRG=0), suma de ataques 0"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T38 semana 4 #VUVC9P8VL: 2 clanes (#GCRG8L00=0, #GYCU9YRG=4), suma de ataques 4"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T38 semana 4 #CURRGR8QY: 2 clanes (#GCRG8L00=0, #GYCU9YRG=0), suma de ataques 0"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T38 semana 3 #L28JYY2J: 2 clanes (#GCRG8L00=16, #GYCU9YRG=0), suma de ataques 16"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T38 semana 3 #UJY0PGPUV: 3 clanes (#GCRG8L00=4, #GYCU9YRG=0, #GQQPPJGR=0), suma de ataques 4"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T38 semana 3 #UYU0PGUYJ: 2 clanes (#GCRG8L00=4, #GYCU9YRG=8), suma de ataques 12"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T38 semana 3 #U8G029GUQ: 3 clanes (#GCRG8L00=4, #GYCU9YRG=8, #GQQPPJGR=0), suma de ataques 12"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T38 semana 3 #JVVG9YUG0: 2 clanes (#GCRG8L00=4, #GYCU9YRG=5), suma de ataques 9"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T38 semana 3 #JR9J0JCQ9: 2 clanes (#GCRG8L00=0, #GYCU9YRG=16), suma de ataques 16"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T38 semana 3 #92QVLUGL2: 2 clanes (#GCRG8L00=0, #GYCU9YRG=0), suma de ataques 0"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T38 semana 3 #8YCLY8CRU: 2 clanes (#GCRG8L00=0, #GYCU9YRG=12), suma de ataques 12"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T38 semana 3 #P8Y0CQ9VR: 2 clanes (#GCRG8L00=0, #GYCU9YRG=4), suma de ataques 4"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T38 semana 3 #VUVC9P8VL: 2 clanes (#GCRG8L00=0, #GYCU9YRG=3), suma de ataques 3"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T38 semana 2 #L28JYY2J: 2 clanes (#GCRG8L00=12, #GYCU9YRG=0), suma de ataques 12"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T38 semana 2 #JR9J0JCQ9: 2 clanes (#GCRG8L00=0, #GYCU9YRG=8), suma de ataques 8"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T38 semana 2 #92QVLUGL2: 2 clanes (#GCRG8L00=0, #GYCU9YRG=0), suma de ataques 0"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T38 semana 2 #8YCLY8CRU: 2 clanes (#GCRG8L00=0, #GYCU9YRG=8), suma de ataques 8"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T38 semana 1 #8YCLY8CRU: 2 clanes (#GCRG8L00=16, #GYCU9YRG=0), suma de ataques 16"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T38 semana 1 #JR9J0JCQ9: 2 clanes (#GCRG8L00=16, #GYCU9YRG=0), suma de ataques 16"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T37 semana 4 #P8Y0CQ9VR: 2 clanes (#GCRG8L00=0, #GYCU9YRG=0), suma de ataques 0"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T37 semana 4 #U9G0GCRLC: 2 clanes (#GCRG8L00=0, #GYCU9YRG=0), suma de ataques 0"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T37 semana 4 #UQ2RJYLVQ: 2 clanes (#GCRG8L00=0, #GYCU9YRG=0), suma de ataques 0"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T37 semana 4 #8YCLY8CRU: 2 clanes (#GCRG8L00=0, #GYCU9YRG=12), suma de ataques 12"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T37 semana 3 #P8Y0CQ9VR: 2 clanes (#GCRG8L00=0, #GYCU9YRG=8), suma de ataques 8"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T37 semana 3 #UQ2RJYLVQ: 2 clanes (#GCRG8L00=0, #GYCU9YRG=0), suma de ataques 0"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T37 semana 3 #8YCLY8CRU: 2 clanes (#GCRG8L00=0, #GYCU9YRG=8), suma de ataques 8"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T38 semana 4 #V0UJ0RPVP: 2 clanes (#GYCU9YRG=16, #GQQPPJGR=0), suma de ataques 16"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T38 semana 4 #8VU0Y9LJ0: 2 clanes (#GYCU9YRG=16, #GQQPPJGR=0), suma de ataques 16"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T38 semana 4 #V9P20U8RC: 2 clanes (#GYCU9YRG=16, #GQQPPJGR=0), suma de ataques 16"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T38 semana 4 #20P2UP80UY: 2 clanes (#GYCU9YRG=16, #GQQPPJGR=0), suma de ataques 16"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T38 semana 4 #20P80C9229: 2 clanes (#GYCU9YRG=4, #GG99LCJY=0), suma de ataques 4"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T38 semana 4 #20080J8GRY: 2 clanes (#GYCU9YRG=4, #GG99LCJY=0), suma de ataques 4"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T38 semana 4 #900PCRQ2R: 2 clanes (#GYCU9YRG=4, #GQQPPJGR=0), suma de ataques 4"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T38 semana 4 #VJQLY8JV8: 2 clanes (#GYCU9YRG=4, #GG99LCJY=0), suma de ataques 4"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T38 semana 3 #8VU0Y9LJ0: 2 clanes (#GYCU9YRG=16, #GQQPPJGR=0), suma de ataques 16"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T38 semana 3 #V0UJ0RPVP: 2 clanes (#GYCU9YRG=16, #GQQPPJGR=0), suma de ataques 16"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T38 semana 3 #20P2UP80UY: 2 clanes (#GYCU9YRG=16, #GQQPPJGR=0), suma de ataques 16"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T38 semana 3 #V9P20U8RC: 2 clanes (#GYCU9YRG=16, #GQQPPJGR=0), suma de ataques 16"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T38 semana 2 #U8G029GUQ: 2 clanes (#GYCU9YRG=0, #GQQPPJGR=0), suma de ataques 0"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T38 semana 2 #8VU0Y9LJ0: 2 clanes (#GYCU9YRG=0, #GQQPPJGR=16), suma de ataques 16"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T38 semana 1 #U8G029GUQ: 2 clanes (#GYCU9YRG=12, #GQQPPJGR=0), suma de ataques 12"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T37 semana 4 #L28JYY2J: 2 clanes (#GYCU9YRG=7, #GQQPPJGR=0), suma de ataques 7"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T37 semana 4 #UJY0PGPUV: 2 clanes (#GYCU9YRG=0, #GQQPPJGR=0), suma de ataques 0"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T37 semana 4 #U8G029GUQ: 2 clanes (#GYCU9YRG=0, #GQQPPJGR=0), suma de ataques 0"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T37 semana 4 #22C090RVJ: 2 clanes (#GYCU9YRG=0, #GG99LCJY=0), suma de ataques 0"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T37 semana 4 #V9L9V9YV0: 2 clanes (#GYCU9YRG=0, #GQQPPJGR=0), suma de ataques 0"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T37 semana 4 #VUVC9P8VL: 2 clanes (#GYCU9YRG=0, #GQQPPJGR=0), suma de ataques 0"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T37 semana 3 #U8G029GUQ: 2 clanes (#GYCU9YRG=12, #GQQPPJGR=0), suma de ataques 12"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T37 semana 3 #V9L9V9YV0: 2 clanes (#GYCU9YRG=8, #GQQPPJGR=0), suma de ataques 8"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T37 semana 3 #VUVC9P8VL: 2 clanes (#GYCU9YRG=8, #GQQPPJGR=0), suma de ataques 8"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T37 semana 3 #22C090RVJ: 2 clanes (#GYCU9YRG=0, #GG99LCJY=0), suma de ataques 0"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T37 semana 3 #UJY0PGPUV: 2 clanes (#GYCU9YRG=0, #GQQPPJGR=0), suma de ataques 0"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T37 semana 4 #VRJYU8Q8P: 2 clanes (#GQQPPJGR=0, #GG99LCJY=0), suma de ataques 0"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T37 semana 2 #U8G029GUQ: 2 clanes (#GYCU9YRG=0, #GQQPPJGR=0), suma de ataques 0"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T37 semana 2 #V9L9V9YV0: 2 clanes (#GYCU9YRG=4, #GQQPPJGR=0), suma de ataques 4"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T37 semana 2 #VUVC9P8VL: 2 clanes (#GYCU9YRG=0, #GQQPPJGR=0), suma de ataques 0"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T37 semana 1 #U8G029GUQ: 2 clanes (#GYCU9YRG=7, #GQQPPJGR=4), suma de ataques 11"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T37 semana 1 #V9L9V9YV0: 2 clanes (#GYCU9YRG=0, #GQQPPJGR=0), suma de ataques 0"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T37 semana 1 #VUVC9P8VL: 2 clanes (#GYCU9YRG=4, #GQQPPJGR=0), suma de ataques 4"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T36 semana 5 #UJY0PGPUV: 4 clanes (#GCRG8L00=0, #GYCU9YRG=0, #GQQPPJGR=8, #GG99LCJY=0), suma de ataques 8"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T36 semana 5 #VUVC9P8VL: 4 clanes (#GCRG8L00=0, #GYCU9YRG=0, #GQQPPJGR=8, #GG99LCJY=0), suma de ataques 8"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T36 semana 5 #V9L9V9YV0: 3 clanes (#GCRG8L00=0, #GYCU9YRG=0, #GQQPPJGR=8), suma de ataques 8"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T36 semana 5 #J8V9PQJP9: 2 clanes (#GCRG8L00=0, #GQQPPJGR=1), suma de ataques 1"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T36 semana 5 #V9V9RQY9C: 2 clanes (#GQQPPJGR=0, #GG99LCJY=0), suma de ataques 0"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T36 semana 5 #2C982888C: 3 clanes (#GCRG8L00=4, #GYCU9YRG=0, #GQQPPJGR=0), suma de ataques 4"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T36 semana 5 #JCUPQ88J: 3 clanes (#GCRG8L00=4, #GYCU9YRG=0, #GQQPPJGR=0), suma de ataques 4"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T36 semana 4 #J8V9PQJP9: 2 clanes (#GCRG8L00=0, #GQQPPJGR=16), suma de ataques 16"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T36 semana 4 #VUVC9P8VL: 4 clanes (#GCRG8L00=0, #GYCU9YRG=0, #GQQPPJGR=12, #GG99LCJY=0), suma de ataques 12"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T36 semana 4 #V9L9V9YV0: 3 clanes (#GCRG8L00=0, #GYCU9YRG=0, #GQQPPJGR=12), suma de ataques 12"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T36 semana 4 #UJY0PGPUV: 4 clanes (#GCRG8L00=0, #GYCU9YRG=0, #GQQPPJGR=10, #GG99LCJY=2), suma de ataques 12"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T36 semana 4 #2C982888C: 3 clanes (#GCRG8L00=0, #GYCU9YRG=8, #GQQPPJGR=8), suma de ataques 16"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T36 semana 4 #V9V9RQY9C: 2 clanes (#GQQPPJGR=0, #GG99LCJY=0), suma de ataques 0"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T36 semana 4 #JCUPQ88J: 3 clanes (#GCRG8L00=12, #GYCU9YRG=0, #GQQPPJGR=0), suma de ataques 12"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T37 semana 2 #22C090RVJ: 2 clanes (#GYCU9YRG=0, #GG99LCJY=0), suma de ataques 0"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T37 semana 1 #22C090RVJ: 2 clanes (#GYCU9YRG=4, #GG99LCJY=0), suma de ataques 4"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T36 semana 5 #22C090RVJ: 3 clanes (#GCRG8L00=0, #GYCU9YRG=0, #GG99LCJY=0), suma de ataques 0"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T36 semana 5 #20JPVQYL8Q: 2 clanes (#GYCU9YRG=0, #GG99LCJY=0), suma de ataques 0"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T36 semana 4 #22C090RVJ: 3 clanes (#GCRG8L00=4, #GYCU9YRG=0, #GG99LCJY=0), suma de ataques 4"
+2026-12-06 04:37:20,,"[4:29:38 a.m.]   ⚠ REVISAR A MANO (backend): T36 semana 4 #20JPVQYL8Q: 2 clanes (#GYCU9YRG=0, #GG99LCJY=0), suma de ataques 0"
+2026-12-06 04:37:20,,[4:29:41 a.m.] Procesando 1/13: ■ T I T Á N ■ (#LJU98YQL2)
+2026-12-06 04:37:20,,"[4:29:44 a.m.]   → 120 semana(s) del perfil leídas (120 de clan que no es Terna, por tag; el backend también decide por tag) — se envían todas y el backend conserva solo lo que cambia."
+2026-12-06 04:37:20,,[4:29:48 a.m.] Procesando 2/13: alejan (#JULP9G8JU)
+2026-12-06 04:37:20,,"[4:29:50 a.m.]   → 150 semana(s) del perfil leídas (150 de clan que no es Terna, por tag; el backend también decide por tag) — se envían todas y el backend conserva solo lo que cambia."
+2026-12-06 04:37:20,,[4:29:54 a.m.] Procesando 3/13: Julio (#V9J899JQ8)
+2026-12-06 04:37:20,,"[4:29:56 a.m.]   → 93 semana(s) del perfil leídas (93 de clan que no es Terna, por tag; el backend también decide por tag) — se envían todas y el backend conserva solo lo que cambia."
+2026-12-06 04:37:20,,[4:30:00 a.m.] Procesando 4/13: ™MichoCriss⚚ (#Q28U0Y9UQ)
+2026-12-06 04:37:20,,[4:30:02 a.m.]   → [HistorialGuerra] Enviando lote de 4 jugador(es)…
+2026-12-06 04:37:20,,"[4:30:02 a.m.]   → 209 semana(s) del perfil leídas (156 de clan que no es Terna, por tag; el backend también decide por tag) — se envían todas y el backend conserva solo lo que cambia."
+2026-12-06 04:37:20,,"[4:30:30 a.m.]   ✔ [HistorialGuerra] Backend actualizado: 572 registro(s) de 4 jugador(es) (519 de clan que no es Terna, solo en el JSON individual) (total acumulado: 4446)."
+2026-12-06 04:37:20,,"[4:32:27 a.m.]   ✔ Backend actualizado: 0 corrección(es) aplicada(s), 570 sin cambios, 169 anterior(es) a T1 (total acumulado: 0)."
+2026-12-06 04:37:20,,[4:32:31 a.m.] Procesando 5/13: Cueva (#CJCQQGR9J)
+2026-12-06 04:37:20,,"[4:32:34 a.m.]   → 152 semana(s) del perfil leídas (152 de clan que no es Terna, por tag; el backend también decide por tag) — se envían todas y el backend conserva solo lo que cambia."
+2026-12-06 04:37:20,,[4:32:39 a.m.] Procesando 6/13: Thuangelito2 (#L2Y2J8GL0)
+2026-12-06 04:37:20,,"[4:32:41 a.m.]   → 69 semana(s) del perfil leídas (69 de clan que no es Terna, por tag; el backend también decide por tag) — se envían todas y el backend conserva solo lo que cambia."
+2026-12-06 04:37:20,,[4:32:45 a.m.] Procesando 7/13: 01 (#VP2UJ0L8G)
+2026-12-06 04:37:20,,"[4:32:47 a.m.]   → 48 semana(s) del perfil leídas (48 de clan que no es Terna, por tag; el backend también decide por tag) — se envían todas y el backend conserva solo lo que cambia."
+2026-12-06 04:37:20,,[4:32:51 a.m.] Procesando 8/13: BloodSoul (#2GV8Q8P92)
+2026-12-06 04:37:20,,[4:32:53 a.m.]   → [HistorialGuerra] Enviando lote de 4 jugador(es)…
+2026-12-06 04:37:20,,"[4:32:53 a.m.]   → 65 semana(s) del perfil leídas (65 de clan que no es Terna, por tag; el backend también decide por tag) — se envían todas y el backend conserva solo lo que cambia."
+2026-12-06 04:37:20,,"[4:33:25 a.m.]   ✔ [HistorialGuerra] Backend actualizado: 334 registro(s) de 4 jugador(es) (334 de clan que no es Terna, solo en el JSON individual) (total acumulado: 4780)."
+2026-12-06 04:37:20,,[4:33:29 a.m.] Procesando 9/13: fredy (#20CRJULRVL)
+2026-12-06 04:37:20,,"[4:33:31 a.m.]   → 6 semana(s) del perfil leídas (6 de clan que no es Terna, por tag; el backend también decide por tag) — se envían todas y el backend conserva solo lo que cambia."
+2026-12-06 04:37:20,,[4:33:35 a.m.] Procesando 10/13: jijija (#UGR89YRL9)
+2026-12-06 04:37:20,,"[4:33:37 a.m.]   → 55 semana(s) del perfil leídas (55 de clan que no es Terna, por tag; el backend también decide por tag) — se envían todas y el backend conserva solo lo que cambia."
+2026-12-06 04:37:20,,[4:33:41 a.m.] Procesando 11/13: CODE:YORD! (#VRJ2VYLPU)
+2026-12-06 04:37:20,,"[4:33:43 a.m.]   → 51 semana(s) del perfil leídas (51 de clan que no es Terna, por tag; el backend también decide por tag) — se envían todas y el backend conserva solo lo que cambia."
+2026-12-06 04:37:20,,"[4:34:54 a.m.]   ✔ Backend actualizado: 48 corrección(es) aplicada(s), 398 sin cambios, 43 anterior(es) a T1 (total acumulado: 48)."
+2026-12-06 04:37:20,,[4:34:58 a.m.] Procesando 12/13: PeruanoP (#JU2J20RP9)
+2026-12-06 04:37:20,,[4:35:01 a.m.]   → [HistorialGuerra] Enviando lote de 4 jugador(es)…
+2026-12-06 04:37:20,,"[4:35:01 a.m.]   → 34 semana(s) del perfil leídas (34 de clan que no es Terna, por tag; el backend también decide por tag) — se envían todas y el backend conserva solo lo que cambia."
+2026-12-06 04:37:20,,"[4:35:27 a.m.]   ✔ [HistorialGuerra] Backend actualizado: 146 registro(s) de 4 jugador(es) (146 de clan que no es Terna, solo en el JSON individual) (total acumulado: 4926)."
+2026-12-06 04:37:20,,[4:35:31 a.m.] Procesando 13/13: lenix 3.0 (#20YY2CRG9R)
+2026-12-06 04:37:20,,"[4:35:33 a.m.]   → 4 semana(s) del perfil leídas (4 de clan que no es Terna, por tag; el backend también decide por tag) — se envían todas y el backend conserva solo lo que cambia."
+2026-12-06 04:37:20,,[4:35:35 a.m.]   → [HistorialGuerra] Enviando lote de 1 jugador(es) (cierre de fase)…
+2026-12-06 04:37:20,,"[4:35:57 a.m.]   ✔ [HistorialGuerra] Backend actualizado: 4 registro(s) de 1 jugador(es) (4 de clan que no es Terna, solo en el JSON individual) (total acumulado: 4930)."
+2026-12-06 04:37:20,,[4:37:15 a.m.] ✔ Último lote enviado (0 correcciones).
+2026-12-06 04:37:20,,[4:37:15 a.m.] ✅ Corrección terminada. Total de correcciones aplicadas: 48.
 2026-12-05 22:44:42,,"[9:26:33 p.m.]   → 114 semana(s) del perfil leídas (81 de clan que no es Terna, por tag; el backend también decide por tag) — se envían todas y el backend conserva solo lo que cambia."
 2026-12-05 22:44:42,,"[9:28:17 p.m.]   ✔ Backend actualizado: 3 corrección(es) aplicada(s), 425 sin cambios, 90 anterior(es) a T1 (total acumulado: 62)."
 2026-12-05 22:44:42,,[9:28:22 p.m.] Procesando 37/105: Kildrak (#CURRGR8QY)
@@ -598,128 +798,3 @@ Corrida,Tags,Linea
 2026-11-29 13:22:05,,"[1:19:17 p.m.]   ✔ [HistorialGuerra] Backend actualizado: 556 registro(s) de 3 jugador(es) (556 de clan que no es Terna, solo en el JSON individual) (total acumulado: 4415)."
 2026-11-29 13:22:05,,[1:22:01 p.m.] ✔ Último lote enviado (214 correcciones).
 2026-11-29 13:22:05,,[1:22:01 p.m.] ✅ Corrección terminada. Total de correcciones aplicadas: 1121.
-2026-11-27 22:10:44,,"[9:31:15 p.m.] ℹ 2 clan(es) sin guerra abierta según el backend (dato de hace 30 min): se omiten en River Race, que es solo de la semana en curso. El Log y las demás fuentes los siguen leyendo."
-2026-11-27 22:10:44,,[9:31:27 p.m.] [River Race] Clan 1/4: #GCRG8L00
-2026-11-27 22:10:44,,[9:31:28 p.m.]   → [HistorialGuerra] Enviando lote de 195 jugador(es) en 2 envíos seguidos de hasta 150 jugadores…
-2026-11-27 22:10:44,,"[9:31:28 p.m.]   ✔ 195 jugador(es) leído(s) — semana en curso (Temporada 138, Semana 4), provisional."
-2026-11-27 22:10:44,,[9:31:29 p.m.]   ℹ [Detail] pulsado (65 fila(s) clan-día).
-2026-11-27 22:10:44,,"[9:32:39 p.m.]   ✔ [Detalle] Detalle de la temporada: 64 fila(s) clan-día (1 sin dato en la web), 0 nueva(s), 0 actualizada(s)."
-2026-11-27 22:10:44,,"[9:32:39 p.m.]   ✔ [Lecturas] 51 fila(s) de la página (146 de ex-miembros; 144 de ex-miembros en cero no se guardan): 0 nueva(s), 3 actualizada(s)."
-2026-11-27 22:10:44,,[9:34:06 p.m.] [River Race] Clan 2/4: #GYCU9YRG
-2026-11-27 22:10:44,,[9:34:07 p.m.]   → [HistorialGuerra] Enviando lote de 463 jugador(es) en 4 envíos seguidos de hasta 150 jugadores…
-2026-11-27 22:10:44,,"[9:34:07 p.m.]   ✔ 284 jugador(es) leído(s) — semana en curso (Temporada 138, Semana 4), provisional."
-2026-11-27 22:10:44,,[9:34:08 p.m.]   ℹ [Detail] pulsado (65 fila(s) clan-día).
-2026-11-27 22:10:44,,"[9:35:25 p.m.]   ✔ [Detalle] Detalle de la temporada: 64 fila(s) clan-día (1 sin dato en la web), 0 nueva(s), 0 actualizada(s)."
-2026-11-27 22:10:44,,"[9:35:25 p.m.]   ✔ [Lecturas] 52 fila(s) de la página (234 de ex-miembros; 232 de ex-miembros en cero no se guardan): 0 nueva(s), 0 actualizada(s)."
-2026-11-27 22:10:44,,[9:35:27 p.m.] [River Race] Clan 3/4: #GQQPPJGR — sin guerra abierta (no participa esta temporada). Se omite; no es un error.
-2026-11-27 22:10:44,,[9:35:27 p.m.] [River Race] Clan 4/4: #GG99LCJY — sin guerra abierta (no participa esta temporada). Se omite; no es un error.
-2026-11-27 22:10:44,,"[9:35:27 p.m.] [River Race] Fase terminada: 2 clan(es) OK, 2 sin guerra abierta (omitido(s), no es error) y 0 con error. Sigue el Log (4 clan(es)); Analytics solo si algún Log falla."
-2026-11-27 22:10:44,,[9:35:30 p.m.]   ✔ [HistorialGuerra] Backend actualizado: 163 registro(s) de 150 jugador(es) — faltan 313 de este lote (total acumulado: 163).
-2026-11-27 22:10:44,,[9:37:06 p.m.] [Log] Clan 1/4: #GCRG8L00
-2026-11-27 22:10:44,,[9:37:09 p.m.]   … Log de #GCRG8L00: carga completa tras 2 intento(s).
-2026-11-27 22:10:44,,"[9:37:25 p.m.]   ✔ Trofeos del Log de #GCRG8L00: 10 semana(s) leídas; 0 nueva(s), 0 actualizada(s), 10 sin cambios. Contra Guerra_Logs: 6 coinciden, 4 difieren, 0 sin dato en Guerra_Logs (la última semana de cada temporada: aquí queda el valor de RoyaleAPI)."
-2026-11-27 22:10:44,,[9:37:25 p.m.]     ≠ T39 S3 Grupo乂Terna™: barcos 10000 vs 10034
-2026-11-27 22:10:44,,[9:37:25 p.m.]     ≠ T39 S1 Grupo乂Terna™: puesto 3 vs 1
-2026-11-27 22:10:44,,[9:37:25 p.m.]     ≠ T37 S4 Grupo乂Terna™: variación -50 vs 0
-2026-11-27 22:10:44,,[9:37:25 p.m.]     ≠ T37 S3 Grupo乂Terna™: trofeos 4206 (RoyaleAPI) vs 4156 (Guerra_Logs); variación -10 vs -60
-2026-11-27 22:10:44,,[9:37:25 p.m.]   → [HistorialGuerra] Enviando lote de 583 jugador(es) en 4 envíos seguidos de hasta 150 jugadores…
-2026-11-27 22:10:44,,"[9:37:25 p.m.]   ✔ 312 jugador(es) leído(s), 1119 semana(s) con Ataques+Fame+Barcos vía Log."
-2026-11-27 22:10:44,,[9:38:54 p.m.]   ✔ [HistorialGuerra] Backend actualizado: 291 registro(s) de 150 jugador(es) — faltan 433 de este lote (total acumulado: 454).
-2026-11-27 22:10:44,,[9:40:07 p.m.] [Log] Clan 2/4: #GYCU9YRG
-2026-11-27 22:10:44,,[9:40:11 p.m.]   … Log de #GYCU9YRG: carga completa tras 2 intento(s).
-2026-11-27 22:10:44,,"[9:40:28 p.m.]   ✔ Trofeos del Log de #GYCU9YRG: 10 semana(s) leídas; 0 nueva(s), 0 actualizada(s), 10 sin cambios. Contra Guerra_Logs: 5 coinciden, 5 difieren, 0 sin dato en Guerra_Logs (la última semana de cada temporada: aquí queda el valor de RoyaleAPI)."
-2026-11-27 22:10:44,,[9:40:28 p.m.]     ≠ T39 S1 GrupoXTerna™2: puesto 3 vs 2
-2026-11-27 22:10:44,,[9:40:28 p.m.]     ≠ T38 S3 GrupoXTerna™2: puesto 4 vs 3
-2026-11-27 22:10:44,,[9:40:28 p.m.]     ≠ T38 S1 GrupoXTerna™2: puesto 2 vs 1
-2026-11-27 22:10:44,,[9:40:28 p.m.]     ≠ T37 S4 GrupoXTerna™2: variación -50 vs 0
-2026-11-27 22:10:44,,[9:40:28 p.m.]     ≠ T37 S3 GrupoXTerna™2: trofeos 3830 (RoyaleAPI) vs 3780 (Guerra_Logs); variación -5 vs -55; puesto 3 vs 4
-2026-11-27 22:10:44,,[9:40:28 p.m.]   → [HistorialGuerra] Enviando lote de 714 jugador(es) en 5 envíos seguidos de hasta 150 jugadores…
-2026-11-27 22:10:44,,"[9:40:28 p.m.]   ✔ 445 jugador(es) leído(s), 1383 semana(s) con Ataques+Fame+Barcos vía Log."
-2026-11-27 22:10:44,,[9:42:22 p.m.]   ✔ [HistorialGuerra] Backend actualizado: 497 registro(s) de 150 jugador(es) — faltan 564 de este lote (total acumulado: 951).
-2026-11-27 22:10:44,,[9:43:07 p.m.] [Log] Clan 3/4: #GQQPPJGR
-2026-11-27 22:10:44,,[9:43:10 p.m.]   … Log de #GQQPPJGR: carga completa tras 2 intento(s).
-2026-11-27 22:10:44,,"[9:43:20 p.m.]   ✔ Trofeos del Log de #GQQPPJGR: 10 semana(s) leídas; 0 nueva(s), 0 actualizada(s), 10 sin cambios. Contra Guerra_Logs: 5 coinciden, 4 difieren, 1 sin dato en Guerra_Logs (la última semana de cada temporada: aquí queda el valor de RoyaleAPI)."
-2026-11-27 22:10:44,,[9:43:20 p.m.]     ≠ T38 S3 GrupoXTerna™3: puesto 5 vs 4
-2026-11-27 22:10:44,,[9:43:20 p.m.]     ≠ T38 S1 GrupoXTerna™3: puesto 1 vs 2
-2026-11-27 22:10:44,,[9:43:20 p.m.]     ≠ T37 S3 GrupoXTerna™3: puesto 4 vs 3
-2026-11-27 22:10:44,,[9:43:20 p.m.]     ≠ T37 S1 GrupoXTerna™3: puesto 3 vs 2
-2026-11-27 22:10:44,,[9:43:20 p.m.]   → [HistorialGuerra] Enviando lote de 605 jugador(es) en 5 envíos seguidos de hasta 150 jugadores…
-2026-11-27 22:10:44,,"[9:43:20 p.m.]   ✔ 52 jugador(es) leído(s), 197 semana(s) con Ataques+Fame+Barcos vía Log."
-2026-11-27 22:10:44,,[9:44:53 p.m.]   ✔ [HistorialGuerra] Backend actualizado: 751 registro(s) de 150 jugador(es) — faltan 455 de este lote (total acumulado: 1702).
-2026-11-27 22:10:44,,[9:46:07 p.m.] [Log] Clan 4/4: #GG99LCJY
-2026-11-27 22:10:44,,[9:46:10 p.m.]   … Log de #GG99LCJY: carga completa tras 2 intento(s).
-2026-11-27 22:10:44,,"[9:46:19 p.m.]   ✔ Trofeos del Log de #GG99LCJY: 10 semana(s) leídas; 0 nueva(s), 0 actualizada(s), 10 sin cambios. Contra Guerra_Logs: 1 coinciden, 8 difieren, 1 sin dato en Guerra_Logs (la última semana de cada temporada: aquí queda el valor de RoyaleAPI)."
-2026-11-27 22:10:44,,[9:46:19 p.m.]     ≠ T38 S3 Mini乂Ternas™: puesto 5 vs 4
-2026-11-27 22:10:44,,[9:46:19 p.m.]     ≠ T38 S2 Mini乂Ternas™: puesto 5 vs 4
-2026-11-27 22:10:44,,[9:46:19 p.m.]     ≠ T38 S1 Mini乂Ternas™: puesto 5 vs 4
-2026-11-27 22:10:44,,[9:46:19 p.m.]     ≠ T37 S4 Mini乂Ternas™: variación -100 vs 0
-2026-11-27 22:10:44,,[9:46:19 p.m.]     ≠ T37 S3 Mini乂Ternas™: trofeos 1816 (RoyaleAPI) vs 1716 (Guerra_Logs); variación -20 vs -120
-2026-11-27 22:10:44,,[9:46:19 p.m.]     ≠ T37 S2 Mini乂Ternas™: puesto 3 vs 2
-2026-11-27 22:10:44,,[9:46:19 p.m.]     ≠ T37 S1 Mini乂Ternas™: puesto 3 vs 5
-2026-11-27 22:10:44,,[9:46:19 p.m.]     ≠ T36 S4 Mini乂Ternas™: variación 20 vs 0
-2026-11-27 22:10:44,,[9:46:19 p.m.]   → [HistorialGuerra] Enviando lote de 509 jugador(es) en 4 envíos seguidos de hasta 150 jugadores…
-2026-11-27 22:10:44,,"[9:46:19 p.m.]   ✔ 60 jugador(es) leído(s), 211 semana(s) con Ataques+Fame+Barcos vía Log."
-2026-11-27 22:10:44,,"[9:46:21 p.m.] [Log] Fase terminada: 4 clan(es) OK, 0 con error. 814 jugador(es) cubiertos por Log."
-2026-11-27 22:10:44,,[9:46:21 p.m.] [Perfiles] 0 jugador(es) activo(s) cubiertos por Log/Analytics pero SIN ninguna fila de perfil en Correcciones_Guerra.csv: se visita su perfil (una sola vez). La lista del backend trae 186 tag(s) sin perfil; los que ya no están en los clanes Terna no se visitan (para esos usa «jugadores elegidos»).
-2026-11-27 22:10:44,,[9:46:21 p.m.] [Perfiles] 14 jugador(es) activo(s) tienen la fila de «Nuevos» incompleta o son ingresos recientes sin fila: se visita su perfil para alimentarla. La lista del backend trae 14 tag(s) (los que ya no están activos no se visitan).
-2026-11-27 22:10:44,,[9:46:21 p.m.] [Perfiles] 814 jugador(es) cubiertos por Log y 0 por Analytics. 19 jugador(es) pasan a Perfil (solo los que ni Log ni Analytics cubrieron).
-2026-11-27 22:10:44,,[9:46:21 p.m.]   ℹ 109 semana(s) de jugadores en 2 o más clanes Terna: se envían una fila por clan (el backend suma para Control).
-2026-11-27 22:10:44,,"[9:48:19 p.m.] ⚠ [HistorialGuerra] Error de red enviando historial de guerra: {""readyState"":0,""status"":0,""error"":""background shutdown"",""DONE"":4,""HEADERS_RECEIVED"":2,""LOADING"":3,""OPENED"":1,""UNSENT"":0,""RESPONSE_TYPE_TEXT"":""text"",""RESPONSE_TYPE_ARRAYBUFFER"":""arraybuffer"",""RESPONSE_TYPE_BLOB"":""blob"",""RESPONSE_TYPE_DOCUMENT"":""document"",""RESPONSE_TYPE_JSON"":""json"",""RESPONSE_TYPE_STREAM"":""stream""} (509 jugador(es) sin confirmar vuelven a la cola: se reenvían con el próximo lote)."
-2026-11-27 22:10:44,,"[9:48:19 p.m.] ⚠ Error de red enviando correcciones: {""readyState"":0,""status"":0,""error"":""background shutdown"",""DONE"":4,""HEADERS_RECEIVED"":2,""LOADING"":3,""OPENED"":1,""UNSENT"":0,""RESPONSE_TYPE_TEXT"":""text"",""RESPONSE_TYPE_ARRAYBUFFER"":""arraybuffer"",""RESPONSE_TYPE_BLOB"":""blob"",""RESPONSE_TYPE_DOCUMENT"":""document"",""RESPONSE_TYPE_JSON"":""json"",""RESPONSE_TYPE_STREAM"":""stream""} (el lote de Log/Analytics NO se pudo enviar: queda en cola y se reenvía con el próximo lote)."
-2026-11-27 22:10:44,,[9:48:22 p.m.] Procesando 1/19: johnkings (#RC8P2U0J)
-2026-11-27 22:10:44,,[9:48:25 p.m.]   → [HistorialGuerra] Enviando lote de 510 jugador(es) en 4 envíos seguidos de hasta 150 jugadores…
-2026-11-27 22:10:44,,"[9:48:25 p.m.]   → 127 semana(s) del perfil leídas (127 de clan que no es Terna, por tag; el backend también decide por tag) — se envían todas y el backend conserva solo lo que cambia."
-2026-11-27 22:10:44,,[9:50:04 p.m.] ⚠ El backend respondió con error: El sistema está ocupado guardando otra corrección. Intenta de nuevo en unos segundos. (se reintentará junto al próximo lote).
-2026-11-27 22:10:44,,[9:50:58 p.m.]   ✔ [HistorialGuerra] Backend actualizado: 539 registro(s) de 150 jugador(es) — faltan 360 de este lote (total acumulado: 2241).
-2026-11-27 22:10:44,,[9:52:06 p.m.] Procesando 2/19: Kardozo1 (#UQCUJUYP0)
-2026-11-27 22:10:44,,[9:52:09 p.m.]   → [HistorialGuerra] Enviando lote de 361 jugador(es) en 3 envíos seguidos de hasta 150 jugadores…
-2026-11-27 22:10:44,,"[9:52:09 p.m.]   → 73 semana(s) del perfil leídas (73 de clan que no es Terna, por tag; el backend también decide por tag) — se envían todas y el backend conserva solo lo que cambia."
-2026-11-27 22:10:44,,[9:52:56 p.m.] Procesando 3/19: MR~PAPITA~ (#UUL28080R)
-2026-11-27 22:10:44,,"[9:53:00 p.m.]   → 73 semana(s) del perfil leídas (73 de clan que no es Terna, por tag; el backend también decide por tag) — se envían todas y el backend conserva solo lo que cambia."
-2026-11-27 22:10:44,,[9:53:04 p.m.] Procesando 4/19: Santiago (#C9RLCUJ8Y)
-2026-11-27 22:10:44,,"[9:53:07 p.m.]   → 183 semana(s) del perfil leídas (183 de clan que no es Terna, por tag; el backend también decide por tag) — se envían todas y el backend conserva solo lo que cambia."
-2026-11-27 22:10:44,,[9:53:10 p.m.] Procesando 5/19: 边Ｆｒａｎｋ♥ (#L002PY0QJ)
-2026-11-27 22:10:44,,"[9:53:12 p.m.]   → 115 semana(s) del perfil leídas (115 de clan que no es Terna, por tag; el backend también decide por tag) — se envían todas y el backend conserva solo lo que cambia."
-2026-11-27 22:10:44,,[9:53:15 p.m.] Procesando 6/19: REWEL (#9RCRU0LJJ)
-2026-11-27 22:10:44,,[9:53:16 p.m.]   → [HistorialGuerra] Enviando lote de 4 jugador(es)…
-2026-11-27 22:10:44,,"[9:53:16 p.m.]   → 202 semana(s) del perfil leídas (201 de clan que no es Terna, por tag; el backend también decide por tag) — se envían todas y el backend conserva solo lo que cambia."
-2026-11-27 22:10:44,,"[9:53:48 p.m.]   ✔ [HistorialGuerra] Backend actualizado: 573 registro(s) de 4 jugador(es) (572 de clan que no es Terna, solo en el JSON individual) (total acumulado: 2814)."
-2026-11-27 22:10:44,,"[9:57:16 p.m.]   ✔ Backend actualizado: 73 corrección(es) aplicada(s), 500 sin cambios, 139 anterior(es) a T1 (total acumulado: 73)."
-2026-11-27 22:10:44,,[9:57:20 p.m.] Procesando 7/19: Alejandro (#YQJ08J9JP)
-2026-11-27 22:10:44,,"[9:57:22 p.m.]   → 75 semana(s) del perfil leídas (75 de clan que no es Terna, por tag; el backend también decide por tag) — se envían todas y el backend conserva solo lo que cambia."
-2026-11-27 22:10:44,,[9:57:25 p.m.] Procesando 8/19: Reuben (#8QJ0U8JP9)
-2026-11-27 22:10:44,,"[9:57:26 p.m.]   → 133 semana(s) del perfil leídas (133 de clan que no es Terna, por tag; el backend también decide por tag) — se envían todas y el backend conserva solo lo que cambia."
-2026-11-27 22:10:44,,[9:57:30 p.m.] Procesando 9/19: The Skrillerz (#9JGYVQ8YG)
-2026-11-27 22:10:44,,"[9:57:32 p.m.]   → 191 semana(s) del perfil leídas (191 de clan que no es Terna, por tag; el backend también decide por tag) — se envían todas y el backend conserva solo lo que cambia."
-2026-11-27 22:10:44,,[9:57:35 p.m.] Procesando 10/19: el_tiza (#V9QVJYG0R)
-2026-11-27 22:10:44,,[9:57:36 p.m.]   → [HistorialGuerra] Enviando lote de 4 jugador(es)…
-2026-11-27 22:10:44,,"[9:57:36 p.m.]   → 20 semana(s) del perfil leídas (20 de clan que no es Terna, por tag; el backend también decide por tag) — se envían todas y el backend conserva solo lo que cambia."
-2026-11-27 22:10:44,,"[9:57:58 p.m.]   ✔ [HistorialGuerra] Backend actualizado: 419 registro(s) de 4 jugador(es) (419 de clan que no es Terna, solo en el JSON individual) (total acumulado: 3233)."
-2026-11-27 22:10:44,,"[10:01:22 p.m.]   ✔ Backend actualizado: 266 corrección(es) aplicada(s), 153 sin cambios, 148 anterior(es) a T1 (total acumulado: 339)."
-2026-11-27 22:10:44,,[10:01:38 p.m.] Procesando 11/19: Jhon sn7x (#U982U92RG)
-2026-11-27 22:10:44,,"[10:01:40 p.m.]   → 16 semana(s) del perfil leídas (16 de clan que no es Terna, por tag; el backend también decide por tag) — se envían todas y el backend conserva solo lo que cambia."
-2026-11-27 22:10:44,,[10:01:45 p.m.] Procesando 12/19: MØNDALGØ (#UL0Q89UGJ)
-2026-11-27 22:10:44,,"[10:01:47 p.m.]   → 29 semana(s) del perfil leídas (29 de clan que no es Terna, por tag; el backend también decide por tag) — se envían todas y el backend conserva solo lo que cambia."
-2026-11-27 22:10:44,,[10:01:51 p.m.] Procesando 13/19: el pro (#ULV2L2CRQ)
-2026-11-27 22:10:44,,"[10:01:53 p.m.]   → 110 semana(s) del perfil leídas (110 de clan que no es Terna, por tag; el backend también decide por tag) — se envían todas y el backend conserva solo lo que cambia."
-2026-11-27 22:10:44,,[10:01:57 p.m.] Procesando 14/19: WHITE 11 (#GQLCYCVPG)
-2026-11-27 22:10:44,,[10:01:59 p.m.]   → [HistorialGuerra] Enviando lote de 4 jugador(es)…
-2026-11-27 22:10:44,,"[10:01:59 p.m.]   → 53 semana(s) del perfil leídas (53 de clan que no es Terna, por tag; el backend también decide por tag) — se envían todas y el backend conserva solo lo que cambia."
-2026-11-27 22:10:44,,"[10:02:31 p.m.]   ✔ [HistorialGuerra] Backend actualizado: 208 registro(s) de 4 jugador(es) (208 de clan que no es Terna, solo en el JSON individual) (total acumulado: 3441)."
-2026-11-27 22:10:44,,[10:02:32 p.m.] Procesando 15/19: ~YHOSI~ (#UGYCR9ULJ)
-2026-11-27 22:10:44,,"[10:02:34 p.m.]   → 60 semana(s) del perfil leídas (60 de clan que no es Terna, por tag; el backend también decide por tag) — se envían todas y el backend conserva solo lo que cambia."
-2026-11-27 22:10:44,,[10:02:38 p.m.] Procesando 16/19: Gutavito (#8Y92UR0VP)
-2026-11-27 22:10:44,,"[10:02:41 p.m.]   → 256 semana(s) del perfil leídas (256 de clan que no es Terna, por tag; el backend también decide por tag) — se envían todas y el backend conserva solo lo que cambia."
-2026-11-27 22:10:44,,"[10:06:11 p.m.]   ✔ Backend actualizado: 471 corrección(es) aplicada(s), 53 sin cambios, 150 anterior(es) a T1 (total acumulado: 810)."
-2026-11-27 22:10:44,,[10:06:14 p.m.] Procesando 17/19: Yuuji (#QPQGQY99)
-2026-11-27 22:10:44,,"[10:06:16 p.m.]   → 51 semana(s) del perfil leídas (51 de clan que no es Terna, por tag; el backend también decide por tag) — se envían todas y el backend conserva solo lo que cambia."
-2026-11-27 22:10:44,,[10:06:19 p.m.] Procesando 18/19: Toto (#JYYGVCCPC)
-2026-11-27 22:10:44,,[10:06:20 p.m.]   → [HistorialGuerra] Enviando lote de 4 jugador(es)…
-2026-11-27 22:10:44,,"[10:06:20 p.m.]   → 53 semana(s) del perfil leídas (53 de clan que no es Terna, por tag; el backend también decide por tag) — se envían todas y el backend conserva solo lo que cambia."
-2026-11-27 22:10:44,,"[10:06:56 p.m.]   ✔ [HistorialGuerra] Backend actualizado: 420 registro(s) de 4 jugador(es) (420 de clan que no es Terna, solo en el JSON individual) (total acumulado: 3861)."
-2026-11-27 22:10:44,,[10:06:59 p.m.] Procesando 19/19: <c5>JOHANNES (#YVGGC9PU9)
-2026-11-27 22:10:44,,"[10:07:01 p.m.]   → 107 semana(s) del perfil leídas (107 de clan que no es Terna, por tag; el backend también decide por tag) — se envían todas y el backend conserva solo lo que cambia."
-2026-11-27 22:10:44,,[10:07:02 p.m.]   → [HistorialGuerra] Enviando lote de 1 jugador(es) (cierre de fase)…
-2026-11-27 22:10:44,,"[10:07:32 p.m.]   ✔ [HistorialGuerra] Backend actualizado: 107 registro(s) de 1 jugador(es) (107 de clan que no es Terna, solo en el JSON individual) (total acumulado: 3968)."
-2026-11-27 22:10:44,,[10:10:37 p.m.] ✔ Último lote enviado (211 correcciones).
-2026-11-27 22:10:44,,[10:10:37 p.m.] ✅ Corrección terminada. Total de correcciones aplicadas: 1021.
