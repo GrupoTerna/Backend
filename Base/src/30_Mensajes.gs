@@ -355,7 +355,7 @@ function generarTodosMensajes() {
     // texto queda como está y solo se agrega la línea de generación.
     if (pb.categoria === 'Defensas de barcos' && !ctx.esDiaGuerra) {
       contenidoPlant = _textoMensajeEntrenamiento_(contenidoPlant, ctx, horaGeneracionMsj);
-      contenidoPlant = _anteponerEncabezadoDiaMensaje_(contenidoPlant, false, ctx.diaLetra); // §PF671: «🛡️ DÍA DE ENTRENAMIENTO - LUNES», por periodIndex
+      // §PF671 (6-dic-2026): aquí no se agrega encabezado; el día ya va en «Hoy es <día> de ENTRENAMIENTO» (§PF380), por periodIndex.
     }
     // 3-dic-2026 (pedido de la usuaria, §PF642): en semana de coliseo la plantilla «Día de guerra» sale sin las líneas que nombran barcos (no hay barcos). El Google Doc no se toca.
     if (pb.categoria === 'Día de guerra') {
@@ -554,8 +554,8 @@ function _anteponerEncabezadoDiaMensaje_(texto, esGuerra, diaLetra) {
   if (!t.trim()) return t;
   var enc = _encabezadoDiaMensaje_(esGuerra, diaLetra);
   if (!enc) return t;
-  if (/^\s*\*?\s*[^\sA-Za-z0-9]{0,4}\s*D[ÍI]A DE (GUERRA|ENTRENAMIENTO)\s*-/i.test(t)) return t;
-  var re = /^(\s*)\*?\s*[^\sA-Za-z0-9]{0,4}\s*D[ÍI]A DE (GUERRA|ENTRENAMIENTO)\s*\*?[ \t]*(\r?\n|$)/i;
+  if (/^\s*[*\s]*[^\sA-Za-z0-9*]{0,4}[*\s]*D[ÍI]A DE (GUERRA|ENTRENAMIENTO)[ \t*]*-/i.test(t)) return t;
+  var re = /^(\s*)[*\s]*[^\sA-Za-z0-9*]{0,4}[*\s]*D[ÍI]A DE (GUERRA|ENTRENAMIENTO)[ \t*]*(\r?\n|$)/i;
   if (re.test(t)) return t.replace(re, function(m, esp, tipo, salto) { return esp + enc + salto; });
   return enc + '\n\n' + t.replace(/^\s+/, '');
 }
