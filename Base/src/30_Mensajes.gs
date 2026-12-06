@@ -543,8 +543,11 @@ function _encabezadoDiaMensaje_(esGuerra, diaLetra) {
 
 /**
  * _anteponerEncabezadoDiaMensaje_(texto, esGuerra, diaLetra) [→ Contexto_Base_Web.md §PF671]
- * Antepone el encabezado del día (arriba) y deja una línea en blanco. Función pura e idempotente: si el texto ya empieza con un encabezado «DÍA DE GUERRA -» o «DÍA DE ENTRENAMIENTO -»
- * (por ejemplo, porque el Google Doc ya lo trae) no agrega nada; texto vacío se devuelve igual.
+ * Pone el día en el encabezado del mensaje. Función pura e idempotente; texto vacío se devuelve igual.
+ *  1) Si la primera línea ya trae el día («DÍA DE GUERRA - DOMINGO»), no hace nada.
+ *  2) Si la primera línea es solo el título de la plantilla («⚔️ DÍA DE GUERRA» o «🛡️ DÍA DE ENTRENAMIENTO», con o sin asteriscos), **esa misma línea** se reemplaza por el
+ *     encabezado con el día: no se agrega ninguna línea nueva (6-dic-2026, la usuaria: «no quería una nueva línea, solo agregar el día»).
+ *  3) Si el texto no empieza con ese título, se antepone el encabezado con una línea en blanco (comportamiento anterior).
  */
 function _anteponerEncabezadoDiaMensaje_(texto, esGuerra, diaLetra) {
   var t = String(texto === undefined || texto === null ? '' : texto);
@@ -552,6 +555,8 @@ function _anteponerEncabezadoDiaMensaje_(texto, esGuerra, diaLetra) {
   var enc = _encabezadoDiaMensaje_(esGuerra, diaLetra);
   if (!enc) return t;
   if (/^\s*\*?\s*[^\sA-Za-z0-9]{0,4}\s*D[ÍI]A DE (GUERRA|ENTRENAMIENTO)\s*-/i.test(t)) return t;
+  var re = /^(\s*)\*?\s*[^\sA-Za-z0-9]{0,4}\s*D[ÍI]A DE (GUERRA|ENTRENAMIENTO)\s*\*?[ \t]*(\r?\n|$)/i;
+  if (re.test(t)) return t.replace(re, function(m, esp, tipo, salto) { return esp + enc + salto; });
   return enc + '\n\n' + t.replace(/^\s+/, '');
 }
 
