@@ -2276,8 +2276,40 @@ function _tagIngresoRecienteDeFilaDir_(filaDir, hoy) {
   return String(filaDir[DC.TAG - 1] || '').trim();
 }
 
+// _ingresosBasicosDeCandidatos_(candidatosBase, tz) - §PF674. Los 7 campos que usa el Dashboard de cada ingreso reciente, con los mismos valores y el mismo orden que arma el bucle completo de _construirIngresosRecientesUnificado() (mismos candidatos, mismo criterio de orden por clan Terna y nombre). No lee Nuevos, Guerra, Control_2, CSV ni JSON individuales de Drive.
+function _ingresosBasicosDeCandidatos_(candidatosBase, tz) {
+  function urlConFallback(valorCelda, dominio, segmento, tagRaw) { // igual que _urlPerfilConFallback() del bucle completo
+    var url = _webUrlPerfilExterno(valorCelda, dominio, segmento);
+    if (url) return url;
+    var tagSinHash = String(tagRaw || '').trim().replace('#', '');
+    return tagSinHash ? ('https://' + dominio + '/' + segmento + '/' + tagSinHash) : '';
+  }
+  var lista = [];
+  for (var i = 0; i < candidatosBase.length; i++) {
+    var filaDir = candidatosBase[i].filaDir;
+    var fechaIng = filaDir[DC.FECHA_ING - 1];
+    lista.push({
+      tag:             String(filaDir[DC.TAG - 1] || '').trim(),
+      nombre:          String(filaDir[DC.NOMBRE - 1] || ''),
+      clan:            String(filaDir[DC.CLAN - 1] || ''),
+      clanTag:         String(filaDir[DC.CLAN_TAG - 1] || ''),
+      fechaIngresoISO: (fechaIng instanceof Date && !isNaN(fechaIng.getTime())) ? fechaIng.toISOString() : null,
+      royaleApi:       urlConFallback(filaDir[DC.ROYALE_API - 1], 'royaleapi.com', 'player', filaDir[DC.TAG - 1]),
+      cwstats:         urlConFallback(filaDir[DC.CW_STATS - 1], 'cwstats.com', 'player', filaDir[DC.TAG - 1])
+    });
+  }
+  lista.sort(function (a, b) { // mismo comparador del bucle completo
+    var tagA = _getClanTagByName(a.clan), tagB = _getClanTagByName(b.clan); // clan-por-nombre-ok: resuelve el Tag con el resolvedor único; el mismo comparador del bucle completo
+    var oA = CFG.TERNA_TAGS.indexOf(tagA); if (oA === -1) oA = 999;
+    var oB = CFG.TERNA_TAGS.indexOf(tagB); if (oB === -1) oB = 999;
+    if (oA !== oB) return oA - oB;
+    return a.nombre.localeCompare(b.nombre);
+  });
+  return lista;
+}
+
 // _construirIngresosRecientesUnificado(): FIX (01-sep-2026, pedido usuario — "haz que trabajen juntos, primero se usa la información de directorio, eso no es negociable en ambas. luego se verifica, si hay información de tampermonkey, se implementa, sino se queda con lo… [→ Contexto_Base_Web.md §37B257]
-function _construirIngresosRecientesUnificado(dataDirPrefetch, ctxPrefetch, dataGuerraPrefetch, tDash) {
+function _construirIngresosRecientesUnificado(dataDirPrefetch, ctxPrefetch, dataGuerraPrefetch, tDash, soloBasicos) {
   var ss = _getSs();
   var ctx = ctxPrefetch || _getCtx();
   var tz = Session.getScriptTimeZone() || 'America/Lima';
@@ -2325,6 +2357,13 @@ function _construirIngresosRecientesUnificado(dataDirPrefetch, ctxPrefetch, data
   }
 
   if (!candidatosBase.length) return [];
+
+  // §PF674 (6-dic-2026): el Dashboard (_getDatosDashboardCalcular_(), 38_Web_Endpoints.gs) solo usa 7 campos de cada ingreso (tag, nombre, clan, clanTag, fechaIngresoISO, royaleApi y cwstats) y descartaba el resto; el historial, los rivales y la lectura de JSON individuales del bucle le costaron ~32 s por candidato en el registro del 6-dic 3:10 a. m. Con `soloBasicos` se devuelven solo esos campos, para los mismos candidatos y en el mismo orden. Inicio sigue pidiendo todo.
+  if (soloBasicos === true) {
+    var listaBasica = _ingresosBasicosDeCandidatos_(candidatosBase, tz);
+    if (tDash) _dashTiempoMarca_(tDash, 'ingresos.basicos');
+    return listaBasica;
+  }
 
   // ---- PASO 2 (enriquecimiento opcional): hoja "Nuevos" (Tampermonkey) ----
   var nuevosPorTag = {};

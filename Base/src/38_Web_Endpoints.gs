@@ -2746,7 +2746,7 @@ function _getDatosDashboardCalcular_() {
   var controlTemporadaSelectores = _getControlTemporadaSelectores(ctx, temporadasDisponibles);
 
   // Panel 'Ingresos recientes'. FIX 01-sep-2026: Inicio y Guerra comparten _construirIngresosRecientesUnificado() (37_Web_API.gs); universo 100% Directorio, enriquecido con Tampermonkey; se reusan dataDir/ctx. 19-sep-2026: se le pasa la lectura de Guerra ya hecha y el cronómetro. [→ Contexto_Base_Web.md §38B141]
-  var nuevos = _construirIngresosRecientesUnificado(dataDir, ctx, dataGuerraDeHoja ? dataGuerra : null, _tDash).map(function (c) {
+  var nuevos = _construirIngresosRecientesUnificado(dataDir, ctx, dataGuerraDeHoja ? dataGuerra : null, _tDash, true).map(function (c) { // §PF674: solo los 7 campos que se usan abajo
     return {
       tag:       c.tag,
       nombre:    c.nombre,
