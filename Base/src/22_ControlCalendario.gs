@@ -41,6 +41,10 @@ var _GUERRA_MAPA_MEMO   = {};   // { '7': mapa de _procesarFilasGuerraParaContro
 // 19-sep-2026 (medición real: control2Vigente=4.9 s, valoresDiarios=2.3 s): filas crudas de la hoja
 // Guerra (getValues) leídas UNA vez durante la sesión del dashboard, en vez de una por cuadrícula.
 var _GUERRA_HOJA_MEMO   = null;
+// PF666: lectura de la hoja Guerra compartida SOLO dentro de actualizarControl2(). A diferencia de _GUERRA_MEMO_ACTIVO NO apaga el cruce de meta ni toca otros resultados: Control_2 lee la misma hoja dos veces
+// (por jugador sumado y por clan) y la segunda vez reusa el arreglo de la primera. Se enciende y se apaga (try/finally) dentro de actualizarControl2(); fuera de ahí siempre está apagada. [→ Contexto_Base_Web.md §PF666]
+var _C2_FILAS_GUERRA_ACTIVO_ = false;
+var _C2_FILAS_GUERRA_        = null;
 
 // MEMO DE procesarTorneos() (PF541 punto 9, 20-nov-2026): dentro de procesarTorneos() (26_Torneos_Core.gs) los cinco documentos de torneo y sorteo piden los mismos datos de guerra
 // (4 a 6 s cada vez después de la primera). null = inactiva; objeto = { 'temporadaCtx|temporadaReal': { mapa, diag } }. A diferencia de _GUERRA_MEMO_ACTIVO NO apaga el cruce de meta
@@ -1040,6 +1044,7 @@ function _getDatosGuerraDesdeHojaParaControl(ctx) {
     data = sh.getRange(2, 1, sh.getLastRow() - 1, GUERRA_TOTAL_COLS).getValues();
     Logger.log('[TorneosMed] hoja Guerra: ' + data.length + ' fila(s) leídas en ' + (Date.now() - _medTG) + 'ms');
     if (_GUERRA_MEMO_ACTIVO) _GUERRA_HOJA_MEMO = data;
+    if (_C2_FILAS_GUERRA_ACTIVO_) _C2_FILAS_GUERRA_ = data; // PF666
   }
   // NUEVO (19-sep-2026): `true` = temporada real, aquí sí se puede marcar los
   // días opcionales por cruce de meta (ver _clanYaCruzoMetaEnPeriodo()).
@@ -1630,6 +1635,10 @@ function _getFilasGuerraTemporadaParaControl_(ctx, temporadaReal) {
       var sh = _getSs().getSheetByName(CFG.SHEETS.GUERRA);
       if (sh && sh.getLastRow() >= 2) {
         if (_GUERRA_MEMO_ACTIVO && _GUERRA_HOJA_MEMO) return _GUERRA_HOJA_MEMO;
+        if (_C2_FILAS_GUERRA_ACTIVO_ && _C2_FILAS_GUERRA_ && _C2_FILAS_GUERRA_.length === sh.getLastRow() - 1) { // PF666: la misma hoja ya leída hace un momento en esta misma actualizarControl2()
+          Logger.log('[Control_2] hoja Guerra por clan: se reusan las ' + _C2_FILAS_GUERRA_.length + ' fila(s) ya leídas (PF666).');
+          return _C2_FILAS_GUERRA_;
+        }
         return sh.getRange(2, 1, sh.getLastRow() - 1, GUERRA_TOTAL_COLS).getValues();
       }
     } catch (eHoja) {

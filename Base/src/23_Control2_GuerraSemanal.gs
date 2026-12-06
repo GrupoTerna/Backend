@@ -99,26 +99,30 @@ function actualizarControl2() {
     return;
   }
 
-  var guerraData = _getDatosGuerraParaControl(ctx, ctxReal.temporada); // por jugador y SUMADO entre clanes: alimenta «Ataques pendientes» y la fila de quien tiene un solo clan
-  var agregadosAscensoPorTag = _getAgregadosAscensoPorTag();
-  var numSemanasTemporada = lunesEnMes(ctx.mesEfectivoAnio, ctx.mesEfectivoMes) || 4;
-  var mapasMinG = _getMinGClanMaps(); // 6-nov-2026 (tanda 7b-1): el Min_G se busca por Tag del clan y, de respaldo, por nombre
-  var minGPorTagClan = mapasMinG.byTag;
-  var minGPorNombreClan = mapasMinG.byNombre;
+  _C2_FILAS_GUERRA_ACTIVO_ = true; _C2_FILAS_GUERRA_ = null; // PF666: la hoja Guerra se lee una sola vez para las dos pasadas de más abajo
+  var guerraData, guerraPorClan, overlayCrudo, overlayGuerra, clanActualPorTag = {}, agregadosAscensoPorTag, numSemanasTemporada, mapasMinG, minGPorTagClan, minGPorNombreClan;
+  try {
+  guerraData = _getDatosGuerraParaControl(ctx, ctxReal.temporada); // por jugador y SUMADO entre clanes: alimenta «Ataques pendientes» y la fila de quien tiene un solo clan
+  agregadosAscensoPorTag = _getAgregadosAscensoPorTag();
+  numSemanasTemporada = lunesEnMes(ctx.mesEfectivoAnio, ctx.mesEfectivoMes) || 4;
+  mapasMinG = _getMinGClanMaps(); // 6-nov-2026 (tanda 7b-1): el Min_G se busca por Tag del clan y, de respaldo, por nombre
+  minGPorTagClan = mapasMinG.byTag;
+  minGPorNombreClan = mapasMinG.byNombre;
 
   // Overlay de correcciones desde RoyaleAPI (ver 18_CorreccionGuerra.gs). [→ Contexto_Base_Web.md §23B008]
   // 17-nov-2026 (tanda 13a): se lee UNA vez por clan (overlayCrudo, clave 'temporada|semana|clanTag|tag') y se agrupa por jugador (overlayGuerra, clave 'temporada|semana|tag', suma entre clanes, igual que antes).
-  var overlayCrudo = _cargarOverlayCorreccionesGuerraPorClan();
-  var overlayGuerra = _agruparOverlayCorreccionesGuerra_(overlayCrudo);
+  overlayCrudo = _cargarOverlayCorreccionesGuerraPorClan();
+  overlayGuerra = _agruparOverlayCorreccionesGuerra_(overlayCrudo);
 
   // TANDA 13a (17-nov-2026; Consolidado_Clanes_por_Tag.md, tanda 13, P7): una fila por jugador Y por clan con registros esa temporada, cada una con el clan de sus
   // registros y la columna Estado («Activo» solo en el clan donde el jugador está presente según el Directorio; «Inactivo» en los demás). Ascenso, Días inactivo y Alerta
   // son del jugador y se repiten iguales en todas sus filas. Un jugador con registros en un solo clan sale con una sola fila, igual que antes.
-  var clanActualPorTag = {}; // tag del jugador -> Tag de su clan actual (Directorio)
+  clanActualPorTag = {}; // tag del jugador -> Tag de su clan actual (Directorio)
   for (var ja = 0; ja < jugadores.length; ja++) {
     clanActualPorTag[String(jugadores[ja][DC.TAG - 1] || '').trim()] = _normalizarClanTagCorreccion(jugadores[ja][DC.CLAN_TAG - 1]);
   }
-  var guerraPorClan = _procesarFilasGuerraParaControlPorClan_(_getFilasGuerraTemporadaParaControl_(ctx, ctxReal.temporada), ctx, clanActualPorTag);
+  guerraPorClan = _procesarFilasGuerraParaControlPorClan_(_getFilasGuerraTemporadaParaControl_(ctx, ctxReal.temporada), ctx, clanActualPorTag);
+  } finally { _C2_FILAS_GUERRA_ACTIVO_ = false; _C2_FILAS_GUERRA_ = null; } // PF666: apagada siempre al salir del tramo
   var clanesOverlayPorTag = {}; // tag del jugador -> { clanTag: true } con una corrección de RoyaleAPI de un clan Terna esa temporada
   var clavesOverlay = Object.keys(overlayCrudo);
   for (var co = 0; co < clavesOverlay.length; co++) {
