@@ -2160,6 +2160,17 @@ function _origenGuerraEs_(valor, base) {
 }
 
 /**
+ * _esFilaExMiembroGuerra_(fila) [→ Contexto_Base_Web.md §PF584]
+ * true si la fila la creó updateGuerraSheet() para alguien que no estaba en el memberList del clan (§PF584 parte 5, 6-dic-2026): Ranking y Donaciones_r vacíos y origen que no es
+ * 'Reconstruido' (las filas reconstruidas también llevan esos campos vacíos, pero sí eran de miembros). Una fila de miembro siempre trae Ranking numérico (0 si la API no lo manda).
+ */
+function _esFilaExMiembroGuerra_(fila) {
+  var rk = fila[GC.RANKING - 1], dr = fila[GC.DON_R - 1];
+  var vacio = function (v) { return v === '' || v === null || v === undefined; };
+  return vacio(rk) && vacio(dr) && !_origenGuerraEs_(fila[GC.ORIGEN - 1], 'Reconstruido');
+}
+
+/**
  * _recalcularMermaGuerra_(filas) — 30-oct-2026. Calcula Merma_AtaquesHoy y Merma_AtaquesSemana de una matriz de filas de Guerra
  * (en el lugar). Criterio (el mismo de Cruce_CRR_Restricciones.csv, §PF300 punto 6b): merma del día = FAME_MAZOS_POR_DIA − AtaquesHoy
  * (ataques desperdiciados, nunca negativa); merma de la semana = suma de la merma de los días de esa semana hasta ese día, por
@@ -2175,6 +2186,7 @@ function _recalcularMermaGuerra_(filas) {
     var f = filas[i];
     objetivos[i] = ['', ''];
     if (String(f[GC.ETAPA - 1] || '').trim() !== 'Guerra') continue;
+    if (_esFilaExMiembroGuerra_(f)) continue; // §PF584 parte 5: quien ya no está en el clan no tenía 4 ataques que usar; su «merma» no significa nada
     var crudo = f[GC.ATAQUES_HOY - 1];
     if (crudo === '' || crudo === null || crudo === undefined) continue;
     var hoy = Number(crudo);
