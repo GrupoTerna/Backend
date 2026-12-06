@@ -36,7 +36,7 @@ AVISO PARA CUALQUIER IA O PERSONA QUE EDITE ESTE PROYECTO:
    y es más difícil de manejar en archivos largos.
 */
 
-/* CÓDIGO CONSOLIDADO GENERADO EL 06/12/2026 05:07:00 */
+/* CÓDIGO CONSOLIDADO GENERADO EL 06/12/2026 05:27:59 */
 
 
 
@@ -60574,7 +60574,7 @@ function generarTodosMensajes() {
     // texto queda como está y solo se agrega la línea de generación.
     if (pb.categoria === 'Defensas de barcos' && !ctx.esDiaGuerra) {
       contenidoPlant = _textoMensajeEntrenamiento_(contenidoPlant, ctx, horaGeneracionMsj);
-      contenidoPlant = _anteponerEncabezadoDiaMensaje_(contenidoPlant, false, ctx.diaLetra); // §PF671: «🛡️ DÍA DE ENTRENAMIENTO - LUNES», por periodIndex
+      // §PF671 (6-dic-2026): aquí no se agrega encabezado; el día ya va en «Hoy es <día> de ENTRENAMIENTO» (§PF380), por periodIndex.
     }
     // 3-dic-2026 (pedido de la usuaria, §PF642): en semana de coliseo la plantilla «Día de guerra» sale sin las líneas que nombran barcos (no hay barcos). El Google Doc no se toca.
     if (pb.categoria === 'Día de guerra') {
@@ -60762,15 +60762,20 @@ function _encabezadoDiaMensaje_(esGuerra, diaLetra) {
 
 /**
  * _anteponerEncabezadoDiaMensaje_(texto, esGuerra, diaLetra) [→ Contexto_Base_Web.md §PF671]
- * Antepone el encabezado del día (arriba) y deja una línea en blanco. Función pura e idempotente: si el texto ya empieza con un encabezado «DÍA DE GUERRA -» o «DÍA DE ENTRENAMIENTO -»
- * (por ejemplo, porque el Google Doc ya lo trae) no agrega nada; texto vacío se devuelve igual.
+ * Pone el día en el encabezado del mensaje. Función pura e idempotente; texto vacío se devuelve igual.
+ *  1) Si la primera línea ya trae el día («DÍA DE GUERRA - DOMINGO»), no hace nada.
+ *  2) Si la primera línea es solo el título de la plantilla («⚔️ DÍA DE GUERRA» o «🛡️ DÍA DE ENTRENAMIENTO», con o sin asteriscos), **esa misma línea** se reemplaza por el
+ *     encabezado con el día: no se agrega ninguna línea nueva (6-dic-2026, la usuaria: «no quería una nueva línea, solo agregar el día»).
+ *  3) Si el texto no empieza con ese título, se antepone el encabezado con una línea en blanco (comportamiento anterior).
  */
 function _anteponerEncabezadoDiaMensaje_(texto, esGuerra, diaLetra) {
   var t = String(texto === undefined || texto === null ? '' : texto);
   if (!t.trim()) return t;
   var enc = _encabezadoDiaMensaje_(esGuerra, diaLetra);
   if (!enc) return t;
-  if (/^\s*\*?\s*[^\sA-Za-z0-9]{0,4}\s*D[ÍI]A DE (GUERRA|ENTRENAMIENTO)\s*-/i.test(t)) return t;
+  if (/^\s*[*\s]*[^\sA-Za-z0-9*]{0,4}[*\s]*D[ÍI]A DE (GUERRA|ENTRENAMIENTO)[ \t*]*-/i.test(t)) return t;
+  var re = /^(\s*)[*\s]*[^\sA-Za-z0-9*]{0,4}[*\s]*D[ÍI]A DE (GUERRA|ENTRENAMIENTO)[ \t*]*(\r?\n|$)/i;
+  if (re.test(t)) return t.replace(re, function(m, esp, tipo, salto) { return esp + enc + salto; });
   return enc + '\n\n' + t.replace(/^\s+/, '');
 }
 
