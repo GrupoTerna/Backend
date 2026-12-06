@@ -36,7 +36,7 @@ AVISO PARA CUALQUIER IA O PERSONA QUE EDITE ESTE PROYECTO:
    y es más difícil de manejar en archivos largos.
 */
 
-/* CÓDIGO CONSOLIDADO GENERADO EL 05/12/2026 12:54:23 */
+/* CÓDIGO CONSOLIDADO GENERADO EL 05/12/2026 22:48:15 */
 
 
 
@@ -36528,7 +36528,14 @@ function _cgwPropagarCorreccionesPendientes_() {
 
 function _aplicarCorreccionesGuerra(correcciones, opciones) {
   var lock = LockService.getScriptLock();
-  if (!lock.tryLock(30000)) {
+  // PF664: la petición web (diferirPropagacion) espera el candado hasta 100 s y no 30. Tras cada lote aplicado la continuación _cgwPropagarCorreccionesPendientes_ (semanal + Control_2) toma ese mismo
+  // candado y en el registro del 5-dic (versión 657) lo retuvo más de 70 s: 4 envíos seguidos a las 9:57-9:59 p.m. y el envío final de las 10:16 p.m. (177 correcciones) volvieron con «sistema ocupado» y el
+  // panel quedó en pausa. 100 s + el tiempo del lote (unos 15 a 45 s) queda dentro del tope de 180 s del cliente (ENVIO_TIMEOUT_MS) y de los 360 s de la ejecución.
+  var esperaLkMs_ = (opciones && opciones.diferirPropagacion) ? 100000 : 30000;
+  var tMedLkCg_ = _medidorEmpieza_('[CorreccionGuerra] esperar el candado de script (hasta ' + Math.round(esperaLkMs_ / 1000) + ' s)');
+  var obtuvoLkCg_ = lock.tryLock(esperaLkMs_);
+  _medidorTermina_('[CorreccionGuerra] espera del candado', tMedLkCg_, obtuvoLkCg_ ? 'obtenido' : 'NO obtenido');
+  if (!obtuvoLkCg_) {
     return { ok: false, error: 'El sistema está ocupado guardando otra corrección. Intenta de nuevo en unos segundos.', aplicadas: 0 };
   }
   try {
