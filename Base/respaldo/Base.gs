@@ -36,7 +36,7 @@ AVISO PARA CUALQUIER IA O PERSONA QUE EDITE ESTE PROYECTO:
    y es más difícil de manejar en archivos largos.
 */
 
-/* CÓDIGO CONSOLIDADO GENERADO EL 06/12/2026 12:03:38 */
+/* CÓDIGO CONSOLIDADO GENERADO EL 06/12/2026 17:50:04 */
 
 
 
@@ -1678,6 +1678,7 @@ function _runGuerraPasoPublicar_(clave, nombre, margenMinMs, trabajo) {
   }
   var t = Date.now();
   var completo = true;
+  PUBLICAR_CON_AVANCE_ = false; // §PF674
   try { props.setProperty(claveArr, JSON.stringify({ t0: t, te: MEDIDOR_T0_MS_ })); } catch (eMarcaArr) { /* la marca es solo una ayuda */ } // §PF655
   try {
     completo = trabajo() !== false;
@@ -1695,7 +1696,7 @@ function _runGuerraPasoPublicar_(clave, nombre, margenMinMs, trabajo) {
     props.deleteProperty(claveIntentos);
     return true;
   }
-  if (intentos >= 2) {
+  if (intentos >= (PUBLICAR_CON_AVANCE_ ? 5 : 2)) { // §PF674: si cada tanda deja etapas guardadas, hay avance real y se permiten más tandas
     props.deleteProperty(claveIntentos);
     Logger.log('[runGuerra] ' + nombre + ': quedó incompleto tras ' + (intentos + 1) + ' tandas. Se deja para la próxima hora.');
     return true;
@@ -64867,6 +64868,7 @@ var WEB_GUERRA_VIVO_TTL_CALENTADO_FUERA_SEG   = 7200;
 // _calentarCacheGuerraEnVivo_(): Recalcula el dashboard (_getDatosDashboard(), el mismo que devuelve _webGuerraEnVivo() a los visitantes) y lo guarda en el MISMO caché (WEB_GUERRA_VIVO_KEY) con `ttlSeg` segundos de vida. Pensada para llamarse desde el bot… [→ Contexto_Base_Web.md §37B362]
 // PF311 parte A (31-oct-2026): true si la última llamada a _calentarCacheGuerraEnVivo_() con límite de tiempo dejó sin publicar alguno de los cuatro JSON por falta de tiempo. Lo lee _runGuerraColaHoraria_() (00_Main.gs). [→ Contexto_Base_Web.md §PF311]
 var CALENTAR_OMITIO_PUBLICACION_ = false;
+var PUBLICAR_CON_AVANCE_ = false; // §PF674: true si _calentarCacheGuerraEnVivo_() cortó el Dashboard por falta de tiempo pero dejó etapas guardadas (la próxima tanda sigue, no empieza de cero)
 
 // ===== PARTE 1 — Funciones que se corren a mano =====
 
@@ -66987,8 +66989,40 @@ function _tagIngresoRecienteDeFilaDir_(filaDir, hoy) {
   return String(filaDir[DC.TAG - 1] || '').trim();
 }
 
+// _ingresosBasicosDeCandidatos_(candidatosBase, tz) - §PF674. Los 7 campos que usa el Dashboard de cada ingreso reciente, con los mismos valores y el mismo orden que arma el bucle completo de _construirIngresosRecientesUnificado() (mismos candidatos, mismo criterio de orden por clan Terna y nombre). No lee Nuevos, Guerra, Control_2, CSV ni JSON individuales de Drive.
+function _ingresosBasicosDeCandidatos_(candidatosBase, tz) {
+  function urlConFallback(valorCelda, dominio, segmento, tagRaw) { // igual que _urlPerfilConFallback() del bucle completo
+    var url = _webUrlPerfilExterno(valorCelda, dominio, segmento);
+    if (url) return url;
+    var tagSinHash = String(tagRaw || '').trim().replace('#', '');
+    return tagSinHash ? ('https://' + dominio + '/' + segmento + '/' + tagSinHash) : '';
+  }
+  var lista = [];
+  for (var i = 0; i < candidatosBase.length; i++) {
+    var filaDir = candidatosBase[i].filaDir;
+    var fechaIng = filaDir[DC.FECHA_ING - 1];
+    lista.push({
+      tag:             String(filaDir[DC.TAG - 1] || '').trim(),
+      nombre:          String(filaDir[DC.NOMBRE - 1] || ''),
+      clan:            String(filaDir[DC.CLAN - 1] || ''),
+      clanTag:         String(filaDir[DC.CLAN_TAG - 1] || ''),
+      fechaIngresoISO: (fechaIng instanceof Date && !isNaN(fechaIng.getTime())) ? fechaIng.toISOString() : null,
+      royaleApi:       urlConFallback(filaDir[DC.ROYALE_API - 1], 'royaleapi.com', 'player', filaDir[DC.TAG - 1]),
+      cwstats:         urlConFallback(filaDir[DC.CW_STATS - 1], 'cwstats.com', 'player', filaDir[DC.TAG - 1])
+    });
+  }
+  lista.sort(function (a, b) { // mismo comparador del bucle completo
+    var tagA = _getClanTagByName(a.clan), tagB = _getClanTagByName(b.clan); // clan-por-nombre-ok: resuelve el Tag con el resolvedor único; el mismo comparador del bucle completo
+    var oA = CFG.TERNA_TAGS.indexOf(tagA); if (oA === -1) oA = 999;
+    var oB = CFG.TERNA_TAGS.indexOf(tagB); if (oB === -1) oB = 999;
+    if (oA !== oB) return oA - oB;
+    return a.nombre.localeCompare(b.nombre);
+  });
+  return lista;
+}
+
 // _construirIngresosRecientesUnificado(): FIX (01-sep-2026, pedido usuario — "haz que trabajen juntos, primero se usa la información de directorio, eso no es negociable en ambas. luego se verifica, si hay información de tampermonkey, se implementa, sino se queda con lo… [→ Contexto_Base_Web.md §37B257]
-function _construirIngresosRecientesUnificado(dataDirPrefetch, ctxPrefetch, dataGuerraPrefetch, tDash) {
+function _construirIngresosRecientesUnificado(dataDirPrefetch, ctxPrefetch, dataGuerraPrefetch, tDash, soloBasicos) {
   var ss = _getSs();
   var ctx = ctxPrefetch || _getCtx();
   var tz = Session.getScriptTimeZone() || 'America/Lima';
@@ -67036,6 +67070,13 @@ function _construirIngresosRecientesUnificado(dataDirPrefetch, ctxPrefetch, data
   }
 
   if (!candidatosBase.length) return [];
+
+  // §PF674 (6-dic-2026): el Dashboard (_getDatosDashboardCalcular_(), 38_Web_Endpoints.gs) solo usa 7 campos de cada ingreso (tag, nombre, clan, clanTag, fechaIngresoISO, royaleApi y cwstats) y descartaba el resto; el historial, los rivales y la lectura de JSON individuales del bucle le costaron ~32 s por candidato en el registro del 6-dic 3:10 a. m. Con `soloBasicos` se devuelven solo esos campos, para los mismos candidatos y en el mismo orden. Inicio sigue pidiendo todo.
+  if (soloBasicos === true) {
+    var listaBasica = _ingresosBasicosDeCandidatos_(candidatosBase, tz);
+    if (tDash) _dashTiempoMarca_(tDash, 'ingresos.basicos');
+    return listaBasica;
+  }
 
   // ---- PASO 2 (enriquecimiento opcional): hoja "Nuevos" (Tampermonkey) ----
   var nuevosPorTag = {};
@@ -71531,12 +71572,19 @@ function _calentarHayTiempoParaPublicar_(limiteMs, nombre) {
 function _calentarCacheGuerraEnVivo_(ttlSeg, limiteMs, soloGuerra) {
   var t0 = Date.now();
   CALENTAR_OMITIO_PUBLICACION_ = false;
+  PUBLICAR_CON_AVANCE_ = false;
   var ttl = Number(ttlSeg) || WEB_GUERRA_VIVO_TTL_SEG;
   var cache = CacheService.getScriptCache();
   var claveCalc = WEB_GUERRA_VIVO_KEY + '_calc';
   try { cache.put(claveCalc, '1', 90); } catch (e0) { /* sin coordinación: se calienta igual */ }
   try {
-    var datos = _getDatosDashboard();
+    var datos = (soloGuerra === true && limiteMs) ? _getDatosDashboard({ etapas: true, limiteMs: limiteMs }) : _getDatosDashboard(); // §PF674: solo el paso 8 de la cadena guarda etapas
+    if (datos === null) { // §PF674: no cupo; las etapas hechas quedaron guardadas
+      CALENTAR_OMITIO_PUBLICACION_ = true;
+      PUBLICAR_CON_AVANCE_ = true;
+      _diagGuerraVivo_('[WebGuerraEnVivo] el Dashboard no cabe en esta tanda (' + (Date.now() - t0) + 'ms): se guardaron las etapas hechas y sigue en la próxima. No se publica guerra.json todavía.');
+      return false;
+    }
     _diagGuerraVivo_('[WebGuerraEnVivo] datos del dashboard calculados en ' + (Date.now() - t0) + 'ms');
     var ok = _webCacheGrandeGuardar_(WEB_GUERRA_VIVO_KEY, datos, ttl);
     if (_calentarHayTiempoParaPublicar_(limiteMs, 'guerra.json')) try { _publicarGuerraEstatico_(datos); } catch (ePub) { _diagGuerraVivo_('[GuerraEstatico] error inesperado (no afecta al bot): ' + ePub); } // NUEVO 08-oct-2026: copia pública en GitHub, ver 39_Publicar_Guerra.gs
@@ -71607,6 +71655,7 @@ var _DASH_MEMO = null;
 
 // _DASH_T / _dashAcum_(etiqueta, desde): 19-sep-2026, suma ms y veces por etiqueta dentro de las etapas; se imprime como `detalle` en la línea [Dashboard]; solo mide. [→ Contexto_Base_Web.md §38B113]
 var _DASH_T = null;
+var _DASH_ETAPAS_ = null; // §PF674: solo en la cadena RUNGUERRA (paso 8): { limiteMs, ctxClave, hechas, reusadas }; null = el Dashboard se calcula entero, como siempre
 
 // _diagGuerraVivo_(texto) / verDiagnosticoGuerraVivo(): 19-sep-2026, diagnóstico de webGuerraEnVivo por Logger.log, console.log y lista corta en CacheService (15 líneas, 6 h); 'caché HIT' no entra a la lista; la última línea [Dashboard] tiene clave propia; nunca lanza error; no cambia resultados. [→ Contexto_Base_Web.md §38B114]
 var DIAG_GUERRA_VIVO_KEY      = 'diag_guerra_vivo_v1';
@@ -74058,16 +74107,24 @@ function _escapeHtmlDash(s) {
 
 // C) DASHBOARD DE ADMINISTRADORES (doGet ?dashboard=1): HTML de solo lectura para celular, lee las hojas ya actualizadas (Guerra/Pendientes/Directorio) sin llamar a la API de Clash Royale. [→ Contexto_Base_Web.md §38B106]
 // _getDatosDashboard(): arma el objeto del dashboard (ctx, guerraPorClan, diasSemanaGuerra, pendientes, resumenClanes, valoresDiarios*, controlTemporada*, temporadasDisponibles, nuevos, tiempos); lista completa de campos y fixes (05, 07, 09, 10-sep y 05-oct-2026) en el .md. [→ Contexto_Base_Web.md §38B107]
-function _getDatosDashboard() {
-  // 19-sep-2026 (webGuerraEnVivo tardaba 28-39 s): durante esta función Backup_Guerra.csv y Guerra_Logs se leen una sola vez (memo por ejecución, se limpia siempre al salir); ver _guerraMemoIniciar_() en 22_ControlCalendario.gs. [→ Contexto_Base_Web.md §38B108]
+function _getDatosDashboard(opciones) {
+  // §PF674 (6-dic-2026): con `opciones.etapas` (solo el paso 8 de runGuerra) las etapas pesadas se guardan si NO queda tiempo para la siguiente y la tanda próxima las reutiliza; si alcanza el tiempo corre todo de una vez, como siempre. Devuelve null cuando se cortó por falta de tiempo (el caller deja la publicación para la próxima tanda). Sin `opciones` no cambia nada.
   _guerraMemoIniciar_();
   _DASH_MEMO = {};
+  var conEtapas = !!(opciones && opciones.etapas === true);
+  _DASH_ETAPAS_ = conEtapas ? { limiteMs: Number(opciones.limiteMs) || 0, ctxClave: '', hechas: {}, reusadas: {} } : null;
   try {
-    return _getDatosDashboardCalcular_();
+    var resultado = _getDatosDashboardCalcular_();
+    if (conEtapas) _dashEtapasBorrar_(_DASH_ETAPAS_); // terminó: lo guardado ya no sirve
+    return resultado;
+  } catch (eEtapas) {
+    if (conEtapas && eEtapas && eEtapas.dashSinTiempo === true) return null;
+    throw eEtapas;
   } finally {
     _guerraMemoTerminar_();
     _DASH_MEMO = null;
     _DASH_T = null;
+    _DASH_ETAPAS_ = null;
   }
 }
 
@@ -74077,6 +74134,7 @@ function _getDatosDashboardCalcular_() {
   _DASH_T = _tDash;
   var ss  = _getSs();
   var ctx = _getCtx();
+  if (_DASH_ETAPAS_) _DASH_ETAPAS_.ctxClave = String(ctx.temporada) + '|' + String(ctx.periodIndex); // §PF674: lo guardado solo vale para este mismo periodo
   _dashTiempoMarca_(_tDash, 'ctx');
 
   // Guerra de HOY por clan. FIX 09-sep-2026: `totalHoy` ya no cuenta filas de la hoja Guerra sino los Activos de Directorio (se fija más abajo, igual que resumenClanes); ataques/fame/barcos/atacaron siguen siendo datos reales de hoy. [→ Contexto_Base_Web.md §38B118]
@@ -74282,29 +74340,34 @@ function _getDatosDashboardCalcular_() {
   _dashTiempoMarca_(_tDash, 'temporadasCSV');
 
   // 'Valores diarios' (antes 'Cuadrícula de Activos (Semana Actual)'). FIX 09-sep-2026: selector año -> temporada(mes) -> semana sobre TODAS las temporadas disponibles; reemplaza controlActivosSemanaActual/semanasControlActivosDisponibles/controlActivosPorSemana; reusa dataDir. [→ Contexto_Base_Web.md §38B137]
-  var _tVdSel = Date.now(); // PF627: medidores de «valoresDiarios» (83 s en frío el 3-dic-2026, sin detalle)
-  var valoresDiariosSelectores = dataDir ? _getValoresDiariosSelectores(ctx, temporadasDisponibles) : null;
-  _dashAcum_('vd.selectores', _tVdSel);
-  var valoresDiariosPorSemana  = dataDir
-    ? _getValoresDiariosPorSemana(dataDir, ctx, valoresDiariosSelectores)
-    : {};
+  var etapaVd = _dashEtapa_('valoresDiarios', 90000, function () { // §PF674: etapa que se guarda si no cabe la siguiente
+    var _tVdSel = Date.now(); // PF627: medidores de «valoresDiarios» (83 s en frío el 3-dic-2026, sin detalle)
+    var sel = dataDir ? _getValoresDiariosSelectores(ctx, temporadasDisponibles) : null;
+    _dashAcum_('vd.selectores', _tVdSel);
+    var porSemana = dataDir ? _getValoresDiariosPorSemana(dataDir, ctx, sel) : {};
+    return { sel: sel, porSemana: porSemana };
+  });
+  var valoresDiariosSelectores = etapaVd.sel;
+  var valoresDiariosPorSemana  = etapaVd.porSemana;
 
   // Panel 'tipo hoja Control_2' (valores SEMANALES de toda la temporada, frente a 'Valores diarios'); ver _getControlTemporadaPorClan(); reusa dataDir. [→ Contexto_Base_Web.md §38B138]
   _dashTiempoMarca_(_tDash, 'valoresDiarios');
-  var controlTemporada = dataDir ? _getControlTemporadaPorClan(ss, ctx, dataDir, ctx.temporada) : { semanas: [], porClan: {} };
+  var controlTemporada = _dashEtapa_('control2Vigente', 15000, function () { // §PF674
+    return dataDir ? _getControlTemporadaPorClan(ss, ctx, dataDir, ctx.temporada) : { semanas: [], porClan: {} };
+  });
   _dashTiempoMarca_(_tDash, 'control2Vigente');
 
   // FIX 07-sep-2026: cuadrícula Control_2 completa de cada temporada ANTERIOR a la vigente (la vigente ya viaja en controlTemporadaSemanas/PorClan); ver _getControlTemporadaPorTemporada(). [→ Contexto_Base_Web.md §38B139]
-  var controlTemporadaPorTemporada = dataDir
-    ? _getControlTemporadaPorTemporada(ss, ctx, dataDir, temporadasDisponibles)
-    : {};
+  var controlTemporadaPorTemporada = _dashEtapa_('control2Historico', 30000, function () { // §PF674
+    return dataDir ? _getControlTemporadaPorTemporada(ss, ctx, dataDir, temporadasDisponibles) : {};
+  });
 
   // FIX 09-sep-2026: agrupa temporadasDisponibles por año -> temporada(mes) para el selector de Valores semanales (sin nivel de semana); ver _getControlTemporadaSelectores(); no requiere dataDir. [→ Contexto_Base_Web.md §38B140]
   _dashTiempoMarca_(_tDash, 'control2Historico');
   var controlTemporadaSelectores = _getControlTemporadaSelectores(ctx, temporadasDisponibles);
 
   // Panel 'Ingresos recientes'. FIX 01-sep-2026: Inicio y Guerra comparten _construirIngresosRecientesUnificado() (37_Web_API.gs); universo 100% Directorio, enriquecido con Tampermonkey; se reusan dataDir/ctx. 19-sep-2026: se le pasa la lectura de Guerra ya hecha y el cronómetro. [→ Contexto_Base_Web.md §38B141]
-  var nuevos = _construirIngresosRecientesUnificado(dataDir, ctx, dataGuerraDeHoja ? dataGuerra : null, _tDash).map(function (c) {
+  var nuevos = _construirIngresosRecientesUnificado(dataDir, ctx, dataGuerraDeHoja ? dataGuerra : null, _tDash, true).map(function (c) { // §PF674: solo los 7 campos que se usan abajo
     return {
       tag:       c.tag,
       nombre:    c.nombre,
@@ -74374,6 +74437,63 @@ function _dashClanTagPorClan_(f) {
 function _dashTiempoIniciar_() {
   var ahora = Date.now();
   return { t0: ahora, ult: ahora, partes: [], acum: {} };
+}
+
+// ----- §PF674: etapas del Dashboard que se guardan solo si no queda tiempo -----
+var DASH_ETAPA_TTL_SEG_ = 900;      // lo guardado vale 15 min: la tanda siguiente llega en minutos y la cadena de la hora siguiente no debe reutilizarlo
+var DASH_ETAPA_MARGEN_MS_ = 15000;  // reserva para guardar lo hecho antes de cortar
+function _dashEtapaDuraciones_() {
+  try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('DASH_ETAPAS_MS') || '{}') || {}; }
+  catch (e) { return {}; }
+}
+function _dashEtapaAnotarDuracion_(clave, ms) {
+  try {
+    var o = _dashEtapaDuraciones_();
+    o[clave] = Math.round(ms);
+    PropertiesService.getScriptProperties().setProperty('DASH_ETAPAS_MS', JSON.stringify(o));
+  } catch (e) { /* la medida es solo una ayuda */ }
+}
+function _dashEtapasGuardarHechas_(E) {
+  var guardadas = [], fallidas = [];
+  for (var k in E.hechas) {
+    if (!E.hechas.hasOwnProperty(k)) continue;
+    var ok = _webCacheGrandeGuardar_('DASH_ETAPA_' + k, { k: E.ctxClave, t: Date.now(), v: E.hechas[k] }, DASH_ETAPA_TTL_SEG_);
+    (ok ? guardadas : fallidas).push(k);
+  }
+  Logger.log('[Dashboard][etapas] guardadas para la tanda siguiente: ' + (guardadas.join(', ') || 'ninguna') + (fallidas.length ? ' | NO se pudieron guardar (se recalculan): ' + fallidas.join(', ') : '') +
+             (Object.keys(E.reusadas).length ? ' | ya venían guardadas de antes: ' + Object.keys(E.reusadas).join(', ') : ''));
+}
+function _dashEtapasBorrar_(E) {
+  if (!E) return;
+  try {
+    var cache = CacheService.getScriptCache();
+    cache.removeAll(['valoresDiarios', 'control2Vigente', 'control2Historico'].map(function (k) { return 'DASH_ETAPA_' + k + '_n'; }));
+  } catch (e) { /* vencen solas a los 25 min */ }
+  if (Object.keys(E.reusadas).length) Logger.log('[Dashboard][etapas] terminó el Dashboard con etapas reutilizadas (' + Object.keys(E.reusadas).join(', ') + '); se borra lo guardado.');
+}
+// _dashEtapa_(clave, estimadoPorDefectoMs, fn): fuera de la cadena (_DASH_ETAPAS_ null) solo llama a fn(). En la cadena: reutiliza la etapa guardada por la tanda anterior; si no, mira si queda tiempo para ella (su última duración medida por 1,3 más un margen) y, si no queda, guarda las etapas ya hechas y corta con { dashSinTiempo: true }. Si queda tiempo, la calcula como siempre y NO guarda nada.
+function _dashEtapa_(clave, estimadoDefMs, fn) {
+  var E = _DASH_ETAPAS_;
+  if (!E) return fn();
+  var guardada = _webCacheGrandeLeer_('DASH_ETAPA_' + clave);
+  if (guardada && guardada.k === E.ctxClave && (Date.now() - Number(guardada.t)) < DASH_ETAPA_TTL_SEG_ * 1000) {
+    E.reusadas[clave] = true;
+    Logger.log('[Dashboard][etapas] «' + clave + '» reutilizada: la guardó la tanda anterior hace ' + Math.round((Date.now() - Number(guardada.t)) / 1000) + ' s.');
+    return guardada.v;
+  }
+  var est = Number(_dashEtapaDuraciones_()[clave]) || estimadoDefMs;
+  var quedaMs = E.limiteMs ? (E.limiteMs - Date.now()) : Infinity;
+  var necesarioMs = Math.round(est * 1.3) + DASH_ETAPA_MARGEN_MS_;
+  if (quedaMs < necesarioMs) {
+    Logger.log('[Dashboard][etapas] no hay tiempo para «' + clave + '»: quedan ' + Math.max(0, Math.round(quedaMs / 1000)) + ' s y hacen falta unos ' + Math.round(necesarioMs / 1000) + ' s (última vez ~' + Math.round(est / 1000) + ' s). Se guarda lo hecho y sigue en la próxima tanda.');
+    _dashEtapasGuardarHechas_(E);
+    throw { dashSinTiempo: true, etapa: clave };
+  }
+  var t = Date.now();
+  var valor = fn();
+  _dashEtapaAnotarDuracion_(clave, Date.now() - t);
+  E.hechas[clave] = valor;
+  return valor;
 }
 
 function _dashAcum_(etiqueta, desde) {
@@ -76952,7 +77072,7 @@ function syncPlantillasDesdeDrive() {
 
 // Manual: fuerza la reconstrucción del índice desde Drive, Clan y Mensajes (ejecutar una vez tras instalar esta versión). [→ Contexto_Base_Web.md §43B016]
 function inicializarIndiceContenido() {
-  var idx = _reconstruirIndiceContenido();
+  var idx = _reconstruirIndiceContenido(true); // §PF673: a mano se vuelven a abrir todos los Docs, sin reutilizar lo guardado
   Logger.log('[Índice] Listo: ' + idx.length + ' entradas.');
 }
 
@@ -77005,14 +77125,17 @@ function _actualizarIndiceContenido(ss, entradas, orden) {
   var indice = [];
   for (var i = 0; i < lista.length; i++) {
     var e = lista[i];
-    indice.push({
+    var itemIdx = {
       categoria:    e.categoria,
       subcategoria: e.subcategoria,
       clan:         e.clan,
       tipo:         e.tipo,
       contenido:    (e.contenido !== undefined) ? e.contenido : '',
       docId:        e.docId || ''
-    });
+    };
+    // §PF673: fecha de modificación del Doc y momento de la lectura completa; sirven para no volver a abrir un Doc que no cambió. Solo las entradas Estático que no son de administración los traen.
+    if (e.docMod) { itemIdx.docMod = e.docMod; itemIdx.docLeido = e.docLeido || 0; }
+    indice.push(itemIdx);
   }
   _guardarIndiceContenido(indice);
   Logger.log('[Índice] Guardado con ' + indice.length + ' entradas.');
@@ -77020,9 +77143,9 @@ function _actualizarIndiceContenido(ss, entradas, orden) {
 }
 
 // Reconstruye el índice desde las fuentes reales; prioridad Estático > Información sobre el clan > Mensajes. [→ Contexto_Base_Web.md §43B013]
-function _reconstruirIndiceContenido() {
+function _reconstruirIndiceContenido(forzarLecturaCompleta) {
   var ss = _getSs();
-  var est = _leerEntradasEstaticasDrive(ss);
+  var est = _leerEntradasEstaticasDrive(ss, forzarLecturaCompleta);
   if (!est) {
     Logger.log('[Índice] Sin acceso a las carpetas de Drive: no se reconstruye el índice.');
     return _leerIndiceGuardado() || [];
@@ -77148,7 +77271,7 @@ function _leerEntradasIndiceGuardadoPorTipo(tipo) {
 // ----- Índice de contenido: entradas estáticas, dinámicas y orden -----
 
 // Lee los Docs de la carpeta raíz de plantillas y subcarpetas; devuelve {entradas, orden} o null si no pudo abrir ninguna carpeta. [→ Contexto_Base_Web.md §43B017]
-function _leerEntradasEstaticasDrive(ss) {
+function _leerEntradasEstaticasDrive(ss, forzarLecturaCompleta) {
   // Carpeta raíz "Plantillas" + sus 5 subcarpetas (Torneos y sorteos, Otras,
   // Mazos, Descripciones, Bienvenidas). Una carpeta que falle al abrirse se
   // omite (con log) sin cortar el resto — ver _getCarpetasPlantillas().
@@ -77172,6 +77295,23 @@ function _leerEntradasEstaticasDrive(ss) {
   var entradas = {};
   var orden    = [];
 
+  // §PF673: un Doc que no cambió desde la última lectura completa no se vuelve a abrir; se reutiliza su texto del índice guardado. Condiciones, todas a la vez: (1) no es de Bienvenida ni Descripción, porque a esos se les reescribe el bloque de administración con datos de Directorio y Players en cada lectura; (2) el índice guardado trae su docId con la misma fecha de modificación que Drive informa ahora y el mismo nombre (categoría, subcategoría y clan); (3) esa lectura completa tiene menos de 24 h, de modo que cada Doc se abre al menos una vez al día aunque Drive no avisara de un cambio; (4) no se pidió lectura completa a mano (`inicializarIndiceContenido`).
+  var RELECTURA_MAX_MS_ = 24 * 60 * 60 * 1000;
+  var previasPorDocId_ = {};
+  if (!forzarLecturaCompleta) {
+    try {
+      var previasEst_ = _leerEntradasIndiceGuardadoPorTipo('Estático');
+      for (var pv0_ = 0; pv0_ < previasEst_.length; pv0_++) {
+        var pvE_ = previasEst_[pv0_];
+        if (pvE_ && pvE_.docId && Number(pvE_.docMod) > 0 && Number(pvE_.docLeido) > 0 && pvE_.contenido) previasPorDocId_[pvE_.docId] = pvE_;
+      }
+    } catch (ePrev_) {
+      Logger.log('[Plantillas] No se pudo leer el índice guardado para reutilizar Docs sin cambios; se abren todos: ' + ePrev_.message);
+      previasPorDocId_ = {};
+    }
+  }
+  var nOmitidosPl_ = 0;
+
   // §PF672: abrir cada Doc con DocumentApp.openById es lo que más tarda de esta lectura (5-dic-2026, runUpdate: 339 s sin una línea de registro). Medidores: latido cada 15 s, y al terminar cuánto sumó abrir y leer los Docs, el más lento y cuántos se reescribieron. Solo registro.
   var tPlIni_ = _medidorEmpieza_('Plantillas: abrir y leer cada Doc de Drive');
   var latPl_ = _latidoCrear_('Plantillas: abrir y leer los Docs', todosLosArchivos.length);
@@ -77183,7 +77323,7 @@ function _leerEntradasEstaticasDrive(ss) {
   }
 
   for (var idxArch = 0; idxArch < todosLosArchivos.length; idxArch++) {
-    _latidoTick_(latPl_, idxArch, function () { return 'abrir y leer ' + _medidorSeg_(msDocsPl_) + ' s en ' + nLeidosPl_ + ' Docs, más lento ' + _medidorSeg_(msMaxPl_) + ' s («' + nombreMaxPl_ + '»), ' + nReescritosPl_ + ' reescritos'; });
+    _latidoTick_(latPl_, idxArch, function () { return 'abrir y leer ' + _medidorSeg_(msDocsPl_) + ' s en ' + nLeidosPl_ + ' Docs, más lento ' + _medidorSeg_(msMaxPl_) + ' s («' + nombreMaxPl_ + '»), ' + nReescritosPl_ + ' reescritos, ' + nOmitidosPl_ + ' omitidos sin abrir'; });
     var f = todosLosArchivos[idxArch];
     var nombre = f.getName();
 
@@ -77210,6 +77350,25 @@ function _leerEntradasEstaticasDrive(ss) {
     if (!categoria || !subcategoria || !clan) {
       Logger.log('[Plantillas] Ignorado (parte vacía): ' + nombre);
       continue;
+    }
+
+    // §PF673: la fecha de modificación se lee ANTES de abrir el Doc; si alguien lo edita entre las dos cosas, la fecha guardada queda más vieja que el texto y la próxima lectura lo vuelve a abrir (nunca al revés).
+    var esAdminPl_ = ADMIN_DOC_CATEGORIAS.indexOf(_adminDocNorm_(categoria)) >= 0;
+    var modAntesPl_ = 0;
+    if (!esAdminPl_) {
+      try { modAntesPl_ = f.getLastUpdated().getTime(); } catch (eMod_) { modAntesPl_ = 0; }
+      var pvDoc_ = previasPorDocId_[f.getId()];
+      if (modAntesPl_ > 0 && pvDoc_ && Number(pvDoc_.docMod) === modAntesPl_ &&
+          (Date.now() - Number(pvDoc_.docLeido)) < RELECTURA_MAX_MS_ &&
+          pvDoc_.categoria === categoria && pvDoc_.subcategoria === subcategoria && pvDoc_.clan === clan) { // clan-por-nombre-ok: no identifica un clan; compara el nombre del Doc con el guardado para detectar un renombrado y releerlo
+        var kOm_ = clave(categoria, subcategoria, clan);
+        if (!entradas[kOm_]) {
+          entradas[kOm_] = { categoria: categoria, subcategoria: subcategoria, clan: clan, tipo: 'Estático', contenido: pvDoc_.contenido, docId: f.getId(), docMod: modAntesPl_, docLeido: Number(pvDoc_.docLeido) };
+          orden.push(kOm_);
+        }
+        nOmitidosPl_++;
+        continue;
+      }
     }
 
     var contenido = '';
@@ -77239,11 +77398,12 @@ function _leerEntradasEstaticasDrive(ss) {
     var k = clave(categoria, subcategoria, clan);
     if (!entradas[k]) {
       entradas[k] = { categoria: categoria, subcategoria: subcategoria, clan: clan, tipo: 'Estático', contenido: contenido, docId: f.getId() };
+      if (!esAdminPl_ && modAntesPl_ > 0) { entradas[k].docMod = modAntesPl_; entradas[k].docLeido = Date.now(); } // §PF673
       orden.push(k);
     }
   }
 
-  _medidorTermina_('Plantillas: abrir y leer cada Doc de Drive', tPlIni_, nLeidosPl_ + ' Docs abiertos en ' + _medidorSeg_(msDocsPl_) + ' s (más lento ' + _medidorSeg_(msMaxPl_) + ' s: «' + nombreMaxPl_ + '»), ' + nReescritosPl_ + ' reescritos');
+  _medidorTermina_('Plantillas: abrir y leer cada Doc de Drive', tPlIni_, nLeidosPl_ + ' Docs abiertos en ' + _medidorSeg_(msDocsPl_) + ' s (más lento ' + _medidorSeg_(msMaxPl_) + ' s: «' + nombreMaxPl_ + '»), ' + nReescritosPl_ + ' reescritos, ' + nOmitidosPl_ + ' omitidos sin abrir porque no cambiaron');
   return { entradas: entradas, orden: orden };
 }
 
