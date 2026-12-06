@@ -94,6 +94,29 @@ var HISTORIAL_GUERRA_TOKEN = _scriptToken('HISTORIAL_GUERRA_TOKEN');
 // Índice en memoria { tag: DriveFile }, memoizado para el resto de la [→ Contexto_Base_Web.md §20B008]
 var _HISTORIAL_GUERRA_DRIVE_INDEX_POR_TAG = null;
 
+// §PF675: memoria por Tag del TEXTO del JSON individual ya leído de Drive en esta ejecución { '#TAG': texto }, para no volver a leer el mismo archivo. Guarda el texto y no el objeto, así cada llamador recibe su propia copia y nadie altera la de otro. Tope de entradas y de caracteres; al pasarlo se vacía. Solo sirve a las lecturas: el guardado lee siempre de Drive (otra ejecución pudo escribir el archivo entre medio).
+var _HISTORIAL_GUERRA_JSON_MEMO_ = {};
+var _HISTORIAL_GUERRA_JSON_MEMO_N_ = 0;
+var _HISTORIAL_GUERRA_JSON_MEMO_CHARS_ = 0;
+var HISTORIAL_GUERRA_JSON_MEMO_MAX_N = 300;
+var HISTORIAL_GUERRA_JSON_MEMO_MAX_CHARS = 10000000;
+
+// _olvidarMemoHistorialGuerraIndividual_(tag) - §PF675. Con tag borra esa entrada; sin tag vacía toda la memoria. Se llama después de escribir un JSON individual.
+function _olvidarMemoHistorialGuerraIndividual_(tag) {
+  if (tag === undefined || tag === null) {
+    _HISTORIAL_GUERRA_JSON_MEMO_ = {};
+    _HISTORIAL_GUERRA_JSON_MEMO_N_ = 0;
+    _HISTORIAL_GUERRA_JSON_MEMO_CHARS_ = 0;
+    return;
+  }
+  var k = String(tag).trim();
+  if (Object.prototype.hasOwnProperty.call(_HISTORIAL_GUERRA_JSON_MEMO_, k)) {
+    _HISTORIAL_GUERRA_JSON_MEMO_CHARS_ -= _HISTORIAL_GUERRA_JSON_MEMO_[k].length;
+    _HISTORIAL_GUERRA_JSON_MEMO_N_--;
+    delete _HISTORIAL_GUERRA_JSON_MEMO_[k];
+  }
+}
+
 // §PF321: true cuando ya se comprobó (en esta ejecución) si el CSV grupal había que mover de JSON/RoyaleAPI/Grupal a CSV/Tampermonkey.
 var _HISTORIAL_GUERRA_GRUPAL_CSV_MOVIDO = false;
 
@@ -467,7 +490,8 @@ function _guardarRegistroHistorialGuerraIndividual(tag, nombre, clanActual, regi
 function _guardarRegistrosHistorialGuerraIndividual(tag, nombre, clanActual, registrosNuevos) {
   if (!tag || !registrosNuevos || !registrosNuevos.length) return;
   try {
-    var existente = _cargarHistorialGuerraIndividual(tag);
+    _olvidarMemoHistorialGuerraIndividual_(tag); // §PF675: el guardado lee siempre de Drive y deja la memoria sin este Tag
+    var existente = _cargarHistorialGuerraIndividual(tag, true);
     var historial = existente || _crearHistorialGuerraVacio(tag);
     var registros = historial.registros || [];
     var antes = JSON.stringify(registros);
@@ -507,25 +531,45 @@ function _guardarRegistrosHistorialGuerraIndividual(tag, nombre, clanActual, reg
   } catch (e) {
     Logger.log('[HistorialGuerra] Error guardando ' + tag + ': ' + e.message);
   }
+  _olvidarMemoHistorialGuerraIndividual_(tag); // §PF675: el archivo cambió (o se intentó): nada de lo guardado en memoria vale
 }
 
 // CARGA DEL JSON INDIVIDUAL [→ Contexto_Base_Web.md §20B022]
 
 /**
- * _cargarHistorialGuerraIndividual(tag) [→ Contexto_Base_Web.md §20B023]
+ * _cargarHistorialGuerraIndividual(tag, sinMemo) [→ Contexto_Base_Web.md §20B023]
+ * §PF675: si el JSON de ese Tag ya se leyó en esta ejecución, se reutiliza su texto (y se parsea de nuevo, así que cada llamador recibe un objeto propio). Con `sinMemo === true` siempre se lee de Drive y se renueva la memoria; lo usa el guardado.
  */
-function _cargarHistorialGuerraIndividual(tag) {
+function _cargarHistorialGuerraIndividual(tag, sinMemo) {
   try {
+    var clave = String(tag || '').trim();
+    if (sinMemo !== true && Object.prototype.hasOwnProperty.call(_HISTORIAL_GUERRA_JSON_MEMO_, clave)) {
+      if (typeof _dashAcum_ === 'function') _dashAcum_('json.memo', Date.now()); // §PF675: cuenta cuántas lecturas de Drive se ahorraron
+      return JSON.parse(_HISTORIAL_GUERRA_JSON_MEMO_[clave]);
+    }
+
     var folder = DriveApp.getFolderById(DRIVE_FOLDER_ID_ROYALEAPI_INDIVIDUAL);
     var indice = _getHistorialGuerraDriveIndexPorTag(folder);
-    var archivo = indice[String(tag || '').trim()] || null;
+    var archivo = indice[clave] || null;
     if (!archivo) return null;
 
     var tLecJson_ = Date.now(); // §PF672: cuánto del Dashboard se va en leer JSON individuales (una lectura de Drive por llamada)
     var contenido = archivo.getBlob().getDataAsString('UTF-8');
     if (typeof _dashAcum_ === 'function') _dashAcum_('json.lectura', tLecJson_);
     if (!contenido) return null;
-    return JSON.parse(contenido);
+    var objeto = JSON.parse(contenido); // si el texto no es JSON válido falla aquí y no se guarda en memoria
+
+    _olvidarMemoHistorialGuerraIndividual_(clave);
+    if (_HISTORIAL_GUERRA_JSON_MEMO_N_ >= HISTORIAL_GUERRA_JSON_MEMO_MAX_N ||
+        _HISTORIAL_GUERRA_JSON_MEMO_CHARS_ + contenido.length > HISTORIAL_GUERRA_JSON_MEMO_MAX_CHARS) {
+      _olvidarMemoHistorialGuerraIndividual_(); // tope: se vacía todo y se vuelve a llenar
+    }
+    if (contenido.length <= HISTORIAL_GUERRA_JSON_MEMO_MAX_CHARS) {
+      _HISTORIAL_GUERRA_JSON_MEMO_[clave] = contenido;
+      _HISTORIAL_GUERRA_JSON_MEMO_N_++;
+      _HISTORIAL_GUERRA_JSON_MEMO_CHARS_ += contenido.length;
+    }
+    return objeto;
   } catch (e) {
     Logger.log('[HistorialGuerra] Error cargando ' + tag + ': ' + e.message);
     return null;

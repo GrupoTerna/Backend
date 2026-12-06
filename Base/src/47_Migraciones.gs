@@ -1349,6 +1349,7 @@ function _reenumerarHistorialGuerraIndividual() {
         }
         obj.reenumeracionId = runId;
         _setContentConConteo_(archivo, JSON.stringify(obj, null, 2));
+        if (typeof _olvidarMemoHistorialGuerraIndividual_ === 'function') _olvidarMemoHistorialGuerraIndividual_(); // §PF675: escribe sin pasar por el guardado: se vacía la memoria de JSON individuales
         cambiados++;
       }
     } catch (eArch) {
