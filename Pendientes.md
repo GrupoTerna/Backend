@@ -40,7 +40,7 @@ Ninguno abierto: se decidieron el 21-nov-2026 (`§PF550`). Lo que queda es de pr
 
 Ninguno abierto: decidido el 6-dic-2026 (`§PF584` punto 25). La opción B (`pointsEarned` como desempate) no se programa: la identidad cuadra en todo lo medido y el residuo contra la hoja sale de jugadores sin fila, que atiende el cambio del punto 22. Lo que queda es de prueba (B5).
 
-- [ ] `PF672` punto 8 — Decidir si se parte el Dashboard para que cada etapa se guarde y la tanda siguiente la reutilice (el paso 8 de `runGuerra` no cabe en frío: unos 800 s medidos el 6-dic-2026 contra 361 s por tanda). **Decidir después de ver los medidores nuevos** (`json.indice`, `json.lectura`): si explican los 24 a 40 s por candidato de «ingresos», primero se arregla eso (índice por Tag entre ejecuciones; una lectura de JSON por Tag) y partir el Dashboard queda como segundo paso.
+- [ ] `PF672` punto 8 — Decidir si se parte el Dashboard para que cada etapa se guarde y la tanda siguiente la reutilice (el paso 8 de `runGuerra` no cabe en frío: unos 750 s estimados con lo medido el 6-dic-2026 (141 s hasta el bucle de candidatos y ~32 s por cada uno de 19) contra 361 s por tanda). **Decidir después de ver los medidores nuevos** (`json.indice`, `json.lectura`): si explican los 24 a 40 s por candidato de «ingresos», primero se arregla eso (índice por Tag entre ejecuciones; una lectura de JSON por Tag) y partir el Dashboard queda como segundo paso.
 
 
 
