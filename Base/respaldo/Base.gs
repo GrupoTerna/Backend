@@ -36,7 +36,7 @@ AVISO PARA CUALQUIER IA O PERSONA QUE EDITE ESTE PROYECTO:
    y es más difícil de manejar en archivos largos.
 */
 
-/* CÓDIGO CONSOLIDADO GENERADO EL 05/12/2026 23:18:33 */
+/* CÓDIGO CONSOLIDADO GENERADO EL 05/12/2026 23:25:35 */
 
 
 
@@ -60777,12 +60777,12 @@ function _filtrarPorRosterVigente_(filas, etiquetaLog) {
   var salida = [];
   var fuera = [];
   filas.forEach(function(f) {
-    if (_yaNoEstaEnTerna_(roster, f.tag)) { fuera.push(String(f.tag)); return; }
+    if (_yaNoEstaEnTerna_(roster, f.tag)) { fuera.push(String(f.nombre || '(sin nombre)') + ' (' + String(f.tag) + ') · salió de ' + String(f.clan || f.clanTag || 'clan desconocido')); return; } // nombre y clan de donde salió, para ubicar a la cuenta en el registro [→ Contexto_Base_Web.md §PF631]
     var a = roster.porTag[cleanTag(f.tag)];
     if (a && cleanTag(a.clanTag) !== cleanTag(f.clanTag)) { f.clanTag = a.clanTag; if (a.clan) f.clan = a.clan; }
     salida.push(f);
   });
-  if (fuera.length) Logger.log('[Mensajes] ' + etiquetaLog + ': ' + fuera.length + ' cuenta(s) «Activo» en el Directorio que ya no están en ningún clan Terna, fuera de la lista: ' + fuera.slice(0, 30).join(', ') + (fuera.length > 30 ? ' ...' : ''));
+  if (fuera.length) Logger.log('[Mensajes] ' + etiquetaLog + ': ' + fuera.length + ' cuenta(s) «Activo» en el Directorio que ya no están en ningún clan Terna, fuera de la lista: ' + fuera.slice(0, 30).join('; ') + (fuera.length > 30 ? ' ...' : ''));
   return salida;
 }
 
