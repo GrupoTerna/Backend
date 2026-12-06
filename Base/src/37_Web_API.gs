@@ -156,6 +156,7 @@ var WEB_GUERRA_VIVO_TTL_CALENTADO_FUERA_SEG   = 7200;
 // _calentarCacheGuerraEnVivo_(): Recalcula el dashboard (_getDatosDashboard(), el mismo que devuelve _webGuerraEnVivo() a los visitantes) y lo guarda en el MISMO caché (WEB_GUERRA_VIVO_KEY) con `ttlSeg` segundos de vida. Pensada para llamarse desde el bot… [→ Contexto_Base_Web.md §37B362]
 // PF311 parte A (31-oct-2026): true si la última llamada a _calentarCacheGuerraEnVivo_() con límite de tiempo dejó sin publicar alguno de los cuatro JSON por falta de tiempo. Lo lee _runGuerraColaHoraria_() (00_Main.gs). [→ Contexto_Base_Web.md §PF311]
 var CALENTAR_OMITIO_PUBLICACION_ = false;
+var PUBLICAR_CON_AVANCE_ = false; // §PF674: true si _calentarCacheGuerraEnVivo_() cortó el Dashboard por falta de tiempo pero dejó etapas guardadas (la próxima tanda sigue, no empieza de cero)
 
 // ===== PARTE 1 — Funciones que se corren a mano =====
 
@@ -6859,12 +6860,19 @@ function _calentarHayTiempoParaPublicar_(limiteMs, nombre) {
 function _calentarCacheGuerraEnVivo_(ttlSeg, limiteMs, soloGuerra) {
   var t0 = Date.now();
   CALENTAR_OMITIO_PUBLICACION_ = false;
+  PUBLICAR_CON_AVANCE_ = false;
   var ttl = Number(ttlSeg) || WEB_GUERRA_VIVO_TTL_SEG;
   var cache = CacheService.getScriptCache();
   var claveCalc = WEB_GUERRA_VIVO_KEY + '_calc';
   try { cache.put(claveCalc, '1', 90); } catch (e0) { /* sin coordinación: se calienta igual */ }
   try {
-    var datos = _getDatosDashboard();
+    var datos = (soloGuerra === true && limiteMs) ? _getDatosDashboard({ etapas: true, limiteMs: limiteMs }) : _getDatosDashboard(); // §PF674: solo el paso 8 de la cadena guarda etapas
+    if (datos === null) { // §PF674: no cupo; las etapas hechas quedaron guardadas
+      CALENTAR_OMITIO_PUBLICACION_ = true;
+      PUBLICAR_CON_AVANCE_ = true;
+      _diagGuerraVivo_('[WebGuerraEnVivo] el Dashboard no cabe en esta tanda (' + (Date.now() - t0) + 'ms): se guardaron las etapas hechas y sigue en la próxima. No se publica guerra.json todavía.');
+      return false;
+    }
     _diagGuerraVivo_('[WebGuerraEnVivo] datos del dashboard calculados en ' + (Date.now() - t0) + 'ms');
     var ok = _webCacheGrandeGuardar_(WEB_GUERRA_VIVO_KEY, datos, ttl);
     if (_calentarHayTiempoParaPublicar_(limiteMs, 'guerra.json')) try { _publicarGuerraEstatico_(datos); } catch (ePub) { _diagGuerraVivo_('[GuerraEstatico] error inesperado (no afecta al bot): ' + ePub); } // NUEVO 08-oct-2026: copia pública en GitHub, ver 39_Publicar_Guerra.gs

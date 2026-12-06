@@ -49,6 +49,7 @@ var _DASH_MEMO = null;
 
 // _DASH_T / _dashAcum_(etiqueta, desde): 19-sep-2026, suma ms y veces por etiqueta dentro de las etapas; se imprime como `detalle` en la línea [Dashboard]; solo mide. [→ Contexto_Base_Web.md §38B113]
 var _DASH_T = null;
+var _DASH_ETAPAS_ = null; // §PF674: solo en la cadena RUNGUERRA (paso 8): { limiteMs, ctxClave, hechas, reusadas }; null = el Dashboard se calcula entero, como siempre
 
 // _diagGuerraVivo_(texto) / verDiagnosticoGuerraVivo(): 19-sep-2026, diagnóstico de webGuerraEnVivo por Logger.log, console.log y lista corta en CacheService (15 líneas, 6 h); 'caché HIT' no entra a la lista; la última línea [Dashboard] tiene clave propia; nunca lanza error; no cambia resultados. [→ Contexto_Base_Web.md §38B114]
 var DIAG_GUERRA_VIVO_KEY      = 'diag_guerra_vivo_v1';
@@ -2500,16 +2501,24 @@ function _escapeHtmlDash(s) {
 
 // C) DASHBOARD DE ADMINISTRADORES (doGet ?dashboard=1): HTML de solo lectura para celular, lee las hojas ya actualizadas (Guerra/Pendientes/Directorio) sin llamar a la API de Clash Royale. [→ Contexto_Base_Web.md §38B106]
 // _getDatosDashboard(): arma el objeto del dashboard (ctx, guerraPorClan, diasSemanaGuerra, pendientes, resumenClanes, valoresDiarios*, controlTemporada*, temporadasDisponibles, nuevos, tiempos); lista completa de campos y fixes (05, 07, 09, 10-sep y 05-oct-2026) en el .md. [→ Contexto_Base_Web.md §38B107]
-function _getDatosDashboard() {
-  // 19-sep-2026 (webGuerraEnVivo tardaba 28-39 s): durante esta función Backup_Guerra.csv y Guerra_Logs se leen una sola vez (memo por ejecución, se limpia siempre al salir); ver _guerraMemoIniciar_() en 22_ControlCalendario.gs. [→ Contexto_Base_Web.md §38B108]
+function _getDatosDashboard(opciones) {
+  // §PF674 (6-dic-2026): con `opciones.etapas` (solo el paso 8 de runGuerra) las etapas pesadas se guardan si NO queda tiempo para la siguiente y la tanda próxima las reutiliza; si alcanza el tiempo corre todo de una vez, como siempre. Devuelve null cuando se cortó por falta de tiempo (el caller deja la publicación para la próxima tanda). Sin `opciones` no cambia nada.
   _guerraMemoIniciar_();
   _DASH_MEMO = {};
+  var conEtapas = !!(opciones && opciones.etapas === true);
+  _DASH_ETAPAS_ = conEtapas ? { limiteMs: Number(opciones.limiteMs) || 0, ctxClave: '', hechas: {}, reusadas: {} } : null;
   try {
-    return _getDatosDashboardCalcular_();
+    var resultado = _getDatosDashboardCalcular_();
+    if (conEtapas) _dashEtapasBorrar_(_DASH_ETAPAS_); // terminó: lo guardado ya no sirve
+    return resultado;
+  } catch (eEtapas) {
+    if (conEtapas && eEtapas && eEtapas.dashSinTiempo === true) return null;
+    throw eEtapas;
   } finally {
     _guerraMemoTerminar_();
     _DASH_MEMO = null;
     _DASH_T = null;
+    _DASH_ETAPAS_ = null;
   }
 }
 
@@ -2519,6 +2528,7 @@ function _getDatosDashboardCalcular_() {
   _DASH_T = _tDash;
   var ss  = _getSs();
   var ctx = _getCtx();
+  if (_DASH_ETAPAS_) _DASH_ETAPAS_.ctxClave = String(ctx.temporada) + '|' + String(ctx.periodIndex); // §PF674: lo guardado solo vale para este mismo periodo
   _dashTiempoMarca_(_tDash, 'ctx');
 
   // Guerra de HOY por clan. FIX 09-sep-2026: `totalHoy` ya no cuenta filas de la hoja Guerra sino los Activos de Directorio (se fija más abajo, igual que resumenClanes); ataques/fame/barcos/atacaron siguen siendo datos reales de hoy. [→ Contexto_Base_Web.md §38B118]
@@ -2724,22 +2734,27 @@ function _getDatosDashboardCalcular_() {
   _dashTiempoMarca_(_tDash, 'temporadasCSV');
 
   // 'Valores diarios' (antes 'Cuadrícula de Activos (Semana Actual)'). FIX 09-sep-2026: selector año -> temporada(mes) -> semana sobre TODAS las temporadas disponibles; reemplaza controlActivosSemanaActual/semanasControlActivosDisponibles/controlActivosPorSemana; reusa dataDir. [→ Contexto_Base_Web.md §38B137]
-  var _tVdSel = Date.now(); // PF627: medidores de «valoresDiarios» (83 s en frío el 3-dic-2026, sin detalle)
-  var valoresDiariosSelectores = dataDir ? _getValoresDiariosSelectores(ctx, temporadasDisponibles) : null;
-  _dashAcum_('vd.selectores', _tVdSel);
-  var valoresDiariosPorSemana  = dataDir
-    ? _getValoresDiariosPorSemana(dataDir, ctx, valoresDiariosSelectores)
-    : {};
+  var etapaVd = _dashEtapa_('valoresDiarios', 90000, function () { // §PF674: etapa que se guarda si no cabe la siguiente
+    var _tVdSel = Date.now(); // PF627: medidores de «valoresDiarios» (83 s en frío el 3-dic-2026, sin detalle)
+    var sel = dataDir ? _getValoresDiariosSelectores(ctx, temporadasDisponibles) : null;
+    _dashAcum_('vd.selectores', _tVdSel);
+    var porSemana = dataDir ? _getValoresDiariosPorSemana(dataDir, ctx, sel) : {};
+    return { sel: sel, porSemana: porSemana };
+  });
+  var valoresDiariosSelectores = etapaVd.sel;
+  var valoresDiariosPorSemana  = etapaVd.porSemana;
 
   // Panel 'tipo hoja Control_2' (valores SEMANALES de toda la temporada, frente a 'Valores diarios'); ver _getControlTemporadaPorClan(); reusa dataDir. [→ Contexto_Base_Web.md §38B138]
   _dashTiempoMarca_(_tDash, 'valoresDiarios');
-  var controlTemporada = dataDir ? _getControlTemporadaPorClan(ss, ctx, dataDir, ctx.temporada) : { semanas: [], porClan: {} };
+  var controlTemporada = _dashEtapa_('control2Vigente', 15000, function () { // §PF674
+    return dataDir ? _getControlTemporadaPorClan(ss, ctx, dataDir, ctx.temporada) : { semanas: [], porClan: {} };
+  });
   _dashTiempoMarca_(_tDash, 'control2Vigente');
 
   // FIX 07-sep-2026: cuadrícula Control_2 completa de cada temporada ANTERIOR a la vigente (la vigente ya viaja en controlTemporadaSemanas/PorClan); ver _getControlTemporadaPorTemporada(). [→ Contexto_Base_Web.md §38B139]
-  var controlTemporadaPorTemporada = dataDir
-    ? _getControlTemporadaPorTemporada(ss, ctx, dataDir, temporadasDisponibles)
-    : {};
+  var controlTemporadaPorTemporada = _dashEtapa_('control2Historico', 30000, function () { // §PF674
+    return dataDir ? _getControlTemporadaPorTemporada(ss, ctx, dataDir, temporadasDisponibles) : {};
+  });
 
   // FIX 09-sep-2026: agrupa temporadasDisponibles por año -> temporada(mes) para el selector de Valores semanales (sin nivel de semana); ver _getControlTemporadaSelectores(); no requiere dataDir. [→ Contexto_Base_Web.md §38B140]
   _dashTiempoMarca_(_tDash, 'control2Historico');
@@ -2816,6 +2831,63 @@ function _dashClanTagPorClan_(f) {
 function _dashTiempoIniciar_() {
   var ahora = Date.now();
   return { t0: ahora, ult: ahora, partes: [], acum: {} };
+}
+
+// ----- §PF674: etapas del Dashboard que se guardan solo si no queda tiempo -----
+var DASH_ETAPA_TTL_SEG_ = 900;      // lo guardado vale 15 min: la tanda siguiente llega en minutos y la cadena de la hora siguiente no debe reutilizarlo
+var DASH_ETAPA_MARGEN_MS_ = 15000;  // reserva para guardar lo hecho antes de cortar
+function _dashEtapaDuraciones_() {
+  try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('DASH_ETAPAS_MS') || '{}') || {}; }
+  catch (e) { return {}; }
+}
+function _dashEtapaAnotarDuracion_(clave, ms) {
+  try {
+    var o = _dashEtapaDuraciones_();
+    o[clave] = Math.round(ms);
+    PropertiesService.getScriptProperties().setProperty('DASH_ETAPAS_MS', JSON.stringify(o));
+  } catch (e) { /* la medida es solo una ayuda */ }
+}
+function _dashEtapasGuardarHechas_(E) {
+  var guardadas = [], fallidas = [];
+  for (var k in E.hechas) {
+    if (!E.hechas.hasOwnProperty(k)) continue;
+    var ok = _webCacheGrandeGuardar_('DASH_ETAPA_' + k, { k: E.ctxClave, t: Date.now(), v: E.hechas[k] }, DASH_ETAPA_TTL_SEG_);
+    (ok ? guardadas : fallidas).push(k);
+  }
+  Logger.log('[Dashboard][etapas] guardadas para la tanda siguiente: ' + (guardadas.join(', ') || 'ninguna') + (fallidas.length ? ' | NO se pudieron guardar (se recalculan): ' + fallidas.join(', ') : '') +
+             (Object.keys(E.reusadas).length ? ' | ya venían guardadas de antes: ' + Object.keys(E.reusadas).join(', ') : ''));
+}
+function _dashEtapasBorrar_(E) {
+  if (!E) return;
+  try {
+    var cache = CacheService.getScriptCache();
+    cache.removeAll(['valoresDiarios', 'control2Vigente', 'control2Historico'].map(function (k) { return 'DASH_ETAPA_' + k + '_n'; }));
+  } catch (e) { /* vencen solas a los 25 min */ }
+  if (Object.keys(E.reusadas).length) Logger.log('[Dashboard][etapas] terminó el Dashboard con etapas reutilizadas (' + Object.keys(E.reusadas).join(', ') + '); se borra lo guardado.');
+}
+// _dashEtapa_(clave, estimadoPorDefectoMs, fn): fuera de la cadena (_DASH_ETAPAS_ null) solo llama a fn(). En la cadena: reutiliza la etapa guardada por la tanda anterior; si no, mira si queda tiempo para ella (su última duración medida por 1,3 más un margen) y, si no queda, guarda las etapas ya hechas y corta con { dashSinTiempo: true }. Si queda tiempo, la calcula como siempre y NO guarda nada.
+function _dashEtapa_(clave, estimadoDefMs, fn) {
+  var E = _DASH_ETAPAS_;
+  if (!E) return fn();
+  var guardada = _webCacheGrandeLeer_('DASH_ETAPA_' + clave);
+  if (guardada && guardada.k === E.ctxClave && (Date.now() - Number(guardada.t)) < DASH_ETAPA_TTL_SEG_ * 1000) {
+    E.reusadas[clave] = true;
+    Logger.log('[Dashboard][etapas] «' + clave + '» reutilizada: la guardó la tanda anterior hace ' + Math.round((Date.now() - Number(guardada.t)) / 1000) + ' s.');
+    return guardada.v;
+  }
+  var est = Number(_dashEtapaDuraciones_()[clave]) || estimadoDefMs;
+  var quedaMs = E.limiteMs ? (E.limiteMs - Date.now()) : Infinity;
+  var necesarioMs = Math.round(est * 1.3) + DASH_ETAPA_MARGEN_MS_;
+  if (quedaMs < necesarioMs) {
+    Logger.log('[Dashboard][etapas] no hay tiempo para «' + clave + '»: quedan ' + Math.max(0, Math.round(quedaMs / 1000)) + ' s y hacen falta unos ' + Math.round(necesarioMs / 1000) + ' s (última vez ~' + Math.round(est / 1000) + ' s). Se guarda lo hecho y sigue en la próxima tanda.');
+    _dashEtapasGuardarHechas_(E);
+    throw { dashSinTiempo: true, etapa: clave };
+  }
+  var t = Date.now();
+  var valor = fn();
+  _dashEtapaAnotarDuracion_(clave, Date.now() - t);
+  E.hechas[clave] = valor;
+  return valor;
 }
 
 function _dashAcum_(etiqueta, desde) {

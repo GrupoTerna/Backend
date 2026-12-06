@@ -1635,6 +1635,7 @@ function _runGuerraPasoPublicar_(clave, nombre, margenMinMs, trabajo) {
   }
   var t = Date.now();
   var completo = true;
+  PUBLICAR_CON_AVANCE_ = false; // §PF674
   try { props.setProperty(claveArr, JSON.stringify({ t0: t, te: MEDIDOR_T0_MS_ })); } catch (eMarcaArr) { /* la marca es solo una ayuda */ } // §PF655
   try {
     completo = trabajo() !== false;
@@ -1652,7 +1653,7 @@ function _runGuerraPasoPublicar_(clave, nombre, margenMinMs, trabajo) {
     props.deleteProperty(claveIntentos);
     return true;
   }
-  if (intentos >= 2) {
+  if (intentos >= (PUBLICAR_CON_AVANCE_ ? 5 : 2)) { // §PF674: si cada tanda deja etapas guardadas, hay avance real y se permiten más tandas
     props.deleteProperty(claveIntentos);
     Logger.log('[runGuerra] ' + nombre + ': quedó incompleto tras ' + (intentos + 1) + ' tandas. Se deja para la próxima hora.');
     return true;
