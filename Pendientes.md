@@ -93,7 +93,6 @@ Ninguno abierto: se decidieron el 21-nov-2026 (`§PF550`). Lo que queda es de pr
 
 ### B3. Mensajes, menús y hoja Extra
 
-- [ ] `PF141 / PF141` — Hoja `Extra` y orden del menú. (PF141) Mirar la hoja `Extra` tras dos corridas de Mensajes: columna N (Categoría) con «No calificados (sorteo)», «No calificados (torneo)» y «Mazos personalizados» una sola vez, y columna L (Rangos) solo con Líder, Colíder, Veterano y Miembro. (PF141) `_getOrdenExtra()` ya busca las columnas por encabezado (commit `a404a70`); mirar que el menú y los mensajes salgan en el orden de la columna N.
 - [ ] `PF532` — Probar el puesto en medallas del día en el Mensaje de Guerra. Publicado `Backend` (`d3d727e`, `Base/src/30_Mensajes.gs`). Regenerar el mensaje en un día de guerra y comprobar (el punto (a), que las medallas de cada clan coincidan con «Ver pronóstico», lo dio por probado la usuaria el 5-dic-2026, `§PF532`); solo falta que, si falta el dato de un rival, el mensaje salga sin la línea y el registro lo avise.
 
 
