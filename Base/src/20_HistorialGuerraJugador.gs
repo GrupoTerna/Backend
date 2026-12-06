@@ -521,7 +521,9 @@ function _cargarHistorialGuerraIndividual(tag) {
     var archivo = indice[String(tag || '').trim()] || null;
     if (!archivo) return null;
 
+    var tLecJson_ = Date.now(); // §PF672: cuánto del Dashboard se va en leer JSON individuales (una lectura de Drive por llamada)
     var contenido = archivo.getBlob().getDataAsString('UTF-8');
+    if (typeof _dashAcum_ === 'function') _dashAcum_('json.lectura', tLecJson_);
     if (!contenido) return null;
     return JSON.parse(contenido);
   } catch (e) {
@@ -538,20 +540,30 @@ function _getHistorialGuerraDriveIndexPorTag(folder) {
 
   var reTag = /-\s(#[0-9A-Z]+)\.json$/i;
   var idx = {};
+  // §PF672: el índice recorre toda la carpeta de JSON individuales en cada ejecución (5 646 archivos en la muestra del 6-dic-2026) y en el Dashboard el primer candidato de «ingresos» tardó 24,7 s. Medidores: archivos leídos, Tags con más de un archivo y cuánto de la construcción se va en comparar fechas. Solo registro.
+  var tIdxIni_ = _medidorEmpieza_('Índice de JSON individuales: armarlo recorriendo la carpeta');
+  var nArchIdx_ = 0, nDupIdx_ = 0, msFechasIdx_ = 0;
+  var latIdx_ = _latidoCrear_('Índice de JSON individuales', 0);
   var todos = folder.getFiles();
   while (todos.hasNext()) {
     var f = todos.next();
+    nArchIdx_++;
+    _latidoTick_(latIdx_, nArchIdx_, function () { return nDupIdx_ + ' Tags con más de un archivo hasta ahora, ' + _medidorSeg_(msFechasIdx_) + ' s comparando fechas'; });
     var m = reTag.exec(f.getName());
     if (!m) continue;
     var tag = m[1];
     // Por las dudas hubiera más de un archivo del mismo tag (no debería [→ Contexto_Base_Web.md §20B031]
     // 5-nov-2026 (§PF370): los nombres empiezan con la fecha dd-mm-aaaa, así que el orden alfabético elegía el de MAYOR DÍA DEL MES, no el más reciente (22-10-2026 le ganaba a 04-11-2026). Con dos archivos del mismo Tag se elige el de última modificación; solo en ese caso se pide getLastUpdated(), que no se llama en el camino normal.
     if (!idx[tag]) { idx[tag] = f; continue; }
+    var tFechaIni_ = Date.now(); // §PF672
     var tNuevo = f.getLastUpdated().getTime(), tPrevio = idx[tag].getLastUpdated().getTime();
     if (tNuevo > tPrevio || (tNuevo === tPrevio && f.getName() > idx[tag].getName())) idx[tag] = f;
+    nDupIdx_++; msFechasIdx_ += (Date.now() - tFechaIni_);
   }
 
   _HISTORIAL_GUERRA_DRIVE_INDEX_POR_TAG = idx;
+  _medidorTermina_('Índice de JSON individuales: armarlo recorriendo la carpeta', tIdxIni_, nArchIdx_ + ' archivos, ' + Object.keys(idx).length + ' Tags, ' + nDupIdx_ + ' archivos de un Tag que ya tenía otro (' + _medidorSeg_(msFechasIdx_) + ' s comparando fechas)');
+  if (typeof _dashAcum_ === 'function') _dashAcum_('json.indice', tIdxIni_); // §PF672
   return idx;
 }
 
