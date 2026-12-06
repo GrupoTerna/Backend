@@ -94,6 +94,7 @@ Ninguno abierto: se decidieron el 21-nov-2026 (`§PF550`). Lo que queda es de pr
 ### B3. Mensajes, menús y hoja Extra
 
 - [ ] `PF532` — Probar el puesto en medallas del día en el Mensaje de Guerra. Publicado `Backend` (`d3d727e`, `Base/src/30_Mensajes.gs`). Regenerar el mensaje en un día de guerra y comprobar (el punto (a), que las medallas de cada clan coincidan con «Ver pronóstico», lo dio por probado la usuaria el 5-dic-2026, `§PF532`); solo falta que, si falta el dato de un rival, el mensaje salga sin la línea y el registro lo avise.
+- [ ] `PF669` — Probar el aviso «Sin guerra abierta» con nombre y Tag. Publicado `Backend` (`Base/src/17_GuerraSheet.gs`, `updatePendientesSheet`). En un día de guerra con algún clan sin guerra abierta, correr `runPendientesYMensajes()` y comprobar en el registro que el aviso diga «Nombre (#TAG)» y no solo el Tag.
 
 
 
