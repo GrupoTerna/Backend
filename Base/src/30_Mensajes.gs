@@ -135,7 +135,7 @@ function generarTodosMensajes() {
         if (b.faltantes !== a.faltantes) return b.faltantes - a.faltantes;
         var rA = _ordenRango(a.rango), rB = _ordenRango(b.rango);
         if (rA !== rB) return rA - rB;
-        return a.nombre.localeCompare(b.nombre);
+        return String(a.nombre).localeCompare(String(b.nombre)); // §PF681: el nombre puede llegar como número si la hoja lo guarda así
       });
       var cruzoClanPart = _clanCruzoMetaPorTag(clanesPend[ci2].clanTag); // 22-nov-2026 (pedido de la usuaria, §PF558): un clan que ya cruzó la meta no recibe pedidos de ataque
       var msjClan = _negritaWsp_('⚔ GUERRA ' + nombreDia + ' — SEMANA ' + semNum + ' ⚔') + '\n';
@@ -268,7 +268,7 @@ function generarTodosMensajes() {
     // Por clan (Subcategoría = Particular)
     for (var ci4 = 0; ci4 < clanesCel.length; ci4++) {
       var clanName4 = clanesCel[ci4].clan;
-      var miembros4 = clanesCel[ci4].lista.slice().sort(function(a, b) { return a.nombre.localeCompare(b.nombre); });
+      var miembros4 = clanesCel[ci4].lista.slice().sort(function(a, b) { return String(a.nombre).localeCompare(String(b.nombre)); });
       var msjClan4 = msjCelBase + '=== ' + clanName4 + ' ===\n';
       miembros4.forEach(function(p) { msjClan4 += '- ' + p.nombre + '\n'; });
       bloques.push({ categoria: 'Celular', subcategoria: 'Particular', clan: clanName4, contenido: msjClan4.trim() });
@@ -278,7 +278,7 @@ function generarTodosMensajes() {
     var msjCelGral = msjCelBase;
     for (var ci5 = 0; ci5 < clanesCel.length; ci5++) {
       msjCelGral += '=== ' + clanesCel[ci5].clan + ' ===\n';
-      clanesCel[ci5].lista.slice().sort(function(a, b) { return a.nombre.localeCompare(b.nombre); })
+      clanesCel[ci5].lista.slice().sort(function(a, b) { return String(a.nombre).localeCompare(String(b.nombre)); })
         .forEach(function(p) { msjCelGral += '- ' + p.nombre + '\n'; });
     }
     bloques.push({ categoria: 'Celular', subcategoria: 'Chat General', clan: CLAN_CHAT_GENERAL, contenido: msjCelGral.trim() });
@@ -307,7 +307,7 @@ function generarTodosMensajes() {
     // Por clan (Subcategoría = Particular)
     for (var ci6 = 0; ci6 < clanesEtiq.length; ci6++) {
       var clanName6 = clanesEtiq[ci6].clan;
-      var miembros6 = clanesEtiq[ci6].lista.slice().sort(function(a, b) { return a.nombre.localeCompare(b.nombre); });
+      var miembros6 = clanesEtiq[ci6].lista.slice().sort(function(a, b) { return String(a.nombre).localeCompare(String(b.nombre)); });
       var msjClan6 = msjEtiqBase + '=== ' + clanName6 + ' ===\n';
       miembros6.forEach(function(p) { msjClan6 += '- ' + p.nombre + '\n'; });
       bloques.push({ categoria: 'Etiqueta de miembro', subcategoria: 'Particular', clan: clanName6, contenido: msjClan6.trim() });
@@ -317,7 +317,7 @@ function generarTodosMensajes() {
     var msjEtiqGral = msjEtiqBase;
     for (var ci7 = 0; ci7 < clanesEtiq.length; ci7++) {
       msjEtiqGral += '=== ' + clanesEtiq[ci7].clan + ' ===\n';
-      clanesEtiq[ci7].lista.slice().sort(function(a, b) { return a.nombre.localeCompare(b.nombre); })
+      clanesEtiq[ci7].lista.slice().sort(function(a, b) { return String(a.nombre).localeCompare(String(b.nombre)); })
         .forEach(function(p) { msjEtiqGral += '- ' + p.nombre + '\n'; });
     }
     bloques.push({ categoria: 'Etiqueta de miembro', subcategoria: 'Chat General', clan: CLAN_CHAT_GENERAL, contenido: msjEtiqGral.trim() });
@@ -567,7 +567,7 @@ function _obtenerDatosPendientes(ss) {
   if (!sh || sh.getLastRow() < 2) return [];
   // 9 columnas: N°|Tag|Nombre|Nom_Multi|Préstamo|Clan|Faltantes|Celular|WSP [→ Contexto_Base_Web.md §30B038]
   var data = sh.getRange(2, 1, sh.getLastRow() - 1, 7).getValues();
-  var pendientes = data.map(function(r) { return { tag: r[1], nombre: r[2], nomMulti: r[3], prestamo: r[4], clan: r[5], faltantes: r[6] }; });
+  var pendientes = data.map(function(r) { return { tag: r[1], nombre: String(r[2] === null || r[2] === undefined ? '' : r[2]), nomMulti: r[3], prestamo: r[4], clan: r[5], faltantes: r[6] }; });
 
   // NUEVO (pedido usuario): se agrega `rango` a cada pendiente, cruzado por [→ Contexto_Base_Web.md §30B039]
   var dirPorTagRango = _leerHojaComoMapaPorTag(ss, CFG.SHEETS.DIRECTORIO, IC.TAG - 1, DIR_SHEET_COLS);
@@ -589,7 +589,7 @@ function _obtenerDatosSinCelular(ss) {
         String(data[i][IC.CELULAR   - 1] || '').trim() === '' &&
         !_limpiarUsuarioWsp_(data[i][IC.USUARIO_WSP - 1]) && // con usuario ya se le puede agregar al grupo [→ Contexto_Base_Web.md §PF648]
         CFG.TERNA_TAGS.indexOf(String(data[i][IC.CLAN_TAG - 1])) >= 0) {
-      filtrado.push({ tag: data[i][IC.TAG - 1], nombre: data[i][IC.NOMBRE - 1], clan: data[i][IC.CLAN - 1], clanTag: data[i][IC.CLAN_TAG - 1] });
+      filtrado.push({ tag: data[i][IC.TAG - 1], nombre: String(data[i][IC.NOMBRE - 1] === null || data[i][IC.NOMBRE - 1] === undefined ? '' : data[i][IC.NOMBRE - 1]), clan: data[i][IC.CLAN - 1], clanTag: data[i][IC.CLAN_TAG - 1] });
     }
   }
   return _filtrarPorRosterVigente_(filtrado, 'Celular');
@@ -609,7 +609,7 @@ function _obtenerDatosSinEtiqueta(ss) {
       // Solo se pide la etiqueta a quien se puede agregar al grupo: con Celular o Usuario_Wsp [→ Contexto_Base_Web.md §PF647]
       var cel = soloDigitos(data[i][IC.CELULAR - 1]);
       if ((cel === '' || cel === '0') && !_limpiarUsuarioWsp_(data[i][IC.USUARIO_WSP - 1])) { sinContacto++; continue; }
-      filtrado.push({ tag: data[i][IC.TAG - 1], nombre: data[i][IC.NOMBRE - 1], clan: data[i][IC.CLAN - 1], clanTag: data[i][IC.CLAN_TAG - 1] });
+      filtrado.push({ tag: data[i][IC.TAG - 1], nombre: String(data[i][IC.NOMBRE - 1] === null || data[i][IC.NOMBRE - 1] === undefined ? '' : data[i][IC.NOMBRE - 1]), clan: data[i][IC.CLAN - 1], clanTag: data[i][IC.CLAN_TAG - 1] });
     }
   }
   if (sinContacto) Logger.log('[Mensajes] Etiqueta de miembro: ' + sinContacto + ' cuenta(s) sin etiqueta fuera de la lista por no tener Celular ni Usuario_Wsp.');
