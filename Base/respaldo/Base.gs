@@ -36,7 +36,7 @@ AVISO PARA CUALQUIER IA O PERSONA QUE EDITE ESTE PROYECTO:
    y es más difícil de manejar en archivos largos.
 */
 
-/* CÓDIGO CONSOLIDADO GENERADO EL 06/12/2026 18:02:45 */
+/* CÓDIGO CONSOLIDADO GENERADO EL 07/12/2026 18:22:10 */
 
 
 
@@ -141,6 +141,21 @@ var NOMBRES_PASOS_RUNGUERRA = [
   'roster.json: publicar el roster → roster.json publicado',
   'home.json: publicar la portada → home.json publicado',
   'torneos.json: publicar los torneos → torneos.json publicado',
+];
+
+// §PF679 (7-dic-2026): presupuesto de cada paso de RUNGUERRA en ms (mismo orden que PASOS_RUNGUERRA). Es el tope que se le declara al paso EN UNA LLAMADA: sirve de duración esperada mientras no hay medida, limita las llamadas extra del mismo paso en la tanda y, si el paso lo pasa, queda un aviso en el registro. Apps Script no puede interrumpir un paso: no lo corta.
+var PRESUPUESTOS_PASOS_RUNGUERRA = [
+  90000,  // 1 Clanes (captura)
+  150000, // 2 Hoja Guerra (puede necesitar varias tandas)
+  60000,  // 3 Guerra_Logs
+  90000,  // 4 Control
+  60000,  // 5 Pendientes
+  30000,  // 6 Nuevos: cerrar la semana
+  60000,  // 7 Respaldo CSV de Guerra
+  240000, // 8 Caché y guerra.json (en frío llegó a 300 s)
+  180000, // 9 roster.json (llegó a 169 s)
+  150000, // 10 home.json (llegó a 107 s)
+  150000  // 11 torneos.json
 ];
 
 var PASOS_RUNALL = [
@@ -823,10 +838,15 @@ function runPendientesYMensajesProgramado() {
   } catch (eG) { /* propiedad corrupta: se ignora, el candado propio protege de todos modos */ }
 
   // 2) Candado propio (no es EJECUCION_EN_CURSO): evita que dos disparos de ESTA funcion se solapen.
+  var tMedPymLock_ = _medidorEmpieza_('[PYM] candado propio (_adquirirLockPYMProgramado_)'); // §PF682: el 7-dic 3:15 p. m. la ejecución duró 480 s sin una sola línea
   if (!_adquirirLockPYMProgramado_()) return;
+  _medidorTermina_('[PYM] candado propio', tMedPymLock_);
   try {
     // 3) Datos de clanes: solo del checkpoint, sin API.
-    if (!_fetchClanesBasicoSinApi()) {
+    var tMedPymCk_ = _medidorEmpieza_('[PYM] _fetchClanesBasicoSinApi (checkpoint de Drive)'); // §PF682
+    var okCkPym_ = _fetchClanesBasicoSinApi();
+    _medidorTermina_('[PYM] _fetchClanesBasicoSinApi', tMedPymCk_, okCkPym_ ? 'ok' : 'sin checkpoint');
+    if (!okCkPym_) {
       Logger.log('[runPendientesYMensajesProgramado] ABORTADO: no hay un checkpoint de clanes utilizable. ' +
         'No se toco Pendientes ni Mensajes; se reintenta en el proximo disparo.');
       return;
@@ -1543,7 +1563,7 @@ function _continuarRunGuerraCadena() {
   var esReintento = props.getProperty('RUNGUERRA_REINTENTO') === '1';
   Logger.log((paso === 0 && !esReintento ? '=== runGuerra (horaria) INICIO' : '=== runGuerra (horaria) CONTINÚA desde el paso ' + (paso + 1) + '/' + PASOS_RUNGUERRA.length) + ' ===');
   try {
-    var completo = _ejecutarPorTandas('RUNGUERRA', PASOS_RUNGUERRA, CFG.RUNGUERRA_PRESUPUESTO_MS, '_continuarRunGuerraCadena', NOMBRES_PASOS_RUNGUERRA);
+    var completo = _ejecutarPorTandas('RUNGUERRA', PASOS_RUNGUERRA, CFG.RUNGUERRA_PRESUPUESTO_MS, '_continuarRunGuerraCadena', NOMBRES_PASOS_RUNGUERRA, PRESUPUESTOS_PASOS_RUNGUERRA);
     if (completo) {
       _limpiarCadenaRunGuerra_(props, false);
       _liberarLockEjecucion();
@@ -2257,7 +2277,7 @@ function _logAvanceTanda_(id, paso, total, tandaDelPaso, progPrevio, prog) {
  * paso con que empezó y paso con que terminó. Las tandas que la plataforma corta no pueden anotarse a sí mismas: las anota la tanda siguiente (estado X) a partir de la marca de arranque.
  * Así se puede medir cuántas tandas se cuelgan sobre el total y en qué paso (verRegistroTandas()), no solo mirar las fallidas. Un error al anotar nunca detiene la cadena.
  */
-function _ejecutarPorTandas(idEjecucion, pasos, presupuestoMs, nombreHandlerContinuacion, nombresPasos) {
+function _ejecutarPorTandas(idEjecucion, pasos, presupuestoMs, nombreHandlerContinuacion, nombresPasos, presupuestosPasosMs) {
   var inicioMs = Date.now();
   var props = null, pasoIni = 0;
   try {
@@ -2266,7 +2286,7 @@ function _ejecutarPorTandas(idEjecucion, pasos, presupuestoMs, nombreHandlerCont
   } catch (eIni) { props = null; }
   var resultado = false, errorTanda = null;
   try {
-    resultado = _ejecutarPorTandasMotor_(idEjecucion, pasos, presupuestoMs, nombreHandlerContinuacion, nombresPasos);
+    resultado = _ejecutarPorTandasMotor_(idEjecucion, pasos, presupuestoMs, nombreHandlerContinuacion, nombresPasos, presupuestosPasosMs);
   } catch (eTanda) {
     errorTanda = eTanda;
   }
@@ -2287,8 +2307,10 @@ function _ejecutarPorTandas(idEjecucion, pasos, presupuestoMs, nombreHandlerCont
 /**
  * _ejecutarPorTandasMotor_(idEjecucion, pasos, presupuestoMs, nombreHandlerContinuacion, nombresPasos) - el motor de tandas (cuerpo de siempre de _ejecutarPorTandas()). [→ Contexto_Base_Web.md §B135]
  */
+var PRESUPUESTO_PASO_MS_ = 0; // §PF679: presupuesto declarado del paso en curso (0 = sin presupuesto)
+var INICIO_PASO_MS_ = 0;      // §PF679: instante en que empezó la llamada actual del paso en curso
 var INICIO_TANDA_MS_ = 0; // PF263: instante en que empezó la ejecución actual de _ejecutarPorTandas(); lo usa _reenumSinTiempo_() (47_Migraciones.gs) para repartir los 6 min entre los pasos de una misma tanda
-function _ejecutarPorTandasMotor_(idEjecucion, pasos, presupuestoMs, nombreHandlerContinuacion, nombresPasos) {
+function _ejecutarPorTandasMotor_(idEjecucion, pasos, presupuestoMs, nombreHandlerContinuacion, nombresPasos, presupuestosPasosMs) {
   INICIO_TANDA_MS_ = Date.now();
   var props = PropertiesService.getScriptProperties();
 
@@ -2405,8 +2427,13 @@ function _ejecutarPorTandasMotor_(idEjecucion, pasos, presupuestoMs, nombreHandl
   while (paso < pasos.length) {
   if (pasosEnTanda > 0) {
     var estPasoMs = _estimarDuracionPaso_(duracionesPasos, paso);
+    var presPasoNuevoMs = _presupuestoDePaso_(presupuestosPasosMs, paso); // §PF679
+    if (!estPasoMs && presPasoNuevoMs) estPasoMs = presPasoNuevoMs; // sin medida: se supone el presupuesto declarado
     var restanteMs = _msRestantesDeEjecucion_();
-    if (_debeAplazarPaso_(estPasoMs, restanteMs)) {
+    var usadoTandaMs = Date.now() - inicioTanda;
+    var sobrePresupuestoTanda = estPasoMs > 0 && presupuestoMs > 0 && (usadoTandaMs + estPasoMs) > (presupuestoMs + CFG.TANDA_HOLGURA_PASO_MS); // §PF679
+    if (_debeAplazarPaso_(estPasoMs, restanteMs) || sobrePresupuestoTanda) {
+      if (sobrePresupuestoTanda) Logger.log('[' + idEjecucion + '] §PF679: la tanda lleva ' + Math.round(usadoTandaMs / 1000) + ' s de ' + Math.round(presupuestoMs / 1000) + ' s de presupuesto y el paso ' + (paso + 1) + '/' + pasos.length + ' esperaría unos ' + Math.round(estPasoMs / 1000) + ' s (holgura ' + Math.round(CFG.TANDA_HOLGURA_PASO_MS / 1000) + ' s).');
       Logger.log('[' + idEjecucion + '] Paso ' + (paso + 1) + '/' + pasos.length + ' NO empieza en esta tanda: sus últimas corridas tardaron hasta ' + Math.round(estPasoMs / 1000) + ' s y a la ejecución le quedan ' + Math.round(restanteMs / 1000) + ' s. Queda POR EMPEZAR; se programa continuación automática en 10s.');
       _revisarCsvAlSalir_(INICIO_TANDA_MS_); // PF291
       _programarContinuacion(nombreHandlerContinuacion);
@@ -2417,6 +2444,11 @@ function _ejecutarPorTandasMotor_(idEjecucion, pasos, presupuestoMs, nombreHandl
     (nombresPasos && nombresPasos[paso] ? ': ' + nombresPasos[paso] : ''));
   PROGRESO_PASO_ = null;
   var tInicioLlamada = Date.now();
+  var tInicioPaso = tInicioLlamada; // §PF679: primera llamada del paso en esta tanda
+  var presPasoMs = _presupuestoDePaso_(presupuestosPasosMs, paso);
+  PRESUPUESTO_PASO_MS_ = presPasoMs;
+  INICIO_PASO_MS_ = tInicioLlamada;
+  if (presPasoMs > 0) Logger.log('[' + idEjecucion + '] Presupuesto del paso ' + (paso + 1) + '/' + pasos.length + ': ' + Math.round(presPasoMs / 1000) + ' s (la tanda lleva ' + Math.round((Date.now() - inicioTanda) / 1000) + ' s de ' + Math.round(presupuestoMs / 1000) + ' s).');
   var resultado = _llamarPasoMarcado_(props, idEjecucion, pasos, nombresPasos, paso);
 
     // PF292: si el paso quedó incompleto pero avanzó y a la tanda aún le sobra tiempo, se vuelve a llamar al MISMO paso en esta misma tanda (cada llamada trae su propio presupuesto interno) en vez de cortar y esperar la continuación. [→ Contexto_Base_Web.md §PF292]
@@ -2424,7 +2456,7 @@ function _ejecutarPorTandasMotor_(idEjecucion, pasos, presupuestoMs, nombreHandl
     var acumBasePaso = (progPrevio && progPrevio.acum !== null && progPrevio.acum !== undefined && !isNaN(Number(progPrevio.acum))) ? Number(progPrevio.acum) : 0;
     while (resultado === false) {
       if (_cancelacionPedidaDuranteTanda_(idEjecucion)) break; // PF311 parte C: no se vuelve a llamar al paso si se canceló
-      var decision = _decidirRellamadaPaso_(idEjecucion, presupuestoMs, inicioTanda, Date.now() - tInicioLlamada, rellamadasPaso, acumBasePaso, PROGRESO_PASO_);
+      var decision = _decidirRellamadaPaso_(idEjecucion, presupuestoMs, inicioTanda, Date.now() - tInicioLlamada, rellamadasPaso, acumBasePaso, PROGRESO_PASO_, presPasoMs, Date.now() - tInicioPaso);
       if (!decision.si) {
         if (decision.motivo) Logger.log('[' + idEjecucion + '] No se vuelve a llamar al paso ' + (paso + 1) + '/' + pasos.length + ' en esta tanda: ' + decision.motivo + '.');
         break;
@@ -2436,10 +2468,18 @@ function _ejecutarPorTandasMotor_(idEjecucion, pasos, presupuestoMs, nombreHandl
       _refrescarLockEjecucion(idEjecucion);
       PROGRESO_PASO_ = null;
       tInicioLlamada = Date.now();
+      INICIO_PASO_MS_ = tInicioLlamada;
       resultado = _llamarPasoMarcado_(props, idEjecucion, pasos, nombresPasos, paso);
+    }
+    PRESUPUESTO_PASO_MS_ = 0;
+    INICIO_PASO_MS_ = 0;
+    if (presPasoMs > 0 && (Date.now() - tInicioPaso) > presPasoMs) { // §PF679: solo aviso; Apps Script no puede interrumpir un paso
+      Logger.log('[' + idEjecucion + '] §PF679: el paso ' + (paso + 1) + '/' + pasos.length + ' pasó su presupuesto: tardó ' + Math.round((Date.now() - tInicioPaso) / 1000) + ' s y tenía ' + Math.round(presPasoMs / 1000) + ' s. Revisa si hay que subir el presupuesto o partir el paso.');
     }
 
     // §PF605: las escrituras que el paso dejó en cola se aplican aquí y no en la primera lectura del paso siguiente (el 25 al 30-nov unas 15 corridas se cortaron en «_syncGuerraCSV: leyendo la hoja» justo después de Control y Pendientes, que terminan en 1 a 3 s). Así el tiempo cuenta en el paso que lo causó y queda en el registro. Un error aquí no detiene nada.
+    // §PF678 (7-dic-2026): el 7-dic 00:07 la cadena calló 207 s entre el fin de «roster.json» y el aviso «Paso 9/11: terminado»; este aviso dice si el corte cae antes o dentro del flush.
+    Logger.log('[' + idEjecucion + '] Paso ' + (paso + 1) + '/' + pasos.length + ': el paso devolvió el control tras ' + Math.round((Date.now() - tInicioLlamada) / 1000) + ' s; se aplican las escrituras pendientes de la hoja (flush). La ejecución lleva ' + Math.round((Date.now() - MEDIDOR_T0_MS_) / 1000) + ' s.');
     try {
       var tFlushMs = Date.now();
       SpreadsheetApp.flush();
@@ -2631,6 +2671,19 @@ function _anotarDuracionPaso_(props, id, durs, paso, ms) {
     props.setProperty(id + '_DURS', JSON.stringify(durs));
   } catch (e) { /* la medida es solo una ayuda */ }
 }
+/**
+ * §PF679 (7-dic-2026). Presupuestos de tiempo de los pasos.
+ * _presupuestoDePaso_(arr, paso): presupuesto declarado (ms) del paso en la lista opcional de la cadena; 0 si la cadena no declara o el valor no es válido.
+ * _msRestantesDePaso_(): ms que le quedan a la llamada actual del paso según su presupuesto, o -1 si el paso no tiene presupuesto. Un paso puede consultarla para repartir su trabajo; el motor no lo corta.
+ */
+function _presupuestoDePaso_(arr, paso) {
+  var v = arr && Number(arr[paso]);
+  return (v && v > 0) ? Math.round(v) : 0;
+}
+function _msRestantesDePaso_() {
+  if (!PRESUPUESTO_PASO_MS_ || !INICIO_PASO_MS_) return -1;
+  return PRESUPUESTO_PASO_MS_ - (Date.now() - INICIO_PASO_MS_);
+}
 function _debeAplazarPaso_(estMs, restanteMs) {
   return estMs > 0 && restanteMs < Math.round(estMs * 1.15) + 30000;
 }
@@ -2748,7 +2801,7 @@ function _latidoTick_(l, hecho, detalle) {
  * (4) queda tiempo seguro antes del límite de la plataforma: la duración de la llamada anterior por 1,5 (mínimo CFG.TANDA_RELLAMADA_MIN_MS) más CFG.TANDA_RELLAMADA_RESERVA_MS para el cierre;
  * (5) no está por empezar la ventana de guerra protegida. Ante cualquier duda no vuelve a llamar y todo sigue como antes (corta y programa la continuación). [→ Contexto_Base_Web.md §PF292]
  */
-function _decidirRellamadaPaso_(idEjecucion, presupuestoMs, inicioTanda, duracionUltimaMs, rellamadas, acumBase, prog) {
+function _decidirRellamadaPaso_(idEjecucion, presupuestoMs, inicioTanda, duracionUltimaMs, rellamadas, acumBase, prog, topePasoMs, usadoPasoMs) {
   if (idEjecucion === 'REENUM') return { si: false, motivo: '' };
   if (rellamadas >= CFG.TANDA_RELLAMADAS_MAX) {
     return { si: false, motivo: 'ya se hicieron ' + rellamadas + ' llamadas extra de este paso en la tanda (tope)' };
@@ -2763,6 +2816,10 @@ function _decidirRellamadaPaso_(idEjecucion, presupuestoMs, inicioTanda, duracio
   var usadoMs = ahora - inicioTanda;
   if (usadoMs >= presupuestoMs) {
     return { si: false, motivo: 'la tanda ya usó ' + Math.round(usadoMs / 1000) + ' s de los ' + Math.round(presupuestoMs / 1000) + ' s de su presupuesto' };
+  }
+  // §PF679: presupuesto del mismo paso. Otra llamada solo cabe si lo ya gastado en el paso más lo que tardaría (la última por 1,5) no pasa del tope declarado.
+  if (topePasoMs > 0 && (usadoPasoMs || 0) + Math.round(duracionUltimaMs * 1.5) > topePasoMs) {
+    return { si: false, motivo: 'el paso ya usó ' + Math.round((usadoPasoMs || 0) / 1000) + ' s de sus ' + Math.round(topePasoMs / 1000) + ' s de presupuesto y otra llamada no cabe' };
   }
   var restantePlataformaMs = CFG.PLATAFORMA_LIMITE_EJECUCION_MS - (ahora - INICIO_TANDA_MS_);
   var necesarioMs = Math.max(Math.round(duracionUltimaMs * 1.5), CFG.TANDA_RELLAMADA_MIN_MS) + CFG.TANDA_RELLAMADA_RESERVA_MS;
@@ -3125,6 +3182,7 @@ var CFG = {
   // §PF358 (4-nov-2026): aplicarCorreccionGuerraATodasLasTemporadas() corre como cadena por tandas (CORRGUERRA, 18_CorreccionGuerra.gs) con este presupuesto por tanda. [→ Contexto_Base_Web.md §PF358]
   CORRGUERRA_PRESUPUESTO_MS: 2 * 60 * 1000 + 30 * 1000, // 2m30s
   // PF292 (29-oct-2026): llamadas extra al MISMO paso dentro de una tanda cuando el paso quedó incompleto, avanzó y a la tanda le sobra tiempo (ver _decidirRellamadaPaso_(), 00_Main.gs).
+  TANDA_HOLGURA_PASO_MS: 60 * 1000,        // §PF679: un paso nuevo (no el primero de la tanda) solo empieza si lo ya usado más su duración esperada no pasa del presupuesto de la tanda más esta holgura
   TANDA_RELLAMADAS_MAX: 5,                // tope de llamadas extra de un paso por tanda
   TANDA_RELLAMADA_MIN_MS: 60 * 1000,      // duración que se supone a una llamada extra aunque la anterior fuera más corta
   TANDA_RELLAMADA_RESERVA_MS: 30 * 1000,  // margen para el cierre de la tanda (revisión posterior de los CSV, programar la continuación)
@@ -60374,11 +60432,13 @@ function generarTodosMensajes() {
   var clanOrden = _getOrdenClanHoja(ss);
   // NOTA: ya no se lee aquí "nombresClanTerna" (_getNombresClanesOrdenados) — [→ Contexto_Base_Web.md §30B010]
 
+  var tMedMsjLect_ = _medidorEmpieza_('[Mensajes] generarTodosMensajes: lecturas (pendientes, sin celular, sin etiqueta, celular y préstamo por Tag)'); // §PF682: el 7-dic 3:31 a. m. pasaron 4 min sin una línea tras «Etiqueta de miembro»
   var pendientes  = _obtenerDatosPendientes(ss);
   var sinCelular  = _obtenerDatosSinCelular(ss);
   var sinEtiqueta = _obtenerDatosSinEtiqueta(ss);
   var celularPorTag   = _obtenerCelularPorTag(ss);
   var prestamoPorTag  = _obtenerPrestamoPorTag(ss);
+  _medidorTermina_('[Mensajes] generarTodosMensajes: lecturas', tMedMsjLect_, pendientes.length + ' pendiente(s)');
 
   // Construir bloques de mensajes en orden de Categorías (hoja Extra) [→ Contexto_Base_Web.md §30B011]
   var bloques = []; // cada bloque: { categoria, subcategoria, clan, contenido }
@@ -60388,9 +60448,12 @@ function generarTodosMensajes() {
   // 1. DEFENSAS DE BARCOS: ELIMINADA (11/08/2026, pedido del usuario). [→ Contexto_Base_Web.md §30B013]
 
   // 14-nov-2026 (pedido de la usuaria, §PF462): los cupos por clan se calculan una sola vez y los usan el Mensaje de Guerra y el mensaje de cuentas fuera del clan. Fuera de un día de guerra no se calculan.
+  var tMedCupos_ = _medidorEmpieza_('[Mensajes] generarTodosMensajes: cupos y puestos de medallas (día de guerra: ' + (ctx.esDiaGuerra ? 'sí' : 'no') + ')'); // §PF682
   var cuposPorClan = ctx.esDiaGuerra ? _resumenCuposGuerraPorClan_(ctx, pendientes) : {}; // 30-nov-2026 (PF594): `pendientes` concilia el resumen con las listas del mismo mensaje
   // 20-nov-2026 (pedido de la usuaria, §PF532): puesto de cada clan en medallas del día entre los clanes de su carrera; se calcula una vez y lo usan el mensaje de cada clan y el Chat General. Si no se puede calcular, los mensajes salen sin esa parte.
   var puestosPorClan = ctx.esDiaGuerra ? _puestoMedallasDiaPorClan_(ctx) : {};
+  _medidorTermina_('[Mensajes] generarTodosMensajes: cupos y puestos', tMedCupos_);
+  _medidorMarca_('[Mensajes] generarTodosMensajes: empieza el armado de bloques'); // §PF682
 
   // 2. MENSAJE DE GUERRA (solo días de guerra)
   if (ctx.esDiaGuerra && pendientes.length > 0) {
@@ -60413,7 +60476,7 @@ function generarTodosMensajes() {
         if (b.faltantes !== a.faltantes) return b.faltantes - a.faltantes;
         var rA = _ordenRango(a.rango), rB = _ordenRango(b.rango);
         if (rA !== rB) return rA - rB;
-        return a.nombre.localeCompare(b.nombre);
+        return String(a.nombre).localeCompare(String(b.nombre)); // §PF681: el nombre puede llegar como número si la hoja lo guarda así
       });
       var cruzoClanPart = _clanCruzoMetaPorTag(clanesPend[ci2].clanTag); // 22-nov-2026 (pedido de la usuaria, §PF558): un clan que ya cruzó la meta no recibe pedidos de ataque
       var msjClan = _negritaWsp_('⚔ GUERRA ' + nombreDia + ' — SEMANA ' + semNum + ' ⚔') + '\n';
@@ -60546,7 +60609,7 @@ function generarTodosMensajes() {
     // Por clan (Subcategoría = Particular)
     for (var ci4 = 0; ci4 < clanesCel.length; ci4++) {
       var clanName4 = clanesCel[ci4].clan;
-      var miembros4 = clanesCel[ci4].lista.slice().sort(function(a, b) { return a.nombre.localeCompare(b.nombre); });
+      var miembros4 = clanesCel[ci4].lista.slice().sort(function(a, b) { return String(a.nombre).localeCompare(String(b.nombre)); });
       var msjClan4 = msjCelBase + '=== ' + clanName4 + ' ===\n';
       miembros4.forEach(function(p) { msjClan4 += '- ' + p.nombre + '\n'; });
       bloques.push({ categoria: 'Celular', subcategoria: 'Particular', clan: clanName4, contenido: msjClan4.trim() });
@@ -60556,7 +60619,7 @@ function generarTodosMensajes() {
     var msjCelGral = msjCelBase;
     for (var ci5 = 0; ci5 < clanesCel.length; ci5++) {
       msjCelGral += '=== ' + clanesCel[ci5].clan + ' ===\n';
-      clanesCel[ci5].lista.slice().sort(function(a, b) { return a.nombre.localeCompare(b.nombre); })
+      clanesCel[ci5].lista.slice().sort(function(a, b) { return String(a.nombre).localeCompare(String(b.nombre)); })
         .forEach(function(p) { msjCelGral += '- ' + p.nombre + '\n'; });
     }
     bloques.push({ categoria: 'Celular', subcategoria: 'Chat General', clan: CLAN_CHAT_GENERAL, contenido: msjCelGral.trim() });
@@ -60585,7 +60648,7 @@ function generarTodosMensajes() {
     // Por clan (Subcategoría = Particular)
     for (var ci6 = 0; ci6 < clanesEtiq.length; ci6++) {
       var clanName6 = clanesEtiq[ci6].clan;
-      var miembros6 = clanesEtiq[ci6].lista.slice().sort(function(a, b) { return a.nombre.localeCompare(b.nombre); });
+      var miembros6 = clanesEtiq[ci6].lista.slice().sort(function(a, b) { return String(a.nombre).localeCompare(String(b.nombre)); });
       var msjClan6 = msjEtiqBase + '=== ' + clanName6 + ' ===\n';
       miembros6.forEach(function(p) { msjClan6 += '- ' + p.nombre + '\n'; });
       bloques.push({ categoria: 'Etiqueta de miembro', subcategoria: 'Particular', clan: clanName6, contenido: msjClan6.trim() });
@@ -60595,7 +60658,7 @@ function generarTodosMensajes() {
     var msjEtiqGral = msjEtiqBase;
     for (var ci7 = 0; ci7 < clanesEtiq.length; ci7++) {
       msjEtiqGral += '=== ' + clanesEtiq[ci7].clan + ' ===\n';
-      clanesEtiq[ci7].lista.slice().sort(function(a, b) { return a.nombre.localeCompare(b.nombre); })
+      clanesEtiq[ci7].lista.slice().sort(function(a, b) { return String(a.nombre).localeCompare(String(b.nombre)); })
         .forEach(function(p) { msjEtiqGral += '- ' + p.nombre + '\n'; });
     }
     bloques.push({ categoria: 'Etiqueta de miembro', subcategoria: 'Chat General', clan: CLAN_CHAT_GENERAL, contenido: msjEtiqGral.trim() });
@@ -60659,6 +60722,7 @@ function generarTodosMensajes() {
     }
   }
 
+  _medidorMarca_('[Mensajes] generarTodosMensajes: bloques armados (' + bloques.length + ')'); // §PF682
   // Orden final: TODAS las categorías (Dinámicas + Estáticas de Plantillas) [→ Contexto_Base_Web.md §30B020]
   bloques.sort(function(a, b) {
     var oCatA = categoriaOrdenPlant[String(a.categoria).toLowerCase()]; if (oCatA === undefined) oCatA = 9999;
@@ -60704,6 +60768,7 @@ function generarTodosMensajes() {
     ]);
   }
 
+  var tMedEscr_ = _medidorEmpieza_('[Mensajes] generarTodosMensajes: escribir la hoja (' + nuevosMensajes.length + ' fila(s))'); // §PF682: la hoja se escribe fila por fila (fechas y alto de fila); aquí se ve cuánto pesa
   // Escribir en la hoja [→ Contexto_Base_Web.md §30B024]
   var lastRow = sh.getLastRow();
   if (lastRow >= 2) sh.getRange(2, 1, lastRow - 1, MENSAJES_TOTAL_COLS).clearContent();
@@ -60711,6 +60776,7 @@ function generarTodosMensajes() {
   if (nuevosMensajes.length > 0) {
     sh.getRange(2, 1, nuevosMensajes.length, MENSAJES_TOTAL_COLS).setValues(nuevosMensajes);
 
+    _medidorMarca_('[Mensajes] generarTodosMensajes: setValues hecho, empieza el formato de la columna Fecha fila por fila'); // §PF682
     // Formatear columna Fecha
     for (var i = 0; i < nuevosMensajes.length; i++) {
       _setDateCell(sh, i + 2, MC.FECHA, nuevosMensajes[i][1], 'dddd, d "de" mmmm"," yyyy h:mm:ss AM/PM');
@@ -60721,7 +60787,9 @@ function generarTodosMensajes() {
       .setWrapStrategy(SpreadsheetApp.WrapStrategy.CLIP); // 6-nov-2026 (tanda 7, Clanes por Tag): antes MENSAJES_TOTAL_COLS - 1 (Contenido era la ultima); la linea siguiente vuelve a poner WRAP solo en Contenido
     sh.getRange(2, MC.CONTENIDO, nuevosMensajes.length, 1)
       .setWrapStrategy(SpreadsheetApp.WrapStrategy.WRAP);
+    _medidorMarca_('[Mensajes] generarTodosMensajes: Fecha y ajuste de texto hechos, empieza el alto de fila una por una'); // §PF682
     for (var r = 2; r <= nuevosMensajes.length + 1; r++) sh.setRowHeight(r, 200);
+    _medidorMarca_('[Mensajes] generarTodosMensajes: alto de fila hecho'); // §PF682
     applyBorderCenter(sh.getRange(2, 1, nuevosMensajes.length, MENSAJES_TOTAL_COLS));
     _aplicarFormatoCondicionalMensajes(sh, nuevosMensajes.length);
 
@@ -60748,6 +60816,7 @@ function generarTodosMensajes() {
     }
   }
 
+  _medidorTermina_('[Mensajes] generarTodosMensajes: escribir la hoja', tMedEscr_); // §PF682
   Logger.log('[Mensajes] Generados ' + nuevosMensajes.length + ' mensajes.');
 
   // NUEVO (05-oct-2026, pedido usuario: "en el caso de los mensajes de guerra, tambien mostraria la hora de [→ Contexto_Base_Web.md §30B027]
@@ -60845,7 +60914,7 @@ function _obtenerDatosPendientes(ss) {
   if (!sh || sh.getLastRow() < 2) return [];
   // 9 columnas: N°|Tag|Nombre|Nom_Multi|Préstamo|Clan|Faltantes|Celular|WSP [→ Contexto_Base_Web.md §30B038]
   var data = sh.getRange(2, 1, sh.getLastRow() - 1, 7).getValues();
-  var pendientes = data.map(function(r) { return { tag: r[1], nombre: r[2], nomMulti: r[3], prestamo: r[4], clan: r[5], faltantes: r[6] }; });
+  var pendientes = data.map(function(r) { return { tag: r[1], nombre: String(r[2] === null || r[2] === undefined ? '' : r[2]), nomMulti: r[3], prestamo: r[4], clan: r[5], faltantes: r[6] }; });
 
   // NUEVO (pedido usuario): se agrega `rango` a cada pendiente, cruzado por [→ Contexto_Base_Web.md §30B039]
   var dirPorTagRango = _leerHojaComoMapaPorTag(ss, CFG.SHEETS.DIRECTORIO, IC.TAG - 1, DIR_SHEET_COLS);
@@ -60867,7 +60936,7 @@ function _obtenerDatosSinCelular(ss) {
         String(data[i][IC.CELULAR   - 1] || '').trim() === '' &&
         !_limpiarUsuarioWsp_(data[i][IC.USUARIO_WSP - 1]) && // con usuario ya se le puede agregar al grupo [→ Contexto_Base_Web.md §PF648]
         CFG.TERNA_TAGS.indexOf(String(data[i][IC.CLAN_TAG - 1])) >= 0) {
-      filtrado.push({ tag: data[i][IC.TAG - 1], nombre: data[i][IC.NOMBRE - 1], clan: data[i][IC.CLAN - 1], clanTag: data[i][IC.CLAN_TAG - 1] });
+      filtrado.push({ tag: data[i][IC.TAG - 1], nombre: String(data[i][IC.NOMBRE - 1] === null || data[i][IC.NOMBRE - 1] === undefined ? '' : data[i][IC.NOMBRE - 1]), clan: data[i][IC.CLAN - 1], clanTag: data[i][IC.CLAN_TAG - 1] });
     }
   }
   return _filtrarPorRosterVigente_(filtrado, 'Celular');
@@ -60887,7 +60956,7 @@ function _obtenerDatosSinEtiqueta(ss) {
       // Solo se pide la etiqueta a quien se puede agregar al grupo: con Celular o Usuario_Wsp [→ Contexto_Base_Web.md §PF647]
       var cel = soloDigitos(data[i][IC.CELULAR - 1]);
       if ((cel === '' || cel === '0') && !_limpiarUsuarioWsp_(data[i][IC.USUARIO_WSP - 1])) { sinContacto++; continue; }
-      filtrado.push({ tag: data[i][IC.TAG - 1], nombre: data[i][IC.NOMBRE - 1], clan: data[i][IC.CLAN - 1], clanTag: data[i][IC.CLAN_TAG - 1] });
+      filtrado.push({ tag: data[i][IC.TAG - 1], nombre: String(data[i][IC.NOMBRE - 1] === null || data[i][IC.NOMBRE - 1] === undefined ? '' : data[i][IC.NOMBRE - 1]), clan: data[i][IC.CLAN - 1], clanTag: data[i][IC.CLAN_TAG - 1] });
     }
   }
   if (sinContacto) Logger.log('[Mensajes] Etiqueta de miembro: ' + sinContacto + ' cuenta(s) sin etiqueta fuera de la lista por no tener Celular ni Usuario_Wsp.');
@@ -66476,7 +66545,10 @@ function _webRoster() {
 
 function _webRosterCalcular() {
   // FIX 24-sep-2026: la lectura hoja-viva-o-Backup_Directorio.csv (con Vigencia/Fecha_ing como Date) pasó a _webLeerDirectorioComoDC(); mismo criterio que la búsqueda de perfil; comportamiento del roster sin cambios. [→ Contexto_Base_Web.md §37B042]
+  var tMedRosterDir_ = _medidorEmpieza_('[Roster] _webRosterCalcular: _webLeerDirectorioComoDC (hoja viva o Backup_Directorio.csv)'); // §PF680: el 7-dic 00:08 pasaron 53 s sin una línea antes de leer Backup_Arena.csv
   var dataDir = _webLeerDirectorioComoDC().filas;
+  _medidorTermina_('[Roster] _webRosterCalcular: _webLeerDirectorioComoDC', tMedRosterDir_, dataDir.length + ' fila(s)');
+  var tMedRosterBucle_ = _medidorEmpieza_('[Roster] _webRosterCalcular: armar los miembros activos por clan'); // §PF680
   var porClan = {}; // nombreClan -> [{tag,nombre,rango,vGuerra,torneos}]
   var tagPorClanNombre = {}; // PF405: nombreClan -> Tag del clan (de la columna DC.CLAN_TAG de la primera fila con ese nombre)
   var arenaMemo = {};
@@ -66514,6 +66586,7 @@ function _webRosterCalcular() {
     });
   }
 
+  _medidorTermina_('[Roster] _webRosterCalcular: armar los miembros activos por clan', tMedRosterBucle_, Object.keys(porClan).length + ' clan(es)'); // §PF680
   // Orden: clanes por CFG.TERNA_TAGS y, dentro de cada clan, por nombre. [→ Contexto_Base_Web.md §37B048]
   var nombresOrdenados = Object.keys(porClan).sort(function (a, b) {
     var tagA = _getClanTagByName(a), tagB = _getClanTagByName(b);
@@ -84805,7 +84878,9 @@ function _publicarRosterEstatico_() {
     }
     var rama = props.getProperty('GITHUB_RAMA_DATOS') || 'data';
 
+    var tMedRoster_ = _medidorEmpieza_('[RosterEstatico] _webRosterCalcular'); // §PF680
     var roster = _webRosterCalcular();
+    _medidorTermina_('[RosterEstatico] _webRosterCalcular', tMedRoster_);
     if (!roster || !roster.clanes || !roster.clanes.length) {
       // Directorio vacío o ilegible: no se pisa un archivo bueno con uno vacío.
       _diagGuerraVivo_('[RosterEstatico] roster vacío; no se publica para no pisar el archivo anterior');
@@ -84825,7 +84900,9 @@ function _publicarRosterEstatico_() {
     copia._publicadoEn = new Date().toISOString();
     var b64 = Utilities.base64Encode(Utilities.newBlob(JSON.stringify(copia), 'application/json').getBytes());
 
+    var tMedGh_ = _medidorEmpieza_('[RosterEstatico] _ghPublicarArchivo_ (' + b64.length + ' car.)'); // §PF680
     var res = _ghPublicarArchivo_(token, repo, rama, ROSTER_ESTATICO_ARCHIVO, b64, 'roster ' + copia._publicadoEn);
+    _medidorTermina_('[RosterEstatico] _ghPublicarArchivo_', tMedGh_);
     if (!res.ok) {
       _diagGuerraVivo_('[RosterEstatico] falló el paso ' + res.paso + ': HTTP ' + res.r.code + ' ' + String(res.r.text || '').substr(0, 300));
       return false;
@@ -84924,7 +85001,9 @@ function _publicarHomeEstatico_() {
       ['estadisticasCartas', _webEstadisticasCartas],
       ['ascensos', _webAscensosRecientes]
     ].forEach(function (par) {
+      var tMedHome_ = _medidorEmpieza_('[HomeEstatico] sección ' + par[0]); // §PF682: el 7-dic 6:07 pasaron 69 s sin una línea antes de leer Backup_Cards_2.csv
       try { home[par[0]] = par[1](); } catch (e) { fallas.push(par[0]); _diagGuerraVivo_('[HomeEstatico] falló ' + par[0] + ': ' + e); }
+      _medidorTermina_('[HomeEstatico] sección ' + par[0], tMedHome_);
     });
     if (!Object.keys(home).length) {
       _diagGuerraVivo_('[HomeEstatico] no se pudo calcular ninguna sección; no se publica');
@@ -84943,7 +85022,9 @@ function _publicarHomeEstatico_() {
     home._publicadoEn = new Date().toISOString();
     var b64 = Utilities.base64Encode(Utilities.newBlob(JSON.stringify(home), 'application/json').getBytes());
 
+    var tMedGhHome_ = _medidorEmpieza_('[HomeEstatico] _ghPublicarArchivo_ (' + b64.length + ' car.)'); // §PF682
     var res = _ghPublicarArchivo_(token, repo, rama, HOME_ESTATICO_ARCHIVO, b64, 'home ' + home._publicadoEn);
+    _medidorTermina_('[HomeEstatico] _ghPublicarArchivo_', tMedGhHome_);
     if (!res.ok) {
       _diagGuerraVivo_('[HomeEstatico] falló el paso ' + res.paso + ': HTTP ' + res.r.code + ' ' + String(res.r.text || '').substr(0, 300));
       return false;
