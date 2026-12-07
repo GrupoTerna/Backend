@@ -352,7 +352,15 @@ function _aplicarHistorialGuerra(candidatosPayload) {
   // §PF630: el 30-nov los doPost de este endpoint pasaron 5 min en silencio (cada JSON individual es una lectura y una escritura de Drive, y el conteo de «[Archivo]» se apaga a los 20 s).
   var tHgIni_ = _medidorEmpieza_('[HistorialGuerra][Endpoint] _aplicarHistorialGuerra: ' + candidatosPayload.length + ' jugador(es) con JSON individual');
   var hgUltLatido_ = Date.now(), hgMsIndividual_ = 0, hgLentoMax_ = 0, hgLentoTag_ = '';
+  var hgCortadoPorTiempo_ = false, hgFaltan_ = 0;
   for (var c = 0; c < candidatosPayload.length; c++) {
+    // §PF683: si la ejecución ya pasó el tope, no se empieza otro jugador; lo procesado sigue al CSV grupal y al JSON grupal, y la respuesta avisa que quedó incompleta.
+    if (c > 0 && (Date.now() - MEDIDOR_T0_MS_) >= CFG.HISTORIAL_GUERRA_TOPE_EJEC_MS) {
+      hgCortadoPorTiempo_ = true;
+      hgFaltan_ = candidatosPayload.length - c;
+      Logger.log('[HistorialGuerra][Endpoint] §PF683: se corta el bucle en el jugador ' + c + ' de ' + candidatosPayload.length + ' por tiempo (' + _medidorEjec_() + '); faltan ' + hgFaltan_ + ' jugador(es), que el cliente reenvía.');
+      break;
+    }
     if (Date.now() - hgUltLatido_ >= 15000) {
       hgUltLatido_ = Date.now();
       Logger.log('[HistorialGuerra][t] latido: jugador ' + c + ' de ' + candidatosPayload.length + ' a los ' + Math.round((hgUltLatido_ - tHgIni_) / 1000) + ' s | JSON individual acumulado ' +
@@ -451,6 +459,15 @@ function _aplicarHistorialGuerra(candidatosPayload) {
   }
 
   // alertasClanesMotivo (15-nov-2026): con alertasClanesOk = false dice por qué (sin-externos: el lote no trajo clanes externos y no corresponde correrlo; reenumerando, sin-lock o error: no se pudo actualizar). El 9-nov a las 05:56:41 salió false con 90 externos y el registro no traía el motivo [→ Contexto_Base_Web.md §PF470]
+  // §PF683: respuesta incompleta. Tampermonkey (v3.48) da por confirmado todo el envío cuando `ok` es true, así que un corte por tiempo responde `ok: false` y el envío completo vuelve a su cola
+  // (reenviar es seguro: lo ya guardado no cambia y no se vuelve a escribir en Drive).
+  if (hgCortadoPorTiempo_) {
+    return {
+      ok: false, parcial: true, error: 'Tiempo agotado en el servidor: se guardaron ' + procesados + ' de ' + candidatosPayload.length + ' jugador(es); el envío se reenvía y lo ya guardado no se repite.',
+      procesados: procesados, faltan: hgFaltan_, registrosGuardados: registrosGuardados, registrosExternos: registrosExternos, errores: errores,
+      grupalGuardado: grupal.guardado, grupalCambios: grupal.cambios, jsonGrupalGuardados: jsonGrupal.guardados, jsonGrupalCambios: jsonGrupal.cambios
+    };
+  }
   return {
     ok: true, procesados: procesados, registrosGuardados: registrosGuardados, registrosExternos: registrosExternos, errores: errores,
     alertasClanesOk: !!alertasClanes.ok, alertasClanesMotivo: alertasClanes.motivo || '', alertasClanesJugadoresNuevos: alertasClanes.jugadoresNuevos || 0,

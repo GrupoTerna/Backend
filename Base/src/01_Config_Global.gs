@@ -269,6 +269,11 @@ var CFG = {
   // runGuerra() y de su calentamiento se calculan contra ESTE valor. [→ Contexto_Base_Web.md §PF091]
   PLATAFORMA_LIMITE_EJECUCION_MS: 6 * 60 * 1000, // 6m00s
 
+  // 7-dic-2026 (§PF683): el bucle de JSON individuales de `_aplicarHistorialGuerra` (doPost «historialGuerra») no empieza un jugador nuevo cuando la ejecución ya lleva este tiempo,
+  // para que quede margen (hasta 150 s) para el CSV grupal, el JSON grupal por clan y la respuesta. Con 150 jugadores y ~2,7 s por escritura de Drive el bucle pasaba de los 360 s
+  // (7-dic 1:08 p. m.: corte en el jugador 121) y el CSV grupal y el JSON grupal no llegaban a escribirse. [→ Contexto_Base_Web.md §PF683]
+  HISTORIAL_GUERRA_TOPE_EJEC_MS: 210 * 1000,
+
   // Presupuesto de tiempo objetivo para cada "tanda" de runAll/runUpdate antes [→ Contexto_Base_Web.md §01B030]
   // PF311 parte D (31-oct-2026, decidido por Claude por encargo de la usuaria): de 3m30s a 2m30s en las cinco cadenas. Con 3m30s quedaban 2m30s hasta el corte de la plataforma, y un paso largo ya empezado (de 60 a 160 s en el registro del 24 al 31-oct) no cabía.
   RUNALL_PRESUPUESTO_MS: 2 * 60 * 1000 + 30 * 1000,    // 2m30s
