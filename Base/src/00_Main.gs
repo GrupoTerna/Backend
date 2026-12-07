@@ -795,10 +795,15 @@ function runPendientesYMensajesProgramado() {
   } catch (eG) { /* propiedad corrupta: se ignora, el candado propio protege de todos modos */ }
 
   // 2) Candado propio (no es EJECUCION_EN_CURSO): evita que dos disparos de ESTA funcion se solapen.
+  var tMedPymLock_ = _medidorEmpieza_('[PYM] candado propio (_adquirirLockPYMProgramado_)'); // §PF682: el 7-dic 3:15 p. m. la ejecución duró 480 s sin una sola línea
   if (!_adquirirLockPYMProgramado_()) return;
+  _medidorTermina_('[PYM] candado propio', tMedPymLock_);
   try {
     // 3) Datos de clanes: solo del checkpoint, sin API.
-    if (!_fetchClanesBasicoSinApi()) {
+    var tMedPymCk_ = _medidorEmpieza_('[PYM] _fetchClanesBasicoSinApi (checkpoint de Drive)'); // §PF682
+    var okCkPym_ = _fetchClanesBasicoSinApi();
+    _medidorTermina_('[PYM] _fetchClanesBasicoSinApi', tMedPymCk_, okCkPym_ ? 'ok' : 'sin checkpoint');
+    if (!okCkPym_) {
       Logger.log('[runPendientesYMensajesProgramado] ABORTADO: no hay un checkpoint de clanes utilizable. ' +
         'No se toco Pendientes ni Mensajes; se reintenta en el proximo disparo.');
       return;

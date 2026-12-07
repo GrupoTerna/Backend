@@ -96,11 +96,13 @@ function generarTodosMensajes() {
   var clanOrden = _getOrdenClanHoja(ss);
   // NOTA: ya no se lee aquí "nombresClanTerna" (_getNombresClanesOrdenados) — [→ Contexto_Base_Web.md §30B010]
 
+  var tMedMsjLect_ = _medidorEmpieza_('[Mensajes] generarTodosMensajes: lecturas (pendientes, sin celular, sin etiqueta, celular y préstamo por Tag)'); // §PF682: el 7-dic 3:31 a. m. pasaron 4 min sin una línea tras «Etiqueta de miembro»
   var pendientes  = _obtenerDatosPendientes(ss);
   var sinCelular  = _obtenerDatosSinCelular(ss);
   var sinEtiqueta = _obtenerDatosSinEtiqueta(ss);
   var celularPorTag   = _obtenerCelularPorTag(ss);
   var prestamoPorTag  = _obtenerPrestamoPorTag(ss);
+  _medidorTermina_('[Mensajes] generarTodosMensajes: lecturas', tMedMsjLect_, pendientes.length + ' pendiente(s)');
 
   // Construir bloques de mensajes en orden de Categorías (hoja Extra) [→ Contexto_Base_Web.md §30B011]
   var bloques = []; // cada bloque: { categoria, subcategoria, clan, contenido }
@@ -110,9 +112,12 @@ function generarTodosMensajes() {
   // 1. DEFENSAS DE BARCOS: ELIMINADA (11/08/2026, pedido del usuario). [→ Contexto_Base_Web.md §30B013]
 
   // 14-nov-2026 (pedido de la usuaria, §PF462): los cupos por clan se calculan una sola vez y los usan el Mensaje de Guerra y el mensaje de cuentas fuera del clan. Fuera de un día de guerra no se calculan.
+  var tMedCupos_ = _medidorEmpieza_('[Mensajes] generarTodosMensajes: cupos y puestos de medallas (día de guerra: ' + (ctx.esDiaGuerra ? 'sí' : 'no') + ')'); // §PF682
   var cuposPorClan = ctx.esDiaGuerra ? _resumenCuposGuerraPorClan_(ctx, pendientes) : {}; // 30-nov-2026 (PF594): `pendientes` concilia el resumen con las listas del mismo mensaje
   // 20-nov-2026 (pedido de la usuaria, §PF532): puesto de cada clan en medallas del día entre los clanes de su carrera; se calcula una vez y lo usan el mensaje de cada clan y el Chat General. Si no se puede calcular, los mensajes salen sin esa parte.
   var puestosPorClan = ctx.esDiaGuerra ? _puestoMedallasDiaPorClan_(ctx) : {};
+  _medidorTermina_('[Mensajes] generarTodosMensajes: cupos y puestos', tMedCupos_);
+  _medidorMarca_('[Mensajes] generarTodosMensajes: empieza el armado de bloques'); // §PF682
 
   // 2. MENSAJE DE GUERRA (solo días de guerra)
   if (ctx.esDiaGuerra && pendientes.length > 0) {
@@ -381,6 +386,7 @@ function generarTodosMensajes() {
     }
   }
 
+  _medidorMarca_('[Mensajes] generarTodosMensajes: bloques armados (' + bloques.length + ')'); // §PF682
   // Orden final: TODAS las categorías (Dinámicas + Estáticas de Plantillas) [→ Contexto_Base_Web.md §30B020]
   bloques.sort(function(a, b) {
     var oCatA = categoriaOrdenPlant[String(a.categoria).toLowerCase()]; if (oCatA === undefined) oCatA = 9999;
@@ -426,6 +432,7 @@ function generarTodosMensajes() {
     ]);
   }
 
+  var tMedEscr_ = _medidorEmpieza_('[Mensajes] generarTodosMensajes: escribir la hoja (' + nuevosMensajes.length + ' fila(s))'); // §PF682: la hoja se escribe fila por fila (fechas y alto de fila); aquí se ve cuánto pesa
   // Escribir en la hoja [→ Contexto_Base_Web.md §30B024]
   var lastRow = sh.getLastRow();
   if (lastRow >= 2) sh.getRange(2, 1, lastRow - 1, MENSAJES_TOTAL_COLS).clearContent();
@@ -433,6 +440,7 @@ function generarTodosMensajes() {
   if (nuevosMensajes.length > 0) {
     sh.getRange(2, 1, nuevosMensajes.length, MENSAJES_TOTAL_COLS).setValues(nuevosMensajes);
 
+    _medidorMarca_('[Mensajes] generarTodosMensajes: setValues hecho, empieza el formato de la columna Fecha fila por fila'); // §PF682
     // Formatear columna Fecha
     for (var i = 0; i < nuevosMensajes.length; i++) {
       _setDateCell(sh, i + 2, MC.FECHA, nuevosMensajes[i][1], 'dddd, d "de" mmmm"," yyyy h:mm:ss AM/PM');
@@ -443,7 +451,9 @@ function generarTodosMensajes() {
       .setWrapStrategy(SpreadsheetApp.WrapStrategy.CLIP); // 6-nov-2026 (tanda 7, Clanes por Tag): antes MENSAJES_TOTAL_COLS - 1 (Contenido era la ultima); la linea siguiente vuelve a poner WRAP solo en Contenido
     sh.getRange(2, MC.CONTENIDO, nuevosMensajes.length, 1)
       .setWrapStrategy(SpreadsheetApp.WrapStrategy.WRAP);
+    _medidorMarca_('[Mensajes] generarTodosMensajes: Fecha y ajuste de texto hechos, empieza el alto de fila una por una'); // §PF682
     for (var r = 2; r <= nuevosMensajes.length + 1; r++) sh.setRowHeight(r, 200);
+    _medidorMarca_('[Mensajes] generarTodosMensajes: alto de fila hecho'); // §PF682
     applyBorderCenter(sh.getRange(2, 1, nuevosMensajes.length, MENSAJES_TOTAL_COLS));
     _aplicarFormatoCondicionalMensajes(sh, nuevosMensajes.length);
 
@@ -470,6 +480,7 @@ function generarTodosMensajes() {
     }
   }
 
+  _medidorTermina_('[Mensajes] generarTodosMensajes: escribir la hoja', tMedEscr_); // §PF682
   Logger.log('[Mensajes] Generados ' + nuevosMensajes.length + ' mensajes.');
 
   // NUEVO (05-oct-2026, pedido usuario: "en el caso de los mensajes de guerra, tambien mostraria la hora de [→ Contexto_Base_Web.md §30B027]

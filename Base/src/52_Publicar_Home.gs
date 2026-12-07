@@ -79,7 +79,9 @@ function _publicarHomeEstatico_() {
       ['estadisticasCartas', _webEstadisticasCartas],
       ['ascensos', _webAscensosRecientes]
     ].forEach(function (par) {
+      var tMedHome_ = _medidorEmpieza_('[HomeEstatico] sección ' + par[0]); // §PF682: el 7-dic 6:07 pasaron 69 s sin una línea antes de leer Backup_Cards_2.csv
       try { home[par[0]] = par[1](); } catch (e) { fallas.push(par[0]); _diagGuerraVivo_('[HomeEstatico] falló ' + par[0] + ': ' + e); }
+      _medidorTermina_('[HomeEstatico] sección ' + par[0], tMedHome_);
     });
     if (!Object.keys(home).length) {
       _diagGuerraVivo_('[HomeEstatico] no se pudo calcular ninguna sección; no se publica');
@@ -98,7 +100,9 @@ function _publicarHomeEstatico_() {
     home._publicadoEn = new Date().toISOString();
     var b64 = Utilities.base64Encode(Utilities.newBlob(JSON.stringify(home), 'application/json').getBytes());
 
+    var tMedGhHome_ = _medidorEmpieza_('[HomeEstatico] _ghPublicarArchivo_ (' + b64.length + ' car.)'); // §PF682
     var res = _ghPublicarArchivo_(token, repo, rama, HOME_ESTATICO_ARCHIVO, b64, 'home ' + home._publicadoEn);
+    _medidorTermina_('[HomeEstatico] _ghPublicarArchivo_', tMedGhHome_);
     if (!res.ok) {
       _diagGuerraVivo_('[HomeEstatico] falló el paso ' + res.paso + ': HTTP ' + res.r.code + ' ' + String(res.r.text || '').substr(0, 300));
       return false;
