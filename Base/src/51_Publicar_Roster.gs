@@ -66,7 +66,9 @@ function _publicarRosterEstatico_() {
     }
     var rama = props.getProperty('GITHUB_RAMA_DATOS') || 'data';
 
+    var tMedRoster_ = _medidorEmpieza_('[RosterEstatico] _webRosterCalcular'); // §PF680
     var roster = _webRosterCalcular();
+    _medidorTermina_('[RosterEstatico] _webRosterCalcular', tMedRoster_);
     if (!roster || !roster.clanes || !roster.clanes.length) {
       // Directorio vacío o ilegible: no se pisa un archivo bueno con uno vacío.
       _diagGuerraVivo_('[RosterEstatico] roster vacío; no se publica para no pisar el archivo anterior');
@@ -86,7 +88,9 @@ function _publicarRosterEstatico_() {
     copia._publicadoEn = new Date().toISOString();
     var b64 = Utilities.base64Encode(Utilities.newBlob(JSON.stringify(copia), 'application/json').getBytes());
 
+    var tMedGh_ = _medidorEmpieza_('[RosterEstatico] _ghPublicarArchivo_ (' + b64.length + ' car.)'); // §PF680
     var res = _ghPublicarArchivo_(token, repo, rama, ROSTER_ESTATICO_ARCHIVO, b64, 'roster ' + copia._publicadoEn);
+    _medidorTermina_('[RosterEstatico] _ghPublicarArchivo_', tMedGh_);
     if (!res.ok) {
       _diagGuerraVivo_('[RosterEstatico] falló el paso ' + res.paso + ': HTTP ' + res.r.code + ' ' + String(res.r.text || '').substr(0, 300));
       return false;

@@ -1720,7 +1720,10 @@ function _webRoster() {
 
 function _webRosterCalcular() {
   // FIX 24-sep-2026: la lectura hoja-viva-o-Backup_Directorio.csv (con Vigencia/Fecha_ing como Date) pasó a _webLeerDirectorioComoDC(); mismo criterio que la búsqueda de perfil; comportamiento del roster sin cambios. [→ Contexto_Base_Web.md §37B042]
+  var tMedRosterDir_ = _medidorEmpieza_('[Roster] _webRosterCalcular: _webLeerDirectorioComoDC (hoja viva o Backup_Directorio.csv)'); // §PF680: el 7-dic 00:08 pasaron 53 s sin una línea antes de leer Backup_Arena.csv
   var dataDir = _webLeerDirectorioComoDC().filas;
+  _medidorTermina_('[Roster] _webRosterCalcular: _webLeerDirectorioComoDC', tMedRosterDir_, dataDir.length + ' fila(s)');
+  var tMedRosterBucle_ = _medidorEmpieza_('[Roster] _webRosterCalcular: armar los miembros activos por clan'); // §PF680
   var porClan = {}; // nombreClan -> [{tag,nombre,rango,vGuerra,torneos}]
   var tagPorClanNombre = {}; // PF405: nombreClan -> Tag del clan (de la columna DC.CLAN_TAG de la primera fila con ese nombre)
   var arenaMemo = {};
@@ -1758,6 +1761,7 @@ function _webRosterCalcular() {
     });
   }
 
+  _medidorTermina_('[Roster] _webRosterCalcular: armar los miembros activos por clan', tMedRosterBucle_, Object.keys(porClan).length + ' clan(es)'); // §PF680
   // Orden: clanes por CFG.TERNA_TAGS y, dentro de cada clan, por nombre. [→ Contexto_Base_Web.md §37B048]
   var nombresOrdenados = Object.keys(porClan).sort(function (a, b) {
     var tagA = _getClanTagByName(a), tagB = _getClanTagByName(b);
