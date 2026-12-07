@@ -2397,6 +2397,8 @@ function _ejecutarPorTandasMotor_(idEjecucion, pasos, presupuestoMs, nombreHandl
     }
 
     // §PF605: las escrituras que el paso dejó en cola se aplican aquí y no en la primera lectura del paso siguiente (el 25 al 30-nov unas 15 corridas se cortaron en «_syncGuerraCSV: leyendo la hoja» justo después de Control y Pendientes, que terminan en 1 a 3 s). Así el tiempo cuenta en el paso que lo causó y queda en el registro. Un error aquí no detiene nada.
+    // §PF678 (7-dic-2026): el 7-dic 00:07 la cadena calló 207 s entre el fin de «roster.json» y el aviso «Paso 9/11: terminado»; este aviso dice si el corte cae antes o dentro del flush.
+    Logger.log('[' + idEjecucion + '] Paso ' + (paso + 1) + '/' + pasos.length + ': el paso devolvió el control tras ' + Math.round((Date.now() - tInicioLlamada) / 1000) + ' s; se aplican las escrituras pendientes de la hoja (flush). La ejecución lleva ' + Math.round((Date.now() - MEDIDOR_T0_MS_) / 1000) + ' s.');
     try {
       var tFlushMs = Date.now();
       SpreadsheetApp.flush();
