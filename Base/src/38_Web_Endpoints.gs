@@ -3303,7 +3303,7 @@ function _getControlActivosGridPorTemporada(dataDir, temporada, temporadaReal, s
     });
     Object.keys(porClan).forEach(function (clanNombre) {
       // FIX 28-sep-2026 (Fase 3b): orden por rango (líder > colíder > veterano > miembro, _ordenRango()) y luego nombre; antes por total de Ataques. [→ Contexto_Base_Web.md §38B164]
-      porClan[clanNombre].sort(function (a, b) { return (b.activo ? 1 : 0) - (a.activo ? 1 : 0) || _ordenRango(a.rango) - _ordenRango(b.rango) || a.nombre.localeCompare(b.nombre); }); // activos primero, inactivos al final
+      porClan[clanNombre].sort(function (a, b) { return (b.activo ? 1 : 0) - (a.activo ? 1 : 0) || _ordenRango(a.rango) - _ordenRango(b.rango) || String(a.nombre).localeCompare(String(b.nombre)); }); // activos primero, inactivos al final; §PF683: el nombre se convierte a texto (un nombre numérico en la hoja rompía el orden con TypeError) // clan-por-nombre-ok: ordena jugadores dentro de un clan, no compara clanes
     });
     resultado[sIdx] = porClan;
   });
