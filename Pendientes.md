@@ -126,6 +126,8 @@ Ninguno abierto: decidido el 6-dic-2026 (`§PF584` punto 25). La opción B (`poi
 
 - [ ] `PF678` — **Corte de `runGuerra` tras `roster.json` (`§PF678`).** Tras subir `Base` (proyecto **Base**, archivo `00_Main.gs`; la usuaria corre `subirBaseDesdeGithub()` desde el proyecto **Generador**, archivo `01_Principal.gs`), mirar si vuelve a haber una ejecución «En tiempo de espera» de `_continuarRunGuerraCadena` y buscar la línea «el paso devolvió el control tras N s; se aplican las escrituras pendientes». Si sale y falta «Paso n/11: terminado», el colgado es el `flush`; si no sale, está en las propiedades de script. Pasar ese registro.
 
+- [ ] `PF679` — **Presupuestos entre pasos y por paso (`§PF679`).** Tras subir `Base` (proyecto **Base**, archivo `00_Main.gs`), mirar el registro de `runGuerra`: deben salir «Presupuesto del paso N/11: X s» y, si una tanda va justa, «§PF679: la tanda lleva … de 150 s» con el paso aplazado a la tanda siguiente. Buscar «pasó su presupuesto» (subir ese presupuesto o partir el paso) y comprobar que la cadena sigue terminando en la hora (no debe haber más tandas de las necesarias).
+
 ### B5. Guerra, corrección y Tampermonkey (la vigente es la v3.48; las versiones que nombran las filas viejas ya quedaron superadas)
 
 - [ ] `PF646` — **Quitar el 04/07 en 0 de `#Q28U0Y9UQ` (`§PF646`).** Correr `quitarDiasCeroSinClubGuerraRevisar()` (debe contar ese día) y `quitarDiasCeroSinClubGuerra()` (proyecto **Base**, `18_CorreccionGuerra.gs`); revisar su historial.
