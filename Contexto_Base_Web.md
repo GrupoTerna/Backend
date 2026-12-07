@@ -12829,3 +12829,11 @@ Corrige `§PF644` punto 4 y la nota «quien solo tiene usuario vuelve a salir en
 4. **Límite que hay que recordar.** Apps Script no puede interrumpir un paso en marcha: el presupuesto **no lo corta**. Tampoco habría evitado el silencio de 207 s del 7-dic (`§PF678`), que fue una llamada colgada.
 5. **Lo que se ajusta con datos.** Los números del punto 3 son estimaciones. Con los avisos «pasó su presupuesto» y `verRegistroTandas()` se suben o se parte el paso.
 6. **Sin probar en Apps Script real**; ver `Pendientes.md` (`PF679`, grupo B4).
+
+### PF680 — Medidores donde la falla no está diagnosticada: paso `roster.json` (7-dic-2026, Lima; pregunta de la usuaria «¿ya pusiste medidores en los pasos donde no se ha diagnosticado la falla?»; `Base/src/37_Web_API.gs` y `51_Publicar_Roster.gs`)
+
+1. **Respuesta honesta.** Hasta `§PF679` solo había un aviso antes del `flush` (`§PF678`) y avisos de presupuesto. Se revisó qué tramos silenciosos del registro del 4 al 7-dic seguían sin medidor.
+2. **Ya diagnosticados o con medidor:** el bucle de `doPost` de corrección de guerra (medidores de `§PF630`; la causa, `§PF663`), Plantillas (latido de `§PF672`) y el Dashboard (latidos de `§PF655` y etapas de `§PF674`).
+3. **Sin medidor (hecho ahora).** En el paso `roster.json` del 7-dic 00:08 pasaron 53 s sin una línea antes de «Backup_Arena.csv: desde Drive». Se mide: `_webLeerDirectorioComoDC()` y el armado por clan dentro de `_webRosterCalcular()`, el cálculo completo y la subida `_ghPublicarArchivo_()` dentro de `_publicarRosterEstatico_()`. Líneas «[Medidor] EMPIEZA/TERMINÓ [Roster]…» y «[RosterEstatico]…». Solo registro; no cambian resultados.
+4. **Sigue sin medidor ni causa:** el silencio de 207 s tras `roster.json` (`§PF678`) solo tiene el aviso previo al `flush`; si esa línea sale, el colgado está en el `flush`, y si no, en las propiedades de script.
+5. **Sin probar en Apps Script real**; ver `Pendientes.md` (`PF680`, B4).
