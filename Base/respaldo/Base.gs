@@ -36,7 +36,7 @@ AVISO PARA CUALQUIER IA O PERSONA QUE EDITE ESTE PROYECTO:
    y es más difícil de manejar en archivos largos.
 */
 
-/* CÓDIGO CONSOLIDADO GENERADO EL 07/12/2026 18:22:10 */
+/* CÓDIGO CONSOLIDADO GENERADO EL 07/12/2026 18:36:55 */
 
 
 
@@ -2148,9 +2148,20 @@ function _liberarLockEjecucion() {
 }
 
 function _borrarTriggersDeContinuacion(nombreHandler) {
-  var triggers = ScriptApp.getProjectTriggers();
-  for (var i = 0; i < triggers.length; i++) {
-    if (triggers[i].getHandlerFunction() === nombreHandler) ScriptApp.deleteTrigger(triggers[i]);
+  // §PF685 (7-dic-2026): ScriptApp.getProjectTriggers() lanzó «Lo sentimos, se produjo un error en el servidor» (3-dic 12:15 p. m., `_reintentarRunUpdateProgramado`) y «No se puede hablar para activar el servicio»
+  // (4-dic 12:09 a. m., `_continuarRunGuerraCadena`), y como esta función se llama sin protección al empezar cada tanda, la ejecución entera quedó «Fallida». Son fallos pasajeros de Google: se reintenta hasta
+  // 3 veces y, si sigue fallando, se sigue sin borrar (borrar es solo limpieza; un activador sobrante lo vuelve a borrar la tanda siguiente y los candados evitan tandas simultáneas).
+  for (var intento = 1; intento <= 3; intento++) {
+    try {
+      var triggers = ScriptApp.getProjectTriggers();
+      for (var i = 0; i < triggers.length; i++) {
+        if (triggers[i].getHandlerFunction() === nombreHandler) ScriptApp.deleteTrigger(triggers[i]);
+      }
+      return;
+    } catch (e) {
+      Logger.log('[Continuación] ' + nombreHandler + ': borrar los activadores falló en el intento ' + intento + ' de 3 (' + (e && e.message ? e.message : e) + ')' + (intento < 3 ? '; se reintenta.' : '; se sigue sin borrarlos.'));
+      if (intento < 3) Utilities.sleep(1500 * intento);
+    }
   }
 }
 
@@ -3164,6 +3175,15 @@ var CFG = {
   // cortado a los 361 s). LOCK_MAX_DURACION_MS (6m30s) sigue siendo solo la vigencia del candado; los márgenes de tiempo de
   // runGuerra() y de su calentamiento se calculan contra ESTE valor. [→ Contexto_Base_Web.md §PF091]
   PLATAFORMA_LIMITE_EJECUCION_MS: 6 * 60 * 1000, // 6m00s
+
+  // 7-dic-2026 (§PF683): el bucle de JSON individuales de `_aplicarHistorialGuerra` (doPost «historialGuerra») no empieza un jugador nuevo cuando la ejecución ya lleva este tiempo,
+  // para que quede margen (hasta 150 s) para el CSV grupal, el JSON grupal por clan y la respuesta. Con 150 jugadores y ~2,7 s por escritura de Drive el bucle pasaba de los 360 s
+  // (7-dic 1:08 p. m.: corte en el jugador 121) y el CSV grupal y el JSON grupal no llegaban a escribirse. [→ Contexto_Base_Web.md §PF683]
+  HISTORIAL_GUERRA_TOPE_EJEC_MS: 210 * 1000,
+
+  // 7-dic-2026 (§PF684): `_leerEntradasEstaticasDrive` (paso «Plantillas» de runUpdate) deja de abrir Docs cuando la ejecución ya lleva este tiempo y deja los que faltan con el texto del
+  // índice guardado. El 7-dic 1:18 p. m. abrir un Doc tardó de 6 a 68 s (en otros momentos, 1 s) y la ejecución se cortó a los 361 s con 14 de 24 Docs leídos. [→ Contexto_Base_Web.md §PF684]
+  PLANTILLAS_TOPE_EJEC_MS: 250 * 1000,
 
   // Presupuesto de tiempo objetivo para cada "tanda" de runAll/runUpdate antes [→ Contexto_Base_Web.md §01B030]
   // PF311 parte D (31-oct-2026, decidido por Claude por encargo de la usuaria): de 3m30s a 2m30s en las cinco cadenas. Con 3m30s quedaban 2m30s hasta el corte de la plataforma, y un paso largo ya empezado (de 60 a 160 s en el registro del 24 al 31-oct) no cabía.
@@ -42988,7 +43008,15 @@ function _aplicarHistorialGuerra(candidatosPayload) {
   // §PF630: el 30-nov los doPost de este endpoint pasaron 5 min en silencio (cada JSON individual es una lectura y una escritura de Drive, y el conteo de «[Archivo]» se apaga a los 20 s).
   var tHgIni_ = _medidorEmpieza_('[HistorialGuerra][Endpoint] _aplicarHistorialGuerra: ' + candidatosPayload.length + ' jugador(es) con JSON individual');
   var hgUltLatido_ = Date.now(), hgMsIndividual_ = 0, hgLentoMax_ = 0, hgLentoTag_ = '';
+  var hgCortadoPorTiempo_ = false, hgFaltan_ = 0;
   for (var c = 0; c < candidatosPayload.length; c++) {
+    // §PF683: si la ejecución ya pasó el tope, no se empieza otro jugador; lo procesado sigue al CSV grupal y al JSON grupal, y la respuesta avisa que quedó incompleta.
+    if (c > 0 && (Date.now() - MEDIDOR_T0_MS_) >= CFG.HISTORIAL_GUERRA_TOPE_EJEC_MS) {
+      hgCortadoPorTiempo_ = true;
+      hgFaltan_ = candidatosPayload.length - c;
+      Logger.log('[HistorialGuerra][Endpoint] §PF683: se corta el bucle en el jugador ' + c + ' de ' + candidatosPayload.length + ' por tiempo (' + _medidorEjec_() + '); faltan ' + hgFaltan_ + ' jugador(es), que el cliente reenvía.');
+      break;
+    }
     if (Date.now() - hgUltLatido_ >= 15000) {
       hgUltLatido_ = Date.now();
       Logger.log('[HistorialGuerra][t] latido: jugador ' + c + ' de ' + candidatosPayload.length + ' a los ' + Math.round((hgUltLatido_ - tHgIni_) / 1000) + ' s | JSON individual acumulado ' +
@@ -43087,6 +43115,15 @@ function _aplicarHistorialGuerra(candidatosPayload) {
   }
 
   // alertasClanesMotivo (15-nov-2026): con alertasClanesOk = false dice por qué (sin-externos: el lote no trajo clanes externos y no corresponde correrlo; reenumerando, sin-lock o error: no se pudo actualizar). El 9-nov a las 05:56:41 salió false con 90 externos y el registro no traía el motivo [→ Contexto_Base_Web.md §PF470]
+  // §PF683: respuesta incompleta. Tampermonkey (v3.48) da por confirmado todo el envío cuando `ok` es true, así que un corte por tiempo responde `ok: false` y el envío completo vuelve a su cola
+  // (reenviar es seguro: lo ya guardado no cambia y no se vuelve a escribir en Drive).
+  if (hgCortadoPorTiempo_) {
+    return {
+      ok: false, parcial: true, error: 'Tiempo agotado en el servidor: se guardaron ' + procesados + ' de ' + candidatosPayload.length + ' jugador(es); el envío se reenvía y lo ya guardado no se repite.',
+      procesados: procesados, faltan: hgFaltan_, registrosGuardados: registrosGuardados, registrosExternos: registrosExternos, errores: errores,
+      grupalGuardado: grupal.guardado, grupalCambios: grupal.cambios, jsonGrupalGuardados: jsonGrupal.guardados, jsonGrupalCambios: jsonGrupal.cambios
+    };
+  }
   return {
     ok: true, procesados: procesados, registrosGuardados: registrosGuardados, registrosExternos: registrosExternos, errores: errores,
     alertasClanesOk: !!alertasClanes.ok, alertasClanesMotivo: alertasClanes.motivo || '', alertasClanesJugadoresNuevos: alertasClanes.jugadoresNuevos || 0,
@@ -75026,7 +75063,7 @@ function _getControlActivosGridPorTemporada(dataDir, temporada, temporadaReal, s
     });
     Object.keys(porClan).forEach(function (clanNombre) {
       // FIX 28-sep-2026 (Fase 3b): orden por rango (líder > colíder > veterano > miembro, _ordenRango()) y luego nombre; antes por total de Ataques. [→ Contexto_Base_Web.md §38B164]
-      porClan[clanNombre].sort(function (a, b) { return (b.activo ? 1 : 0) - (a.activo ? 1 : 0) || _ordenRango(a.rango) - _ordenRango(b.rango) || a.nombre.localeCompare(b.nombre); }); // activos primero, inactivos al final
+      porClan[clanNombre].sort(function (a, b) { return (b.activo ? 1 : 0) - (a.activo ? 1 : 0) || _ordenRango(a.rango) - _ordenRango(b.rango) || String(a.nombre).localeCompare(String(b.nombre)); }); // activos primero, inactivos al final; §PF683: el nombre se convierte a texto (un nombre numérico en la hoja rompía el orden con TypeError) // clan-por-nombre-ok: ordena jugadores dentro de un clan, no compara clanes
     });
     resultado[sIdx] = porClan;
   });
@@ -77428,6 +77465,7 @@ function _leerEntradasEstaticasDrive(ss, forzarLecturaCompleta) {
     }
   }
   var nOmitidosPl_ = 0;
+  var respaldoPlPorDocId_ = null, nTopeConTextoPl_ = 0, nTopeSinTextoPl_ = 0; // §PF684
 
   // §PF672: abrir cada Doc con DocumentApp.openById es lo que más tarda de esta lectura (5-dic-2026, runUpdate: 339 s sin una línea de registro). Medidores: latido cada 15 s, y al terminar cuánto sumó abrir y leer los Docs, el más lento y cuántos se reescribieron. Solo registro.
   var tPlIni_ = _medidorEmpieza_('Plantillas: abrir y leer cada Doc de Drive');
@@ -77488,6 +77526,30 @@ function _leerEntradasEstaticasDrive(ss, forzarLecturaCompleta) {
       }
     }
 
+    // §PF684: la ejecución ya pasó el tope: no se abre este Doc; si el índice guardado tiene su texto, se reutiliza (se relee en la próxima sincronización) y, si no, se omite esta vez.
+    if ((Date.now() - MEDIDOR_T0_MS_) >= CFG.PLANTILLAS_TOPE_EJEC_MS) {
+      if (!respaldoPlPorDocId_) {
+        respaldoPlPorDocId_ = {};
+        try {
+          var respEst_ = _leerEntradasIndiceGuardadoPorTipo('Estático');
+          for (var rs_ = 0; rs_ < respEst_.length; rs_++) { if (respEst_[rs_] && respEst_[rs_].docId && respEst_[rs_].contenido) respaldoPlPorDocId_[respEst_[rs_].docId] = respEst_[rs_]; }
+        } catch (eRsp_) { Logger.log('[Plantillas] §PF684: no se pudo leer el índice guardado para reutilizar el texto: ' + eRsp_.message); }
+      }
+      var rspDoc_ = respaldoPlPorDocId_[f.getId()];
+      var kTope_ = clave(categoria, subcategoria, clan);
+      if (rspDoc_) {
+        if (!entradas[kTope_]) {
+          entradas[kTope_] = { categoria: categoria, subcategoria: subcategoria, clan: clan, tipo: 'Estático', contenido: rspDoc_.contenido, docId: f.getId() };
+          if (rspDoc_.docMod) { entradas[kTope_].docMod = rspDoc_.docMod; entradas[kTope_].docLeido = rspDoc_.docLeido || 0; }
+          orden.push(kTope_);
+        }
+        nTopeConTextoPl_++;
+      } else {
+        nTopeSinTextoPl_++;
+      }
+      continue;
+    }
+
     var contenido = '';
     var tDocPl_ = Date.now(); // §PF672
     try {
@@ -77520,6 +77582,9 @@ function _leerEntradasEstaticasDrive(ss, forzarLecturaCompleta) {
     }
   }
 
+  if (nTopeConTextoPl_ || nTopeSinTextoPl_) {
+    Logger.log('[Plantillas] §PF684: la ejecución pasó los ' + Math.round(CFG.PLANTILLAS_TOPE_EJEC_MS / 1000) + ' s abriendo Docs (' + _medidorEjec_() + '): ' + nTopeConTextoPl_ + ' Doc(s) quedan con el texto del índice guardado y ' + nTopeSinTextoPl_ + ' sin texto guardado se omiten esta vez; se releen en la próxima sincronización.');
+  }
   _medidorTermina_('Plantillas: abrir y leer cada Doc de Drive', tPlIni_, nLeidosPl_ + ' Docs abiertos en ' + _medidorSeg_(msDocsPl_) + ' s (más lento ' + _medidorSeg_(msMaxPl_) + ' s: «' + nombreMaxPl_ + '»), ' + nReescritosPl_ + ' reescritos, ' + nOmitidosPl_ + ' omitidos sin abrir porque no cambiaron');
   return { entradas: entradas, orden: orden };
 }
