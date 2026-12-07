@@ -274,6 +274,10 @@ var CFG = {
   // (7-dic 1:08 p. m.: corte en el jugador 121) y el CSV grupal y el JSON grupal no llegaban a escribirse. [→ Contexto_Base_Web.md §PF683]
   HISTORIAL_GUERRA_TOPE_EJEC_MS: 210 * 1000,
 
+  // 7-dic-2026 (§PF684): `_leerEntradasEstaticasDrive` (paso «Plantillas» de runUpdate) deja de abrir Docs cuando la ejecución ya lleva este tiempo y deja los que faltan con el texto del
+  // índice guardado. El 7-dic 1:18 p. m. abrir un Doc tardó de 6 a 68 s (en otros momentos, 1 s) y la ejecución se cortó a los 361 s con 14 de 24 Docs leídos. [→ Contexto_Base_Web.md §PF684]
+  PLANTILLAS_TOPE_EJEC_MS: 250 * 1000,
+
   // Presupuesto de tiempo objetivo para cada "tanda" de runAll/runUpdate antes [→ Contexto_Base_Web.md §01B030]
   // PF311 parte D (31-oct-2026, decidido por Claude por encargo de la usuaria): de 3m30s a 2m30s en las cinco cadenas. Con 3m30s quedaban 2m30s hasta el corte de la plataforma, y un paso largo ya empezado (de 60 a 160 s en el registro del 24 al 31-oct) no cabía.
   RUNALL_PRESUPUESTO_MS: 2 * 60 * 1000 + 30 * 1000,    // 2m30s

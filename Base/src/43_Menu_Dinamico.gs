@@ -309,6 +309,7 @@ function _leerEntradasEstaticasDrive(ss, forzarLecturaCompleta) {
     }
   }
   var nOmitidosPl_ = 0;
+  var respaldoPlPorDocId_ = null, nTopeConTextoPl_ = 0, nTopeSinTextoPl_ = 0; // §PF684
 
   // §PF672: abrir cada Doc con DocumentApp.openById es lo que más tarda de esta lectura (5-dic-2026, runUpdate: 339 s sin una línea de registro). Medidores: latido cada 15 s, y al terminar cuánto sumó abrir y leer los Docs, el más lento y cuántos se reescribieron. Solo registro.
   var tPlIni_ = _medidorEmpieza_('Plantillas: abrir y leer cada Doc de Drive');
@@ -369,6 +370,30 @@ function _leerEntradasEstaticasDrive(ss, forzarLecturaCompleta) {
       }
     }
 
+    // §PF684: la ejecución ya pasó el tope: no se abre este Doc; si el índice guardado tiene su texto, se reutiliza (se relee en la próxima sincronización) y, si no, se omite esta vez.
+    if ((Date.now() - MEDIDOR_T0_MS_) >= CFG.PLANTILLAS_TOPE_EJEC_MS) {
+      if (!respaldoPlPorDocId_) {
+        respaldoPlPorDocId_ = {};
+        try {
+          var respEst_ = _leerEntradasIndiceGuardadoPorTipo('Estático');
+          for (var rs_ = 0; rs_ < respEst_.length; rs_++) { if (respEst_[rs_] && respEst_[rs_].docId && respEst_[rs_].contenido) respaldoPlPorDocId_[respEst_[rs_].docId] = respEst_[rs_]; }
+        } catch (eRsp_) { Logger.log('[Plantillas] §PF684: no se pudo leer el índice guardado para reutilizar el texto: ' + eRsp_.message); }
+      }
+      var rspDoc_ = respaldoPlPorDocId_[f.getId()];
+      var kTope_ = clave(categoria, subcategoria, clan);
+      if (rspDoc_) {
+        if (!entradas[kTope_]) {
+          entradas[kTope_] = { categoria: categoria, subcategoria: subcategoria, clan: clan, tipo: 'Estático', contenido: rspDoc_.contenido, docId: f.getId() };
+          if (rspDoc_.docMod) { entradas[kTope_].docMod = rspDoc_.docMod; entradas[kTope_].docLeido = rspDoc_.docLeido || 0; }
+          orden.push(kTope_);
+        }
+        nTopeConTextoPl_++;
+      } else {
+        nTopeSinTextoPl_++;
+      }
+      continue;
+    }
+
     var contenido = '';
     var tDocPl_ = Date.now(); // §PF672
     try {
@@ -401,6 +426,9 @@ function _leerEntradasEstaticasDrive(ss, forzarLecturaCompleta) {
     }
   }
 
+  if (nTopeConTextoPl_ || nTopeSinTextoPl_) {
+    Logger.log('[Plantillas] §PF684: la ejecución pasó los ' + Math.round(CFG.PLANTILLAS_TOPE_EJEC_MS / 1000) + ' s abriendo Docs (' + _medidorEjec_() + '): ' + nTopeConTextoPl_ + ' Doc(s) quedan con el texto del índice guardado y ' + nTopeSinTextoPl_ + ' sin texto guardado se omiten esta vez; se releen en la próxima sincronización.');
+  }
   _medidorTermina_('Plantillas: abrir y leer cada Doc de Drive', tPlIni_, nLeidosPl_ + ' Docs abiertos en ' + _medidorSeg_(msDocsPl_) + ' s (más lento ' + _medidorSeg_(msMaxPl_) + ' s: «' + nombreMaxPl_ + '»), ' + nReescritosPl_ + ' reescritos, ' + nOmitidosPl_ + ' omitidos sin abrir porque no cambiaron');
   return { entradas: entradas, orden: orden };
 }
