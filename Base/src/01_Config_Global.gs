@@ -286,6 +286,7 @@ var CFG = {
   // §PF358 (4-nov-2026): aplicarCorreccionGuerraATodasLasTemporadas() corre como cadena por tandas (CORRGUERRA, 18_CorreccionGuerra.gs) con este presupuesto por tanda. [→ Contexto_Base_Web.md §PF358]
   CORRGUERRA_PRESUPUESTO_MS: 2 * 60 * 1000 + 30 * 1000, // 2m30s
   // PF292 (29-oct-2026): llamadas extra al MISMO paso dentro de una tanda cuando el paso quedó incompleto, avanzó y a la tanda le sobra tiempo (ver _decidirRellamadaPaso_(), 00_Main.gs).
+  TANDA_HOLGURA_PASO_MS: 60 * 1000,        // §PF679: un paso nuevo (no el primero de la tanda) solo empieza si lo ya usado más su duración esperada no pasa del presupuesto de la tanda más esta holgura
   TANDA_RELLAMADAS_MAX: 5,                // tope de llamadas extra de un paso por tanda
   TANDA_RELLAMADA_MIN_MS: 60 * 1000,      // duración que se supone a una llamada extra aunque la anterior fuera más corta
   TANDA_RELLAMADA_RESERVA_MS: 30 * 1000,  // margen para el cierre de la tanda (revisión posterior de los CSV, programar la continuación)

@@ -100,6 +100,21 @@ var NOMBRES_PASOS_RUNGUERRA = [
   'torneos.json: publicar los torneos → torneos.json publicado',
 ];
 
+// §PF679 (7-dic-2026): presupuesto de cada paso de RUNGUERRA en ms (mismo orden que PASOS_RUNGUERRA). Es el tope que se le declara al paso EN UNA LLAMADA: sirve de duración esperada mientras no hay medida, limita las llamadas extra del mismo paso en la tanda y, si el paso lo pasa, queda un aviso en el registro. Apps Script no puede interrumpir un paso: no lo corta.
+var PRESUPUESTOS_PASOS_RUNGUERRA = [
+  90000,  // 1 Clanes (captura)
+  150000, // 2 Hoja Guerra (puede necesitar varias tandas)
+  60000,  // 3 Guerra_Logs
+  90000,  // 4 Control
+  60000,  // 5 Pendientes
+  30000,  // 6 Nuevos: cerrar la semana
+  60000,  // 7 Respaldo CSV de Guerra
+  240000, // 8 Caché y guerra.json (en frío llegó a 300 s)
+  180000, // 9 roster.json (llegó a 169 s)
+  150000, // 10 home.json (llegó a 107 s)
+  150000  // 11 torneos.json
+];
+
 var PASOS_RUNALL = [
   // FIX (06-ago-2026): _limpiarHojasCardsObsoletas() se agrega aquí, mismo [→ Contexto_Base_Web.md §B008]
   function () { _renombrarHojasHistorialLegacy(); },
@@ -1500,7 +1515,7 @@ function _continuarRunGuerraCadena() {
   var esReintento = props.getProperty('RUNGUERRA_REINTENTO') === '1';
   Logger.log((paso === 0 && !esReintento ? '=== runGuerra (horaria) INICIO' : '=== runGuerra (horaria) CONTINÚA desde el paso ' + (paso + 1) + '/' + PASOS_RUNGUERRA.length) + ' ===');
   try {
-    var completo = _ejecutarPorTandas('RUNGUERRA', PASOS_RUNGUERRA, CFG.RUNGUERRA_PRESUPUESTO_MS, '_continuarRunGuerraCadena', NOMBRES_PASOS_RUNGUERRA);
+    var completo = _ejecutarPorTandas('RUNGUERRA', PASOS_RUNGUERRA, CFG.RUNGUERRA_PRESUPUESTO_MS, '_continuarRunGuerraCadena', NOMBRES_PASOS_RUNGUERRA, PRESUPUESTOS_PASOS_RUNGUERRA);
     if (completo) {
       _limpiarCadenaRunGuerra_(props, false);
       _liberarLockEjecucion();
@@ -2214,7 +2229,7 @@ function _logAvanceTanda_(id, paso, total, tandaDelPaso, progPrevio, prog) {
  * paso con que empezó y paso con que terminó. Las tandas que la plataforma corta no pueden anotarse a sí mismas: las anota la tanda siguiente (estado X) a partir de la marca de arranque.
  * Así se puede medir cuántas tandas se cuelgan sobre el total y en qué paso (verRegistroTandas()), no solo mirar las fallidas. Un error al anotar nunca detiene la cadena.
  */
-function _ejecutarPorTandas(idEjecucion, pasos, presupuestoMs, nombreHandlerContinuacion, nombresPasos) {
+function _ejecutarPorTandas(idEjecucion, pasos, presupuestoMs, nombreHandlerContinuacion, nombresPasos, presupuestosPasosMs) {
   var inicioMs = Date.now();
   var props = null, pasoIni = 0;
   try {
@@ -2223,7 +2238,7 @@ function _ejecutarPorTandas(idEjecucion, pasos, presupuestoMs, nombreHandlerCont
   } catch (eIni) { props = null; }
   var resultado = false, errorTanda = null;
   try {
-    resultado = _ejecutarPorTandasMotor_(idEjecucion, pasos, presupuestoMs, nombreHandlerContinuacion, nombresPasos);
+    resultado = _ejecutarPorTandasMotor_(idEjecucion, pasos, presupuestoMs, nombreHandlerContinuacion, nombresPasos, presupuestosPasosMs);
   } catch (eTanda) {
     errorTanda = eTanda;
   }
@@ -2244,8 +2259,10 @@ function _ejecutarPorTandas(idEjecucion, pasos, presupuestoMs, nombreHandlerCont
 /**
  * _ejecutarPorTandasMotor_(idEjecucion, pasos, presupuestoMs, nombreHandlerContinuacion, nombresPasos) - el motor de tandas (cuerpo de siempre de _ejecutarPorTandas()). [→ Contexto_Base_Web.md §B135]
  */
+var PRESUPUESTO_PASO_MS_ = 0; // §PF679: presupuesto declarado del paso en curso (0 = sin presupuesto)
+var INICIO_PASO_MS_ = 0;      // §PF679: instante en que empezó la llamada actual del paso en curso
 var INICIO_TANDA_MS_ = 0; // PF263: instante en que empezó la ejecución actual de _ejecutarPorTandas(); lo usa _reenumSinTiempo_() (47_Migraciones.gs) para repartir los 6 min entre los pasos de una misma tanda
-function _ejecutarPorTandasMotor_(idEjecucion, pasos, presupuestoMs, nombreHandlerContinuacion, nombresPasos) {
+function _ejecutarPorTandasMotor_(idEjecucion, pasos, presupuestoMs, nombreHandlerContinuacion, nombresPasos, presupuestosPasosMs) {
   INICIO_TANDA_MS_ = Date.now();
   var props = PropertiesService.getScriptProperties();
 
@@ -2362,8 +2379,13 @@ function _ejecutarPorTandasMotor_(idEjecucion, pasos, presupuestoMs, nombreHandl
   while (paso < pasos.length) {
   if (pasosEnTanda > 0) {
     var estPasoMs = _estimarDuracionPaso_(duracionesPasos, paso);
+    var presPasoNuevoMs = _presupuestoDePaso_(presupuestosPasosMs, paso); // §PF679
+    if (!estPasoMs && presPasoNuevoMs) estPasoMs = presPasoNuevoMs; // sin medida: se supone el presupuesto declarado
     var restanteMs = _msRestantesDeEjecucion_();
-    if (_debeAplazarPaso_(estPasoMs, restanteMs)) {
+    var usadoTandaMs = Date.now() - inicioTanda;
+    var sobrePresupuestoTanda = estPasoMs > 0 && presupuestoMs > 0 && (usadoTandaMs + estPasoMs) > (presupuestoMs + CFG.TANDA_HOLGURA_PASO_MS); // §PF679
+    if (_debeAplazarPaso_(estPasoMs, restanteMs) || sobrePresupuestoTanda) {
+      if (sobrePresupuestoTanda) Logger.log('[' + idEjecucion + '] §PF679: la tanda lleva ' + Math.round(usadoTandaMs / 1000) + ' s de ' + Math.round(presupuestoMs / 1000) + ' s de presupuesto y el paso ' + (paso + 1) + '/' + pasos.length + ' esperaría unos ' + Math.round(estPasoMs / 1000) + ' s (holgura ' + Math.round(CFG.TANDA_HOLGURA_PASO_MS / 1000) + ' s).');
       Logger.log('[' + idEjecucion + '] Paso ' + (paso + 1) + '/' + pasos.length + ' NO empieza en esta tanda: sus últimas corridas tardaron hasta ' + Math.round(estPasoMs / 1000) + ' s y a la ejecución le quedan ' + Math.round(restanteMs / 1000) + ' s. Queda POR EMPEZAR; se programa continuación automática en 10s.');
       _revisarCsvAlSalir_(INICIO_TANDA_MS_); // PF291
       _programarContinuacion(nombreHandlerContinuacion);
@@ -2374,6 +2396,11 @@ function _ejecutarPorTandasMotor_(idEjecucion, pasos, presupuestoMs, nombreHandl
     (nombresPasos && nombresPasos[paso] ? ': ' + nombresPasos[paso] : ''));
   PROGRESO_PASO_ = null;
   var tInicioLlamada = Date.now();
+  var tInicioPaso = tInicioLlamada; // §PF679: primera llamada del paso en esta tanda
+  var presPasoMs = _presupuestoDePaso_(presupuestosPasosMs, paso);
+  PRESUPUESTO_PASO_MS_ = presPasoMs;
+  INICIO_PASO_MS_ = tInicioLlamada;
+  if (presPasoMs > 0) Logger.log('[' + idEjecucion + '] Presupuesto del paso ' + (paso + 1) + '/' + pasos.length + ': ' + Math.round(presPasoMs / 1000) + ' s (la tanda lleva ' + Math.round((Date.now() - inicioTanda) / 1000) + ' s de ' + Math.round(presupuestoMs / 1000) + ' s).');
   var resultado = _llamarPasoMarcado_(props, idEjecucion, pasos, nombresPasos, paso);
 
     // PF292: si el paso quedó incompleto pero avanzó y a la tanda aún le sobra tiempo, se vuelve a llamar al MISMO paso en esta misma tanda (cada llamada trae su propio presupuesto interno) en vez de cortar y esperar la continuación. [→ Contexto_Base_Web.md §PF292]
@@ -2381,7 +2408,7 @@ function _ejecutarPorTandasMotor_(idEjecucion, pasos, presupuestoMs, nombreHandl
     var acumBasePaso = (progPrevio && progPrevio.acum !== null && progPrevio.acum !== undefined && !isNaN(Number(progPrevio.acum))) ? Number(progPrevio.acum) : 0;
     while (resultado === false) {
       if (_cancelacionPedidaDuranteTanda_(idEjecucion)) break; // PF311 parte C: no se vuelve a llamar al paso si se canceló
-      var decision = _decidirRellamadaPaso_(idEjecucion, presupuestoMs, inicioTanda, Date.now() - tInicioLlamada, rellamadasPaso, acumBasePaso, PROGRESO_PASO_);
+      var decision = _decidirRellamadaPaso_(idEjecucion, presupuestoMs, inicioTanda, Date.now() - tInicioLlamada, rellamadasPaso, acumBasePaso, PROGRESO_PASO_, presPasoMs, Date.now() - tInicioPaso);
       if (!decision.si) {
         if (decision.motivo) Logger.log('[' + idEjecucion + '] No se vuelve a llamar al paso ' + (paso + 1) + '/' + pasos.length + ' en esta tanda: ' + decision.motivo + '.');
         break;
@@ -2393,7 +2420,13 @@ function _ejecutarPorTandasMotor_(idEjecucion, pasos, presupuestoMs, nombreHandl
       _refrescarLockEjecucion(idEjecucion);
       PROGRESO_PASO_ = null;
       tInicioLlamada = Date.now();
+      INICIO_PASO_MS_ = tInicioLlamada;
       resultado = _llamarPasoMarcado_(props, idEjecucion, pasos, nombresPasos, paso);
+    }
+    PRESUPUESTO_PASO_MS_ = 0;
+    INICIO_PASO_MS_ = 0;
+    if (presPasoMs > 0 && (Date.now() - tInicioPaso) > presPasoMs) { // §PF679: solo aviso; Apps Script no puede interrumpir un paso
+      Logger.log('[' + idEjecucion + '] §PF679: el paso ' + (paso + 1) + '/' + pasos.length + ' pasó su presupuesto: tardó ' + Math.round((Date.now() - tInicioPaso) / 1000) + ' s y tenía ' + Math.round(presPasoMs / 1000) + ' s. Revisa si hay que subir el presupuesto o partir el paso.');
     }
 
     // §PF605: las escrituras que el paso dejó en cola se aplican aquí y no en la primera lectura del paso siguiente (el 25 al 30-nov unas 15 corridas se cortaron en «_syncGuerraCSV: leyendo la hoja» justo después de Control y Pendientes, que terminan en 1 a 3 s). Así el tiempo cuenta en el paso que lo causó y queda en el registro. Un error aquí no detiene nada.
@@ -2590,6 +2623,19 @@ function _anotarDuracionPaso_(props, id, durs, paso, ms) {
     props.setProperty(id + '_DURS', JSON.stringify(durs));
   } catch (e) { /* la medida es solo una ayuda */ }
 }
+/**
+ * §PF679 (7-dic-2026). Presupuestos de tiempo de los pasos.
+ * _presupuestoDePaso_(arr, paso): presupuesto declarado (ms) del paso en la lista opcional de la cadena; 0 si la cadena no declara o el valor no es válido.
+ * _msRestantesDePaso_(): ms que le quedan a la llamada actual del paso según su presupuesto, o -1 si el paso no tiene presupuesto. Un paso puede consultarla para repartir su trabajo; el motor no lo corta.
+ */
+function _presupuestoDePaso_(arr, paso) {
+  var v = arr && Number(arr[paso]);
+  return (v && v > 0) ? Math.round(v) : 0;
+}
+function _msRestantesDePaso_() {
+  if (!PRESUPUESTO_PASO_MS_ || !INICIO_PASO_MS_) return -1;
+  return PRESUPUESTO_PASO_MS_ - (Date.now() - INICIO_PASO_MS_);
+}
 function _debeAplazarPaso_(estMs, restanteMs) {
   return estMs > 0 && restanteMs < Math.round(estMs * 1.15) + 30000;
 }
@@ -2707,7 +2753,7 @@ function _latidoTick_(l, hecho, detalle) {
  * (4) queda tiempo seguro antes del límite de la plataforma: la duración de la llamada anterior por 1,5 (mínimo CFG.TANDA_RELLAMADA_MIN_MS) más CFG.TANDA_RELLAMADA_RESERVA_MS para el cierre;
  * (5) no está por empezar la ventana de guerra protegida. Ante cualquier duda no vuelve a llamar y todo sigue como antes (corta y programa la continuación). [→ Contexto_Base_Web.md §PF292]
  */
-function _decidirRellamadaPaso_(idEjecucion, presupuestoMs, inicioTanda, duracionUltimaMs, rellamadas, acumBase, prog) {
+function _decidirRellamadaPaso_(idEjecucion, presupuestoMs, inicioTanda, duracionUltimaMs, rellamadas, acumBase, prog, topePasoMs, usadoPasoMs) {
   if (idEjecucion === 'REENUM') return { si: false, motivo: '' };
   if (rellamadas >= CFG.TANDA_RELLAMADAS_MAX) {
     return { si: false, motivo: 'ya se hicieron ' + rellamadas + ' llamadas extra de este paso en la tanda (tope)' };
@@ -2722,6 +2768,10 @@ function _decidirRellamadaPaso_(idEjecucion, presupuestoMs, inicioTanda, duracio
   var usadoMs = ahora - inicioTanda;
   if (usadoMs >= presupuestoMs) {
     return { si: false, motivo: 'la tanda ya usó ' + Math.round(usadoMs / 1000) + ' s de los ' + Math.round(presupuestoMs / 1000) + ' s de su presupuesto' };
+  }
+  // §PF679: presupuesto del mismo paso. Otra llamada solo cabe si lo ya gastado en el paso más lo que tardaría (la última por 1,5) no pasa del tope declarado.
+  if (topePasoMs > 0 && (usadoPasoMs || 0) + Math.round(duracionUltimaMs * 1.5) > topePasoMs) {
+    return { si: false, motivo: 'el paso ya usó ' + Math.round((usadoPasoMs || 0) / 1000) + ' s de sus ' + Math.round(topePasoMs / 1000) + ' s de presupuesto y otra llamada no cabe' };
   }
   var restantePlataformaMs = CFG.PLATAFORMA_LIMITE_EJECUCION_MS - (ahora - INICIO_TANDA_MS_);
   var necesarioMs = Math.max(Math.round(duracionUltimaMs * 1.5), CFG.TANDA_RELLAMADA_MIN_MS) + CFG.TANDA_RELLAMADA_RESERVA_MS;
