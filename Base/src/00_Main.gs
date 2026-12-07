@@ -2105,9 +2105,20 @@ function _liberarLockEjecucion() {
 }
 
 function _borrarTriggersDeContinuacion(nombreHandler) {
-  var triggers = ScriptApp.getProjectTriggers();
-  for (var i = 0; i < triggers.length; i++) {
-    if (triggers[i].getHandlerFunction() === nombreHandler) ScriptApp.deleteTrigger(triggers[i]);
+  // §PF685 (7-dic-2026): ScriptApp.getProjectTriggers() lanzó «Lo sentimos, se produjo un error en el servidor» (3-dic 12:15 p. m., `_reintentarRunUpdateProgramado`) y «No se puede hablar para activar el servicio»
+  // (4-dic 12:09 a. m., `_continuarRunGuerraCadena`), y como esta función se llama sin protección al empezar cada tanda, la ejecución entera quedó «Fallida». Son fallos pasajeros de Google: se reintenta hasta
+  // 3 veces y, si sigue fallando, se sigue sin borrar (borrar es solo limpieza; un activador sobrante lo vuelve a borrar la tanda siguiente y los candados evitan tandas simultáneas).
+  for (var intento = 1; intento <= 3; intento++) {
+    try {
+      var triggers = ScriptApp.getProjectTriggers();
+      for (var i = 0; i < triggers.length; i++) {
+        if (triggers[i].getHandlerFunction() === nombreHandler) ScriptApp.deleteTrigger(triggers[i]);
+      }
+      return;
+    } catch (e) {
+      Logger.log('[Continuación] ' + nombreHandler + ': borrar los activadores falló en el intento ' + intento + ' de 3 (' + (e && e.message ? e.message : e) + ')' + (intento < 3 ? '; se reintenta.' : '; se sigue sin borrarlos.'));
+      if (intento < 3) Utilities.sleep(1500 * intento);
+    }
   }
 }
 
