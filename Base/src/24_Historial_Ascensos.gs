@@ -29,7 +29,7 @@ var HISTORIAL_TOTAL_COLS = 12; // Historial_I/S: 7 columnas propias + 5 de TSD
 var HISTORIAL_TSD_COL = 8;     // primera columna de TSD en Historial_I/S
 var ASC_PAR_ENCABEZADO = 'Par_CR'; // encabezado de la columna ASC.PAR_ID de Historial_A/D (PF286)
 var ASC_SNAPSHOT_PROP = 'ASCENSOS_RANGOS_SNAPSHOT'; // PF404: propiedad del script con el último rango visto por Tag (texto «tag=0;tag=2»; 0 Miembro, 1 Veterano, 2 Colíder, 3 Líder). Solo la escribe updateAscensosSheet()
-var HIST_IS_SNAPSHOT_PROP = 'HISTORIAL_IS_SNAPSHOT'; // §PF698: propiedad del script con los jugadores activos de clanes Terna y su clan (texto «tag=0;tag=2»: índice del clan en CFG.TERNA_TAGS). Solo la escribe _historialISRegistrar_()
+var HIST_IS_SNAPSHOT_PROP = 'HISTORIAL_IS_SNAPSHOT'; // §PF698: propiedad del script con los jugadores activos de clanes Terna y su clan (texto «tag=clanTag;tag=clanTag»: el Tag del jugador y el Tag de su clan Terna). Solo la escribe _historialISRegistrar_()
 
 // Tipos de Historial_A/D que son un cambio real de la cuenta (los que la rama «verificar» busca cuando no hay propuesta). «Elegible Admin» no lo es: solo se propone, no cambia el rango.
 var CR_TIPOS_CAMBIO_REAL_ = { 'Ascenso': true, 'Degradación': true, 'Expulsión': true, 'Ascenso de clan': true };
