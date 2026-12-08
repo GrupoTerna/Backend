@@ -1945,7 +1945,7 @@ function _notasColumnasControlGrid_(defs) {
     }
   });
   lista.push({ col: INI + OFF.ATA_TOTAL, enc: 'Total', texto: 'Total de ataques de la temporada: suma de los totales semanales (Tₛ) de las semanas que ya tienen dato, hasta las semanas que tiene la temporada. Queda vacío si ninguna semana tiene dato.' + pie });
-  lista.push({ col: INI + OFF.ATA_PCT, enc: '%', texto: 'Porcentaje de ataques hechos: el Total dividido entre 16 por cada semana contada (16 = 4 ataques por día en los 4 días de guerra). 100 % = hizo todos los ataques. Queda vacío si no hay Total.' + pie });
+  lista.push({ col: INI + OFF.ATA_PCT, enc: '%', texto: 'Porcentaje de ataques hechos: el Total dividido entre 16 por cada semana contada (16 = 4 ataques por día en los 4 días de guerra), menos 4 por cada domingo en que el clan de la fila ya había cruzado la meta; tope de 100 %. Queda vacío si no hay Total.' + pie });
   lista.push({ col: INI + OFF.PUN_PROM, enc: 'Prom', texto: 'Promedio de medallas por semana: el promedio de los totales semanales (Tₛ) de las semanas que ya tienen dato, hasta las semanas que tiene la temporada. Queda vacío si ninguna semana tiene dato.' + pie });
   lista.push({ col: INI + OFF.PUN_PCT, enc: '%', texto: 'Cumplimiento del mínimo de medallas: el Prom dividido entre el Min_G del clan de la fila (ver la hoja Clan), con tope de 100 %. Vale 0 % si el clan no tiene Min_G.' + pie });
   lista.push({ col: INI + OFF.BAR_TOTAL, enc: 'Total', texto: 'Total de ataques a barcos de la temporada: suma de los totales semanales (Tₛ) de las semanas que ya tienen dato. Queda vacío si ninguna semana tiene dato.' + pie });

@@ -72,12 +72,38 @@ var CONTROL_COL_CLAN_TAG = 122; // 16 fijas + 105 de cuadrícula = 121; el Tag d
 var CONTROL_COL_ESTADO   = 123; // «Activo» o «Inactivo» (del Directorio), junto a Clan_Tag
 
 /**
- * _calcularGridControl_(gd, ctx, numSemanasTemporada, minG)
+ * _clanesCruzadosPorSemana_(ctx) [→ Contexto_Base_Web.md §PF689]
+ * { clanTag: [sem1..sem5] }: true si ese clan ya había cruzado la meta al empezar el domingo de esa semana. Lo usan Control y Control_2.
+ */
+function _clanesCruzadosPorSemana_(ctx) {
+  var res = {};
+  for (var t = 0; t < CFG.TERNA_TAGS.length; t++) {
+    var semanas = [];
+    for (var sem = 0; sem < 5; sem++) {
+      var pIdxDom = sem * 7 + 6;
+      semanas.push(pIdxDom <= ctx.periodIndex && _clanYaCruzoMetaEnPeriodo(CFG.TERNA_TAGS[t], pIdxDom, ctx.temporada, true));
+    }
+    res[CFG.TERNA_TAGS[t]] = semanas;
+  }
+  return res;
+}
+
+/**
+ * _pctAtaquesTemporada_(total, semanasContadas, domingosOpcionales) [→ Contexto_Base_Web.md §PF690]
+ * Ataques hechos sobre los exigidos: 16 por semana contada menos 4 por cada domingo de un clan que ya había cruzado. Tope 100 %.
+ */
+function _pctAtaquesTemporada_(total, semanasContadas, domingosOpcionales) {
+  var exigidos = 16 * semanasContadas - 4 * domingosOpcionales;
+  return exigidos > 0 ? Math.min(total / exigidos, 1) : 0;
+}
+
+/**
+ * _calcularGridControl_(gd, ctx, numSemanasTemporada, minG, cruzo)
  * Tanda 13b-1 (17-nov-2026, Clanes por Tag). Cálculo de la cuadrícula de UNA fila de la hoja Control (105 columnas), sacado tal cual de updateControlSheet() para poder
  * llamarlo una vez por jugador y clan. `gd` es el mapa del jugador { sIdx: { dia_0..dia_3 } } (sumado entre clanes si el jugador tiene una sola fila, o el de un clan si tiene varias);
  * `minG` es el Min_G del clan de la fila (se usa en el % de puntaje). Devuelve el arreglo de CONTROL_GRID_WIDTH_ valores.
  */
-function _calcularGridControl_(gd, ctx, numSemanasTemporada, minG) {
+function _calcularGridControl_(gd, ctx, numSemanasTemporada, minG, cruzo) {
   var GRID_WIDTH = CONTROL_GRID_WIDTH_;
   var OFF = CONTROL_OFF_;
   var gridFila = new Array(GRID_WIDTH).fill('');
@@ -126,16 +152,19 @@ function _calcularGridControl_(gd, ctx, numSemanasTemporada, minG) {
 
   // Columnas agregadas de TEMPORADA (fuera del ciclo por semana, una sola [→ Contexto_Base_Web.md §22B021]
   var ataqSemTotales = [];
+  var domingosOpc = 0;
   for (var sA = 0; sA < Math.min(5, numSemanasTemporada); sA++) {
     var vA = gridFila[OFF.ATA + sA*5 + 4];
-    if (vA !== '') ataqSemTotales.push(Number(vA) || 0);
+    if (vA !== '') {
+      ataqSemTotales.push(Number(vA) || 0);
+      if (cruzo && cruzo[sA]) domingosOpc++;
+    }
   }
   if (ataqSemTotales.length > 0) {
     var ataqTotalTemp = ataqSemTotales.reduce(function(a,b){ return a+b; }, 0);
     gridFila[OFF.ATA_TOTAL] = ataqTotalTemp;
     // FIX (24-ago-2026, pedido usuario): antes el divisor era SIEMPRE [→ Contexto_Base_Web.md §22B022]
-    var denomAtaques = 16 * ataqSemTotales.length;
-    gridFila[OFF.ATA_PCT] = denomAtaques > 0 ? (ataqTotalTemp / denomAtaques) : 0;
+    gridFila[OFF.ATA_PCT] = _pctAtaquesTemporada_(ataqTotalTemp, ataqSemTotales.length, domingosOpc); // §PF690
   }
 
   // Prom de Puntaje: promedio de los totales semanales de las semanas 1..N [→ Contexto_Base_Web.md §22B023]
@@ -395,6 +424,7 @@ function updateControlSheet(ctxOverride) {
   var tagClanRows = [];
   var estadoRows  = [];
   var numFila = 0;
+  var cruzoPorClan = _clanesCruzadosPorSemana_(ctx); // §PF690
 
   for (var i = 0; i < jugadores.length; i++) {
     var jug    = jugadores[i];
@@ -439,7 +469,7 @@ function updateControlSheet(ctxOverride) {
       var minGFila = (clanTagFila && minGPorTagClan[clanTagFila] !== undefined ? minGPorTagClan[clanTagFila] : minGPorNombreClan[nombreClanFila]) || CFG.MIN_G_DEFAULT;
       // Con una sola fila: los datos sumados, exactamente como antes. Con varias: los datos de ESE clan.
       var gdFila = variasFilas ? (porClanJug[clanTagFila] || null) : gd;
-      var gridFila = _calcularGridControl_(gdFila, ctx, numSemanasTemporada, minGFila);
+      var gridFila = _calcularGridControl_(gdFila, ctx, numSemanasTemporada, minGFila, cruzoPorClan[clanTagFila]);
 
       numFila++;
       // Columnas fijas (usando constantes DC, 0-based = DC.X - 1): [→ Contexto_Base_Web.md §22B025]

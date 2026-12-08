@@ -139,7 +139,7 @@ function actualizarControl2() {
   var fixedRows = [];
   var gridRows = [];
   var fondoAtaRows = []; // §PF689: gris en la semana de un clan que ya cruzó la meta
-  var cruzoPorClan = _c2ClanesCruzadosPorSemana_(ctx);
+  var cruzoPorClan = _clanesCruzadosPorSemana_(ctx);
   var tagClanRows = []; // 6-nov-2026 (tanda 7): Clan_Tag de cada fila, en la columna CC2.CLAN_TAG (al final)
   var estadoRows = [];  // 17-nov-2026 (tanda 13a): Estado de cada fila, en la columna CC2.ESTADO (al final, junto a Clan_Tag)
   var numFila = 0;
@@ -195,7 +195,7 @@ function actualizarControl2() {
         return variasFilas ? overlayCrudo[claveSem + clanTagFila + '|' + tagJug] : overlayGuerra[claveSem + tagJug];
       };
 
-      var gridFila = _calcularGridControl2_(gdFila, ctx, numSemanasTemporada, correccionDeSemana, minGFila);
+      var gridFila = _calcularGridControl2_(gdFila, ctx, numSemanasTemporada, correccionDeSemana, minGFila, cruzoPorClan[clanTagFila]);
       fondoAtaRows.push(_c2FondosAtaques_(gridFila, gdFila, cruzoPorClan[clanTagFila]));
 
       numFila++;
@@ -460,23 +460,6 @@ function _aplicarFmtCondicionalControl2(sh, numJugadores) {
 // ----- Control2: armado de la cuadrícula de una fila (lo usa actualizarControl2) -----
 
 /**
- * _c2ClanesCruzadosPorSemana_(ctx) [→ Contexto_Base_Web.md §PF689]
- * { clanTag: [sem1..sem5] }: true si ese clan ya había cruzado la meta al empezar el domingo de esa semana (mismo criterio que la hoja Control).
- */
-function _c2ClanesCruzadosPorSemana_(ctx) {
-  var res = {};
-  for (var t = 0; t < CFG.TERNA_TAGS.length; t++) {
-    var semanas = [];
-    for (var sem = 0; sem < 5; sem++) {
-      var pIdxDom = sem * 7 + 6;
-      semanas.push(pIdxDom <= ctx.periodIndex && _clanYaCruzoMetaEnPeriodo(CFG.TERNA_TAGS[t], pIdxDom, ctx.temporada, true));
-    }
-    res[CFG.TERNA_TAGS[t]] = semanas;
-  }
-  return res;
-}
-
-/**
  * _c2FondosAtaques_(gridFila, gd, cruzo) [→ Contexto_Base_Web.md §PF689]
  * Fondos de las 5 columnas semanales de Ataques de una fila: gris (ATAQUE_OPC) si el clan cruzó esa semana y el jugador hizo los 12 ataques
  * de jueves a sábado (total menos lo del domingo) sin llegar a 16; null en el resto (incompleto de verdad, completo o sin datos).
@@ -493,15 +476,16 @@ function _c2FondosAtaques_(gridFila, gd, cruzo) {
 }
 
 /**
- * _calcularGridControl2_(gd, ctx, numSemanasTemporada, correccionDeSemana, minG)
+ * _calcularGridControl2_(gd, ctx, numSemanasTemporada, correccionDeSemana, minG, cruzo)
  * Tanda 13a (17-nov-2026): el cálculo de la cuadrícula de UNA fila de Control_2 (antes en línea dentro de actualizarControl2(); mismo cálculo, sin cambios de lógica).
  * `gd` = { sIdx: { dia_0..dia_3 } } del jugador (sumado entre clanes si tiene una sola fila; el de su clan si tiene varias) o null; `correccionDeSemana(sem)`
  * (sem de 0 a 4) devuelve la corrección de RoyaleAPI de esa semana o un valor vacío; `minG` = Min_G del clan de la fila. Devuelve el arreglo de GRID_WIDTH2 columnas.
  */
-function _calcularGridControl2_(gd, ctx, numSemanasTemporada, correccionDeSemana, minG) {
+function _calcularGridControl2_(gd, ctx, numSemanasTemporada, correccionDeSemana, minG, cruzo) {
   var gridFila = new Array(GRID_WIDTH2).fill('');
 
   var ataqSemTotales = [];
+  var domingosOpc = 0;
   var puntSemTotales = [];
   var barcoSemTotales = [];
 
@@ -546,6 +530,7 @@ function _calcularGridControl2_(gd, ctx, numSemanasTemporada, correccionDeSemana
     gridFila[OFF2.BAR + sem] = tsxBarco;
 
     if (sem < numSemanasTemporada) ataqSemTotales.push(Number(tsxAta) || 0);
+    if (sem < numSemanasTemporada && cruzo && cruzo[sem]) domingosOpc++;
     if (sem < numSemanasTemporada) puntSemTotales.push(Number(tsxPunt) || 0);
     barcoSemTotales.push(Number(tsxBarco) || 0);
   }
@@ -554,8 +539,7 @@ function _calcularGridControl2_(gd, ctx, numSemanasTemporada, correccionDeSemana
     var ataqTotalTemp = ataqSemTotales.reduce(function(a,b){ return a+b; }, 0);
     gridFila[OFF2.ATA_TOTAL] = ataqTotalTemp;
     // FIX (24-ago-2026, pedido usuario): denominador dinámico — antes [→ Contexto_Base_Web.md §23B011]
-    var denomAtaques = 16 * ataqSemTotales.length;
-    gridFila[OFF2.ATA_PCT] = denomAtaques > 0 ? (ataqTotalTemp / denomAtaques) : 0;
+    gridFila[OFF2.ATA_PCT] = _pctAtaquesTemporada_(ataqTotalTemp, ataqSemTotales.length, domingosOpc); // §PF690
   }
 
   if (puntSemTotales.length > 0) {
