@@ -293,10 +293,12 @@ function updateAscensosSheet(ss, dirData) {
   var shCom = ss.getSheetByName(CFG.SHEETS.COMENTARIOS);
   // Copiar el comentario por defecto a la hoja Comentarios ANTES de [→ Contexto_Base_Web.md §24B008]
   if (shCom) {
+    var tCom1 = _medidorEmpieza_('Historial_A/D: copiar los comentarios a la hoja Comentarios (' + nuevosRegistros.length + ' registro(s))'); // §PF698: el 8-dic-2026 este tramo tardó 13.7 s sin medidor
     for (var j = 0; j < nuevosRegistros.length; j++) {
       var registro = nuevosRegistros[j];
       if (registro[ASC.COMENTARIO - 1]) _copiarComentarioAscensoAComentarios(shCom, registro);
     }
+    _medidorTermina_('Historial_A/D: copiar los comentarios a la hoja Comentarios (' + nuevosRegistros.length + ' registro(s))', tCom1);
   }
 
   // Reordena TODA la hoja (existentes + nuevos) por Clan > Fecha — ver [→ Contexto_Base_Web.md §24B009]
