@@ -26,9 +26,16 @@ var PASOS_RUNGUERRARAPIDO = [
   // Directorio (sin /players) — roster 100% fresco desde aquí en adelante.
   function () { updateDirectorioSheet(); },
   // FIX (20-ago-2026, pedido usuario): "expulsé miembros, corrí [→ Contexto_Base_Web.md §B005]
+  // §PF704 (8-dic-2026): el antiguo paso único «Paso1_FormatoYPurgado» se partió en dos para que el motor pueda aplazar la segunda mitad a otra tanda
+  // (el formato tardó 227 s el 8-dic 10:59 a. m. y el resto quedó cortado a los 361 s). Cada mitad tiene su propio try/catch: si el formato falla, el purgado corre igual.
+  // Las duraciones medidas (<ID>_DURS) van por índice: con el paso nuevo se corren un lugar y se corrigen solas en 3 corridas.
   function () {
-    try { _refrescarColumnasFijasNuevos_Paso1_FormatoYPurgado(); }
-    catch (eNuevos1) { Logger.log('[PASOS_RUNGUERRARAPIDO] _refrescarColumnasFijasNuevos_Paso1_FormatoYPurgado() falló: ' + eNuevos1.message); }
+    try { _refrescarColumnasFijasNuevos_Paso1a_Formato(); }
+    catch (eNuevos1a) { Logger.log('[PASOS_RUNGUERRARAPIDO] _refrescarColumnasFijasNuevos_Paso1a_Formato() falló: ' + eNuevos1a.message); }
+  },
+  function () {
+    try { _refrescarColumnasFijasNuevos_Paso1b_PurgadoYAltas(); }
+    catch (eNuevos1b) { Logger.log('[PASOS_RUNGUERRARAPIDO] _refrescarColumnasFijasNuevos_Paso1b_PurgadoYAltas() falló: ' + eNuevos1b.message); }
   },
   function () {
     try { _refrescarColumnasFijasNuevos_Paso2_ColumnasFijas(); }
@@ -54,7 +61,8 @@ var PASOS_RUNGUERRARAPIDO = [
 var NOMBRES_PASOS_RUNGUERRARAPIDO = [
   'Clanes: cargar los datos básicos de los clanes, sin /players (de la API, o de lo ya guardado si se corre sin API) → datos de clanes cargados',
   'Hoja Directorio: actualizar → hoja Directorio al día',
-  'Nuevos (formato y purgado): aplicar → hoja Nuevos con su formato y purgada',
+  'Nuevos (formato de los encabezados): reaplicar → filas 1 a 3 de Nuevos con su formato',
+  'Nuevos (purgado y altas): leer el Directorio, purgar y agregar los ingresos recientes → hoja Nuevos purgada y con sus ingresos',
   'Nuevos (columnas fijas): refrescar → columnas fijas de Nuevos al día',
   'Nuevos (orden y formato condicional): aplicar → hoja Nuevos ordenada y con su formato condicional',
   'Hoja Guerra: actualizar → hoja Guerra al día (puede necesitar varias tandas)',

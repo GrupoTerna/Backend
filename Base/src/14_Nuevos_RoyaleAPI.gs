@@ -452,7 +452,23 @@ function _refrescarColumnasFijasNuevos() {
   _refrescarColumnasFijasNuevos_Paso3_OrdenYFormato();
 }
 
+/**
+ * _refrescarColumnasFijasNuevos_Paso1_FormatoYPurgado() - §PF704 (8-dic-2026): ahora solo llama a las dos mitades de siempre, en el mismo orden:
+ * Paso1a (formato de los encabezados) y Paso1b (Directorio, purgado y altas). Lo siguen usando RUNALL, RUNUPDATE y Actualizar roster, que no cambian.
+ * runGuerraRapido las pone como dos pasos distintos de su lista (PASOS_RUNGUERRARAPIDO, 00_Main.gs) para que el motor de tandas pueda aplazar la segunda
+ * a otra tanda: el 8-dic 10:59 a. m. el formato tardó 227 s siendo el primer paso, y el Directorio, el purgado y las altas quedaron cortados a los 361 s.
+ * [→ Contexto_Base_Web.md §PF704]
+ */
 function _refrescarColumnasFijasNuevos_Paso1_FormatoYPurgado() {
+  _refrescarColumnasFijasNuevos_Paso1a_Formato();
+  _refrescarColumnasFijasNuevos_Paso1b_PurgadoYAltas();
+}
+
+/**
+ * _refrescarColumnasFijasNuevos_Paso1a_Formato() - primera mitad del Paso1 (§PF704): ordena los bloques de fecha y reaplica el formato de las filas 1 a 3.
+ * Es la parte lenta (≈227 s el 8-dic con 76 bloques de historial). No necesita el Directorio. [→ Contexto_Base_Web.md §PF704]
+ */
+function _refrescarColumnasFijasNuevos_Paso1a_Formato() {
   var ss = _getSs();
   var sh = ss.getSheetByName(CFG.SHEETS.NUEVOS);
   if (!sh) return;
@@ -461,6 +477,16 @@ function _refrescarColumnasFijasNuevos_Paso1_FormatoYPurgado() {
   _ordenarBloquesFechaNuevos(sh);
   repararFormatoEncabezadosNuevos();
   _medidorTermina_('Nuevos (formato y purgado): ordenar bloques y reparar encabezados', tMedN1a_);
+}
+
+/**
+ * _refrescarColumnasFijasNuevos_Paso1b_PurgadoYAltas() - segunda mitad del Paso1 (§PF704): lee el Directorio, purga establecidos y expulsados, restaura desde el CSV
+ * si hace falta y agrega los ingresos recientes (§PF575). Es independiente de Paso1a: si Paso1a falla, esta mitad puede correr igual. [→ Contexto_Base_Web.md §PF704]
+ */
+function _refrescarColumnasFijasNuevos_Paso1b_PurgadoYAltas() {
+  var ss = _getSs();
+  var sh = ss.getSheetByName(CFG.SHEETS.NUEVOS);
+  if (!sh) return;
 
   // FIX (20-ago-2026, pedido usuario): dirPorTag se construye AQUÍ ARRIBA [→ Contexto_Base_Web.md §14B104]
   var tMedN1b_ = _medidorEmpieza_('Nuevos (formato y purgado): leer el Directorio'); // §PF630
