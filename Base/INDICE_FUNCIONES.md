@@ -1,7 +1,7 @@
 # Índice de funciones — Base
 
 Generado automáticamente por el Generador. No editar a mano.
-Código real: `Base/src/`. Total: 3564 nombres en 63 archivos .gs.
+Código real: `Base/src/`. Total: 3566 nombres en 63 archivos .gs.
 
 ## Por archivo
 
@@ -67,7 +67,7 @@ Código real: `Base/src/`. Total: 3564 nombres en 63 archivos .gs.
 - **59_Verificar_CRR_vs_Backup.gs** (101 funciones): verificarCrrVsBackupInforme, _continuarVerificarCrrVsBackupInforme, verificarCrrVsBackupAplicar, _continuarVerificarCrrVsBackupAplicar, verificarCrrVsBackupReiniciar, verificarCrrVsBackupOlvidarVerificados, descartarFilasClanEquivocadoInforme, descartarFilasClanEquivocadoAplicar, seriesCerosInicialesInforme, verificarCrrVsBackupRevertirInforme, verificarCrrVsBackupRevertirAplicar, corregirFilasPorListaInforme, corregirFilasPorListaAplicar, crearFilasPorListaInforme, crearFilasPorListaAplicar, _vcrrEjecutar_, _vcrrLeerEstado_, _vcrrGuardarEstado_, _vcrrSumar_, _vcrrLeerBackupGuerra_, _vcrrClaveNombreDeCarpeta_, _vcrrClanNorm_, _vcrrEncabezadoRapi_, _vcrrFilasRapiDeArchivo_, _vcrrIndiceRapi_, _vcrrFirmaRapi_, _vcrrLeerFilasRapi_, _vcrrIndiceRapiDeDrive_, _vcrrPasoRapi_, _vcrrPaso1_, _vcrrArchivosSemana_, _vcrrCapturasSemana_, _vcrrCapturasDeArchivos_, _vcrrSeriesDeSemana_, _vcrrCruzarRoyaleApi_, _vcrrTextoEstimado_, _vcrrAplicarConfirmadas_, _vcrrRangosDeConfirmada_, _vcrrRestriccionesSerie_, _vcrrFameLimitesPorAtaques_, _vcrrPropagar_, _vcrrEncabezadoRestricciones_, _vcrrFilaRestriccion_, _vcrrGuardarRestricciones_, _vcrrLeerRestricciones_, _vcrrSerieDeFila_, _vcrrEncabezadoVerificados_, _vcrrFilaVerificado_, _vcrrHuella_, _vcrrSemanaVerificada_, _vcrrLeerVerificados_, _vcrrGuardarVerificados_, _vcrrTagDeClan_, _vcrrClaveGrupoSerie_, _vcrrPaso2_, _vcrrListarSinResolver_, _vcrrLimpiarRevisionAntigua_, _vcrrCompararSerie_, _vcrrGuardarHallazgos_, _vcrrPaso3_, _vcrrEsArrastre_, _vcrrIndiceGruposPorJugador_, _vcrrDiasEnOtroClan_, _vcrrDiasImposibles_, _vcrrDiasQueFallan_, _vcrrOpsSerie_, _vcrrPlanSerie_, _vcrrVerificarAplicado_, _vcrrDescartarFilas_, _vcrrPlanDescartar_, _vcrrIdsHojaGuerra_, _vcrrVerificarDescarte_, _vcrrCerosIniciales_, _vcrrCerosInicialesSeries_, _vcrrOtrosClanesJson_, _vcrrCerosInicialesClasificar_, _vcrrLetrasDias_, _vcrrPlanRevertir_, _vcrrRevertirSubidas_, _vcrrCorregirLista_, _vcrrPlanCorregir_, _vcrrVerificarCorreccion_, _vcrrCrearLista_, _vcrrPlanCrear_, _vcrrCrearDiasInvalidos_, corregirDiaGuerraT22Informe, corregirDiaGuerraT22Aplicar, _vcrrFechaDMA_, _vcrrTextoDMA_, _vcrrPlanDiaGuerraT22_, _vcrrCorregirDiaGuerraT22_, _vcrrVerificarDiaGuerraT22_, _vcrrRangosJugadorClan_, _vcrrRapiSemanaParaCache_, _vcrrCacheSemana_, _vcrrSeriesDeTag_, _vcrrPisoSerie_, _vcrrAjustarPorOtrosClanes_, _vcrrRangosAjustadosJugadorClan_, _vcrrResumenDeSeries_, _vcrrResumenJugadorSemana_
 - **60_Control_Medallas_API.gs** (33 funciones): estadoControlMedallasApi, actualizarControlMedallasWeb, informeMedallasPorDiaContraApi, informeDefensasContraFuentes, _cmaControlClanes_, _cmaFilasDeControl_, _cmaMezclarFilas_, _cmaCierreSemana_, _cmaFilasDeCierre_, _cmaGuardarControlDeCorrida_, _cmaNombreClanWeb_, _cmaTotalesSemanaWeb_, _cmaDiasApiPorSemana_, _cmaFilasRespaldoWeb_, _cmaMezclarFilasWeb_, _cmaMedallasDiaHoja_, _cmaFilasMedallasDia_, _cmaMezclarFilasDia_, _clrDiaDePagina_, _clrResolverDia_, _clrFilasLectura_, _clrMezclarFilas_, _clrGuardarLecturas_, _clrProcesarEnvio_, _defensasTablaSumas_, _defensasEvaluarPar_, _defensasNumero_, _defensasInformeFuentes_, _defensasAnomaliasCruce_, _cdlFilasClanes_, _cdlMezclarFilas_, _cdlGuardar_, _cdlProcesarEnvio_
 - **61_Registro_Accesos.gs** (10 funciones): _accesosLeer_, _accesosActualizar_, _accesosRegistrarIngreso_, _accesosRegistrarFallo_, _accesosRegistrarCierre_, _accesosRegistrarActividad_, _accesosTexto_, _accesosEstado_, _webAccesosListar, _webAdminPing
-- **62_Justificaciones.gs** (25 funciones): actualizarJustificaciones, _setupJustificaciones, respaldarJustificacionesCSV, importarJustificacionesDesdeCSV, _juLeerCsv_, _juLeerFilas_, _juEscribirFilas_, _juComparar_, _juClave_, _juEstaDecidida_, _juActivosTerna_, _juInfoPorTagYDia_, _juDetectarFaltas_, _juAtaquesDeSemana_, _juFechaDelDia_, _juDecisiones_, _juIndexarDecisiones_, _juAplicarJustificados_, _juEsJustificado_, _juNoPedirCelular_, _juAlEditarHoja_, _juNombreClan_, _juAdminAutorizado_, _webAdminFaltas, _webAdminFaltasDecidir
+- **62_Justificaciones.gs** (27 funciones): actualizarJustificaciones, _setupJustificaciones, _juMigrarColumnaNumero_, _juAsegurarFiltro_, respaldarJustificacionesCSV, importarJustificacionesDesdeCSV, _juLeerCsv_, _juLeerFilas_, _juEscribirFilas_, _juComparar_, _juClave_, _juEstaDecidida_, _juActivosTerna_, _juInfoPorTagYDia_, _juDetectarFaltas_, _juAtaquesDeSemana_, _juFechaDelDia_, _juDecisiones_, _juIndexarDecisiones_, _juAplicarJustificados_, _juEsJustificado_, _juNoPedirCelular_, _juAlEditarHoja_, _juNombreClan_, _juAdminAutorizado_, _webAdminFaltas, _webAdminFaltasDecidir
 
 ## Nombres repetidos (en Apps Script el último que carga pisa a los demás)
 
@@ -1359,26 +1359,28 @@ Ninguno.
 | `_jsonGrupalOrdenar_` | función | 20_HistorialGuerraJugador.gs | 1064 |  |
 | `_jsonGrupalReenumerarDoc_` | función | 20_HistorialGuerraJugador.gs | 1121 | Contexto_Base_Web.md §PF322 |
 | `_JU_MEMO_` | global | 62_Justificaciones.gs | 35 |  |
-| `_juActivosTerna_` | función | 62_Justificaciones.gs | 252 |  |
-| `_juAdminAutorizado_` | función | 62_Justificaciones.gs | 467 |  |
-| `_juAlEditarHoja_` | función | 62_Justificaciones.gs | 437 |  |
-| `_juAplicarJustificados_` | función | 62_Justificaciones.gs | 402 |  |
-| `_juAtaquesDeSemana_` | función | 62_Justificaciones.gs | 339 |  |
-| `_juClave_` | función | 62_Justificaciones.gs | 240 |  |
-| `_juComparar_` | función | 62_Justificaciones.gs | 227 |  |
-| `_juDecisiones_` | función | 62_Justificaciones.gs | 365 |  |
-| `_juDetectarFaltas_` | función | 62_Justificaciones.gs | 290 |  |
-| `_juEscribirFilas_` | función | 62_Justificaciones.gs | 212 |  |
-| `_juEsJustificado_` | función | 62_Justificaciones.gs | 422 |  |
-| `_juEstaDecidida_` | función | 62_Justificaciones.gs | 246 |  |
+| `_juActivosTerna_` | función | 62_Justificaciones.gs | 283 |  |
+| `_juAdminAutorizado_` | función | 62_Justificaciones.gs | 500 |  |
+| `_juAlEditarHoja_` | función | 62_Justificaciones.gs | 468 |  |
+| `_juAplicarJustificados_` | función | 62_Justificaciones.gs | 433 |  |
+| `_juAsegurarFiltro_` | función | 62_Justificaciones.gs | 177 |  |
+| `_juAtaquesDeSemana_` | función | 62_Justificaciones.gs | 370 |  |
+| `_juClave_` | función | 62_Justificaciones.gs | 271 |  |
+| `_juComparar_` | función | 62_Justificaciones.gs | 258 |  |
+| `_juDecisiones_` | función | 62_Justificaciones.gs | 396 |  |
+| `_juDetectarFaltas_` | función | 62_Justificaciones.gs | 321 |  |
+| `_juEscribirFilas_` | función | 62_Justificaciones.gs | 242 |  |
+| `_juEsJustificado_` | función | 62_Justificaciones.gs | 453 |  |
+| `_juEstaDecidida_` | función | 62_Justificaciones.gs | 277 |  |
 | `_juevesGuerraSemanaCR` | función | 26_Torneos_Core.gs | 3802 | Contexto_Base_Web.md §26B056 |
-| `_juFechaDelDia_` | función | 62_Justificaciones.gs | 350 |  |
-| `_juIndexarDecisiones_` | función | 62_Justificaciones.gs | 380 |  |
-| `_juInfoPorTagYDia_` | función | 62_Justificaciones.gs | 267 |  |
-| `_juLeerCsv_` | función | 62_Justificaciones.gs | 189 |  |
-| `_juLeerFilas_` | función | 62_Justificaciones.gs | 205 |  |
-| `_juNombreClan_` | función | 62_Justificaciones.gs | 460 |  |
-| `_juNoPedirCelular_` | función | 62_Justificaciones.gs | 430 |  |
+| `_juFechaDelDia_` | función | 62_Justificaciones.gs | 381 |  |
+| `_juIndexarDecisiones_` | función | 62_Justificaciones.gs | 411 |  |
+| `_juInfoPorTagYDia_` | función | 62_Justificaciones.gs | 298 |  |
+| `_juLeerCsv_` | función | 62_Justificaciones.gs | 218 |  |
+| `_juLeerFilas_` | función | 62_Justificaciones.gs | 234 |  |
+| `_juMigrarColumnaNumero_` | función | 62_Justificaciones.gs | 162 |  |
+| `_juNombreClan_` | función | 62_Justificaciones.gs | 493 |  |
+| `_juNoPedirCelular_` | función | 62_Justificaciones.gs | 461 |  |
 | `_latidoCrear_` | función | 00_Main.gs | 2976 |  |
 | `_latidoTick_` | función | 00_Main.gs | 2980 |  |
 | `_leerAnchosColumnasGuardados` | función | 04_Formato_Comun.gs | 1097 | Contexto_Base_Web.md §04B067 |
@@ -2279,8 +2281,8 @@ Ninguno.
 | `_webAdminDocIdsValidos` | función | 37_Web_API.gs | 5525 | Contexto_Base_Web.md §37B216 |
 | `_webAdminEditarAutorAscenso` | función | 24_Historial_Ascensos.gs | 1260 | Contexto_Base_Web.md §24B046 |
 | `_webAdminEstadoActualizacion` | función | 41_Web_ActualizarRoster.gs | 156 | Contexto_Base_Web.md §41B004 |
-| `_webAdminFaltas` | función | 62_Justificaciones.gs | 484 |  |
-| `_webAdminFaltasDecidir` | función | 62_Justificaciones.gs | 530 |  |
+| `_webAdminFaltas` | función | 62_Justificaciones.gs | 517 |  |
+| `_webAdminFaltasDecidir` | función | 62_Justificaciones.gs | 563 |  |
 | `_webAdminGanadoresTorneoDetalle` | función | 37_Web_API.gs | 5970 | Contexto_Base_Web.md §37B245 |
 | `_webAdminGuardarGestion` | función | 37_Web_API.gs | 4932 | Contexto_Base_Web.md §37B193 |
 | `_webAdministradoresLegibles_` | función | 37_Web_API.gs | 351 |  |
@@ -3030,7 +3032,7 @@ Ninguno.
 | `importarDirectorioDesdeCSV` | función | 05_Backup_CSV.gs | 698 |  |
 | `importarExtraDesdeCSV` | función | 05_Backup_CSV.gs | 816 | Contexto_Base_Web.md §05B047 |
 | `importarIndiceDesdeCSV` | función | 03_Indice_Sheet.gs | 22 | Contexto_Base_Web.md §03B001 |
-| `importarJustificacionesDesdeCSV` | función | 62_Justificaciones.gs | 178 |  |
+| `importarJustificacionesDesdeCSV` | función | 62_Justificaciones.gs | 207 |  |
 | `importarSAsistenciaDesdeCSV` | función | 26_Torneos_Core.gs | 713 | Contexto_Base_Web.md §26B122 |
 | `importarSListaDesdeCSV` | función | 26_Torneos_Core.gs | 543 | Contexto_Base_Web.md §26B107 |
 | `importarTAsistenciaDesdeCSV` | función | 26_Torneos_Core.gs | 644 | Contexto_Base_Web.md §26B116 |
@@ -3340,7 +3342,7 @@ Ninguno.
 | `respaldarHojasDerivadasCSV` | función | 05_Backup_CSV.gs | 616 | Contexto_Base_Web.md §05B019 |
 | `respaldarHojasRestantesCSV` | función | 05_Backup_CSV.gs | 673 | Contexto_Base_Web.md §05B006 |
 | `respaldarIndiceYProtegidasCSV` | función | 05_Backup_CSV.gs | 539 | Contexto_Base_Web.md §05B008 |
-| `respaldarJustificacionesCSV` | función | 62_Justificaciones.gs | 159 |  |
+| `respaldarJustificacionesCSV` | función | 62_Justificaciones.gs | 188 |  |
 | `restaurarAnchosColumnasFijos` | función | 04_Formato_Comun.gs | 475 | Contexto_Base_Web.md §04B055 |
 | `RESUMEN_CLANES_JSON` | global | 15_DeteccionInfiltrados.gs | 35 |  |
 | `REVISION_GUERRA_CSV` | global | 18_CorreccionGuerra.gs | 70 |  |
