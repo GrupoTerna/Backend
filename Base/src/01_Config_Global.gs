@@ -421,6 +421,7 @@ var CFG = {
     ATAQUE_4:'#b7e1cd', ATAQUE_1_3:'#fce8b2', ATAQUE_0:'#f4c7c3',
     ATAQUE_OPC:'#efefef', // §PF599: 0 ataques en el día opcional de un clan que ya cruzó la meta (gris, no rojo)
     BARCO_POS:'#f4c7c3',
+    BARCO_DIA_POS:'#f9cb9c', // §PF696: día con 1 barco o más (naranja suave; el rojo queda para la semana que pasa el máximo)
     BARCO_CERO_BG:'#b7e1cd', BARCO_TOTAL_GRIS_BG:'#d9d9d9', BARCO_TOTAL_ROJO_BG:'#f4c7c3',
     // Azul "cumple" (totales de Ataques = 16 y totales de Puntaje >= Min_G del clan).
     CUMPLE_MING_BG:'#4a86e8', CUMPLE_MING_FG:'#ffffff',
