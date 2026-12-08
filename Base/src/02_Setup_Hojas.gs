@@ -1312,7 +1312,7 @@ function _definicionNotasColumnas_() {
       texto: 'Clan actual de la cuenta, copiado del Directorio. No es el clan de cada semana del historial: ese está en la columna Clan de cada bloque de fecha. Con esta columna se ordena la hoja y se colorean las filas. Puede quedar vacío si la cuenta no está en el Directorio.' }
   ];
 
-  // Control (21-nov-2026): encabezados en la fila 3. Contrastado con updateControlSheet(), _asegurarColumnasClanTagEstadoControl_(), _calcAlerta() y _evaluarRequisitosAscenso() (22_ControlCalendario.gs, 11_DirectorioSheet.gs).
+  // Control (21-nov-2026): encabezados en la fila 3. Contrastado con updateControlSheet(), _asegurarColumnasClanTagEstadoControl_(), _calcAlerta() y _getAscensoPorTag_() (22_ControlCalendario.gs, 11_DirectorioSheet.gs).
   var ctl = ' Control se borra y se reescribe entera en cada corrida: para cambiar el dato edita la hoja de origen, no esta.';
   defs[CFG.SHEETS.CONTROL] = [
     { col: 1, enc: 'N°', texto: 'Número de fila. Se reinicia en cada corrida.' + ctl },
@@ -1335,7 +1335,7 @@ function _definicionNotasColumnas_() {
     { col: 15, enc: 'Ataques pendientes',
       texto: 'Vale «Si» (sin tilde) solo en día de guerra y solo en la fila activa del jugador, cuando tiene menos de 4 ataques hoy (se toma el mayor entre la API y la hoja Guerra). En las demás filas y fuera de los días de guerra queda vacía.' },
     { col: 16, enc: 'Ascenso',
-      texto: 'Solo se evalúa a Miembros y Veteranos (en los demás rangos queda vacío). «Sí» si la cuenta cumple a la vez los requisitos de ataques, de puntaje promedio y de barcos que define el sistema; «No» si incumple alguno o faltan datos. Se repite igual en todas las filas del jugador.' },
+      texto: '«Sí» o «No» según los requisitos de Ascenso de la corrida vigente de CR_Lista (los de Cambio de rango; en un Colíder, «Sí» es subir de clan o ser elegible para administración). Queda vacía en el Líder y mientras la corrida tenga semanas sin terminar, salvo el domingo de coliseo para quien ya hizo sus 4 ataques. Se repite igual en todas las filas del jugador.' },
     { col: CONTROL_COL_CLAN_TAG, enc: 'Clan_Tag',
       texto: 'Tag del clan de esa fila. El clan se identifica por este Tag, no por el nombre.' },
     { col: CONTROL_COL_ESTADO, enc: 'Estado',

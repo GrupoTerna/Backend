@@ -100,10 +100,10 @@ function actualizarControl2() {
   }
 
   _C2_FILAS_GUERRA_ACTIVO_ = true; _C2_FILAS_GUERRA_ = null; // PF666: la hoja Guerra se lee una sola vez para las dos pasadas de más abajo
-  var guerraData, guerraPorClan, overlayCrudo, overlayGuerra, clanActualPorTag = {}, agregadosAscensoPorTag, numSemanasTemporada, mapasMinG, minGPorTagClan, minGPorNombreClan;
+  var guerraData, guerraPorClan, overlayCrudo, overlayGuerra, clanActualPorTag = {}, ascensoPorTag, numSemanasTemporada, mapasMinG, minGPorTagClan, minGPorNombreClan;
   try {
   guerraData = _getDatosGuerraParaControl(ctx, ctxReal.temporada); // por jugador y SUMADO entre clanes: alimenta «Ataques pendientes» y la fila de quien tiene un solo clan
-  agregadosAscensoPorTag = _getAgregadosAscensoPorTag();
+  ascensoPorTag = _getAscensoPorTag_(jugadores); // §PF694: reglas de Cambio de rango
   numSemanasTemporada = lunesEnMes(ctx.mesEfectivoAnio, ctx.mesEfectivoMes) || 4;
   mapasMinG = _getMinGClanMaps(); // 6-nov-2026 (tanda 7b-1): el Min_G se busca por Tag del clan y, de respaldo, por nombre
   minGPorTagClan = mapasMinG.byTag;
@@ -150,10 +150,7 @@ function actualizarControl2() {
     var gd = guerraData[tagJug];
     var clanTagActual = clanActualPorTag[tagJug];
 
-    var agregAsc = agregadosAscensoPorTag[tagJug] || {};
-    var ascensoVal = _evaluarRequisitosAscenso(
-      jug[DC.RANGO - 1], agregAsc.ataqPct, agregAsc.puntProm, agregAsc.barcoTotal
-    );
+    var ascensoVal = ascensoPorTag[tagJug] || '';
 
     // "Ataques pendientes" (pendCol) depende del día EN CURSO, que solo [→ Contexto_Base_Web.md §23B012]
     var pendCol = '';

@@ -21,14 +21,6 @@
 var CONTROL_LIMPIAR_LINKS_INTERVALO_MS = 60 * 60 * 1000; // máx. 1 vez por hora, igual criterio que Guerra
 var CONTROL_FORMATO_REBUILD_MAX_ELAPSED_MS = 6 * 60 * 60 * 1000; // respaldo: forzar rebuild al menos cada 6h
 
-// Requisitos para que la columna "Ascenso" de Control muestre "Sí" (ver [→ Contexto_Base_Web.md §22B038]
-var REQUISITOS_ASCENSO = {
-  ATAQUES_PCT: 1.0,      // Ataques.% >= 100%
-  MIEMBRO_PROM: 2500,    // Puntaje.Prom si Rango actual = "Miembro"
-  VETERANO_PROM: 3000,   // Puntaje.Prom si Rango actual = "Veterano"
-  BARCOS_TOTAL: 0        // Barcos.Total debe ser exactamente 0
-};
-
 /**
  * _ULTIMO_DIAGNOSTICO_GUERRA_CSV [→ Contexto_Base_Web.md §22B042]
  */
@@ -400,8 +392,7 @@ function updateControlSheet(ctxOverride) {
   var guerraData  = _getDatosGuerraParaControl(ctx, ctxReal.temporada);
   var ataqCacheMap = _getAtaquesHoyCache();
 
-  // Columna "Ascenso": ver _getAgregadosAscensoPorTag() más abajo. Se calcula [→ Contexto_Base_Web.md §22B015]
-  var agregadosAscensoPorTag = _getAgregadosAscensoPorTag();
+  var ascensoPorTag = _getAscensoPorTag_(jugadores); // §PF694: reglas de Cambio de rango
 
   // FIX (03-ago-2026): 17->16 / 18->17 (se sacó la columna "Jugador").
   var NUM_COLS_FIJAS  = 16;
@@ -453,13 +444,7 @@ function updateControlSheet(ctxOverride) {
     var gd = guerraData[tagJug];
 
     // Columna fija "Ascenso" (17ª, después de "Ataques pendientes"): usa los [→ Contexto_Base_Web.md §22B024]
-    var agregAsc = agregadosAscensoPorTag[tagJug] || {};
-    var ascensoVal = _evaluarRequisitosAscenso(
-      jug[DC.RANGO - 1],
-      agregAsc.ataqPct,
-      agregAsc.puntProm,
-      agregAsc.barcoTotal
-    );
+    var ascensoVal = ascensoPorTag[tagJug] || '';
 
     // Clanes con fila: el clan actual (siempre) y los clanes Terna donde el jugador tiene registros esa temporada. Primero el clan actual (Activo) y después los demás, en el orden de CFG.TERNA_TAGS.
     var porClanJug = guerraPorClan[tagJug] || {};
@@ -937,26 +922,6 @@ function _clonarCtxParaTemporada(ctxReal, temporadaMostrar) {
   ctx.periodIndexSospechoso = false;
   return ctx;
 }
-/**
- * _evaluarRequisitosAscenso(rango, ataqPct, puntProm, barcoTotal) [→ Contexto_Base_Web.md §22B039]
- */
-function _evaluarRequisitosAscenso(rango, ataqPct, puntProm, barcoTotal) {
-  var r = String(rango || '').trim();
-  if (r !== 'Miembro' && r !== 'Veterano') return ''; // Colíder/Líder/vacío: sin ascenso automático
-
-  var pctAtaques = Number(ataqPct) || 0;
-  var promPuntaje = Number(puntProm) || 0;
-  var totalBarcos = (barcoTotal === '') ? 0 : (Number(barcoTotal) || 0);
-
-  var promRequerido = (r === 'Miembro') ? REQUISITOS_ASCENSO.MIEMBRO_PROM : REQUISITOS_ASCENSO.VETERANO_PROM;
-
-  var cumple = (pctAtaques >= REQUISITOS_ASCENSO.ATAQUES_PCT) &&
-               (promPuntaje >= promRequerido) &&
-               (totalBarcos === REQUISITOS_ASCENSO.BARCOS_TOTAL);
-
-  return cumple ? 'Sí' : 'No';
-}
-
 /**
  * _aplicarVisibilidadSemanasControl(sh, ctx, colInicioGrid) [→ Contexto_Base_Web.md §22B040]
  */
@@ -1764,98 +1729,77 @@ function _procesarFilasGuerraParaControlPorClan_(data, ctx, clanActualPorTag) {
 }
 
 /**
- * _getAgregadosAscensoPorTag() [→ Contexto_Base_Web.md §22B070]
+ * _ascensoPuedeAdelantarse_(pendientes, ctxReal) -- §PF694.
+ * true si lo único que falta terminar de la corrida es la semana de coliseo en curso y ya es domingo: quien hizo sus 4 ataques de ese día ya no puede cambiar su resultado.
  */
-function _getAgregadosAscensoPorTag() {
+function _ascensoPuedeAdelantarse_(pendientes, ctxReal) {
+  if (!pendientes || pendientes.length !== 1) return false;
+  if (Number(pendientes[0].temporada) !== Number(ctxReal.temporada)) return false;
+  if (Number(pendientes[0].semana) - 1 !== Number(ctxReal.sectionIndex)) return false;
+  if (Number(ctxReal.periodIndex) !== Number(ctxReal.sectionIndex) * 7 + 6) return false; // domingo
+  return _esPeriodoDeColiseo_(ctxReal.temporada, ctxReal.periodIndex);
+}
+
+/**
+ * _getAscensoPorTag_(jugadores) -- §PF694.
+ * Columna «Ascenso» de Control y Control_2: { Tag: 'Sí' | 'No' } con las reglas de Ascenso de Cambio de rango (las filas vigentes de CR_Lista, las mismas funciones que
+ * _calcularPropuestasCambioRango()). `jugadores` son filas del Directorio (forma DC). Quien no se puede evaluar todavía no sale en el mapa (celda vacía): semanas sin terminar
+ * (salvo _ascensoPuedeAdelantarse_()), Líder, sin corrida vigente o requisitos incoherentes. Un error se registra y deja la columna vacía, sin detener la hoja.
+ */
+function _getAscensoPorTag_(jugadores) {
   var resultado = {};
+  try {
+    var ctxReal = _getCtx();
+    if (ctxReal.periodIndexSospechoso) return resultado;
 
-  var ctxReal = _getCtx();
-  if (ctxReal.periodIndexSospechoso) {
-    Logger.log('[Ascenso] ABORT (cálculo independiente): periodIndex sospechoso, no se recalculan agregados de ascenso esta corrida.');
-    return resultado;
-  }
-
-  var ss    = _getSs();
-  var shDir = ss.getSheetByName(CFG.SHEETS.DIRECTORIO);
-  if (!shDir || shDir.getLastRow() < 2) return resultado;
-
-  // Fase C2 (16/07/2026): Estado/ClanTag/Vetado/Tag siguen físicamente en
-  // Directorio (29 cols, orden IC) — se indexa con IC en vez de DC.
-  var dirData = shDir.getRange(2, 1, shDir.getLastRow() - 1, DIR_SHEET_COLS).getValues();
-  // Fase 10 (17/07/2026): igual que en la otra función de este archivo — [→ Contexto_Base_Web.md §22B071]
-  var jugadoresActivos = dirData.filter(function(r) {
-    return String(r[IC.ESTADO - 1]) === 'Activo' &&
-           CFG.TERNA_TAGS.indexOf(String(r[IC.CLAN_TAG - 1])) >= 0;
-  });
-  if (jugadoresActivos.length === 0) return resultado;
-
-  var guerraData = _getDatosGuerraParaControl(ctxReal, ctxReal.temporada); // ctx.temporada === temporadaReal -> siempre lee la hoja Guerra
-  var numSemanasTemporada = lunesEnMes(ctxReal.mesEfectivoAnio, ctxReal.mesEfectivoMes) || 4;
-
-  for (var i = 0; i < jugadoresActivos.length; i++) {
-    var jug = jugadoresActivos[i];
-    var tag = String(jug[IC.TAG - 1] || '').trim();
-    if (!tag) continue;
-
-    var gd = guerraData[tag];
-
-    var ataqTotal   = 0;
-    var huboAtaques = false;
-    // FIX (24-ago-2026, pedido usuario): cuenta cuántas semanas de ESTE [→ Contexto_Base_Web.md §22B072]
-    var semanasAtaqueContadas = 0;
-    var diasOpcionalesContados = 0;
-    var puntTotales = []; // solo semanas 1..numSemanasTemporada, igual que updateControlSheet()
-    var barcoTotal  = 0;
-    var huboBarcos  = false;
-
-    for (var sem = 0; sem < 5; sem++) {
-      var semData = gd ? gd[sem] : null;
-      if (!semData) continue;
-
-      var ataqSem = 0, puntSem = 0, barcoSem = 0, tuvoDatosSem = false, optSem = 0;
-      for (var d = 0; d < 4; d++) {
-        var dData = semData['dia_' + d];
-        if (!dData) continue;
-        tuvoDatosSem = true;
-        // 19-sep-2026: ataques REALES; el día opcional por cruce de meta no
-        // regala ataques, baja lo exigido (4 por día, ver denomAtaques abajo).
-        if (dData.opcional) optSem++;
-        puntSem  += Number(dData.puntaje) || 0;
-        barcoSem += Number(dData.barcos)  || 0;
-      }
-      if (!tuvoDatosSem) continue;
-      ataqSem = _totalesSemanaDesdeAcumulados(semData).ataques; // FIX (28-sep-2026)
-
-      // Barcos no se limita a numSemanasTemporada (igual que BAR_TOTAL en [→ Contexto_Base_Web.md §22B073]
-      huboBarcos  = true;
-      barcoTotal += barcoSem;
-
-      // Ataques y Puntaje SÍ se limitan a las semanas 1..numSemanasTemporada [→ Contexto_Base_Web.md §22B074]
-      if (sem < numSemanasTemporada) {
-        huboAtaques = true;
-        ataqTotal += ataqSem;
-        semanasAtaqueContadas++;
-        diasOpcionalesContados += optSem;
-        puntTotales.push(puntSem);
-      }
+    var idAsc = _getIdVigenteExtraCR('Ascenso');
+    var idDesc = _getIdVigenteExtraCR('Descenso');
+    var filaAsc = idAsc ? _getFilaCRListaPorId(idAsc) : null;
+    var filaDesc = idDesc ? _getFilaCRListaPorId(idDesc) : null;
+    if (!filaAsc || !filaAsc.semanas.length) {
+      Logger.log('[Ascenso] Sin corrida de Ascenso vigente con semanas en CR_Lista: la columna queda vacía.');
+      return resultado;
+    }
+    if (filaDesc && !_validarCoherenciaCRLista(filaAsc, filaDesc).ok) {
+      Logger.log('[Ascenso] Requisitos incoherentes entre ' + idAsc + ' y ' + idDesc + ': la columna queda vacía.');
+      return resultado;
     }
 
-    // 19-sep-2026: sumatoria exigida = 16 por semana menos 4 por cada día [→ Contexto_Base_Web.md §22B075]
-    var denomAtaques = 16 * semanasAtaqueContadas - 4 * diasOpcionalesContados;
-    var ataqPct = huboAtaques ? (denomAtaques > 0 ? Math.min(ataqTotal / denomAtaques, 1) : 0) : '';
-
-    var puntProm = '';
-    if (puntTotales.length > 0) {
-      puntProm = puntTotales.reduce(function(a, b) { return a + b; }, 0) / puntTotales.length;
+    var pendientes = _semanasPendientesCR(filaAsc.semanas, ctxReal);
+    var adelanto = pendientes.length > 0 && _ascensoPuedeAdelantarse_(pendientes, ctxReal);
+    if (pendientes.length && !adelanto) {
+      Logger.log('[Ascenso] La corrida ' + idAsc + ' tiene ' + pendientes.length + ' semana(s) sin terminar: la columna queda vacía.');
+      return resultado;
     }
 
-    resultado[tag] = {
-      ataqPct:    ataqPct,
-      puntProm:   puntProm,
-      barcoTotal: huboBarcos ? barcoTotal : ''
-    };
-  }
+    var guerraHoy = adelanto ? _getDatosGuerraParaControl(ctxReal, ctxReal.temporada) : null;
+    var porTag = _getTrofeosYAtaquesSemanalesPorTag(filaAsc.semanas, ctxReal, true);
 
+    for (var i = 0; i < jugadores.length; i++) {
+      var jug = jugadores[i];
+      var tag = String(jug[DC.TAG - 1] || '').trim();
+      var idxClan = CFG.TERNA_TAGS.indexOf(String(jug[DC.CLAN_TAG - 1] || '').trim()); // porClan sigue el orden de CFG.TERNA_TAGS
+      var rolKey = String(jug[DC.RANGO - 1] || '').trim().toLowerCase().replace('í', 'i');
+      if (!tag || idxClan < 0 || (rolKey !== 'miembro' && rolKey !== 'veterano' && rolKey !== 'colider')) continue;
+
+      if (adelanto) {
+        var semHoy = guerraHoy[tag] ? guerraHoy[tag][ctxReal.sectionIndex] : null;
+        if (!semHoy || !semHoy.dia_3 || !(Number(semHoy.dia_3.ataques) >= 4)) continue; // todavía puede cambiar
+      }
+
+      var bloque = filaAsc.porClan[idxClan];
+      var promedios = _getPromediosCRParaJugador(tag, filaAsc.semanas, ctxReal, porTag);
+      var vigente = filaAsc.miembroActivo.activo ? _esMiembroVigenteEnClanesFamilia(tag) : false;
+      var cumple = _cumpleRequisitoCR(bloque.minCR[rolKey], bloque.ataques[rolKey], filaAsc.barcos, filaAsc.miembroActivo, filaAsc.whatsapp,
+        promedios, vigente, String(jug[DC.WSP_G - 1] || '').trim());
+      // Colíder del clan principal que ya es admin: Cambio de rango no le propone nada.
+      if (cumple && rolKey === 'colider' && idxClan === 0 && _esAdminEnDirectorioCR(jug[DC.ADMIN - 1])) cumple = false;
+      resultado[tag] = cumple ? 'Sí' : 'No';
+    }
+  } catch (e) {
+    Logger.log('[Ascenso] No se pudo calcular la columna Ascenso: ' + e.message);
+    return {};
+  }
   return resultado;
 }
 

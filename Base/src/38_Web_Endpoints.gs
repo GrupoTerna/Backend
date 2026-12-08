@@ -3565,7 +3565,7 @@ function _getControlTemporadaPorClan(ss, ctx, dataDirParam, temporadaReal) {
       barcoSemTotales.push(Number(tsxBarco) || 0);
     }
 
-    // % de Ataques: denominador dinámico (16 * semanas con presencia real), igual que actualizarControl2()/_getAgregadosAscensoPorTag(). [→ Contexto_Base_Web.md §38B175]
+    // % de Ataques: denominador dinámico (16 * semanas con presencia real), igual que actualizarControl2(). [→ Contexto_Base_Web.md §38B175]
     var ataqTotal     = ataqSemTotales.length ? ataqSemTotales.reduce(function (a, b) { return a + b; }, 0) : 0;
     // FIX 05-oct-2026: el denominador descuenta 4 por cada día opcional (16 * semanas - 4 * días opcionales), igual que el Control y el umbral del verde de guerra.html; tope 100%. [→ Contexto_Base_Web.md §38B176]
     var denomAtaques  = 16 * ataqSemTotales.length - 4 * opcPresentes;
