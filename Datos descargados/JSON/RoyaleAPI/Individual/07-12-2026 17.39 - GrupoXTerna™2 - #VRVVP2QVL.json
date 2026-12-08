@@ -1,0 +1,22 @@
+{
+  "tag": "#VRVVP2QVL",
+  "backfillPerfilHecho": false,
+  "ultimaTemporadaCubierta": null,
+  "ultimaSemanaCubierta": null,
+  "fechaUltimaConsulta": "07/12/2026",
+  "registros": [
+    {
+      "temporadaInterna": 39,
+      "temporadaRoyaleAPI": 138,
+      "semana": 5,
+      "clan": "GrupoXTerna™2",
+      "ataques": 3,
+      "fame": 300,
+      "barcos": 0,
+      "fuente": "log",
+      "cerrada": true,
+      "clanTag": "#GYCU9YRG",
+      "comentario": ""
+    }
+  ]
+}
