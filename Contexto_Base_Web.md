@@ -12864,7 +12864,7 @@ Corrige `§PF644` punto 4 y la nota «quien solo tiene usuario vuelve a salir en
 4. **Efecto a saber.** Mientras dibuja, las cadenas que usan el mismo candado se cancelan en ese disparo.
 5. **Verificación.** Sintaxis, `validar_proyecto_gs.js Base` y la función nueva en Node con dobles (normal, vacío, ocupado, cambio durante el dibujo). Sin probar en Apps Script real.
 
-### PF689 — Control_2 distingue la semana de un clan que ya cruzó la meta (7-dic-2026, Lima; pedido de la usuaria con captura; `Base`: `23_Control2_GuerraSemanal.gs` (`actualizarControl2()`, `_c2ClanesCruzadosPorSemana_()`, `_c2FondosAtaques_()`))
+### PF689 — Control_2 distingue la semana de un clan que ya cruzó la meta (7-dic-2026, Lima; pedido de la usuaria con captura; `Base`: `23_Control2_GuerraSemanal.gs` (`actualizarControl2()`, `_clanesCruzadosPorSemana_()` (en `22_ControlCalendario.gs`), `_c2FondosAtaques_()`))
 
 1. **Síntoma.** La usuaria lo llamó «hoja Control», pero la captura es `Control_2` (temporada 39): un 12 de la semana 3 en `#GCRG8L00` se veía igual que un ataque incompleto. `Control` ya pintaba gris el domingo (`§PF599`); `Control_2`, con solo totales semanales, nunca recibió ese criterio.
 2. **Contrastado.** `Backup_Guerra_Logs.csv`, T39: `#GCRG8L00` inició el `periodIndex` 20 con 10 034 (cruzó); en el 27 inició con 7 734 (no cruzó).
@@ -12872,4 +12872,12 @@ Corrige `§PF644` punto 4 y la nota «quien solo tiene usuario vuelve a salir en
 4. **Cómo se pinta.** Fondo fijo (no formato condicional), limpiando el bloque en cada corrida.
 5. **No se cambió** el «%» (sigue sobre 16 por semana, igual que `Control`); el cálculo de ascensos sí descuenta los días opcionales.
 6. **Verificación.** Sintaxis, `validar_proyecto_gs.js Base` y las dos funciones en Node con casos simulados. Sin probar en Apps Script real.
+
+### PF690 — El «%» de Ataques de Control y Control_2 descuenta el domingo opcional (7-dic-2026, Lima; pedido de la usuaria; `Base`: `22_ControlCalendario.gs` (`_clanesCruzadosPorSemana_()`, `_pctAtaquesTemporada_()`, `_calcularGridControl_()`), `23_Control2_GuerraSemanal.gs` (`_calcularGridControl2_()`), `02_Setup_Hojas.gs` (nota de la columna))
+
+1. **Reemplaza el punto 5 de `§PF689`.** Exigidos = 16 por semana contada menos 4 por cada semana en que el clan de la fila ya había cruzado al empezar el domingo; tope 100 %. Es la fórmula que ya usaba el cálculo de ascensos.
+2. **Diferencia que queda.** Aquí el domingo se descuenta según el clan de la fila; ascensos lo marca desde las filas del jugador en `Guerra`.
+3. **Efecto de la fórmula.** Lo atacado en un domingo opcional cuenta y puede compensar un ataque faltante de otra semana.
+4. **El Total no cambia.** `_clanesCruzadosPorSemana_()` reemplaza a `_c2ClanesCruzadosPorSemana_()` y sirve a las dos hojas.
+5. **Verificación.** Sintaxis, `validar_proyecto_gs.js Base` y las dos cuadrículas en Node (76 ataques: 95 % sin cruce, 100 % con un domingo opcional). Sin probar en Apps Script real.
 
