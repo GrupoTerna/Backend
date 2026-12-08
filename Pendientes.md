@@ -40,7 +40,7 @@ Ninguno abierto: se decidieron el 21-nov-2026 (`§PF550`). Lo que queda es de pr
 
 Ninguno abierto: decidido el 6-dic-2026 (`§PF584` punto 25). La opción B (`pointsEarned` como desempate) no se programa: la identidad cuadra en todo lo medido y el residuo contra la hoja sale de jugadores sin fila, que atiende el cambio del punto 22. Lo que queda es de prueba (B5).
 
-- [ ] `PF696` — Decidir si el filtro de presencia también va en la rama de Ascenso de Cambio de rango (admin), para que coincida con la columna «Ascenso» de las hojas, y si admin avisa cuando un domingo de coliseo solo se evaluó el Ascenso. (§PF696)
+- [ ] `PF696` — Decidir (a) si admin avisa cuando un domingo de coliseo solo se evaluó el Ascenso y (b) si el documento de No calificados (`_evaluarCambioRango_()`, `29_Docs_NoCalificados.gs`) también lleva el filtro de presencia en el Ascenso, para que coincida con admin y las hojas. (§PF696, puntos 5 y 6g)
 
 
 
@@ -138,7 +138,7 @@ Ninguno abierto: decidido el 6-dic-2026 (`§PF584` punto 25). La opción B (`poi
 - [ ] `PF685` — Vigilar que no haya más ejecuciones «Fallidas» al borrar activadores. (§PF685)
 - [ ] `PF694` — Columna «Ascenso» de Control y Control_2: compararla con las propuestas de Ascenso de una corrida terminada y, el domingo de coliseo, confirmar que solo aparece en quienes ya hicieron sus 4 ataques. (§PF694)
 - [ ] `PF695` — En Control y Control_2, revisar el «%» de ataques y «Prom» y «%» de medallas de una cuenta con domingo opcional, y en admin el motivo de una expulsión de una semana así. (§PF695)
-- [ ] `PF696` — En Control y Control_2, con la temporada en curso y con una anterior: «%» y «Prom» sin la semana en curso, «Ascenso» sobre la temporada mostrada y sin semanas anteriores al ingreso, y el domingo de coliseo solo en quien ya hizo sus 4 ataques. En admin, ese domingo, que Cambio de rango proponga solo Ascensos. (§PF696)
+- [ ] `PF696` — En Control y Control_2, con la temporada en curso y con una anterior: «%» y «Prom» sin la semana en curso, «Ascenso» sobre la temporada mostrada y sin semanas anteriores al ingreso, y el domingo de coliseo solo en quien ya hizo sus 4 ataques. En admin, ese domingo, que Cambio de rango proponga solo Ascensos, y que quien entró a mitad de la corrida (por ejemplo, en la semana 3) se evalúe solo con las semanas contadas y no salga en Ascenso si no tiene ninguna, con la nota «Semanas contadas» en el detalle. (§PF696, punto 8)
 
 ### B5. Guerra, corrección y Tampermonkey (la vigente es la v3.48; las versiones que nombran las filas viejas ya quedaron superadas)
 
