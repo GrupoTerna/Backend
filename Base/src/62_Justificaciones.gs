@@ -158,19 +158,28 @@ function _setupJustificaciones(ss) {
   return sh;
 }
 
-/** Hoja creada antes de la columna «N°» (empezaba en «Tipo»): se inserta a la izquierda y se numera, sin mover los datos entre sí. true si la migró. */
+/**
+ * Hoja creada antes de la columna «N°» (empezaba en «Tipo»): se inserta a la izquierda y se numera, sin mover los datos entre sí. true si la insertó.
+ * Sheets le copia a la columna nueva el desplegable de «Tipo»: se quita siempre que esté, también en una hoja ya migrada.
+ */
 function _juMigrarColumnaNumero_(sh) {
-  if (String(sh.getRange(1, 1).getValue()).trim() !== 'Tipo') return false;
-  sh.insertColumnBefore(1);
-  sh.getRange(1, JU.NUMERO).setValue(JU_HEADERS[0]);
+  var migrar = String(sh.getRange(1, 1).getValue()).trim() === 'Tipo';
+  if (migrar) {
+    sh.insertColumnBefore(1);
+    sh.getRange(1, JU.NUMERO).setValue(JU_HEADERS[0]);
+  }
+  if (migrar || sh.getRange(2, JU.NUMERO).getDataValidation()) {
+    sh.getRange(1, JU.NUMERO, sh.getMaxRows(), 1).clearDataValidations();
+  }
   var n = sh.getLastRow() - 1;
-  if (n > 0) {
+  if (migrar && n > 0) {
     var numeros = [];
     for (var i = 1; i <= n; i++) numeros.push([i]);
     sh.getRange(2, JU.NUMERO, n, 1).setValues(numeros);
     applyBorderCenter(sh.getRange(2, JU.NUMERO, n, 1));
   }
-  return true;
+  if (migrar) _juAsegurarFiltro_(sh);
+  return migrar;
 }
 
 /** Filtro en los encabezados. Solo se rehace si falta o no cubre toda la hoja, para no borrar lo que alguien tenga filtrado. */
