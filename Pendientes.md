@@ -134,6 +134,7 @@ Ninguno abierto: decidido el 6-dic-2026 (`§PF584` punto 25). La opción B (`poi
 - [ ] `PF683` — Con un envío grande de historial de guerra, confirmar que el corte a los 210 s guarda lo avanzado y que el reenvío completa el resto. (§PF683)
 - [ ] `PF684` — Si abrir los Docs se pone lento, confirmar que Plantillas termina y reutiliza el texto guardado. (§PF684)
 - [ ] `PF685` — Vigilar que no haya más ejecuciones «Fallidas» al borrar activadores. (§PF685)
+- [ ] `PF694` — Columna «Ascenso» de Control y Control_2: compararla con las propuestas de Ascenso de una corrida terminada y, el domingo de coliseo, confirmar que solo aparece en quienes ya hicieron sus 4 ataques. (§PF694)
 
 ### B5. Guerra, corrección y Tampermonkey (la vigente es la v3.48; las versiones que nombran las filas viejas ya quedaron superadas)
 
