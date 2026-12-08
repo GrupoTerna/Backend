@@ -1231,6 +1231,7 @@ function _leerRegistrosHistorialAscensos_() {
       tag: String(f[ASC.TAG - 1] || '').trim(),
       nombre: (f[ASC.NOMBRE - 1] instanceof Date) ? String(sh.getRange(i + 2, ASC.NOMBRE).getDisplayValue() || '').trim() : String(f[ASC.NOMBRE - 1] || '').trim(), // un nombre como «15/8/2002» lo convierte Sheets en fecha: se usa el texto que muestra la celda
       clan: String(f[ASC.CLAN - 1] || '').trim(),
+      clanTag: String(f[ASC.CLAN_TAG - 1] || '').trim(), // 8-dic-2026: para buscar el bloque del clan por Tag
       rango: String(f[ASC.RANGO - 1] || '').trim(),
       rango2: String(f[ASC.RANGO_2 - 1] || '').trim(),
       tipo: String(f[ASC.TIPO - 1] || '').trim(),
@@ -1369,6 +1370,44 @@ function _leerVerificacionCambioRangoHistorial_(parId) {
   var v = _verificarCambioRangoDesdeRegistros_(prep.registros, _claveDiaLimaCR_, prep.opciones);
   _explicarExcepcionalesCR_(v);
   return v;
+}
+
+/**
+ * _ascendidosDesdeVerificacionCR_(v) — función pura (se prueba en Node, sin hojas).
+ * Cuentas cuyo Ascenso o Ascenso de clan YA se efectuó en la corrida `v` (lo que devuelve _verificarCambioRangoDesdeRegistros_()): las propuestas «Realizado» (`aplicadas`) y los cambios sin propuesta (`excepcionales`).
+ * Una propuesta «Planificado» no cuenta (todavía no ocurrió) y «Elegible Admin» tampoco (solo se propone). Devuelve { <Tag sin # en mayúsculas>: { tipo, rango, rango2, clan, clanTag, fechaTxt, comentario, deCorrida } }.
+ * `rango` es el rango ANTES del cambio y `clan` el del registro: con ellos se evalúa a la cuenta contra los requisitos que le tocaban, no contra los del rango nuevo.
+ */
+function _ascendidosDesdeVerificacionCR_(v) {
+  var mapa = {};
+  if (!v || !v.hayCorrida) return mapa;
+  function agregar(lista, deCorrida) {
+    (lista || []).forEach(function (x) {
+      if (!x || !x.tag || (x.tipo !== 'Ascenso' && x.tipo !== 'Ascenso de clan')) return;
+      var clave = cleanTag(x.tag);
+      if (!clave || mapa[clave]) return;
+      mapa[clave] = { tipo: x.tipo, rango: x.rango || '', rango2: x.rango2 || '', clan: x.clan || '', clanTag: x.clanTag || '', fechaTxt: x.fechaTxt || '', comentario: x.comentario || '', deCorrida: deCorrida };
+    });
+  }
+  agregar(v.aplicadas, true);
+  agregar(v.excepcionales, false);
+  return mapa;
+}
+
+/**
+ * _leerAscendidosDeCorridaCR_(parId) — solo lee. Cuentas ya ascendidas en la corrida del par `parId` (id de la fila de Ascenso de CR_Lista), con _ascendidosDesdeVerificacionCR_().
+ * Lo usan _calcularPropuestasCambioRango() (no vuelve a proponerles Ascenso) y _evaluarCambioRango_() (los documentos de calificados y no calificados indican que su ascenso ya se efectuó).
+ * Si falla algo registra el motivo y devuelve {} (se evalúa como antes), sin detener el cálculo.
+ */
+function _leerAscendidosDeCorridaCR_(parId) {
+  try {
+    if (!String(parId || '').trim()) return {};
+    var prep = _prepararVerificacionCR_(parId);
+    return _ascendidosDesdeVerificacionCR_(_verificarCambioRangoDesdeRegistros_(prep.registros, _claveDiaLimaCR_, prep.opciones));
+  } catch (e) {
+    Logger.log('[CambioRango] No se pudo leer quiénes ya fueron ascendidos en la corrida ' + parId + ': ' + e.message);
+    return {};
+  }
 }
 
 /**
@@ -1789,7 +1828,7 @@ function _verificarCambioRangoDesdeRegistros_(registros, claveDia, opciones) {
 
   var diaCorrida = corrida.diaTxt.split('/').reverse().join('-'); // 'aaaa-mm-dd'
   function item(r, dia) {
-    return { tag: r.tag, nombre: r.nombre, clan: r.clan, clanTag: r.clanTag || '', tipo: r.tipo, rango: r.rango, rango2: r.rango2, fechaTxt: dia.split('-').reverse().join('/') }; // 6-nov-2026 (tanda 7b-1): clanTag aditivo, para buscar el Min_G por Tag
+    return { tag: r.tag, nombre: r.nombre, clan: r.clan, clanTag: r.clanTag || '', tipo: r.tipo, rango: r.rango, rango2: r.rango2, comentario: r.comentario || '', fechaTxt: dia.split('-').reverse().join('/') }; // 6-nov-2026 (tanda 7b-1): clanTag aditivo, para buscar el Min_G por Tag
   }
   function describir(x) {
     return x.tipo + ((x.rango && x.rango2) ? ' de ' + x.rango + ' a ' + x.rango2 : '');

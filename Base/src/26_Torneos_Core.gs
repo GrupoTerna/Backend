@@ -3956,6 +3956,8 @@ function _calcularPropuestasCambioRango(idAscenso, idDescenso) {
   // 4-oct-2026, P2: ventanas de Historial_I/S, leidas una sola vez por corrida.
   var ventanasHist = _ventanasHistorialParaDescensoCR_();
 
+  // §PF696 (8-dic-2026, indicación de la usuaria): quien ya fue ascendido en esta corrida no vuelve a recibir una propuesta de Ascenso (con el rango nuevo se le evaluaría como a otro rango).
+  var ascendidosCR = _leerAscendidosDeCorridaCR_(filaAscenso.idFila || idAscenso);
   // §PF696: con el adelanto del domingo de coliseo, solo entra al Ascenso quien ya hizo sus 4 ataques de ese domingo (mismo dato que usa _getAscensoPorTag_()).
   var guerraHoyCR = adelantoAsc ? _getDatosGuerraParaControl(ctxReal, ctxReal.temporada) : null;
   function yaHizoLos4DelDomingoCR(tag) {
@@ -4065,7 +4067,7 @@ function _calcularPropuestasCambioRango(idAscenso, idDescenso) {
 
     // --- Ascenso: Miembro/Veterano generan propuesta real; Colíder solo
     // "elegible para administración" (sin generar ascenso de rango) ---
-    if (bloqueAsc && (!adelantoAsc || yaHizoLos4DelDomingoCR(tag))) {
+    if (bloqueAsc && !ascendidosCR[cleanTag(tag)] && (!adelantoAsc || yaHizoLos4DelDomingoCR(tag))) {
       var reqMinCRAsc  = bloqueAsc.minCR[rolKey];
       var reqAtaquesAsc = bloqueAsc.ataques[rolKey];
       // §PF696 (indicación de la usuaria, 8-dic-2026): el Ascenso lleva el mismo filtro de presencia que el Descenso y que la columna «Ascenso» de Control y Control_2 (_getAscensoPorTag_()):

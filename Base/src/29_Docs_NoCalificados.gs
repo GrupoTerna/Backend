@@ -48,7 +48,9 @@ var NC_VEREDICTO = {
   ELEGIBLE:  'Elegible para administración',
   MANTENER:  'Mantener rango',
   DESCENSO:  'Descenso',
-  EXPULSION: 'Expulsión'
+  EXPULSION: 'Expulsión',
+  ASCENDIDO: 'Ascenso ya efectuado',   // 8-dic-2026: ya fue ascendido en esta corrida y cumplía; no se pide otro
+  EXCEPCION: 'Ascenso por excepción'    // 8-dic-2026: ya fue ascendido en esta corrida sin cumplir los requisitos
 };
 
 // ----- Parte 1: funciones que se corren a mano -----
@@ -554,14 +556,16 @@ function _requisitosCambioRango_(par, minGPorNombreClan, opciones) {
     requisitos.push(b.clan + ' — Min_G (umbral de expulsión, sobre medallas promedio): ' +
       (minGPorNombreClan[b.clan] !== undefined ? minGPorNombreClan[b.clan] : CFG.MIN_G_DEFAULT) + ' (se rebaja al 75 % en las semanas con domingo opcional).'); // clan-por-nombre-ok: texto de requisitos, el mapa ya venía por nombre
   });
-  requisitos.push('Descenso: solo cuentan las semanas completas de cada jugador (con fila el primer día de ' +
-    'guerra); si ninguna cuenta, no se evalúa el Descenso y queda en Mantener rango. Ascenso: todas las semanas evaluadas.');
+  requisitos.push('Ascenso y Descenso: solo cuentan las semanas completas de cada jugador (no las reconstruidas sin actividad, ' +
+    'las anteriores a su ingreso ni las de cuando no estaba en Terna) y el promedio se divide entre las semanas contadas; ' +
+    'si ninguna cuenta, no se evalúa y queda en Mantener rango.');
   if (opciones.reglasVeredicto) {
     requisitos.push('Veredictos: ASCENSO si cumple los requisitos de Ascenso; MANTENER RANGO si supera ' +
       'los de Descenso pero no llega a los de Ascenso; DESCENSO si queda por debajo de los de Descenso ' +
       'pero alcanza Min_G; EXPULSIÓN si queda por debajo de Min_G. Se evalúan en ese orden y el primero ' +
       'que coincide es el veredicto. Un Colíder que cumple los requisitos de Ascenso no sube de rango: ' +
-      'queda marcado como elegible para administración.');
+      'queda marcado como elegible para administración. Quien ya fue ascendido en la corrida no pide otro ascenso: ' +
+      'figura como «Ascenso ya efectuado» (si cumplía) o «Ascenso por excepción» (si no cumplía, con sus cifras).');
   }
   return requisitos;
 }
@@ -646,14 +650,8 @@ function _evaluarCambioRango_(idAscenso, idDescenso) {
   var ventanasHist = _ventanasHistorialParaDescensoCR_();
   _medidorTermina_('Cambio de rango (evaluación): ventanas del historial', tMedR_);
 
-  var cachePromedios = {};
-  function promediosCache(tag, semanas, sufijoCache) {
-    var key = tag + '|' + sufijoCache;
-    if (!cachePromedios[key]) {
-      cachePromedios[key] = _getPromediosCRParaJugador(tag, semanas, ctxReal, (sufijoCache === 'A') ? porTagAscenso : porTagDescenso);
-    }
-    return cachePromedios[key];
-  }
+  // 8-dic-2026 (indicación de la usuaria): cuentas que ya fueron ascendidas en esta corrida; no piden otro ascenso (ver _ncVeredictoAscensoEfectuado_()).
+  var ascendidosCR = _leerAscendidosDeCorridaCR_(filaAscenso.idFila || idA);
 
   // 4-oct-2026: "Miembro activo" (consulta a la API) solo se pide si el requisito esta activo, y una
   // sola vez por jugador (mismo criterio que miembroVigenteCache() de _calcularPropuestasCambioRango()).
@@ -712,10 +710,12 @@ function _evaluarCambioRango_(idAscenso, idDescenso) {
 
     var tag = String(fila[DC.TAG - 1] || '').trim();
 
-    var promAsc  = bloqueAsc  ? promediosCache(tag, filaAscenso.semanas,  'A') : null;
     // 4-oct-2026 (Fase 14, aviso b): igual que _calcularPropuestasCambioRango(): el Descenso se evalua [→ Contexto_Base_Web.md §29B016]
     var fechaIngCelda = fila[DC.FECHA_ING - 1];
     var fechaIngreso = (fechaIngCelda instanceof Date && !isNaN(fechaIngCelda.getTime())) ? fechaIngCelda : null;
+    // §PF696 (8-dic-2026): el Ascenso lleva el mismo filtro de presencia que el Descenso y que admin (_calcularPropuestasCambioRango()); sin ninguna semana contada no se evalúa el Ascenso.
+    var blqAsc = bloqueAsc ? _bloqueDescensoDesdeSemanasCompletas((porTagAscenso[tag] || {}).semanasCompletas, fechaIngreso, tag, ventanasHist) : null;
+    var promAsc = blqAsc ? _getPromediosCRParaJugador(tag, filaAscenso.semanas, ctxReal, porTagAscenso, blqAsc) : null;
     var blqDesc = bloqueDesc ? _bloqueDescensoDesdeSemanasCompletas((porTagDescenso[tag] || {}).semanasCompletas, fechaIngreso, tag, ventanasHist) : null;
     var promDesc = blqDesc ? _getPromediosCRParaJugador(tag, filaDescenso.semanas, ctxReal, porTagDescenso, blqDesc) : null;
     var idxClanDoc = ordenClanesCR.indexOf(clan);
@@ -733,7 +733,17 @@ function _evaluarCambioRango_(idAscenso, idDescenso) {
 
     var tagClanFila = String(fila[DC.CLAN_TAG - 1] || '').trim().toUpperCase();
     var minGClan = (tagClanFila && minGPorTagClan[tagClanFila] !== undefined) ? minGPorTagClan[tagClanFila] : ((minGPorNombreClan[clan] !== undefined) ? minGPorNombreClan[clan] : CFG.MIN_G_DEFAULT);
-    var veredicto = _ncVeredictoCambioRango(rolKey, bloqueAsc, bloqueDesc, promAsc, promDesc, minGClan, ctxVeredicto);
+    var veredicto;
+    var yaAscendido = ascendidosCR[cleanTag(tag)] || null;
+    if (yaAscendido) {
+      // Ya fue ascendido: se evalúa contra los requisitos del rango y del clan que tenía ANTES del cambio (el Directorio ya muestra el rango nuevo).
+      var rolAntes = _rolDeRangoCR_(yaAscendido.rango) || rolKey;
+      var idxClanAntes = yaAscendido.clanTag ? CFG.TERNA_TAGS.indexOf(yaAscendido.clanTag) : -1; // porClan sigue el orden de CFG.TERNA_TAGS
+      var bloqueAntes = (idxClanAntes >= 0 && filaAscenso.porClan[idxClanAntes]) ? filaAscenso.porClan[idxClanAntes] : bloqueAsc;
+      veredicto = _ncVeredictoAscensoEfectuado_(yaAscendido, rolAntes, bloqueAntes, filaAscenso, promAsc, ctxVeredicto);
+    } else {
+      veredicto = _ncVeredictoCambioRango(rolKey, bloqueAsc, bloqueDesc, promAsc, promDesc, minGClan, ctxVeredicto);
+    }
 
     evaluados.push({
       nombre: String(fila[DC.NOMBRE - 1] || ''),
@@ -810,7 +820,7 @@ function _filasEvaluadosCambioRango_(lista) {
  * _conteoVeredictosTexto_(lista) — función pura. «Ascenso: 5 | Elegible para administración: 1», en el orden fijo de NC_VEREDICTO y sin los que no tienen ninguna cuenta.
  */
 function _conteoVeredictosTexto_(lista) {
-  var orden = [NC_VEREDICTO.ASCENSO, NC_VEREDICTO.ELEGIBLE, NC_VEREDICTO.MANTENER, NC_VEREDICTO.DESCENSO, NC_VEREDICTO.EXPULSION];
+  var orden = [NC_VEREDICTO.ASCENSO, NC_VEREDICTO.ASCENDIDO, NC_VEREDICTO.ELEGIBLE, NC_VEREDICTO.MANTENER, NC_VEREDICTO.DESCENSO, NC_VEREDICTO.EXPULSION, NC_VEREDICTO.EXCEPCION];
   var conteo = {};
   (lista || []).forEach(function (e) { conteo[e.veredicto] = (conteo[e.veredicto] || 0) + 1; });
   var partes = [];
@@ -921,6 +931,44 @@ function _ncVeredictoCambioRango(rolKey, bloqueAsc, bloqueDesc, promAsc, promDes
         ? ' — ' + _ncTextoRequisitoVsReal(bloqueDesc.minCR[rolKey], bloqueDesc.ataques[rolKey], promDesc)
         : '') +
       '. Medallas promedio ' + _ncFmtNum(fame) + ', alcanza Min_G (' + minGClan + notaMinG + '), así que no corresponde expulsión.'
+  };
+}
+
+/**
+ * _ncVeredictoAscensoEfectuado_(ascenso, rolKey, bloque, filaAscenso, prom, ctx) — 8-dic-2026 (indicación de la usuaria).
+ * Veredicto de una cuenta cuyo Ascenso (o Ascenso de clan) YA se efectuó en la corrida: no se le pide otro ascenso. `ascenso` es lo de _ascendidosDesdeVerificacionCR_(); `rolKey` y `bloque` son los del rango y
+ * el clan que tenía ANTES del cambio; `prom` son sus promedios con el filtro de presencia (null si ninguna semana cuenta); `ctx` es el de _ncVeredictoCambioRango() (wspG, miembroVigente).
+ *  - Cumplía los requisitos de Ascenso: «Ascenso ya efectuado», cumpleAscenso true (va en calificados), con la fecha, el cambio y sus cifras.
+ *  - No los cumplía (o no tuvo ninguna semana contada): «Ascenso por excepción», cumpleAscenso false (va en no calificados), con la fecha, el cambio, qué requisitos no cumplía y sus cifras. Los motivos de la excepción
+ *    (ser admin, ayudar en el clan, ataques completos toda la temporada, faltarle poco para el requisito) no se registran por cuenta; si el historial trae un comentario, se muestra.
+ */
+function _ncVeredictoAscensoEfectuado_(ascenso, rolKey, bloque, filaAscenso, prom, ctx) {
+  ctx = ctx || {};
+  var cambio = ascenso.fechaTxt ? ' el ' + ascenso.fechaTxt : '';
+  var queCambio = (ascenso.rango && ascenso.rango2) ? ' (' + ascenso.rango + ' → ' + ascenso.rango2 + ')'
+    : (ascenso.tipo === 'Ascenso de clan' ? ' (ascenso de clan' + (ascenso.rango ? ', ' + ascenso.rango : '') + ')' : '');
+  var comentario = ascenso.comentario ? ' Comentario del historial: «' + ascenso.comentario + '».' : '';
+  var glob = { barcos: filaAscenso.barcos, miembroActivo: filaAscenso.miembroActivo, whatsapp: filaAscenso.whatsapp };
+  if (!bloque || !prom) {
+    return {
+      veredicto: NC_VEREDICTO.EXCEPCION, cumpleAscenso: false,
+      detalle: 'Ascenso por excepción: su ascenso ya se efectuó' + cambio + queCambio + ', por lo que no se pide otro. No hay cifras que comparar: ninguna de sus semanas cuenta para esta corrida (ingreso posterior, sin actividad o sin datos).' + comentario
+    };
+  }
+  var mv = (glob.miembroActivo && glob.miembroActivo.activo && ctx.miembroVigente) ? ctx.miembroVigente() : false;
+  var cumple = _cumpleRequisitoCR(bloque.minCR[rolKey], bloque.ataques[rolKey], glob.barcos, glob.miembroActivo, glob.whatsapp, prom, mv, ctx.wspG || '');
+  var cifras = _ncTextoRequisitoVsReal(bloque.minCR[rolKey], bloque.ataques[rolKey], prom);
+  if (cumple) {
+    return {
+      veredicto: NC_VEREDICTO.ASCENDIDO, cumpleAscenso: true,
+      detalle: 'Su ascenso ya se efectuó' + cambio + queCambio + ': no se pide otro. Cumplía Ascenso — ' + cifras + '.' + comentario
+    };
+  }
+  var incumple = _requisitosIncumplidosCR_(bloque, rolKey, glob, prom, mv, ctx.wspG || '');
+  return {
+    veredicto: NC_VEREDICTO.EXCEPCION, cumpleAscenso: false,
+    detalle: 'Ascenso por excepción: su ascenso ya se efectuó' + cambio + queCambio + ' sin cumplir los requisitos de Ascenso' +
+      (incumple.length ? ' (no cumplía: ' + incumple.join('; ') + ')' : '') + '. Sus cifras — ' + cifras + '.' + comentario
   };
 }
 
