@@ -1458,27 +1458,29 @@ function _leerCambiosDeCorridaCR_(parId) {
 }
 
 /**
- * _anotarMotivosAtaquesCompletosCR_(sh, nuevosRegistros, dirData) — escribe en Comentario de Historial_A/D «Motivo de la excepción: ataques completos de toda la temporada (…)» en los Ascensos sin propuesta que no cumplían
- * los requisitos de su corrida y hicieron todos los ataques. Revisa los registros nuevos (antes de escribirse) y las filas ya escritas de los últimos 3 días que aún no lo tengan. Nunca detiene la actualización. [→ Contexto_Base_Web.md §PF696]
+ * _anotarMotivosAtaquesCompletosCR_(sh, nuevosRegistros, dirData) — escribe en Comentario de Historial_A/D «Motivo de la excepción: …» en los Ascensos sin propuesta que no cumplían los requisitos de su corrida:
+ * «ataques completos de toda la temporada (…)» y «es admin al momento del registro». Lo de admin se toma del Directorio SOLO al crear el registro (nunca en filas ya escritas) y no se actualiza después.
+ * Revisa los registros nuevos (antes de escribirse) y, solo para los ataques completos, las filas de los últimos 3 días que aún no lo tengan. Nunca detiene la actualización. [→ Contexto_Base_Web.md §PF696]
  */
 function _anotarMotivosAtaquesCompletosCR_(sh, nuevosRegistros, dirData) {
   try {
     var marca = 'ataques completos de toda la temporada';
+    var marcaAdmin = 'es admin al momento del registro';
     var limiteMs = Date.now() - 3 * 86400000;
     var candidatos = [];
-    function considerar(f, guardar) {
+    function considerar(f, guardar, esNuevo) {
       var tipo = String(f[ASC.TIPO - 1] || '').trim();
       var fecha = f[ASC.FECHA - 1];
       if ((tipo !== 'Ascenso' && tipo !== 'Ascenso de clan') || String(f[ASC.ESTADO_PROPUESTA - 1] || '').trim()) return;
       if (!(fecha instanceof Date) || fecha.getTime() < limiteMs) return;
       var comentario = String(f[ASC.COMENTARIO - 1] || '');
-      if (comentario.indexOf(marca) >= 0) return;
+      if (comentario.indexOf(marca) >= 0 || comentario.indexOf(marcaAdmin) >= 0) return;
       candidatos.push({ tag: String(f[ASC.TAG - 1] || '').trim(), rango: String(f[ASC.RANGO - 1] || '').trim(), clanTag: String(f[ASC.CLAN_TAG - 1] || '').trim(),
-        dia: _claveDiaLimaCR_(fecha.getTime()), comentario: comentario, guardar: guardar });
+        dia: _claveDiaLimaCR_(fecha.getTime()), comentario: comentario, guardar: guardar, esNuevo: esNuevo });
     }
-    (nuevosRegistros || []).forEach(function (reg) { considerar(reg, function (texto) { reg[ASC.COMENTARIO - 1] = texto; }); });
+    (nuevosRegistros || []).forEach(function (reg) { considerar(reg, function (texto) { reg[ASC.COMENTARIO - 1] = texto; }, true); });
     if (sh.getLastRow() >= 2) {
-      _leerFilasAscensosHoja_(sh).forEach(function (f, i) { considerar(f, function (texto) { sh.getRange(i + 2, ASC.COMENTARIO).setValue(texto); }); });
+      _leerFilasAscensosHoja_(sh).forEach(function (f, i) { considerar(f, function (texto) { sh.getRange(i + 2, ASC.COMENTARIO).setValue(texto); }, false); });
     }
     if (!candidatos.length) return 0;
 
@@ -1494,8 +1496,7 @@ function _anotarMotivosAtaquesCompletosCR_(sh, nuevosRegistros, dirData) {
       if (!parId) return;
       if (!(parId in cache)) {
         var fila = _getFilaCRListaPorId(parId);
-        var semanasTemp = fila ? _semanasTemporadaCompletaCR_(fila.semanas) : 0;
-        cache[parId] = semanasTemp ? { fila: fila, semanasTemporada: semanasTemp, porTag: _getTrofeosYAtaquesSemanalesPorTag(fila.semanas, ctxReal, true, true) } : null;
+        cache[parId] = fila ? { fila: fila, semanasTemporada: _semanasTemporadaCompletaCR_(fila.semanas), porTag: _getTrofeosYAtaquesSemanalesPorTag(fila.semanas, ctxReal, true, true) } : null;
       }
       var info = cache[parId];
       if (!info) return;
@@ -1507,14 +1508,18 @@ function _anotarMotivosAtaquesCompletosCR_(sh, nuevosRegistros, dirData) {
       var fechaIngreso = (celdaIng instanceof Date && !isNaN(celdaIng.getTime())) ? celdaIng : null;
       var blq = _bloqueDescensoDesdeSemanasCompletas((info.porTag[c.tag] || {}).semanasCompletas, fechaIngreso, c.tag, ventanasHist);
       var prom = blq ? _getPromediosCRParaJugador(c.tag, info.fila.semanas, ctxReal, info.porTag, blq) : null;
-      var motivo = _ncMotivoAtaquesCompletos_(prom, info.semanasTemporada);
-      if (!motivo) return;
-      var miembroVigente = info.fila.miembroActivo.activo ? _esMiembroVigenteEnClanesFamilia(c.tag) : false;
-      if (_cumpleRequisitoCR(bloque.minCR[rolKey], bloque.ataques[rolKey], info.fila.barcos, info.fila.miembroActivo, info.fila.whatsapp, prom, miembroVigente, wspPorTag[cleanTag(c.tag)] || '')) return; // cumplía: no es excepción
-      c.guardar((c.comentario ? c.comentario + ' | ' : '') + 'Motivo de la excepción: ' + motivo + '.');
+      var motivos = [];
+      var ataques = _ncMotivoAtaquesCompletos_(prom, info.semanasTemporada);
+      if (ataques) motivos.push(ataques);
+      if (c.esNuevo && dirFila && _esAdminEnDirectorioCR(dirFila[DC.ADMIN - 1])) motivos.push(marcaAdmin);
+      if (!motivos.length) return;
+      var miembroVigente = (prom && info.fila.miembroActivo.activo) ? _esMiembroVigenteEnClanesFamilia(c.tag) : false;
+      // Sin ninguna semana contada también es excepción (igual que en los documentos).
+      if (prom && _cumpleRequisitoCR(bloque.minCR[rolKey], bloque.ataques[rolKey], info.fila.barcos, info.fila.miembroActivo, info.fila.whatsapp, prom, miembroVigente, wspPorTag[cleanTag(c.tag)] || '')) return; // cumplía: no es excepción
+      c.guardar((c.comentario ? c.comentario + ' | ' : '') + 'Motivo de la excepción: ' + motivos.join('; ') + '.');
       anotados++;
     });
-    if (anotados) Logger.log('[Ascensos] Motivo «' + marca + '» anotado en ' + anotados + ' ascenso(s) por excepción.');
+    if (anotados) Logger.log('[Ascensos] Motivo de la excepción anotado en ' + anotados + ' ascenso(s).');
     return anotados;
   } catch (e) {
     Logger.log('[Ascensos] No se pudo anotar el motivo de las excepciones: ' + e.message);

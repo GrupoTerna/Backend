@@ -105,4 +105,32 @@ assert.ok(!/promediosCache/.test(cuerpoEv), 'sin caché de promedios sin filtro'
 r = sandbox._ncVeredictoAscensoEfectuado_(Object.assign({}, asc, { comentario: 'Motivo de la excepción: ataques completos de toda la temporada (64 de 64).' }), 'miembro', bloque, fila, pa(64, 0, 0, 4), { semanasTemporada: 4 });
 assert.strictEqual(r.detalle.split('ataques completos de toda la temporada').length, 2);
 
+// ===== 4) Motivo escrito en Historial_A/D (con funciones falsas) =====
+{
+const ASC={TAG:2,FECHA:8,CLAN_TAG:10,RANGO:13,TIPO:15,COMENTARIO:17,ESTADO_PROPUESTA:18};
+let cumple=false; const hoja=[]; const escrito={};
+const mk=(tag,com)=>{const f=Array(24).fill('');f[1]=tag;f[7]=vm.runInContext('new Date()',sb);f[9]='#C1';f[12]='Miembro';f[14]='Ascenso';f[16]=com;return f};
+const sb={_esAdminEnDirectorioCR:v=>v==='Sí',Logger:{log(m){if(/No se pudo/.test(m))throw new Error(m)}},ASC,DC:{TAG:1,WSP_G:2,FECHA_ING:3,ADMIN:4},CFG:{TERNA_TAGS:['#C1']},cleanTag:t=>String(t).replace('#',''),
+ _leerFilasAscensosHoja_:()=>hoja,_claveDiaLimaCR_:()=>'2026-12-08',_leerParesCRListaParaHistorial_:()=>[{idAscenso:'A_40',dia:'2026-12-07'}],
+ _ventanasHistorialParaDescensoCR_:()=>({}),_getCtx:()=>({}),_getFilaCRListaPorId:()=>({semanas:[1],porClan:[{minCR:{},ataques:{}}],miembroActivo:{activo:false}}),
+ _semanasTemporadaCompletaCR_:()=>5,_getTrofeosYAtaquesSemanalesPorTag:()=>({}),_rolDeRangoCR_:()=>'miembro',_bloqueDescensoDesdeSemanasCompletas:()=>({}),
+ _getPromediosCRParaJugador:()=>({}),_ncMotivoAtaquesCompletos_:()=>'ataques completos de toda la temporada (80 de 80)',_cumpleRequisitoCR:()=>cumple,_esMiembroVigenteEnClanesFamilia:()=>true};
+vm.createContext(sb);['_inicioVentanaCR_','_anotarMotivosAtaquesCompletosCR_'].forEach(n=>vm.runInContext(extraer(SRC.c24,n),sb));
+const sh={getLastRow:()=>hoja.length+1,getRange:(r,c)=>({setValue:v=>{escrito[r]=v;hoja[r-2][c-1]=v}})};
+hoja.push(mk('#A','Ascenso de Miembro a Veterano'));const nuevo=mk('#B','Base');
+assert.strictEqual(sb._anotarMotivosAtaquesCompletosCR_(sh,[nuevo],[]),2);
+assert(/^Base \| Motivo de la excepción: ataques completos.*\(80 de 80\)\.$/.test(nuevo[16]));assert(/80 de 80/.test(escrito[2]));
+assert.strictEqual(sb._anotarMotivosAtaquesCompletosCR_(sh,[],[]),0,'no se repite');
+cumple=true;assert.strictEqual(sb._anotarMotivosAtaquesCompletosCR_(sh,[mk('#C','x')],[]),0,'si cumplía no es excepción');
+// Admin: solo se anota al crear el registro, con o sin ataques completos; nunca en filas ya escritas.
+cumple=false; const dir=[['#D','','','Sí']];
+const nd=mk('#D','Base'); assert.strictEqual(sb._anotarMotivosAtaquesCompletosCR_(sh,[nd],dir),1);
+assert(/\(80 de 80\); es admin al momento del registro\.$/.test(nd[16]),nd[16]);
+sb._ncMotivoAtaquesCompletos_=()=>'';
+const nd2=mk('#D','Base'); sb._anotarMotivosAtaquesCompletosCR_(sh,[nd2],dir);
+assert.strictEqual(nd2[16],'Base | Motivo de la excepción: es admin al momento del registro.');
+hoja.length=0; hoja.push(mk('#D','vieja')); assert.strictEqual(sb._anotarMotivosAtaquesCompletosCR_(sh,[],dir),0,'fila ya escrita: no se agrega admin');
+cumple=true; assert.strictEqual(sb._anotarMotivosAtaquesCompletosCR_(sh,[mk('#D','x')],dir),0,'si cumplía no es excepción');
+}
+
 console.log('OK: prueba_cambio_rango_ascendidos.js (PF696)');
