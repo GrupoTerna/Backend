@@ -138,6 +138,8 @@ function actualizarControl2() {
 
   var fixedRows = [];
   var gridRows = [];
+  var fondoAtaRows = []; // §PF689: gris en la semana de un clan que ya cruzó la meta
+  var cruzoPorClan = _c2ClanesCruzadosPorSemana_(ctx);
   var tagClanRows = []; // 6-nov-2026 (tanda 7): Clan_Tag de cada fila, en la columna CC2.CLAN_TAG (al final)
   var estadoRows = [];  // 17-nov-2026 (tanda 13a): Estado de cada fila, en la columna CC2.ESTADO (al final, junto a Clan_Tag)
   var numFila = 0;
@@ -194,6 +196,7 @@ function actualizarControl2() {
       };
 
       var gridFila = _calcularGridControl2_(gdFila, ctx, numSemanasTemporada, correccionDeSemana, minGFila);
+      fondoAtaRows.push(_c2FondosAtaques_(gridFila, gdFila, cruzoPorClan[clanTagFila]));
 
       numFila++;
       fixedRows.push([
@@ -241,6 +244,9 @@ function actualizarControl2() {
 
   if (gridRows.length > 0) {
     sh.getRange(4, COL_INICIO_GRID2 + OFF2.ATA_TOTAL, gridRows.length, 1).setNumberFormat('#,##0');
+    // §PF689: se limpia todo el bloque semanal de Ataques antes de pintar, para no arrastrar grises de otra temporada. El azul de 16 es formato condicional y va por encima.
+    sh.getRange(4, COL_INICIO_GRID2 + OFF2.ATA, sh.getMaxRows() - 3, 5).setBackground(null);
+    sh.getRange(4, COL_INICIO_GRID2 + OFF2.ATA, fondoAtaRows.length, 5).setBackgrounds(fondoAtaRows);
     sh.getRange(4, COL_INICIO_GRID2 + OFF2.ATA_PCT,   gridRows.length, 1).setNumberFormat('0%');
     sh.getRange(4, COL_INICIO_GRID2 + OFF2.PUN_PROM,  gridRows.length, 1).setNumberFormat('#,##0');
     sh.getRange(4, COL_INICIO_GRID2 + OFF2.PUN_PCT,   gridRows.length, 1).setNumberFormat('0%');
@@ -452,6 +458,39 @@ function _aplicarFmtCondicionalControl2(sh, numJugadores) {
 }
 
 // ----- Control2: armado de la cuadrícula de una fila (lo usa actualizarControl2) -----
+
+/**
+ * _c2ClanesCruzadosPorSemana_(ctx) [→ Contexto_Base_Web.md §PF689]
+ * { clanTag: [sem1..sem5] }: true si ese clan ya había cruzado la meta al empezar el domingo de esa semana (mismo criterio que la hoja Control).
+ */
+function _c2ClanesCruzadosPorSemana_(ctx) {
+  var res = {};
+  for (var t = 0; t < CFG.TERNA_TAGS.length; t++) {
+    var semanas = [];
+    for (var sem = 0; sem < 5; sem++) {
+      var pIdxDom = sem * 7 + 6;
+      semanas.push(pIdxDom <= ctx.periodIndex && _clanYaCruzoMetaEnPeriodo(CFG.TERNA_TAGS[t], pIdxDom, ctx.temporada, true));
+    }
+    res[CFG.TERNA_TAGS[t]] = semanas;
+  }
+  return res;
+}
+
+/**
+ * _c2FondosAtaques_(gridFila, gd, cruzo) [→ Contexto_Base_Web.md §PF689]
+ * Fondos de las 5 columnas semanales de Ataques de una fila: gris (ATAQUE_OPC) si el clan cruzó esa semana y el jugador hizo los 12 ataques
+ * de jueves a sábado (total menos lo del domingo) sin llegar a 16; null en el resto (incompleto de verdad, completo o sin datos).
+ */
+function _c2FondosAtaques_(gridFila, gd, cruzo) {
+  var fondos = [];
+  for (var sem = 0; sem < 5; sem++) {
+    var total = gridFila[OFF2.ATA + sem];
+    var domingo = (gd && gd[sem] && gd[sem].dia_3) ? Number(gd[sem].dia_3.ataques) || 0 : 0;
+    var cumplio = !!(cruzo && cruzo[sem]) && total !== '' && total < 16 && total - domingo >= 12;
+    fondos.push(cumplio ? CFG.COLORES.ATAQUE_OPC : null);
+  }
+  return fondos;
+}
 
 /**
  * _calcularGridControl2_(gd, ctx, numSemanasTemporada, correccionDeSemana, minG)
