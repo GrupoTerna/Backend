@@ -36,7 +36,7 @@ AVISO PARA CUALQUIER IA O PERSONA QUE EDITE ESTE PROYECTO:
    y es más difícil de manejar en archivos largos.
 */
 
-/* CÓDIGO CONSOLIDADO GENERADO EL 07/12/2026 22:00:28 */
+/* CÓDIGO CONSOLIDADO GENERADO EL 07/12/2026 22:28:58 */
 
 
 
@@ -47883,7 +47883,7 @@ function actualizarControl2() {
     var pOv = clavesOverlay[co].split('|'); // temporada | semana | clantag | tag
     if (pOv.length !== 4 || pOv[0] !== String(ctx.temporada) || !pOv[2] || CFG.TERNA_TAGS.indexOf(pOv[2]) < 0) continue;
     var eOv = overlayCrudo[clavesOverlay[co]];
-    if (!(Number(eOv.ataquesSemana) > 0 || Number(eOv.fame) > 0 || Number(eOv.barcos) > 0)) continue; // una corrección en ceros no abre una fila
+    if (!_c2CorreccionConDatos_(eOv)) continue; // una corrección en ceros no abre una fila
     if (!clanesOverlayPorTag[pOv[3]]) clanesOverlayPorTag[pOv[3]] = {};
     clanesOverlayPorTag[pOv[3]][pOv[2]] = true;
   }
@@ -48214,6 +48214,15 @@ function _aplicarFmtCondicionalControl2(sh, numJugadores) {
 // ----- Control2: armado de la cuadrícula de una fila (lo usa actualizarControl2) -----
 
 /**
+ * _c2CorreccionConDatos_(c) [→ Contexto_Base_Web.md §PF693]
+ * true si la corrección de RoyaleAPI de una semana trae algo distinto de cero (ataques, medallas o barcos). Una corrección en ceros no abre una fila (tanda 13a)
+ * ni marca la semana como presente (PF693): Correcciones_Guerra.csv guarda ceros de semanas en que la cuenta no estaba en ese clan.
+ */
+function _c2CorreccionConDatos_(c) {
+  return !!c && (Number(c.ataquesSemana) > 0 || Number(c.fame) > 0 || Number(c.barcos) > 0);
+}
+
+/**
  * _c2FondosAtaques_(gridFila, gd, cruzo) [→ Contexto_Base_Web.md §PF689]
  * Fondos de las 5 columnas semanales de Ataques de una fila: gris (ATAQUE_OPC) si el clan cruzó esa semana y el jugador hizo los 12 ataques
  * de jueves a sábado (total menos lo del domingo) sin llegar a 16; null en el resto (incompleto de verdad, completo o sin datos).
@@ -48265,7 +48274,8 @@ function _calcularGridControl2_(gd, ctx, numSemanasTemporada, correccionDeSemana
     var correccionSem = correccionDeSemana(sem);
 
     // FIX (24-ago-2026, pedido usuario): si esta semana NO hay ningún día [→ Contexto_Base_Web.md §23B010]
-    var estuvoPresenteEstaSemana = ataquesArr.length > 0 || !!correccionSem;
+    // PF693 (8-dic-2026): una corrección toda en ceros (0 ataques, 0 medallas, 0 barcos) no prueba que estuvo; sin días de Guerra la semana queda vacía, como en Control.
+    var estuvoPresenteEstaSemana = ataquesArr.length > 0 || _c2CorreccionConDatos_(correccionSem);
     if (!estuvoPresenteEstaSemana) continue; // sin datos = no estuvo, queda en blanco
 
     var tsxAta   = ataquesArr.length  ? ataquesArr.reduce(function(a,b){return a+b;},0)  : 0;
