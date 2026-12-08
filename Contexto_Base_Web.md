@@ -12953,3 +12953,12 @@ Corrige `§PF644` punto 4 y la nota «quien solo tiene usuario vuelve a salir en
 5. **No se cambió.** Web y admin siguen sin proponer hasta que terminen todas las semanas; los colores y «Prom»/«%» de Control y Control_2 tampoco se tocaron.
 6. **Verificación.** `validar_proyecto_gs.js Base` OK y simulación en Node con datos inventados (sábado y domingo de coliseo, domingo de otra semana, corrida terminada). Sin probar en Apps Script real.
 
+### PF695 — Control y Control_2 calculan «%» de ataques y medallas como Cambio de rango; expulsión con rebaja por domingo opcional (7-dic-2026, Lima; pedido de la usuaria; `Base`: `22_ControlCalendario.gs` (`_semanaCR_()`, `_agregadosTemporadaCR_()`, `_minimosCRDeFila_()`, `_filaAscensoVigenteCR_()`), `23_Control2_GuerraSemanal.gs`, `29_Docs_NoCalificados.gs` (`_fameContableCR_()`, `_alcanzaMinGCR_()`), `24_Historial_Ascensos.gs`, `02_Setup_Hojas.gs` (notas))
+
+1. **Reemplaza las fórmulas de `§PF690` y `§PF691`** (se quitaron `_pctAtaquesTemporada_()` y `_ataquesEnDomingoOpc_()`).
+2. **Mínimos.** Los de Ascenso de la corrida vigente de `CR_Lista`, por clan de la fila y rango actual. Sin corrida, en el Líder o con el requisito inactivo: 16 ataques y `Min_G`. Se usan también al mostrar una temporada anterior.
+3. **Cálculo.** Lo hecho en un domingo opcional no cuenta, sus 4 ataques se dan por cumplidos y las medallas exigidas bajan al 75 % esa semana. Solo hay exoneración si existe registro del domingo. «Prom» excluye las medallas de ese día. Las columnas Total y Tₛ no cambian.
+4. **Expulsión.** `Min_G` se compara con la misma rebaja, en el veredicto de los documentos y en la explicación de bajas que muestra admin.
+5. **No se cambió.** Las semanas que cuentan en las hojas (solo las que tienen dato), los colores, y la cuadrícula de la web `_getControlActivosGridPorTemporada()` (`38_Web_Endpoints.gs`), que sigue con 16 ataques y `Min_G`.
+6. **Verificación.** `validar_proyecto_gs.js Base` OK y simulación en Node (4-4-4-0 y 4-4-0-4 cruzadas, semana normal, `Min_G` con y sin cruce). Sin probar en Apps Script real.
+
