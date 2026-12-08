@@ -48,7 +48,7 @@ const s = ctx._semanaCR_(mapa['#FALLA'][0], false);
 assert.deepStrictEqual([s.ataques, s.ataquesOpc, s.exentos, s.fameOpc], [14, 2, 4, 400]);
 
 // Índice de decisiones: solo cuenta «Justificado».
-const fila = (tipo, tag, dec) => [tipo, tag, '', '', '#C', 40, 2, 'Sábado', '', 0, dec, '', '', ''];
+const fila = (tipo, tag, dec) => [1, tipo, tag, '', '', '#C', 40, 2, 'Sábado', '', 0, dec, '', '', ''];
 const idx = ctx._juIndexarDecisiones_([fila('Falta', '#A', 'Justificado'), fila('Falta', '#B', 'Incumplimiento'), fila('Sin celular', '#C', 'Justificado')]);
 assert.deepStrictEqual(Object.keys(idx.dias['40']), ['#A']);
 assert.deepStrictEqual(Object.keys(idx.sinCelular), ['#C']);
