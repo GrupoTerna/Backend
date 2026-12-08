@@ -36,7 +36,7 @@ AVISO PARA CUALQUIER IA O PERSONA QUE EDITE ESTE PROYECTO:
    y es más difícil de manejar en archivos largos.
 */
 
-/* CÓDIGO CONSOLIDADO GENERADO EL 07/12/2026 23:09:59 */
+/* CÓDIGO CONSOLIDADO GENERADO EL 08/12/2026 00:03:16 */
 
 
 
@@ -5871,7 +5871,7 @@ function _definicionNotasColumnas_() {
     { col: 15, enc: 'Ataques pendientes',
       texto: 'Vale «Si» (sin tilde) solo en día de guerra y solo en la fila activa del jugador, cuando tiene menos de 4 ataques hoy (se toma el mayor entre la API y la hoja Guerra). En las demás filas y fuera de los días de guerra queda vacía.' },
     { col: 16, enc: 'Ascenso',
-      texto: '«Sí» o «No» según los requisitos de Ascenso de la corrida vigente de CR_Lista (los de Cambio de rango; en un Colíder, «Sí» es subir de clan o ser elegible para administración). Queda vacía en el Líder y mientras la corrida tenga semanas sin terminar, salvo el domingo de coliseo para quien ya hizo sus 4 ataques. Se repite igual en todas las filas del jugador.' },
+      texto: '«Sí» o «No» según los requisitos de Ascenso de Cambio de rango (en un Colíder, «Sí» es subir de clan o ser elegible para administración), sobre la temporada que muestra la hoja: con la corrida de esa temporada de CR_Lista o, si no tiene, con los criterios de la corrida vigente. Usa el mismo filtro de presencia de Cambio de rango: no cuentan las semanas reconstruidas sin actividad, anteriores al ingreso o de cuando no estaba en Terna, y el promedio se divide solo entre las semanas contadas. Queda vacía en el Líder, si no tiene ninguna semana contada y mientras la corrida tenga semanas sin terminar, salvo el domingo de coliseo para quien ya hizo sus 4 ataques. Se repite igual en todas las filas del jugador.' },
     { col: CONTROL_COL_CLAN_TAG, enc: 'Clan_Tag',
       texto: 'Tag del clan de esa fila. El clan se identifica por este Tag, no por el nombre.' },
     { col: CONTROL_COL_ESTADO, enc: 'Estado',
@@ -6481,9 +6481,9 @@ function _notasColumnasControlGrid_(defs) {
     }
   });
   lista.push({ col: INI + OFF.ATA_TOTAL, enc: 'Total', texto: 'Total de ataques de la temporada: suma de los totales semanales (Tₛ) de las semanas que ya tienen dato, hasta las semanas que tiene la temporada. Queda vacío si ninguna semana tiene dato.' + pie });
-  lista.push({ col: INI + OFF.ATA_PCT, enc: '%', texto: 'Porcentaje de ataques exigidos, como en Cambio de rango: mínimo semanal (los de Ascenso de la corrida vigente de CR_Lista para el clan de la fila y el rango de la cuenta; 16 si no hay) por cada semana con dato. En un domingo opcional (clan que ya cruzó la meta) lo atacado no cuenta y sus 4 ataques se dan por cumplidos. Tope de 100 %.' + pie });
-  lista.push({ col: INI + OFF.PUN_PROM, enc: 'Prom', texto: 'Promedio de medallas por semana con dato, como en Cambio de rango: las del domingo opcional no cuentan.' + pie });
-  lista.push({ col: INI + OFF.PUN_PCT, enc: '%', texto: 'Cumplimiento del mínimo de medallas, como en Cambio de rango: mínimo semanal (los de Ascenso de la corrida vigente de CR_Lista para el clan de la fila y el rango de la cuenta; Min_G si no hay), rebajado al 75 % en las semanas con domingo opcional. Las medallas de ese domingo no cuentan. Tope de 100 %.' + pie });
+  lista.push({ col: INI + OFF.ATA_PCT, enc: '%', texto: 'Porcentaje de ataques exigidos, como en Cambio de rango: mínimo semanal (los de Ascenso de la corrida de la temporada que muestra la hoja, o de la vigente si esa temporada no tiene, para el clan de la fila y el rango de la cuenta; 16 si no hay) por cada semana terminada: la semana en curso no cuenta, salvo el domingo de coliseo para quien ya hizo sus 4 ataques. En un domingo opcional (clan que ya cruzó la meta) lo atacado no cuenta y sus 4 ataques se dan por cumplidos. Tope de 100 %.' + pie });
+  lista.push({ col: INI + OFF.PUN_PROM, enc: 'Prom', texto: 'Promedio de medallas por semana terminada, como en Cambio de rango: la semana en curso no cuenta (salvo el domingo de coliseo para quien ya hizo sus 4 ataques) y las del domingo opcional tampoco.' + pie });
+  lista.push({ col: INI + OFF.PUN_PCT, enc: '%', texto: 'Cumplimiento del mínimo de medallas, como en Cambio de rango: mínimo semanal (los de Ascenso de la corrida de la temporada que muestra la hoja, o de la vigente si esa temporada no tiene, para el clan de la fila y el rango de la cuenta; Min_G si no hay), solo sobre semanas terminadas (más la excepción del domingo de coliseo), rebajado al 75 % en las semanas con domingo opcional. Las medallas de ese domingo no cuentan. Tope de 100 %.' + pie });
   lista.push({ col: INI + OFF.BAR_TOTAL, enc: 'Total', texto: 'Total de ataques a barcos de la temporada: suma de los totales semanales (Tₛ) de las semanas que ya tienen dato. Queda vacío si ninguna semana tiene dato.' + pie });
   defs[CFG.SHEETS.CONTROL] = defs[CFG.SHEETS.CONTROL].concat(lista);
 }
@@ -16185,13 +16185,22 @@ function _aplicarFormatoCondicionalClan(sh, lastRow) {
 /**
  * _getMinGClanMaps() [→ Contexto_Base_Web.md §10B009]
  */
-function _getMinGClanMaps() {
+function _getMinGClanMaps(temporada) {
   var byTag = {}, byNombre = {};
 
   // Fuente única: par vigente de CR_Lista (Extra!Descenso_Vigente_ID). Se [→ Contexto_Base_Web.md §10B010]
   var tMedMg_ = Date.now(); // PF635: el dashboard midió 20 s en c2.minG sin saber en qué tramo; solo se anota si un tramo tarda 1 s o más
-  var idDescensoVigente = _getIdVigenteExtraCR('Descenso');
-  var filaDescensoCR = idDescensoVigente ? _getFilaCRListaPorId(idDescensoVigente) : null;
+  var idDescensoVigente = '';
+  var filaDescensoCR = null;
+  // §PF696: con `temporada` (Control y Control_2, que muestran una temporada concreta) el Min_G sale del Descenso de la corrida de esa temporada, o de los criterios de la vigente si no tiene; sin ella, la corrida vigente, como siempre.
+  if (temporada !== undefined && temporada !== null && temporada !== '') {
+    filaDescensoCR = _getFilasCRParaTemporada_(temporada).filaDesc || null;
+    idDescensoVigente = filaDescensoCR ? filaDescensoCR.idFila : '';
+  }
+  if (!filaDescensoCR) {
+    idDescensoVigente = _getIdVigenteExtraCR('Descenso');
+    filaDescensoCR = idDescensoVigente ? _getFilaCRListaPorId(idDescensoVigente) : null;
+  }
   if (Date.now() - tMedMg_ >= 1000) Logger.log('[Min_G][medidor] par vigente de CR_Lista (' + (idDescensoVigente || 'sin id') + ') tardó ' + _medidorSeg_(Date.now() - tMedMg_) + ' s');
 
   if (filaDescensoCR) {
@@ -45617,6 +45626,37 @@ function _clanesCruzadosPorSemana_(ctx) {
 }
 
 /**
+ * _semanaTerminadaParaCR_(sem, ctx) -- §PF696.
+ * true si la semana `sem` (0 a 4) de la temporada del contexto ya terminó. Una temporada anterior (ctx.temporadaHistorica, la pone _clonarCtxParaTemporada()) está completa; en la temporada
+ * real, una semana termina cuando empieza la siguiente (misma regla que _semanasPendientesCR() de Cambio de rango).
+ */
+function _semanaTerminadaParaCR_(sem, ctx) {
+  if (ctx && ctx.temporadaHistorica === true) return true;
+  return Number(sem) < Number(ctx.sectionIndex);
+}
+
+/**
+ * _esDomingoDeColiseoCtx_(ctx) -- §PF696.
+ * true si, en la temporada real, hoy es el domingo de la semana de coliseo (el último día de la temporada). Una temporada anterior nunca: ya está completa y no necesita la excepción.
+ */
+function _esDomingoDeColiseoCtx_(ctx) {
+  if (!ctx || ctx.temporadaHistorica === true) return false;
+  if (Number(ctx.periodIndex) !== Number(ctx.sectionIndex) * 7 + 6) return false;
+  return _esPeriodoDeColiseo_(ctx.temporada, ctx.periodIndex);
+}
+
+/**
+ * _semanaCuentaParaCR_(sem, semData, ctx) -- §PF696.
+ * ¿Entra la semana `sem` en el «%» de ataques, el «Prom» y el «%» de medallas? Solo las semanas terminadas, con una excepción (la misma de la columna «Ascenso»): el domingo de coliseo cuenta la semana en curso
+ * de quien ya hizo sus 4 ataques de ese domingo (dia_3.ataques >= 4), porque ya no puede cambiar su resultado.
+ */
+function _semanaCuentaParaCR_(sem, semData, ctx) {
+  if (_semanaTerminadaParaCR_(sem, ctx)) return true;
+  if (Number(sem) !== Number(ctx.sectionIndex) || !_esDomingoDeColiseoCtx_(ctx)) return false;
+  return !!(semData && semData.dia_3 && Number(semData.dia_3.ataques) >= 4);
+}
+
+/**
  * _semanaCR_(semData, cruzoSemana) -- §PF695.
  * Lo que Cambio de rango cuenta de una semana: ataques y medallas (de los contadores acumulados) y, si el clan ya había cruzado la meta y hay registro del domingo, lo hecho ese día y sus 4 ataques exonerados.
  */
@@ -45656,6 +45696,7 @@ function _agregadosTemporadaCR_(semanas, minimos) {
 
 /**
  * _filaAscensoVigenteCR_() -- §PF695. Fila de Ascenso vigente de CR_Lista, o null (se registra) si no se puede leer.
+ * §PF696: Control y Control_2 ya no la llaman; usan _getFilasCRParaTemporada_() (26_Torneos_Core.gs), que sigue a la temporada mostrada. Se deja definida por si otro archivo la referencia.
  */
 function _filaAscensoVigenteCR_() {
   try {
@@ -45742,7 +45783,8 @@ function _calcularGridControl_(gd, ctx, numSemanasTemporada, minimos, cruzo) {
     var vA = gridFila[OFF.ATA + sA*5 + 4];
     if (vA === '') continue;
     ataqSemTotales.push(Number(vA) || 0);
-    semanasCR.push(_semanaCR_(gd[sA], cruzo && cruzo[sA]));
+    // §PF696: el «Total» sigue mostrando todo lo hecho, pero «%», «Prom» y «%» de medallas cuentan solo semanas terminadas (más la excepción del domingo de coliseo).
+    if (_semanaCuentaParaCR_(sA, gd[sA], ctx)) semanasCR.push(_semanaCR_(gd[sA], cruzo && cruzo[sA]));
   }
   if (ataqSemTotales.length > 0) {
     var agreg = _agregadosTemporadaCR_(semanasCR, minimos);
@@ -45961,8 +46003,9 @@ function updateControlSheet(ctxOverride) {
   var guerraData  = _getDatosGuerraParaControl(ctx, ctxReal.temporada);
   var ataqCacheMap = _getAtaquesHoyCache();
 
-  var ascensoPorTag = _getAscensoPorTag_(jugadores); // §PF694: reglas de Cambio de rango
-  var filaAscCR = _filaAscensoVigenteCR_(); // §PF695
+  var filasCR = _getFilasCRParaTemporada_(ctx.temporada); // §PF696: la corrida de la temporada que se muestra (o los criterios de la vigente si esa temporada no tiene)
+  var ascensoPorTag = _getAscensoPorTag_(jugadores, ctx, filasCR); // §PF694: reglas de Cambio de rango, sobre la temporada mostrada (§PF696)
+  var filaAscCR = filasCR.filaAsc; // §PF695
 
   // FIX (03-ago-2026): 17->16 / 18->17 (se sacó la columna "Jugador").
   var NUM_COLS_FIJAS  = 16;
@@ -45976,7 +46019,7 @@ function updateControlSheet(ctxOverride) {
   var numSemanasTemporada = lunesEnMes(ctx.mesEfectivoAnio, ctx.mesEfectivoMes) || 4;
 
   // Min_G vigente por clan, indexado por NOMBRE (la columna "Clan" de la [→ Contexto_Base_Web.md §22B018]
-  var mapasMinG = _getMinGClanMaps(); // 6-nov-2026 (tanda 7b-1): el Min_G se busca por Tag del clan de la fila y, de respaldo, por nombre
+  var mapasMinG = _getMinGClanMaps(ctx.temporada); // 6-nov-2026 (tanda 7b-1): el Min_G se busca por Tag del clan de la fila y, de respaldo, por nombre; §PF696: de la corrida de la temporada mostrada
   var minGPorTagClan = mapasMinG.byTag;
   var minGPorNombreClan = mapasMinG.byNombre;
 
@@ -46116,7 +46159,7 @@ function updateControlSheet(ctxOverride) {
     }
 
     if (fixedRows.length > 0) {
-      _aplicarFmtCondicionalControl(sh, fixedRows.length);
+      _aplicarFmtCondicionalControl(sh, fixedRows.length, ctx.temporada);
     }
 
     // No se debe ver más allá de la semana actual: si estamos en la semana 2, [→ Contexto_Base_Web.md §22B029]
@@ -46475,8 +46518,10 @@ function _clonarCtxParaTemporada(ctxReal, temporadaMostrar) {
   ctx.temporada = temporadaMostrar;
 
   if (temporadaMostrar === ctxReal.temporada) {
+    ctx.temporadaHistorica = false; // §PF696
     return ctx; // temporada real en curso: se respeta el avance real (semana/día actuales)
   }
+  ctx.temporadaHistorica = true; // §PF696: temporada anterior = completa (todas sus semanas terminadas), aunque su última semana coincida con ctx.sectionIndex
 
   // §PF360 (4-nov-2026): el mes efectivo del clon es el de la temporada que se muestra, no el de la vigente. Antes se copiaba el de la vigente y una temporada de 4 semanas
   // (octubre 2026) salía con «Sem 5» porque la vigente (noviembre 2026) tiene 5 lunes: lo leen _getControlTemporadaPorClan() (38_Web_Endpoints.gs), actualizarControl2() y updateControlSheet().
@@ -47311,39 +47356,44 @@ function _ascensoPuedeAdelantarse_(pendientes, ctxReal) {
 }
 
 /**
- * _getAscensoPorTag_(jugadores) -- §PF694.
- * Columna «Ascenso» de Control y Control_2: { Tag: 'Sí' | 'No' } con las reglas de Ascenso de Cambio de rango (las filas vigentes de CR_Lista, las mismas funciones que
- * _calcularPropuestasCambioRango()). `jugadores` son filas del Directorio (forma DC). Quien no se puede evaluar todavía no sale en el mapa (celda vacía): semanas sin terminar
- * (salvo _ascensoPuedeAdelantarse_()), Líder, sin corrida vigente o requisitos incoherentes. Un error se registra y deja la columna vacía, sin detener la hoja.
+ * _getAscensoPorTag_(jugadores, ctxMostrado, filasCR) -- §PF694, §PF696.
+ * Columna «Ascenso» de Control y Control_2: { Tag: 'Sí' | 'No' } con las reglas de Ascenso de Cambio de rango (las filas de CR_Lista, las mismas funciones que
+ * _calcularPropuestasCambioRango()). `jugadores` son filas del Directorio (forma DC).
+ * §PF696: se evalúa la temporada que la hoja está mostrando (`ctxMostrado`, el de updateControlSheet() o actualizarControl2(); sin él, la real) con la corrida de esa temporada
+ * (`filasCR` = _getFilasCRParaTemporada_(); si no se pasa, se busca aquí). Si esa temporada no tiene corrida, con los criterios de la vigente. Además aplica el filtro de presencia de
+ * Cambio de rango (_bloqueDescensoDesdeSemanasCompletas(): sin semanas reconstruidas sin actividad, anteriores a Fecha_ing o de cuando Historial_I/S dice que no estaba en Terna;
+ * el divisor son solo las semanas contadas). Quien no se puede evaluar todavía no sale en el mapa (celda vacía): semanas sin terminar (salvo _ascensoPuedeAdelantarse_()), sin ninguna semana
+ * contada, Líder, sin corrida o requisitos incoherentes. Un error se registra y deja la columna vacía, sin detener la hoja.
  */
-function _getAscensoPorTag_(jugadores) {
+function _getAscensoPorTag_(jugadores, ctxMostrado, filasCR) {
   var resultado = {};
   try {
     var ctxReal = _getCtx();
     if (ctxReal.periodIndexSospechoso) return resultado;
 
-    var idAsc = _getIdVigenteExtraCR('Ascenso');
-    var idDesc = _getIdVigenteExtraCR('Descenso');
-    var filaAsc = idAsc ? _getFilaCRListaPorId(idAsc) : null;
-    var filaDesc = idDesc ? _getFilaCRListaPorId(idDesc) : null;
+    var temporadaMostrada = Number((ctxMostrado || ctxReal).temporada);
+    var filas = filasCR || _getFilasCRParaTemporada_(temporadaMostrada);
+    var filaAsc = filas.filaAsc;
+    var filaDesc = filas.filaDesc;
     if (!filaAsc || !filaAsc.semanas.length) {
-      Logger.log('[Ascenso] Sin corrida de Ascenso vigente con semanas en CR_Lista: la columna queda vacía.');
+      Logger.log('[Ascenso] Sin corrida de Ascenso con semanas en CR_Lista para la temporada ' + temporadaMostrada + ': la columna queda vacía.');
       return resultado;
     }
     if (filaDesc && !_validarCoherenciaCRLista(filaAsc, filaDesc).ok) {
-      Logger.log('[Ascenso] Requisitos incoherentes entre ' + idAsc + ' y ' + idDesc + ': la columna queda vacía.');
+      Logger.log('[Ascenso] Requisitos incoherentes entre ' + filaAsc.idFila + ' y ' + filaDesc.idFila + ': la columna queda vacía.');
       return resultado;
     }
 
     var pendientes = _semanasPendientesCR(filaAsc.semanas, ctxReal);
     var adelanto = pendientes.length > 0 && _ascensoPuedeAdelantarse_(pendientes, ctxReal);
     if (pendientes.length && !adelanto) {
-      Logger.log('[Ascenso] La corrida ' + idAsc + ' tiene ' + pendientes.length + ' semana(s) sin terminar: la columna queda vacía.');
+      Logger.log('[Ascenso] La corrida ' + filaAsc.idFila + ' (' + filas.origen + ') tiene ' + pendientes.length + ' semana(s) sin terminar: la columna queda vacía.');
       return resultado;
     }
 
     var guerraHoy = adelanto ? _getDatosGuerraParaControl(ctxReal, ctxReal.temporada) : null;
-    var porTag = _getTrofeosYAtaquesSemanalesPorTag(filaAsc.semanas, ctxReal, true);
+    var porTag = _getTrofeosYAtaquesSemanalesPorTag(filaAsc.semanas, ctxReal, true, true); // §PF696: el 4.º parámetro (true) trae el detalle de semanas completas para el filtro de presencia
+    var ventanasHist = _ventanasHistorialParaDescensoCR_(); // §PF696: Historial_I/S, leído una vez
 
     for (var i = 0; i < jugadores.length; i++) {
       var jug = jugadores[i];
@@ -47357,8 +47407,14 @@ function _getAscensoPorTag_(jugadores) {
         if (!semHoy || !semHoy.dia_3 || !(Number(semHoy.dia_3.ataques) >= 4)) continue; // todavía puede cambiar
       }
 
+      // §PF696: filtro de presencia de Cambio de rango. Sin ninguna semana contada (no estaba, o es nuevo) no se evalúa.
+      var fechaIngCelda = jug[DC.FECHA_ING - 1];
+      var fechaIngreso = (fechaIngCelda instanceof Date && !isNaN(fechaIngCelda.getTime())) ? fechaIngCelda : null;
+      var bloquePresencia = _bloqueDescensoDesdeSemanasCompletas((porTag[tag] || {}).semanasCompletas, fechaIngreso, tag, ventanasHist);
+      if (!bloquePresencia) continue;
+
       var bloque = filaAsc.porClan[idxClan];
-      var promedios = _getPromediosCRParaJugador(tag, filaAsc.semanas, ctxReal, porTag);
+      var promedios = _getPromediosCRParaJugador(tag, filaAsc.semanas, ctxReal, porTag, bloquePresencia);
       var vigente = filaAsc.miembroActivo.activo ? _esMiembroVigenteEnClanesFamilia(tag) : false;
       var cumple = _cumpleRequisitoCR(bloque.minCR[rolKey], bloque.ataques[rolKey], filaAsc.barcos, filaAsc.miembroActivo, filaAsc.whatsapp,
         promedios, vigente, String(jug[DC.WSP_G - 1] || '').trim());
@@ -47419,8 +47475,8 @@ function _reglaCondFmtAtaquesTotalSemana(rangoTotal, letr) {
 /**
  * _buildMinGSwitchFormula(colClanL) [→ Contexto_Base_Web.md §22B077]
  */
-function _buildMinGSwitchFormula(colClanL) {
-  var byNombre = _getMinGClanMaps().byNombre;
+function _buildMinGSwitchFormula(colClanL, temporada) {
+  var byNombre = _getMinGClanMaps(temporada).byNombre; // §PF696: `temporada` opcional; sin ella, el Min_G de la corrida vigente, como siempre
   var partes = [];
   for (var nombre in byNombre) {
     if (!byNombre.hasOwnProperty(nombre)) continue;
@@ -47431,7 +47487,7 @@ function _buildMinGSwitchFormula(colClanL) {
   return 'IFERROR(SWITCH($' + colClanL + '4,' + partes.join(',') + ',' + CFG.MIN_G_DEFAULT + '),' + CFG.MIN_G_DEFAULT + ')';
 }
 
-function _aplicarFmtCondicionalControl(sh, numJugadores) {
+function _aplicarFmtCondicionalControl(sh, numJugadores, temporada) {
   if (numJugadores === 0) return;
 
   // FIX (03-ago-2026): 17->16 / 18->17 / col 7->6 / col 17->16 (se sacó "Jugador").
@@ -47498,7 +47554,7 @@ function _aplicarFmtCondicionalControl(sh, numJugadores) {
       var colPuntDia   = colPuntDiario + d;
       var rangoPuntDia = sh.getRange(4, colPuntDia, numJugadores, 1);
       var letrPuntDia  = colLetter(colPuntDia);
-      var minGLookupDia = _buildMinGSwitchFormula(colClanL);
+      var minGLookupDia = _buildMinGSwitchFormula(colClanL, temporada);
 
       // 🔥 REGLAS DE PUNTAJE DIARIO (activadas solo si la celda NO está vacía)
 
@@ -47534,7 +47590,7 @@ function _aplicarFmtCondicionalControl(sh, numJugadores) {
     var colPuntaje = COL_INICIO_GRID + 27 + sem * 5 + 4;
     var rangoPunt  = sh.getRange(4, colPuntaje, numJugadores, 1);
     var letrPunt   = colLetter(colPuntaje);
-    rules = rules.concat(_reglasCondFmtPuntajeTotalSemana(rangoPunt, letrPunt, colClanL));
+    rules = rules.concat(_reglasCondFmtPuntajeTotalSemana(rangoPunt, letrPunt, colClanL, temporada));
   }
 
   // --- PUNTAJE ACUMULADO (se mantienen las reglas, aunque las columnas estén ocultas) --- [→ Contexto_Base_Web.md §22B080]
@@ -47716,8 +47772,8 @@ function _reglasCondFmtBarcosTotalSemana(rangoBarco, letr) {
 }
 
 // Corresponde a la 5ta columna (total semanal) de cada bloque de Puntaje en Control. [→ Contexto_Base_Web.md §22B084]
-function _reglasCondFmtPuntajeTotalSemana(rangoPunt, letr, colClanL) {
-  var minGLookup = _buildMinGSwitchFormula(colClanL);
+function _reglasCondFmtPuntajeTotalSemana(rangoPunt, letr, colClanL, temporada) {
+  var minGLookup = _buildMinGSwitchFormula(colClanL, temporada);
   var formAzul     = '=AND($' + letr + '4<>"", $' + letr + '4 >= ' + minGLookup + ')';
   var formAmarillo = '=AND($' + letr + '4<>"", $' + letr + '4 >= 1600, $' + letr + '4 < ' + minGLookup + ')';
   var formNaranja  = '=AND($' + letr + '4<>"", $' + letr + '4 < 1600)';
@@ -47835,10 +47891,11 @@ function actualizarControl2() {
   var guerraData, guerraPorClan, overlayCrudo, overlayGuerra, clanActualPorTag = {}, ascensoPorTag, numSemanasTemporada, mapasMinG, minGPorTagClan, minGPorNombreClan;
   try {
   guerraData = _getDatosGuerraParaControl(ctx, ctxReal.temporada); // por jugador y SUMADO entre clanes: alimenta «Ataques pendientes» y la fila de quien tiene un solo clan
-  ascensoPorTag = _getAscensoPorTag_(jugadores); // §PF694: reglas de Cambio de rango
-  var filaAscCR = _filaAscensoVigenteCR_(); // §PF695
+  var filasCR = _getFilasCRParaTemporada_(ctx.temporada); // §PF696: la corrida de la temporada que se muestra (o los criterios de la vigente si esa temporada no tiene)
+  ascensoPorTag = _getAscensoPorTag_(jugadores, ctx, filasCR); // §PF694: reglas de Cambio de rango, sobre la temporada mostrada (§PF696)
+  var filaAscCR = filasCR.filaAsc; // §PF695
   numSemanasTemporada = lunesEnMes(ctx.mesEfectivoAnio, ctx.mesEfectivoMes) || 4;
-  mapasMinG = _getMinGClanMaps(); // 6-nov-2026 (tanda 7b-1): el Min_G se busca por Tag del clan y, de respaldo, por nombre
+  mapasMinG = _getMinGClanMaps(ctx.temporada); // 6-nov-2026 (tanda 7b-1): el Min_G se busca por Tag del clan y, de respaldo, por nombre; §PF696: de la corrida de la temporada mostrada
   minGPorTagClan = mapasMinG.byTag;
   minGPorNombreClan = mapasMinG.byNombre;
 
@@ -47985,7 +48042,7 @@ function actualizarControl2() {
   }
 
   // FIX (03-ago-2026): formato condicional de Control_2, con las MISMAS [→ Contexto_Base_Web.md §23B014]
-  _aplicarFmtCondicionalControl2(sh, fixedRows.length);
+  _aplicarFmtCondicionalControl2(sh, fixedRows.length, ctx.temporada);
 
   // FIX (16-ago-2026): Control_2 tiene el MISMO esquema de encabezado que [→ Contexto_Base_Web.md §23B015]
   _limpiarLinksAccidentalesEnHoja(sh, 3);
@@ -48147,7 +48204,7 @@ function generarBackupGuerraSemanalCSV() {
 /**
  * _aplicarFmtCondicionalControl2(sh, numJugadores) [→ Contexto_Base_Web.md §23B021]
  */
-function _aplicarFmtCondicionalControl2(sh, numJugadores) {
+function _aplicarFmtCondicionalControl2(sh, numJugadores, temporada) {
   if (numJugadores === 0) return;
 
   var rangoFijo = sh.getRange(4, 1, numJugadores, CC2_TOTAL_FIJAS);
@@ -48171,7 +48228,7 @@ function _aplicarFmtCondicionalControl2(sh, numJugadores) {
     // Puntaje: ídem, equivalente a la 5ta columna de Puntaje en Control.
     var colPun   = COL_INICIO_GRID2 + OFF2.PUN + sem;
     var rangoPun = sh.getRange(4, colPun, numJugadores, 1);
-    rules = rules.concat(_reglasCondFmtPuntajeTotalSemana(rangoPun, colLetter(colPun), colClanL));
+    rules = rules.concat(_reglasCondFmtPuntajeTotalSemana(rangoPun, colLetter(colPun), colClanL, temporada));
 
     // Barcos: ídem, equivalente a la 5ta columna de Barcos en Control.
     var colBar   = COL_INICIO_GRID2 + OFF2.BAR + sem;
@@ -48277,7 +48334,8 @@ function _calcularGridControl2_(gd, ctx, numSemanasTemporada, correccionDeSemana
         semCR.ataquesOpc = Math.min(semCR.ataques, semCR.ataquesOpc);
         semCR.fameOpc = Math.min(semCR.fame, semCR.fameOpc);
       }
-      semanasCR.push(semCR);
+      // §PF696: el «Total» muestra todo lo hecho, pero «%», «Prom» y «%» de medallas cuentan solo semanas terminadas (más la excepción del domingo de coliseo).
+      if (_semanaCuentaParaCR_(sem, semData, ctx)) semanasCR.push(semCR);
     }
     barcoSemTotales.push(Number(tsxBarco) || 0);
   }
@@ -54071,6 +54129,96 @@ function _getParCRListaPorId(idCualquiera) {
 }
 
 /**
+ * _idsParCRPorTemporada_(temporada) -- §PF696.
+ * Ids { idAscenso, idDescenso } de la corrida de CR_Lista cuyas semanas son TODAS de `temporada` (la temporada que esa corrida EVALÚA), o null si no hay. Se busca por las semanas de la fila
+ * y no por CR.TEMPORADA, porque esa columna guarda la temporada en que ARRANCA el cambio (temporadaQueArranca de la autogeneración), no la evaluada. Exige que exista el par (Ascenso y
+ * Descenso con el mismo sufijo de id). Si hubiera varias, gana la última fila de la hoja. Solo lee.
+ */
+function _idsParCRPorTemporada_(temporada) {
+  var t = Number(temporada);
+  if (!isFinite(t) || t < 1) return null;
+  var ss = _getSs();
+  var lecturaCR;
+  if (typeof _DASH_MEMO !== 'undefined' && _DASH_MEMO) { // misma lectura única que _getFilaCRListaPorId() (PF635)
+    if (!_DASH_MEMO.lecturaCRLista) _DASH_MEMO.lecturaCRLista = _obtenerFilasConFallbackCSV(ss, CFG.SHEETS.CR_LISTA, 'Backup_CR_Lista.csv', CR_TOTAL_COLS, 3);
+    lecturaCR = _DASH_MEMO.lecturaCRLista;
+  } else {
+    lecturaCR = _obtenerFilasConFallbackCSV(ss, CFG.SHEETS.CR_LISTA, 'Backup_CR_Lista.csv', CR_TOTAL_COLS, 3);
+  }
+  var datos = (lecturaCR && lecturaCR.filas) || [];
+  var idsDescenso = {};
+  datos.forEach(function (f) {
+    if (String(f[CR.TIPO - 1] || '').trim() === 'Descenso') idsDescenso[String(f[CR.ID - 1] || '').trim()] = true;
+  });
+  var elegido = null;
+  for (var i = 0; i < datos.length; i++) {
+    var f = datos[i];
+    if (String(f[CR.TIPO - 1] || '').trim() !== 'Ascenso') continue;
+    var id = String(f[CR.ID - 1] || '').trim();
+    if (!id || !idsDescenso['D' + id.slice(1)]) continue;
+    var semanas = _parseSemanasSorteo(f[CR.SEMANAS - 1]);
+    if (!semanas.length) continue;
+    var todasDeT = semanas.every(function (s) { return Number(s.temporada) === t; });
+    if (todasDeT) elegido = { idAscenso: id, idDescenso: 'D' + id.slice(1) };
+  }
+  return elegido;
+}
+
+/**
+ * _getFilasCRParaTemporada_(temporada) -- §PF696.
+ * Las filas de CR_Lista { filaAsc, filaDesc, origen } con las que Control y Control_2 evalúan la temporada que están mostrando (columna «Ascenso», «%» de ataques, «Prom» y «%» de medallas, Min_G):
+ *  1) 'vigente': la corrida vigente de Extra, si sus semanas son las de esa temporada (lo de siempre mientras se muestra la temporada en curso);
+ *  2) 'propia': si no, la corrida cuyas semanas son las de esa temporada (_idsParCRPorTemporada_());
+ *  3) 'vigente-criterios': si esa temporada no tiene corrida, los CRITERIOS de la corrida vigente (mínimos, barcos, miembro activo, WhatsApp) aplicados a las semanas de esa temporada (indicación de la usuaria, 7-dic-2026).
+ * Sin corrida vigente ni propia: filaAsc y filaDesc quedan en null y origen en 'sin corrida' (cada llamador usa 16 ataques y Min_G, como antes). Solo lee; un error se registra y se trata como «sin corrida».
+ */
+function _getFilasCRParaTemporada_(temporada) {
+  var res = { filaAsc: null, filaDesc: null, origen: 'sin corrida' };
+  try {
+    var t = Number(temporada);
+    function deLaTemporada(fila) {
+      return !!fila && fila.semanas.length > 0 && fila.semanas.every(function (s) { return Number(s.temporada) === t; });
+    }
+    var idAscV = _getIdVigenteExtraCR('Ascenso');
+    var idDescV = _getIdVigenteExtraCR('Descenso');
+    var filaAscV = idAscV ? _getFilaCRListaPorId(idAscV) : null;
+    var filaDescV = idDescV ? _getFilaCRListaPorId(idDescV) : null;
+
+    if (deLaTemporada(filaAscV)) {
+      res.filaAsc = filaAscV; res.filaDesc = filaDescV; res.origen = 'vigente';
+      return res;
+    }
+    var par = _idsParCRPorTemporada_(t);
+    if (par) {
+      var filaAscP = _getFilaCRListaPorId(par.idAscenso);
+      var filaDescP = _getFilaCRListaPorId(par.idDescenso);
+      if (filaAscP && filaDescP) {
+        res.filaAsc = filaAscP; res.filaDesc = filaDescP; res.origen = 'propia';
+        return res;
+      }
+    }
+    if (filaAscV) {
+      var n = Number(_getSemanasDeTemporada(t)) || 0;
+      var semanasT = [];
+      for (var s = 1; s <= n; s++) semanasT.push({ temporada: t, semana: s });
+      if (!semanasT.length) return res;
+      var clonar = function (fila) {
+        if (!fila) return null;
+        var c = {};
+        for (var k in fila) c[k] = fila[k];
+        c.semanas = semanasT;
+        return c;
+      };
+      res.filaAsc = clonar(filaAscV); res.filaDesc = clonar(filaDescV); res.origen = 'vigente-criterios';
+    }
+  } catch (e) {
+    Logger.log('[CR][PF696] No se pudo leer la corrida de la temporada ' + temporada + '; se usan 16 ataques y Min_G: ' + e.message);
+    res.filaAsc = null; res.filaDesc = null; res.origen = 'sin corrida';
+  }
+  return res;
+}
+
+/**
  * _getRequisitosCambioRangoBloqueCategoria(nombreCategoria) [→ Contexto_Base_Web.md §26B033]
  */
 function _getRequisitosCambioRangoBloqueCategoria(nombreCategoria) {
@@ -54461,7 +54609,12 @@ function _calcularPropuestasCambioRango(idAscenso, idDescenso) {
   // CAMBIO (29-sep-2026, pedido de la usuaria, opcion B): la corrida se evalua con TODAS sus [→ Contexto_Base_Web.md §26B065]
   var pendientesAsc  = _semanasPendientesCR(filaAscenso.semanas, ctxReal);
   var pendientesDesc = _semanasPendientesCR(filaDescenso.semanas, ctxReal);
-  if (pendientesAsc.length || pendientesDesc.length) {
+  // §PF696 (indicación de la usuaria, 7-dic-2026): excepción del domingo de coliseo, la misma de la columna «Ascenso» de Control y Control_2 (_ascensoPuedeAdelantarse_()). Si lo único que falta
+  // terminar de la corrida de Ascenso es la semana de coliseo en curso y hoy es su domingo, se evalúa el Ascenso de quien ya hizo sus 4 ataques de ese domingo (ya no puede cambiar su resultado).
+  // Ese día el Descenso NO se calcula: quien aún no atacó puede cambiar su resultado.
+  var adelantoAsc = pendientesAsc.length > 0 && _ascensoPuedeAdelantarse_(pendientesAsc, ctxReal);
+  var omitirDescenso = adelantoAsc && pendientesDesc.length > 0;
+  if ((pendientesAsc.length && !adelantoAsc) || (pendientesDesc.length && !adelantoAsc)) {
     return {
       ok: false,
       error: 'Esta corrida evalúa semanas que todavía no terminan: ' +
@@ -54498,6 +54651,13 @@ function _calcularPropuestasCambioRango(idAscenso, idDescenso) {
   _ULTIMO_DIAGNOSTICO_GUERRA_CSV = diagDescenso || diagAscenso || null;
   // 4-oct-2026, P2: ventanas de Historial_I/S, leidas una sola vez por corrida.
   var ventanasHist = _ventanasHistorialParaDescensoCR_();
+
+  // §PF696: con el adelanto del domingo de coliseo, solo entra al Ascenso quien ya hizo sus 4 ataques de ese domingo (mismo dato que usa _getAscensoPorTag_()).
+  var guerraHoyCR = adelantoAsc ? _getDatosGuerraParaControl(ctxReal, ctxReal.temporada) : null;
+  function yaHizoLos4DelDomingoCR(tag) {
+    var semHoy = (guerraHoyCR && guerraHoyCR[tag]) ? guerraHoyCR[tag][ctxReal.sectionIndex] : null;
+    return !!(semHoy && semHoy.dia_3 && Number(semHoy.dia_3.ataques) >= 4);
+  }
 
   var cachePromedios = {};
   function promediosCache(tag, semanas, sufijoCache) {
@@ -54571,7 +54731,7 @@ function _calcularPropuestasCambioRango(idAscenso, idDescenso) {
     // 28-sep-2026: el Descenso ya NO se bloquea entero por Fecha_ing posterior al inicio de la [→ Contexto_Base_Web.md §26B072]
 
     // --- Descenso: mismo patrón para los 3 rangos (Miembro/Veterano/Colíder) ---
-    if (bloqueDesc) {
+    if (bloqueDesc && !omitirDescenso) {
       var reqMinCRDesc  = bloqueDesc.minCR[rolKey];
       var reqAtaquesDesc = bloqueDesc.ataques[rolKey];
       // 28-sep-2026 (decision del usuario): solo cuentan las semanas completas de ESTE jugador;
@@ -54610,7 +54770,7 @@ function _calcularPropuestasCambioRango(idAscenso, idDescenso) {
 
     // --- Ascenso: Miembro/Veterano generan propuesta real; Colíder solo
     // "elegible para administración" (sin generar ascenso de rango) ---
-    if (bloqueAsc) {
+    if (bloqueAsc && (!adelantoAsc || yaHizoLos4DelDomingoCR(tag))) {
       var reqMinCRAsc  = bloqueAsc.minCR[rolKey];
       var reqAtaquesAsc = bloqueAsc.ataques[rolKey];
       var promAsc = promediosCache(tag, filaAscenso.semanas, 'A');
@@ -54669,6 +54829,7 @@ function _calcularPropuestasCambioRango(idAscenso, idDescenso) {
 
   // FIX (16-sep-2026, pedido del usuario -- "Sin propuestas" sin ningún [→ Contexto_Base_Web.md §26B079]
   var resultado = { ok: true, propuestas: propuestas };
+  if (adelantoAsc) resultado.adelantoColiseo = true; // §PF696, campo aditivo: hoy se evaluó solo el Ascenso de quien ya hizo sus 4 ataques del domingo; el Descenso espera al cierre de la corrida
   if (_ULTIMO_DIAGNOSTICO_GUERRA_CSV) {
     resultado.diagnostico = _ULTIMO_DIAGNOSTICO_GUERRA_CSV;
   }
