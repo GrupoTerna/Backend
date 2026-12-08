@@ -75,7 +75,7 @@ var DATOS_GH_MAX_CORRECCIONES_GUERRA_ = 30 * 1024 * 1024;   // §PF554: tope de 
 var DATOS_GH_FUENTES_ = [
   { carpetaId: DATOS_GH_CARPETA_TAMPERMONKEY_,   // 1-nov-2026 (§PF324, pedido de la usuaria): TODA la carpeta, sin lista de nombres ni filtro; así un archivo nuevo (como HistorialGuerra_Grupal.csv al mudarse aquí) llega solo
     todos: true,
-    omitir: /^Correcciones_Guerra\.csv$/,   // §PF554: este archivo pesa más de 8 MB y tiene su propia fuente, justo debajo
+    omitir: /^Correcciones_Guerra(\.csv$|_antes_)/,   // §PF554: Correcciones_Guerra.csv pesa más de 8 MB y tiene su propia fuente, justo debajo; §PF705: las copias «_antes_» (17 MB) no se copian
     destino: 'Datos descargados/CSV/Tampermonkey/', maxBytes: 8 * 1024 * 1024 },
   { carpetaId: DATOS_GH_CARPETA_TAMPERMONKEY_,   // §PF554 (21-nov-2026, pedido de la usuaria): excepción de tamaño solo para Correcciones_Guerra.csv (15 MB el 21-nov; la subía a mano). El tope de 8 MB era nuestro, no de GitHub (GitHub avisa a los 50 MB y rechaza a los 100 MB)
     nombres: ['Correcciones_Guerra.csv'],
@@ -128,6 +128,8 @@ var DATOS_GH_HANDLER_AUTO_     = 'subirDatosDriveAGithubAuto';
 var DATOS_GH_HANDLER_SEGUIR_   = 'subirDatosDriveAGithubContinuar';
 var DATOS_GH_LOTE_BYTES_       = 8 * 1024 * 1024;   // tamaño máximo de contenido por commit; un archivo más grande que el lote (Correcciones_Guerra.csv, §PF554) va solo en su propio commit
 var DATOS_GH_TIEMPO_MAX_MS_    = 4 * 60 * 1000;     // a los 4 min deja lo que falte para la corrida siguiente
+var DATOS_GH_PROP_FALLOS_      = 'DATOS_GH_FALLOS_SEGUIDOS';   // §PF705: continuaciones seguidas programadas por un fallo pasajero de GitHub
+var DATOS_GH_MAX_FALLOS_       = 3;                           // pasado este número, la corrida termina con error y no se reprograma
 
 // =============================================================================
 // PARTE 1 — FUNCIONES QUE SE CORREN A MANO
@@ -286,18 +288,30 @@ function _datosDriveAGithub_(op) {
     };
     // §PF278: si GitHub frena por exceso de escrituras (HTTP 403 «rate limit» o 429), no se termina con error:
     // lo que ya se subió queda hecho, lo del lote que falló no guardó su huella (se repite) y se programa la continuación a 10 minutos.
-    var frenoGithub = false;
+    // §PF705: lo mismo ante un fallo pasajero que siguió tras los reintentos (HTTP 5xx, conexión o rama movida), hasta DATOS_GH_MAX_FALLOS_ seguidos.
+    var frenoGithub = false, falloPasajero = false;
     try {
       porSubir.forEach(function(x) {
         if (bytesLote + x.bytes > DATOS_GH_LOTE_BYTES_ && lote.length) vaciar();
         lote.push(x); bytesLote += x.bytes;
       });
       vaciar();
+      props.deleteProperty(DATOS_GH_PROP_FALLOS_);
     } catch (eSubida) {
-      if (!_ghEsLimiteDeGithub_(eSubida)) throw eSubida;
-      frenoGithub = true;
+      if (_ghEsLimiteDeGithub_(eSubida)) {
+        frenoGithub = true;
+        console.log('GitHub frenó las escrituras por exceso de peticiones: ' + String(eSubida).substring(0, 120));
+      } else {
+        var fallos = Number(props.getProperty(DATOS_GH_PROP_FALLOS_) || 0) + 1;
+        if (!_ghEsFalloPasajero_(eSubida) || fallos > DATOS_GH_MAX_FALLOS_) {
+          props.deleteProperty(DATOS_GH_PROP_FALLOS_);
+          throw eSubida;
+        }
+        props.setProperty(DATOS_GH_PROP_FALLOS_, String(fallos));
+        falloPasajero = true;
+        console.log('Fallo pasajero de GitHub (' + fallos + ' de ' + DATOS_GH_MAX_FALLOS_ + ' seguidos): ' + String(eSubida).substring(0, 160));
+      }
       pendientes += porSubir.length - subidos - sinCambioGit;   // incluye el lote que falló
-      console.log('GitHub frenó las escrituras por exceso de peticiones: ' + String(eSubida).substring(0, 120));
     }
 
     var texto = 'Copia a GitHub: ' + subidos + ' archivos subidos' + (commits.length ? ' (commit ' + commits.join(', ') + ')' : '') +
@@ -313,9 +327,9 @@ function _datosDriveAGithub_(op) {
     if (pendientes && !op.soloRevisar) {
       olvidar.forEach(function(k) { props.deleteProperty(k); });
       _datosGhQuitarActivadores_(DATOS_GH_HANDLER_SEGUIR_);
-      var esperaMin = frenoGithub ? 10 : 1;
+      var esperaMin = (frenoGithub || falloPasajero) ? 10 : 1;
       ScriptApp.newTrigger(DATOS_GH_HANDLER_SEGUIR_).timeBased().after(esperaMin * 60 * 1000).create();
-      console.log('Quedaron ' + pendientes + ' archivos ' + (frenoGithub ? 'porque GitHub frenó las escrituras' : 'por falta de tiempo') +
+      console.log('Quedaron ' + pendientes + ' archivos ' + (frenoGithub ? 'porque GitHub frenó las escrituras' : (falloPasajero ? 'por un fallo pasajero de GitHub' : 'por falta de tiempo')) +
                   '; se continúa sola en ' + esperaMin + (esperaMin === 1 ? ' minuto' : ' minutos') + ' (no hace falta volver a correrla).');
     }
     return texto;
