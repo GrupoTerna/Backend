@@ -3963,7 +3963,7 @@ function _calcularPropuestasCambioRango(idAscenso, idDescenso) {
   var guerraHoyCR = adelantoAsc ? _getDatosGuerraParaControl(ctxReal, ctxReal.temporada) : null;
   function yaHizoLos4DelDomingoCR(tag) {
     var semHoy = (guerraHoyCR && guerraHoyCR[tag]) ? guerraHoyCR[tag][ctxReal.sectionIndex] : null;
-    return !!(semHoy && semHoy.dia_3 && Number(semHoy.dia_3.ataques) >= 4);
+    return _domingoYaResueltoCR_(semHoy);
   }
 
   // FIX (16-sep-2026, pedido del usuario -- requisito "Miembro activo"): un [→ Contexto_Base_Web.md §26B069]

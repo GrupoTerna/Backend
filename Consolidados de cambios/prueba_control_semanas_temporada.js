@@ -38,12 +38,14 @@ const sandbox = {
   _ventanasHistorialParaDescensoCR_: () => null,
   _esMiembroVigenteEnClanesFamilia: () => true,
   _esAdminEnDirectorioCR: () => false,
+  cleanTag: (t) => String(t || '').replace('#', '').toUpperCase(),
+  _leerCambiosDeCorridaCR_: () => estado.cambiosCR || {},
   _juevesGuerraSemanaCR: (t, s) => estado.jueves ? estado.jueves(t, s) : null,
   _estuvoEnTernaEseJuevesCR_: () => null
 };
 vm.createContext(sandbox);
 const cargar = (src, nombres) => nombres.forEach((n) => vm.runInContext(extraer(src, n), sandbox));
-cargar(SRC.c22, ['_sumaOVacio', '_maxOVacio', '_semanaTerminadaParaCR_', '_esDomingoDeColiseoCtx_', '_semanaCuentaParaCR_', '_semanaCR_', '_agregadosTemporadaCR_', '_calcularGridControl_', '_esPeriodoDeColiseo_', '_ascensoPuedeAdelantarse_', '_getAscensoPorTag_']);
+cargar(SRC.c22, ['_sumaOVacio', '_maxOVacio', '_semanaTerminadaParaCR_', '_esDomingoDeColiseoCtx_', '_semanaCuentaParaCR_', '_domingoYaResueltoCR_', '_maxBarcosHojas_', '_semanaCR_', '_agregadosTemporadaCR_', '_calcularGridControl_', '_esPeriodoDeColiseo_', '_ascensoPuedeAdelantarse_', '_getAscensoPorTag_']);
 cargar(SRC.c26, ['_parseSemanasSorteo', '_idsParCRPorTemporada_', '_getFilasCRParaTemporada_', '_semanasPendientesCR', '_bloqueDescensoDesdeSemanasCompletas', '_getPromediosCRParaJugador', '_cumpleRequisitoCR']);
 cargar(SRC.c28, ['_totalesSemanaDesdeAcumulados', '_ataquesCumplenRequisito', '_fameCumpleRequisito', '_barcosCumplenRequisito', '_factorMedallasPorExentos_']);
 
@@ -167,6 +169,23 @@ estado.guerraHoy = { '#LISTO': { 3: { dia_3: { ataques: 4 } } }, '#FALTA': { 3: 
 asc = sandbox._getAscensoPorTag_([jugador('#LISTO', null), jugador('#FALTA', null)], { temporada: 40 });
 assert.strictEqual(asc['#LISTO'], 'Sí', 'domingo de coliseo con los 4 ataques hechos: se evalúa ese mismo día');
 assert.ok(!('#FALTA' in asc), 'con 2 ataques el domingo todavía puede cambiar: sin evaluar');
+
+// Día «Justificado» en el domingo de coliseo: ya no puede cambiar su resultado, se evalúa sin los 4 ataques.
+estado.guerraHoy['#FALTA'] = { 3: { dia_3: { ataques: 0, opcional: true, justificado: true } } };
+asc = sandbox._getAscensoPorTag_([jugador('#FALTA', null)], { temporada: 40 });
+assert.ok('#FALTA' in asc, 'con el domingo justificado se evalúa ese mismo día');
+// Quien ya cambió de rango en la corrida no se evalúa; con los criterios prestados (otra temporada) esos cambios no aplican.
+estado.cambiosCR = { LISTO: [{}] };
+asc = sandbox._getAscensoPorTag_([jugador('#LISTO', null)], { temporada: 40 });
+assert.strictEqual(asc['#LISTO'], 'Ya cambió');
+estado.porTag = { '#LISTO': { semanasCompletas: [semC(1, 16, 3000, false)] } };
+asc = sandbox._getAscensoPorTag_([jugador('#LISTO', null)], { temporada: 37 }, Object.assign(sandbox._getFilasCRParaTemporada_(37)));
+assert.notStrictEqual(asc['#LISTO'], 'Ya cambió', 'los cambios de la corrida vigente no son de la temporada 37');
+estado.cambiosCR = null;
+// Barcos: el máximo de la corrida.
+assert.strictEqual(sandbox._maxBarcosHojas_(null), 0, 'sin corrida, cualquier barco');
+assert.strictEqual(sandbox._maxBarcosHojas_({ barcos: { activo: false } }), null, 'sin tope, nada en rojo');
+assert.strictEqual(sandbox._maxBarcosHojas_({ barcos: { activo: true, qty: 3 } }), 3);
 
 // ===== 4) Cambio de rango: la excepción solo se activa en el domingo de coliseo =====
 const pend = sandbox._semanasPendientesCR(estado.filas['A_40_S_01_N_01'].semanas, estado.ctxReal);

@@ -417,6 +417,7 @@ function generarBackupGuerraSemanalCSV() {
  * _aplicarFmtCondicionalControl2(sh, numJugadores) [→ Contexto_Base_Web.md §23B021]
  */
 function _aplicarFmtCondicionalControl2(sh, numJugadores, temporada) {
+  var maxBarcos = _maxBarcosHojas_(temporada ? _getFilasCRParaTemporada_(temporada).filaAsc : _filaAscensoVigenteCR_()); // §PF696
   if (numJugadores === 0) return;
 
   var rangoFijo = sh.getRange(4, 1, numJugadores, CC2_TOTAL_FIJAS);
@@ -445,8 +446,10 @@ function _aplicarFmtCondicionalControl2(sh, numJugadores, temporada) {
     // Barcos: ídem, equivalente a la 5ta columna de Barcos en Control.
     var colBar   = COL_INICIO_GRID2 + OFF2.BAR + sem;
     var rangoBar = sh.getRange(4, colBar, numJugadores, 1);
-    rules = rules.concat(_reglasCondFmtBarcosTotalSemana(rangoBar, colLetter(colBar)));
+    rules = rules.concat(_reglasCondFmtBarcosTotalSemana(rangoBar, colLetter(colBar), maxBarcos));
   }
+  var colBarTemp = COL_INICIO_GRID2 + OFF2.BAR_TOTAL;
+  rules = rules.concat(_reglasCondFmtBarcosTotalSemana(sh.getRange(4, colBarTemp, numJugadores, 1), colLetter(colBarTemp), maxBarcos));
 
   // "%" de Puntaje (Prom / Min_G) — equivalente al mismo agregado en Control.
   var colPunPct   = COL_INICIO_GRID2 + OFF2.PUN_PCT;
