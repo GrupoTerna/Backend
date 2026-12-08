@@ -486,6 +486,7 @@ function _calcularGridControl2_(gd, ctx, numSemanasTemporada, correccionDeSemana
 
   var ataqSemTotales = [];
   var domingosOpc = 0;
+  var ataqEnDomOpc = 0; // PF691: lo atacado en esos domingos no cuenta para el «%»
   var puntSemTotales = [];
   var barcoSemTotales = [];
 
@@ -530,7 +531,11 @@ function _calcularGridControl2_(gd, ctx, numSemanasTemporada, correccionDeSemana
     gridFila[OFF2.BAR + sem] = tsxBarco;
 
     if (sem < numSemanasTemporada) ataqSemTotales.push(Number(tsxAta) || 0);
-    if (sem < numSemanasTemporada && cruzo && cruzo[sem]) domingosOpc++;
+    if (sem < numSemanasTemporada && cruzo && cruzo[sem]) {
+      domingosOpc++;
+      var domSem = (semData && semData.dia_3) ? semData.dia_3.ataques : 0;
+      ataqEnDomOpc += Math.min(Number(tsxAta) || 0, _ataquesEnDomingoOpc_(domSem)); // con corrección de RoyaleAPI, nunca más que el total de la semana
+    }
     if (sem < numSemanasTemporada) puntSemTotales.push(Number(tsxPunt) || 0);
     barcoSemTotales.push(Number(tsxBarco) || 0);
   }
@@ -539,7 +544,7 @@ function _calcularGridControl2_(gd, ctx, numSemanasTemporada, correccionDeSemana
     var ataqTotalTemp = ataqSemTotales.reduce(function(a,b){ return a+b; }, 0);
     gridFila[OFF2.ATA_TOTAL] = ataqTotalTemp;
     // FIX (24-ago-2026, pedido usuario): denominador dinámico — antes [→ Contexto_Base_Web.md §23B011]
-    gridFila[OFF2.ATA_PCT] = _pctAtaquesTemporada_(ataqTotalTemp, ataqSemTotales.length, domingosOpc); // §PF690
+    gridFila[OFF2.ATA_PCT] = _pctAtaquesTemporada_(Math.max(0, ataqTotalTemp - ataqEnDomOpc), ataqSemTotales.length, domingosOpc); // §PF690, §PF691
   }
 
   if (puntSemTotales.length > 0) {

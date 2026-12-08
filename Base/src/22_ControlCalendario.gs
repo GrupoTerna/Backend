@@ -91,10 +91,20 @@ function _clanesCruzadosPorSemana_(ctx) {
 /**
  * _pctAtaquesTemporada_(total, semanasContadas, domingosOpcionales) [→ Contexto_Base_Web.md §PF690]
  * Ataques hechos sobre los exigidos: 16 por semana contada menos 4 por cada domingo de un clan que ya había cruzado. Tope 100 %.
+ * PF691 (8-dic-2026): `total` llega sin lo atacado en esos domingos opcionales (_ataquesEnDomingoOpc_()), para que no compense lo que faltó de jueves a sábado.
  */
 function _pctAtaquesTemporada_(total, semanasContadas, domingosOpcionales) {
   var exigidos = 16 * semanasContadas - 4 * domingosOpcionales;
   return exigidos > 0 ? Math.min(total / exigidos, 1) : 0;
+}
+
+/**
+ * _ataquesEnDomingoOpc_(ataquesDomingo) [→ Contexto_Base_Web.md §PF691]
+ * Ataques del domingo de una semana en que el clan ya había cruzado la meta que se restan antes del «%» (como mucho 4, los de un día).
+ * Así quien dejó ataques de jueves a sábado y los repuso el domingo no llega al 100 %; el Total de la hoja sí los sigue mostrando.
+ */
+function _ataquesEnDomingoOpc_(ataquesDomingo) {
+  return Math.min(4, Math.max(0, Number(ataquesDomingo) || 0));
 }
 
 /**
@@ -153,18 +163,19 @@ function _calcularGridControl_(gd, ctx, numSemanasTemporada, minG, cruzo) {
   // Columnas agregadas de TEMPORADA (fuera del ciclo por semana, una sola [→ Contexto_Base_Web.md §22B021]
   var ataqSemTotales = [];
   var domingosOpc = 0;
+  var ataqEnDomOpc = 0; // PF691: lo atacado en esos domingos no cuenta para el «%»
   for (var sA = 0; sA < Math.min(5, numSemanasTemporada); sA++) {
     var vA = gridFila[OFF.ATA + sA*5 + 4];
     if (vA !== '') {
       ataqSemTotales.push(Number(vA) || 0);
-      if (cruzo && cruzo[sA]) domingosOpc++;
+      if (cruzo && cruzo[sA]) { domingosOpc++; ataqEnDomOpc += _ataquesEnDomingoOpc_(gridFila[OFF.ATA + sA*5 + 3]); }
     }
   }
   if (ataqSemTotales.length > 0) {
     var ataqTotalTemp = ataqSemTotales.reduce(function(a,b){ return a+b; }, 0);
     gridFila[OFF.ATA_TOTAL] = ataqTotalTemp;
     // FIX (24-ago-2026, pedido usuario): antes el divisor era SIEMPRE [→ Contexto_Base_Web.md §22B022]
-    gridFila[OFF.ATA_PCT] = _pctAtaquesTemporada_(ataqTotalTemp, ataqSemTotales.length, domingosOpc); // §PF690
+    gridFila[OFF.ATA_PCT] = _pctAtaquesTemporada_(Math.max(0, ataqTotalTemp - ataqEnDomOpc), ataqSemTotales.length, domingosOpc); // §PF690, §PF691
   }
 
   // Prom de Puntaje: promedio de los totales semanales de las semanas 1..N [→ Contexto_Base_Web.md §22B023]
