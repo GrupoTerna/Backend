@@ -16,11 +16,11 @@
 
 // Columnas (1-based) de la hoja «Justificaciones».
 var JU = {
-  TIPO: 1, TAG: 2, NOMBRE: 3, CLAN: 4, CLAN_TAG: 5, TEMPORADA: 6, SEMANA: 7, DIA: 8, FECHA: 9,
-  ATAQUES: 10, DECISION: 11, MOTIVO: 12, DECIDIDO_POR: 13, FECHA_DECISION: 14
+  NUMERO: 1, TIPO: 2, TAG: 3, NOMBRE: 4, CLAN: 5, CLAN_TAG: 6, TEMPORADA: 7, SEMANA: 8, DIA: 9, FECHA: 10,
+  ATAQUES: 11, DECISION: 12, MOTIVO: 13, DECIDIDO_POR: 14, FECHA_DECISION: 15
 };
-var JU_TOTAL_COLS = 14;
-var JU_HEADERS = ['Tipo', 'Tag', 'Nombre', 'Clan', 'Clan_Tag', 'Temporada', 'Semana', 'Día', 'Fecha', 'Ataques', 'Decisión', 'Motivo', 'Decidido_Por', 'Fecha_Decisión'];
+var JU_TOTAL_COLS = 15;
+var JU_HEADERS = ['N°', 'Tipo', 'Tag', 'Nombre', 'Clan', 'Clan_Tag', 'Temporada', 'Semana', 'Día', 'Fecha', 'Ataques', 'Decisión', 'Motivo', 'Decidido_Por', 'Fecha_Decisión'];
 var JU_TIPO_FALTA = 'Falta';
 var JU_TIPO_CELULAR = 'Sin celular';
 var JU_SIN_REVISAR = 'Sin revisar';
@@ -128,10 +128,12 @@ function actualizarJustificaciones() {
 
 function _setupJustificaciones(ss) {
   var sh = _getOrCreateSheet(ss, CFG.SHEETS.JUSTIFICACIONES);
+  _juMigrarColumnaNumero_(sh);
   sh.getRange(1, 1, 1, JU_TOTAL_COLS).setValues([JU_HEADERS]);
   applyHeaderStyle(sh, JU_TOTAL_COLS);
   sh.setFrozenRows(1);
   sh.getRange(1, 1, 1, JU_TOTAL_COLS).setNotes([[
+    'Número de fila. Lo llena el sistema.',
     '«Falta»: un día de guerra sin los 4 ataques. «Sin celular»: permiso interno para no pedirle el celular (basta escribir Tipo, Tag y Decisión «Justificado»).',
     'Tag de la cuenta. En una fila escrita a mano es obligatorio.',
     'Nombre de la cuenta. Lo llena el sistema.',
@@ -152,7 +154,34 @@ function _setupJustificaciones(ss) {
     SpreadsheetApp.newDataValidation().requireValueInList(JU_DECISIONES, true).setAllowInvalid(false).build());
   sh.getRange(2, JU.TIPO, n, 1).setDataValidation(
     SpreadsheetApp.newDataValidation().requireValueInList([JU_TIPO_FALTA, JU_TIPO_CELULAR], true).setAllowInvalid(false).build());
+  _juAsegurarFiltro_(sh);
   return sh;
+}
+
+/** Hoja creada antes de la columna «N°» (empezaba en «Tipo»): se inserta a la izquierda y se numera, sin mover los datos entre sí. true si la migró. */
+function _juMigrarColumnaNumero_(sh) {
+  if (String(sh.getRange(1, 1).getValue()).trim() !== 'Tipo') return false;
+  sh.insertColumnBefore(1);
+  sh.getRange(1, JU.NUMERO).setValue(JU_HEADERS[0]);
+  var n = sh.getLastRow() - 1;
+  if (n > 0) {
+    var numeros = [];
+    for (var i = 1; i <= n; i++) numeros.push([i]);
+    sh.getRange(2, JU.NUMERO, n, 1).setValues(numeros);
+    applyBorderCenter(sh.getRange(2, JU.NUMERO, n, 1));
+  }
+  return true;
+}
+
+/** Filtro en los encabezados. Solo se rehace si falta o no cubre toda la hoja, para no borrar lo que alguien tenga filtrado. */
+function _juAsegurarFiltro_(sh) {
+  var filtro = sh.getFilter();
+  if (filtro) {
+    var r = filtro.getRange();
+    if (r.getRow() === 1 && r.getColumn() === 1 && r.getNumColumns() === JU_TOTAL_COLS && r.getNumRows() === sh.getMaxRows()) return;
+    filtro.remove();
+  }
+  sh.getRange(1, 1, sh.getMaxRows(), JU_TOTAL_COLS).createFilter();
 }
 
 /** Respalda la hoja en Drive. No pisa el CSV si en la hoja falta alguna fila que el CSV tiene decidida (hoja recién demolida o fila borrada). */
@@ -204,6 +233,7 @@ function _juLeerCsv_() {
 
 function _juLeerFilas_(sh) {
   if (!sh || sh.getLastRow() < 2) return [];
+  _juMigrarColumnaNumero_(sh);
   return sh.getRange(2, 1, sh.getLastRow() - 1, JU_TOTAL_COLS).getValues()
     .filter(function (r) { return String(r[JU.TAG - 1] || '').trim() !== ''; });
 }
@@ -211,6 +241,7 @@ function _juLeerFilas_(sh) {
 /** Escribe todas las filas: primero las faltas (más recientes arriba) y al final los permisos de celular. */
 function _juEscribirFilas_(sh, filas) {
   var orden = filas.slice().sort(_juComparar_);
+  orden.forEach(function (r, i) { r[JU.NUMERO - 1] = i + 1; });
   if (orden.length > sh.getMaxRows() - 1) sh.insertRowsAfter(sh.getMaxRows(), orden.length - (sh.getMaxRows() - 1) + 20);
   var previas = sh.getLastRow() - 1;
   if (previas > 0) sh.getRange(2, 1, previas, JU_TOTAL_COLS).clearContent();
@@ -435,7 +466,8 @@ function _juNoPedirCelular_(tag) {
 
 /** La llama onEditTrigger(): sella quién y cuándo, completa las filas escritas a mano y respalda. */
 function _juAlEditarHoja_(sh, range) {
-  var col1 = range.getColumn(), col2 = col1 + range.getNumColumns() - 1;
+  var corrimiento = _juMigrarColumnaNumero_(sh) ? 1 : 0; // la edición llegó con las columnas de antes
+  var col1 = range.getColumn() + corrimiento, col2 = col1 + range.getNumColumns() - 1;
   if (col1 > JU.MOTIVO) return;
   var desde = Math.max(2, range.getRow()), hasta = range.getRow() + range.getNumRows() - 1;
   if (hasta < desde) return;
@@ -445,6 +477,7 @@ function _juAlEditarHoja_(sh, range) {
     var r = filas[i];
     var tag = String(r[JU.TAG - 1] || '').trim().toUpperCase();
     if (!tag) continue;
+    if (r[JU.NUMERO - 1] === '') sh.getRange(desde + i, JU.NUMERO).setValue(desde + i - 1);
     if (tag.charAt(0) !== '#') tag = '#' + tag;
     if (tag !== r[JU.TAG - 1]) sh.getRange(desde + i, JU.TAG).setValue(tag);
     if (!String(r[JU.NOMBRE - 1] || '').trim()) {
@@ -545,6 +578,7 @@ function _webAdminFaltasDecidir(token, datos) {
   var cambiadas = 0;
   try {
     var sh = ss.getSheetByName(CFG.SHEETS.JUSTIFICACIONES) || _setupJustificaciones(ss);
+    _juMigrarColumnaNumero_(sh);
     var n = sh.getLastRow() - 1;
     var filas = n > 0 ? sh.getRange(2, 1, n, JU_TOTAL_COLS).getValues() : [];
     var porClave = {};
@@ -560,7 +594,7 @@ function _webAdminFaltasDecidir(token, datos) {
       if (!fila) {
         if (!activos[tag]) return { ok: false, error: 'No encontré a ese miembro activo.' };
         if (datos.sinCelular) {
-          sh.appendRow([JU_TIPO_CELULAR, tag, activos[tag].nombre, _juNombreClan_(activos[tag].clanTag), activos[tag].clanTag, '', '', '', '', '', JU_JUSTIFICADO, motivo, autor, new Date()]);
+          sh.appendRow([sh.getLastRow(), JU_TIPO_CELULAR, tag, activos[tag].nombre, _juNombreClan_(activos[tag].clanTag), activos[tag].clanTag, '', '', '', '', '', JU_JUSTIFICADO, motivo, autor, new Date()]);
           cambiadas++;
         }
       } else {
