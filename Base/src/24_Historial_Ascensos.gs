@@ -275,10 +275,13 @@ function updateAscensosSheet(ss, dirData) {
   if (nuevosRegistros.length === 0 && propuestasResueltas === 0) {
     Logger.log('[Ascensos] Sin cambios de rango detectados en esta corrida.');
     // Igual se reordena globalmente: cubre el caso de que la hoja haya [→ Contexto_Base_Web.md §24B007]
+    _anotarMotivosAtaquesCompletosCR_(sh, [], dirData); // §PF696
     _reordenarHistorialAscensosGlobal(ss, sh, []);
     _guardarSnapshotRangosAscensos_(dirData); // PF404: el registro de rangos avanza solo cuando la corrida terminó de escribir
     return;
   }
+
+  _anotarMotivosAtaquesCompletosCR_(sh, nuevosRegistros, dirData); // §PF696: antes de copiar a Comentarios y de reordenar
 
   var shCom = ss.getSheetByName(CFG.SHEETS.COMENTARIOS);
   // Copiar el comentario por defecto a la hoja Comentarios ANTES de [→ Contexto_Base_Web.md §24B008]
@@ -1373,40 +1376,149 @@ function _leerVerificacionCambioRangoHistorial_(parId) {
 }
 
 /**
- * _ascendidosDesdeVerificacionCR_(v) — función pura (se prueba en Node, sin hojas).
- * Cuentas cuyo Ascenso o Ascenso de clan YA se efectuó en la corrida `v` (lo que devuelve _verificarCambioRangoDesdeRegistros_()): las propuestas «Realizado» (`aplicadas`) y los cambios sin propuesta (`excepcionales`).
- * Una propuesta «Planificado» no cuenta (todavía no ocurrió) y «Elegible Admin» tampoco (solo se propone). Devuelve { <Tag sin # en mayúsculas>: { tipo, rango, rango2, clan, clanTag, fechaTxt, comentario, deCorrida } }.
- * `rango` es el rango ANTES del cambio y `clan` el del registro: con ellos se evalúa a la cuenta contra los requisitos que le tocaban, no contra los del rango nuevo.
+ * _inicioVentanaCR_(diaPar) — función pura. Desde qué día ('aaaa-mm-dd') cuentan los cambios de rango de una corrida: el día anterior a la Fecha de su par en CR_Lista (el domingo de coliseo, en que ya se puede adelantar un Ascenso).
+ * No depende de que existan propuestas. [→ Contexto_Base_Web.md §PF696]
  */
-function _ascendidosDesdeVerificacionCR_(v) {
+function _inicioVentanaCR_(diaPar) {
+  var p = String(diaPar || '').split('-');
+  if (p.length !== 3) return '';
+  return new Date(Date.UTC(Number(p[0]), Number(p[1]) - 1, Number(p[2]) - 1)).toISOString().slice(0, 10);
+}
+
+/**
+ * _ventanaCorridaCR_(pares, parId) — función pura. { desdeDia, hastaDia } de la corrida `parId` (pares de _leerParesCRListaParaHistorial_()); `hastaDia` (excluido) es el inicio de la corrida siguiente, o '' si no hay. null si el par no está.
+ */
+function _ventanaCorridaCR_(pares, parId) {
+  var propio = (pares || []).filter(function (p) { return p.idAscenso === parId; })[0];
+  if (!propio) return null;
+  var siguiente = (pares || []).filter(function (p) { return p.dia > propio.dia; })[0];
+  return { desdeDia: _inicioVentanaCR_(propio.dia), hastaDia: siguiente ? _inicioVentanaCR_(siguiente.dia) : '' };
+}
+
+/**
+ * _cambiosDeCorridaDesdeRegistros_(registros, claveDia, parId, ventana) — función pura (se prueba en Node, sin hojas).
+ * Cambios de rango YA efectuados en la corrida: los cambios reales sin propuesta cuya Fecha (la de detección) cae en la ventana, y las propuestas «Realizado» de ese par. No cuentan «Planificado», «Elegible Admin» ni «Expulsión».
+ * Devuelve { <Tag sin # en mayúsculas>: [{ tipo, rango, rango2, clan, clanTag, fechaMs, fechaTxt, comentario }] }, cada lista del cambio más antiguo al más reciente.
+ */
+function _cambiosDeCorridaDesdeRegistros_(registros, claveDia, parId, ventana) {
   var mapa = {};
-  if (!v || !v.hayCorrida) return mapa;
-  function agregar(lista, deCorrida) {
-    (lista || []).forEach(function (x) {
-      if (!x || !x.tag || (x.tipo !== 'Ascenso' && x.tipo !== 'Ascenso de clan')) return;
-      var clave = cleanTag(x.tag);
-      if (!clave || mapa[clave]) return;
-      mapa[clave] = { tipo: x.tipo, rango: x.rango || '', rango2: x.rango2 || '', clan: x.clan || '', clanTag: x.clanTag || '', fechaTxt: x.fechaTxt || '', comentario: x.comentario || '', deCorrida: deCorrida };
-    });
-  }
-  agregar(v.aplicadas, true);
-  agregar(v.excepcionales, false);
+  (registros || []).forEach(function (r) {
+    if (!r.tag || !isFinite(r.fechaMs)) return;
+    if (r.tipo !== 'Ascenso' && r.tipo !== 'Degradación' && r.tipo !== 'Ascenso de clan') return;
+    var dia = claveDia(r.fechaMs);
+    if (r.estadoProp === 'Realizado') {
+      if (r.parId !== parId) return;
+    } else {
+      if (r.estadoProp || !ventana || dia < ventana.desdeDia || (ventana.hastaDia && dia >= ventana.hastaDia)) return;
+    }
+    var clave = cleanTag(r.tag);
+    (mapa[clave] = mapa[clave] || []).push({ tipo: r.tipo, rango: r.rango || '', rango2: r.rango2 || '', clan: r.clan || '', clanTag: r.clanTag || '',
+      fechaMs: r.fechaMs, fechaTxt: dia.split('-').reverse().join('/'), comentario: r.comentario || '' });
+  });
+  Object.keys(mapa).forEach(function (k) { mapa[k].sort(function (a, b) { return a.fechaMs - b.fechaMs; }); });
   return mapa;
 }
 
 /**
- * _leerAscendidosDeCorridaCR_(parId) — solo lee. Cuentas ya ascendidas en la corrida del par `parId` (id de la fila de Ascenso de CR_Lista), con _ascendidosDesdeVerificacionCR_().
- * Lo usan _calcularPropuestasCambioRango() (no vuelve a proponerles Ascenso) y _evaluarCambioRango_() (los documentos de calificados y no calificados indican que su ascenso ya se efectuó).
- * Si falla algo registra el motivo y devuelve {} (se evalúa como antes), sin detener el cálculo.
+ * _resumenCambiosCR_(cambios) — función pura. Resume la lista de una cuenta: `sentido` ('ascenso' | 'descenso', el del último cambio; un «Ascenso de clan» seguido de la baja a Miembro en el clan nuevo sigue siendo ascenso),
+ * `rango` y `clanTag` de ANTES del primer cambio, `rango2` y `fechaTxt` del último, `comentario` (los de todos) y `texto` (la lista completa, para mostrar).
  */
-function _leerAscendidosDeCorridaCR_(parId) {
+function _resumenCambiosCR_(cambios) {
+  var primero = cambios[0], ultimo = cambios[cambios.length - 1];
+  var subeDeClan = cambios.some(function (c) { return c.tipo === 'Ascenso de clan'; });
+  var baja = ultimo.tipo === 'Degradación' && !(subeDeClan && ultimo.rango2 === 'Miembro');
+  var comentarios = [];
+  cambios.forEach(function (c) { if (c.comentario && comentarios.indexOf(c.comentario) < 0) comentarios.push(c.comentario); });
+  return {
+    sentido: baja ? 'descenso' : 'ascenso',
+    tipo: subeDeClan ? 'Ascenso de clan' : ultimo.tipo,
+    rango: primero.rango, rango2: ultimo.rango2, clanTag: primero.clanTag, fechaTxt: ultimo.fechaTxt,
+    comentario: comentarios.join(' | '),
+    texto: cambios.map(function (c) { return c.fechaTxt + ' ' + c.tipo + ((c.rango && c.rango2) ? ' (' + c.rango + ' → ' + c.rango2 + ')' : ''); }).join('; ')
+  };
+}
+
+/**
+ * _leerCambiosDeCorridaCR_(parId) — solo lee. Cambios de rango ya efectuados en la corrida del par `parId` (id de la fila de Ascenso de CR_Lista), haya o no propuestas registradas.
+ * Lo usan _calcularPropuestasCambioRango() (a esas cuentas no les propone otro cambio) y _evaluarCambioRango_() (documentos de calificados y no calificados).
+ * Si falla algo registra el motivo y devuelve {} (se evalúa como si no hubiera cambios), sin detener el cálculo.
+ */
+function _leerCambiosDeCorridaCR_(parId) {
   try {
-    if (!String(parId || '').trim()) return {};
-    var prep = _prepararVerificacionCR_(parId);
-    return _ascendidosDesdeVerificacionCR_(_verificarCambioRangoDesdeRegistros_(prep.registros, _claveDiaLimaCR_, prep.opciones));
+    var id = String(parId || '').trim();
+    if (!id) return {};
+    var registros = _leerRegistrosHistorialAscensos_() || [];
+    var pares = _leerParesCRListaParaHistorial_();
+    _asignarParesAPropuestas_(registros, pares, _claveDiaLimaCR_).forEach(function (a) { registros[a.indice].parId = a.parId; });
+    return _cambiosDeCorridaDesdeRegistros_(registros, _claveDiaLimaCR_, id, _ventanaCorridaCR_(pares, id));
   } catch (e) {
-    Logger.log('[CambioRango] No se pudo leer quiénes ya fueron ascendidos en la corrida ' + parId + ': ' + e.message);
+    Logger.log('[CambioRango] No se pudieron leer los cambios ya efectuados en la corrida ' + parId + ': ' + e.message);
     return {};
+  }
+}
+
+/**
+ * _anotarMotivosAtaquesCompletosCR_(sh, nuevosRegistros, dirData) — escribe en Comentario de Historial_A/D «Motivo de la excepción: ataques completos de toda la temporada (…)» en los Ascensos sin propuesta que no cumplían
+ * los requisitos de su corrida y hicieron todos los ataques. Revisa los registros nuevos (antes de escribirse) y las filas ya escritas de los últimos 3 días que aún no lo tengan. Nunca detiene la actualización. [→ Contexto_Base_Web.md §PF696]
+ */
+function _anotarMotivosAtaquesCompletosCR_(sh, nuevosRegistros, dirData) {
+  try {
+    var marca = 'ataques completos de toda la temporada';
+    var limiteMs = Date.now() - 3 * 86400000;
+    var candidatos = [];
+    function considerar(f, guardar) {
+      var tipo = String(f[ASC.TIPO - 1] || '').trim();
+      var fecha = f[ASC.FECHA - 1];
+      if ((tipo !== 'Ascenso' && tipo !== 'Ascenso de clan') || String(f[ASC.ESTADO_PROPUESTA - 1] || '').trim()) return;
+      if (!(fecha instanceof Date) || fecha.getTime() < limiteMs) return;
+      var comentario = String(f[ASC.COMENTARIO - 1] || '');
+      if (comentario.indexOf(marca) >= 0) return;
+      candidatos.push({ tag: String(f[ASC.TAG - 1] || '').trim(), rango: String(f[ASC.RANGO - 1] || '').trim(), clanTag: String(f[ASC.CLAN_TAG - 1] || '').trim(),
+        dia: _claveDiaLimaCR_(fecha.getTime()), comentario: comentario, guardar: guardar });
+    }
+    (nuevosRegistros || []).forEach(function (reg) { considerar(reg, function (texto) { reg[ASC.COMENTARIO - 1] = texto; }); });
+    if (sh.getLastRow() >= 2) {
+      _leerFilasAscensosHoja_(sh).forEach(function (f, i) { considerar(f, function (texto) { sh.getRange(i + 2, ASC.COMENTARIO).setValue(texto); }); });
+    }
+    if (!candidatos.length) return 0;
+
+    var pares = _leerParesCRListaParaHistorial_();
+    var wspPorTag = {};
+    (dirData || []).forEach(function (d) { wspPorTag[cleanTag(d[DC.TAG - 1])] = String(d[DC.WSP_G - 1] || '').trim(); });
+    var ventanasHist = _ventanasHistorialParaDescensoCR_();
+    var ctxReal = _getCtx();
+    var cache = {}, anotados = 0;
+    candidatos.forEach(function (c) {
+      var parId = '';
+      pares.forEach(function (p) { if (_inicioVentanaCR_(p.dia) <= c.dia) parId = p.idAscenso; });
+      if (!parId) return;
+      if (!(parId in cache)) {
+        var fila = _getFilaCRListaPorId(parId);
+        var semanasTemp = fila ? _semanasTemporadaCompletaCR_(fila.semanas) : 0;
+        cache[parId] = semanasTemp ? { fila: fila, semanasTemporada: semanasTemp, porTag: _getTrofeosYAtaquesSemanalesPorTag(fila.semanas, ctxReal, true, true) } : null;
+      }
+      var info = cache[parId];
+      if (!info) return;
+      var rolKey = _rolDeRangoCR_(c.rango);
+      var bloque = info.fila.porClan[CFG.TERNA_TAGS.indexOf(c.clanTag)];
+      if (!rolKey || !bloque) return;
+      var dirFila = (dirData || []).filter(function (d) { return cleanTag(d[DC.TAG - 1]) === cleanTag(c.tag); })[0];
+      var celdaIng = dirFila ? dirFila[DC.FECHA_ING - 1] : null;
+      var fechaIngreso = (celdaIng instanceof Date && !isNaN(celdaIng.getTime())) ? celdaIng : null;
+      var blq = _bloqueDescensoDesdeSemanasCompletas((info.porTag[c.tag] || {}).semanasCompletas, fechaIngreso, c.tag, ventanasHist);
+      var prom = blq ? _getPromediosCRParaJugador(c.tag, info.fila.semanas, ctxReal, info.porTag, blq) : null;
+      var motivo = _ncMotivoAtaquesCompletos_(prom, info.semanasTemporada);
+      if (!motivo) return;
+      var miembroVigente = info.fila.miembroActivo.activo ? _esMiembroVigenteEnClanesFamilia(c.tag) : false;
+      if (_cumpleRequisitoCR(bloque.minCR[rolKey], bloque.ataques[rolKey], info.fila.barcos, info.fila.miembroActivo, info.fila.whatsapp, prom, miembroVigente, wspPorTag[cleanTag(c.tag)] || '')) return; // cumplía: no es excepción
+      c.guardar((c.comentario ? c.comentario + ' | ' : '') + 'Motivo de la excepción: ' + motivo + '.');
+      anotados++;
+    });
+    if (anotados) Logger.log('[Ascensos] Motivo «' + marca + '» anotado en ' + anotados + ' ascenso(s) por excepción.');
+    return anotados;
+  } catch (e) {
+    Logger.log('[Ascensos] No se pudo anotar el motivo de las excepciones: ' + e.message);
+    return 0;
   }
 }
 
@@ -1421,10 +1533,12 @@ function _prepararVerificacionCR_(parId) {
   _asignarParesAPropuestas_(registros, pares, _claveDiaLimaCR_).forEach(function (a) { registros[a.indice].parId = a.parId; });
   var opciones = { parId: String(parId || '').trim() };
   if (opciones.parId) {
-    // Cota superior de los cambios «excepcionales»: el día del par siguiente (por fecha), porque desde ahí los cambios son de la corrida siguiente.
-    var propio = pares.filter(function (p) { return p.idAscenso === opciones.parId; })[0];
-    var siguiente = propio ? pares.filter(function (p) { return p.dia > propio.dia; })[0] : null;
-    if (siguiente) opciones.hastaDia = siguiente.dia;
+    // §PF696: los cambios «excepcionales» van desde el inicio de la ventana de la corrida (aunque las propuestas se generen después) hasta el inicio de la siguiente.
+    var ventana = _ventanaCorridaCR_(pares, opciones.parId);
+    if (ventana) {
+      opciones.desdeDia = ventana.desdeDia;
+      if (ventana.hastaDia) opciones.hastaDia = ventana.hastaDia;
+    }
   }
   return { registros: registros, opciones: opciones };
 }
@@ -1839,7 +1953,7 @@ function _verificarCambioRangoDesdeRegistros_(registros, claveDia, opciones) {
   (registros || []).forEach(function (r) {
     if (!isFinite(r.fechaMs)) return;
     var dia = claveDia(r.fechaMs);
-    if (dia < diaCorrida) return;
+    if (dia < ((opciones.desdeDia && opciones.desdeDia < diaCorrida) ? opciones.desdeDia : diaCorrida)) return; // §PF696
     if (opciones.hastaDia && dia >= opciones.hastaDia) return; // PF286: cambios de la corrida siguiente
     var esDeLaCorrida = parId ? (r.parId === parId) : (dia === diaCorrida);
     if ((r.estadoProp === 'Planificado' || r.estadoProp === 'Realizado') && esDeLaCorrida) {

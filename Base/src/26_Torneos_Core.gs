@@ -3956,8 +3956,9 @@ function _calcularPropuestasCambioRango(idAscenso, idDescenso) {
   // 4-oct-2026, P2: ventanas de Historial_I/S, leidas una sola vez por corrida.
   var ventanasHist = _ventanasHistorialParaDescensoCR_();
 
-  // §PF696 (8-dic-2026, indicación de la usuaria): quien ya fue ascendido en esta corrida no vuelve a recibir una propuesta de Ascenso (con el rango nuevo se le evaluaría como a otro rango).
-  var ascendidosCR = _leerAscendidosDeCorridaCR_(filaAscenso.idFila || idAscenso);
+  // §PF696 (8-dic-2026, indicación de la usuaria): a quien ya tuvo un cambio de rango en esta corrida (ascenso o descenso) no se le propone otro, y se lista aparte.
+  var cambiosCR = _leerCambiosDeCorridaCR_(filaAscenso.idFila || idAscenso);
+  var cambiosEnCorrida = [];
   // §PF696: con el adelanto del domingo de coliseo, solo entra al Ascenso quien ya hizo sus 4 ataques de ese domingo (mismo dato que usa _getAscensoPorTag_()).
   var guerraHoyCR = adelantoAsc ? _getDatosGuerraParaControl(ctxReal, ctxReal.temporada) : null;
   function yaHizoLos4DelDomingoCR(tag) {
@@ -4007,6 +4008,12 @@ function _calcularPropuestasCambioRango(idAscenso, idDescenso) {
     if (!bloqueAsc && !bloqueDesc) continue; // clan fuera de este par de CR_Lista
 
     var rangoActual = String(fila[DC.RANGO - 1] || '').trim();
+    var listaCambios = cambiosCR[cleanTag(fila[DC.TAG - 1])]; // §PF696
+    if (listaCambios) {
+      cambiosEnCorrida.push({ tag: String(fila[DC.TAG - 1] || '').trim(), nombre: String(fila[DC.NOMBRE - 1] || '').trim(), clan: clan, clanTag: clanTagFilaCR,
+        rangoActual: rangoActual, cambios: _resumenCambiosCR_(listaCambios).texto });
+      continue;
+    }
     var rangoNorm = rangoActual.toLowerCase().replace('í', 'i').replace('é', 'e');
     if (rangoNorm === 'lider') continue; // Líder: completamente afuera (confirmado)
 
@@ -4067,7 +4074,7 @@ function _calcularPropuestasCambioRango(idAscenso, idDescenso) {
 
     // --- Ascenso: Miembro/Veterano generan propuesta real; Colíder solo
     // "elegible para administración" (sin generar ascenso de rango) ---
-    if (bloqueAsc && !ascendidosCR[cleanTag(tag)] && (!adelantoAsc || yaHizoLos4DelDomingoCR(tag))) {
+    if (bloqueAsc && (!adelantoAsc || yaHizoLos4DelDomingoCR(tag))) {
       var reqMinCRAsc  = bloqueAsc.minCR[rolKey];
       var reqAtaquesAsc = bloqueAsc.ataques[rolKey];
       // §PF696 (indicación de la usuaria, 8-dic-2026): el Ascenso lleva el mismo filtro de presencia que el Descenso y que la columna «Ascenso» de Control y Control_2 (_getAscensoPorTag_()):
@@ -4129,7 +4136,7 @@ function _calcularPropuestasCambioRango(idAscenso, idDescenso) {
   }
 
   // FIX (16-sep-2026, pedido del usuario -- "Sin propuestas" sin ningún [→ Contexto_Base_Web.md §26B079]
-  var resultado = { ok: true, propuestas: propuestas };
+  var resultado = { ok: true, propuestas: propuestas, cambiosEnCorrida: cambiosEnCorrida };
   if (adelantoAsc) resultado.adelantoColiseo = true; // §PF696, campo aditivo: hoy se evaluó solo el Ascenso de quien ya hizo sus 4 ataques del domingo; el Descenso espera al cierre de la corrida
   if (_ULTIMO_DIAGNOSTICO_GUERRA_CSV) {
     resultado.diagnostico = _ULTIMO_DIAGNOSTICO_GUERRA_CSV;

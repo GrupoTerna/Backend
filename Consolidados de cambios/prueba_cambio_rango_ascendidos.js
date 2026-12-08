@@ -1,5 +1,5 @@
 // Prueba del §PF696 (8-dic-2026): quien ya fue ascendido en la corrida no pide otro ascenso (24_Historial_Ascensos.gs, 29_Docs_NoCalificados.gs, 26_Torneos_Core.gs).
-//  1) _ascendidosDesdeVerificacionCR_(): solo Ascenso y Ascenso de clan efectuados (propuestas «Realizado» y cambios sin propuesta); no cuentan «Planificado» ni «Elegible Admin».
+//  1) _cambiosDeCorridaDesdeRegistros_(): ascensos y descensos efectuados en la ventana de la corrida, haya o no propuestas; no cuentan «Planificado» ni «Elegible Admin».
 //  2) _ncVeredictoAscensoEfectuado_(): «Ascenso ya efectuado» si cumplía y «Ascenso por excepción» (con sus cifras) si no.
 //  3) el texto de las funciones que lo usan (admin no vuelve a proponer; los documentos evalúan el Ascenso con el filtro de presencia).
 // Uso, desde la raíz del repo: node "Consolidados de cambios/prueba_cambio_rango_ascendidos.js". NO es una prueba en Apps Script real.
@@ -21,29 +21,39 @@ const sandbox = {
 vm.createContext(sandbox);
 const cargar = (src, nombres) => nombres.forEach((n) => vm.runInContext(extraer(src, n), sandbox));
 vm.runInContext("var NC_VEREDICTO = { ASCENSO: 'Ascenso', ASCENDIDO: 'Ascenso ya efectuado', EXCEPCION: 'Ascenso por excepción' };", sandbox);
-cargar(SRC.c24, ['_ascendidosDesdeVerificacionCR_', '_requisitosIncumplidosCR_']);
+cargar(SRC.c24, ['_inicioVentanaCR_', '_ventanaCorridaCR_', '_cambiosDeCorridaDesdeRegistros_', '_resumenCambiosCR_', '_requisitosIncumplidosCR_']);
 cargar(SRC.c26, ['_cumpleRequisitoCR']);
 cargar(SRC.c28, ['_ataquesCumplenRequisito', '_fameCumpleRequisito', '_barcosCumplenRequisito', '_factorMedallasPorExentos_']);
 cargar(SRC.c29, ['_ncMotivoAtaquesCompletos_', '_ncVeredictoAscensoEfectuado_', '_ncTextoRequisitoVsReal', '_ncFmtNum']);
 
-// ===== 1) Quiénes ya fueron ascendidos =====
-const v = {
-  hayCorrida: true,
-  aplicadas: [
-    { tag: '#AAA', tipo: 'Ascenso', rango: 'Miembro', rango2: 'Veterano', clan: 'Terna', clanTag: '#C1', fechaTxt: '05/12/2026', comentario: '' },
-    { tag: '#BBB', tipo: 'Elegible Admin', rango: 'Colíder', rango2: '', clan: 'Terna', fechaTxt: '05/12/2026' },
-    { tag: '#CCC', tipo: 'Ascenso de clan', rango: 'Colíder', rango2: '', clan: 'Mini', clanTag: '#C4', fechaTxt: '06/12/2026' },
-    { tag: '#DDD', tipo: 'Degradación', rango: 'Veterano', rango2: 'Miembro', clan: 'Terna', fechaTxt: '05/12/2026' }
-  ],
-  pendientes: [{ tag: '#EEE', tipo: 'Ascenso', rango: 'Miembro', rango2: 'Veterano', clan: 'Terna', fechaTxt: '05/12/2026' }],
-  excepcionales: [{ tag: '#fff', tipo: 'Ascenso', rango: 'Miembro', rango2: 'Veterano', clan: 'Terna', clanTag: '#C1', fechaTxt: '07/12/2026', comentario: 'Ayuda en el clan', sinPropuesta: true }]
-};
-let m = sandbox._ascendidosDesdeVerificacionCR_(v);
-assert.strictEqual(Object.keys(m).sort().join(','), 'AAA,CCC,FFF', 'solo Ascenso y Ascenso de clan efectuados');
-assert.strictEqual(m.AAA.deCorrida, true); assert.strictEqual(m.FFF.deCorrida, false);
-assert.strictEqual(m.FFF.comentario, 'Ayuda en el clan');
-assert.strictEqual(Object.keys(sandbox._ascendidosDesdeVerificacionCR_({ hayCorrida: false })).length, 0, 'sin corrida no hay ascendidos');
-assert.strictEqual(Object.keys(sandbox._ascendidosDesdeVerificacionCR_(null)).length, 0);
+// ===== 1) Cambios de la corrida =====
+const claveDia = (ms) => new Date(ms - 5 * 3600000).toISOString().slice(0, 10); // Lima
+const t = (iso) => Date.parse(iso + '-05:00');
+const pares = [{ idAscenso: 'A_39', dia: '2026-11-02' }, { idAscenso: 'A_40', dia: '2026-12-07' }, { idAscenso: 'A_41', dia: '2027-01-04' }];
+const ventana = sandbox._ventanaCorridaCR_(pares, 'A_40');
+assert.strictEqual(ventana.desdeDia, '2026-12-06', 'desde el domingo de coliseo');
+assert.strictEqual(ventana.hastaDia, '2027-01-03');
+assert.strictEqual(sandbox._inicioVentanaCR_('2027-01-01'), '2026-12-31');
+assert.strictEqual(sandbox._ventanaCorridaCR_(pares, 'X'), null);
+const reg = (tag, iso, tipo, rango, rango2, estadoProp, parId) => ({ tag, fechaMs: t(iso), tipo, rango, rango2, estadoProp: estadoProp || '', parId: parId || '', clan: 'Terna', clanTag: '#C1', comentario: '' });
+const registros = [
+  reg('#AAA', '2026-12-07T21:08:00', 'Ascenso', 'Miembro', 'Colíder'),        // sin propuestas todavía
+  reg('#BBB', '2026-12-08T00:30:00', 'Ascenso', 'Miembro', 'Veterano'),       // pasada la medianoche
+  reg('#CCC', '2026-12-05T10:00:00', 'Ascenso', 'Miembro', 'Veterano'),       // antes de la ventana
+  reg('#DDD', '2026-12-09T10:00:00', 'Degradación', 'Veterano', 'Miembro'),
+  reg('#EEE', '2026-12-08T10:00:00', 'Ascenso', 'Miembro', 'Veterano', 'Planificado', 'A_40'),
+  reg('#FFF', '2026-12-08T10:00:00', 'Ascenso', 'Miembro', 'Veterano', 'Realizado', 'A_40'),
+  reg('#GGG', '2026-12-08T10:00:00', 'Ascenso', 'Miembro', 'Veterano', 'Realizado', 'A_39'),
+  reg('#HHH', '2026-12-08T10:00:00', 'Elegible Admin', 'Colíder', ''),
+  reg('#DDD', '2026-12-07T10:00:00', 'Ascenso', 'Miembro', 'Veterano')
+];
+const m = sandbox._cambiosDeCorridaDesdeRegistros_(registros, claveDia, 'A_40', ventana);
+assert.strictEqual(Object.keys(m).sort().join(','), 'AAA,BBB,DDD,FFF');
+assert.strictEqual(sandbox._resumenCambiosCR_(m.AAA).sentido, 'ascenso');
+const rd = sandbox._resumenCambiosCR_(m.DDD);
+assert.strictEqual(rd.sentido, 'descenso'); assert.strictEqual(rd.rango, 'Miembro', 'rango de antes del primer cambio');
+assert.strictEqual(rd.texto, '07/12/2026 Ascenso (Miembro → Veterano); 09/12/2026 Degradación (Veterano → Miembro)');
+assert.strictEqual(sandbox._resumenCambiosCR_([reg('#I', '2026-12-07T10:00:00', 'Ascenso de clan', 'Colíder', ''), reg('#I', '2026-12-08T10:00:00', 'Degradación', 'Colíder', 'Miembro')].map((c) => Object.assign(c, { fechaTxt: '' }))).sentido, 'ascenso');
 
 // ===== 2) Veredicto de quien ya fue ascendido =====
 const req = (qty) => ({ activo: true, qty });
@@ -83,11 +93,16 @@ assert.strictEqual(r.veredicto, 'Ascenso ya efectuado'); assert.ok(!/Motivo/.tes
 
 // ===== 3) Texto de las funciones que lo usan =====
 const cuerpoCR = extraer(SRC.c26, '_calcularPropuestasCambioRango');
-assert.ok(/var ascendidosCR = _leerAscendidosDeCorridaCR_\(/.test(cuerpoCR));
-assert.ok(/if \(bloqueAsc && !ascendidosCR\[cleanTag\(tag\)\] && /.test(cuerpoCR), 'admin no vuelve a proponer Ascenso a quien ya fue ascendido');
+assert.ok(/var cambiosCR = _leerCambiosDeCorridaCR_\(/.test(cuerpoCR));
+assert.ok(cuerpoCR.indexOf('if (listaCambios) {') < cuerpoCR.indexOf("tipoPropuesta: 'Descenso'"), 'quien ya cambió se salta antes de proponer');
+assert.ok(/cambiosEnCorrida: cambiosEnCorrida/.test(cuerpoCR));
 const cuerpoEv = extraer(SRC.c29, '_evaluarCambioRango_');
 assert.ok(/var blqAsc = bloqueAsc \? _bloqueDescensoDesdeSemanasCompletas\(/.test(cuerpoEv), 'los documentos filtran el Ascenso por presencia');
-assert.ok(/if \(yaAscendido\) \{/.test(cuerpoEv) && /_ncVeredictoAscensoEfectuado_\(/.test(cuerpoEv));
+assert.ok(/if \(listaCambios\) \{/.test(cuerpoEv) && /_ncVeredictoDescensoEfectuado_\(/.test(cuerpoEv) && /_ncVeredictoAscensoEfectuado_\(/.test(cuerpoEv));
 assert.ok(!/promediosCache/.test(cuerpoEv), 'sin caché de promedios sin filtro');
+
+// No se repite el motivo si ya está en el comentario del historial.
+r = sandbox._ncVeredictoAscensoEfectuado_(Object.assign({}, asc, { comentario: 'Motivo de la excepción: ataques completos de toda la temporada (64 de 64).' }), 'miembro', bloque, fila, pa(64, 0, 0, 4), { semanasTemporada: 4 });
+assert.strictEqual(r.detalle.split('ataques completos de toda la temporada').length, 2);
 
 console.log('OK: prueba_cambio_rango_ascendidos.js (PF696)');

@@ -50,7 +50,8 @@ var NC_VEREDICTO = {
   DESCENSO:  'Descenso',
   EXPULSION: 'Expulsión',
   ASCENDIDO: 'Ascenso ya efectuado',   // 8-dic-2026: ya fue ascendido en esta corrida y cumplía; no se pide otro
-  EXCEPCION: 'Ascenso por excepción'    // 8-dic-2026: ya fue ascendido en esta corrida sin cumplir los requisitos
+  EXCEPCION: 'Ascenso por excepción',   // 8-dic-2026: ya fue ascendido en esta corrida sin cumplir los requisitos
+  DESCENDIDO: 'Descenso ya efectuado'   // 8-dic-2026: ya bajó de rango en esta corrida; no se pide otro cambio
 };
 
 // ----- Parte 1: funciones que se corren a mano -----
@@ -650,15 +651,10 @@ function _evaluarCambioRango_(idAscenso, idDescenso) {
   var ventanasHist = _ventanasHistorialParaDescensoCR_();
   _medidorTermina_('Cambio de rango (evaluación): ventanas del historial', tMedR_);
 
-  // 8-dic-2026 (indicación de la usuaria): cuentas que ya fueron ascendidas en esta corrida; no piden otro ascenso (ver _ncVeredictoAscensoEfectuado_()).
-  var ascendidosCR = _leerAscendidosDeCorridaCR_(filaAscenso.idFila || idA);
+  // 8-dic-2026 (indicación de la usuaria): cuentas con cambios de rango ya efectuados en esta corrida; no piden otro cambio y se listan.
+  var cambiosCR = _leerCambiosDeCorridaCR_(filaAscenso.idFila || idA);
   // Semanas de la temporada si la corrida cubre una temporada entera (la usa _ncMotivoAtaquesCompletos_()); 0 si no.
-  var semanasTemporadaCR = (function () {
-    var porTemp = {};
-    filaAscenso.semanas.forEach(function (sm) { porTemp[sm.temporada] = (porTemp[sm.temporada] || 0) + 1; });
-    var temps = Object.keys(porTemp);
-    return (temps.length === 1 && porTemp[temps[0]] === _getSemanasDeTemporada(Number(temps[0]))) ? porTemp[temps[0]] : 0;
-  })();
+  var semanasTemporadaCR = _semanasTemporadaCompletaCR_(filaAscenso.semanas);
 
   // 4-oct-2026: "Miembro activo" (consulta a la API) solo se pide si el requisito esta activo, y una
   // sola vez por jugador (mismo criterio que miembroVigenteCache() de _calcularPropuestasCambioRango()).
@@ -742,13 +738,17 @@ function _evaluarCambioRango_(idAscenso, idDescenso) {
     var tagClanFila = String(fila[DC.CLAN_TAG - 1] || '').trim().toUpperCase();
     var minGClan = (tagClanFila && minGPorTagClan[tagClanFila] !== undefined) ? minGPorTagClan[tagClanFila] : ((minGPorNombreClan[clan] !== undefined) ? minGPorNombreClan[clan] : CFG.MIN_G_DEFAULT);
     var veredicto;
-    var yaAscendido = ascendidosCR[cleanTag(tag)] || null;
-    if (yaAscendido) {
-      // Ya fue ascendido: se evalúa contra los requisitos del rango y del clan que tenía ANTES del cambio (el Directorio ya muestra el rango nuevo).
-      var rolAntes = _rolDeRangoCR_(yaAscendido.rango) || rolKey;
-      var idxClanAntes = yaAscendido.clanTag ? CFG.TERNA_TAGS.indexOf(yaAscendido.clanTag) : -1; // porClan sigue el orden de CFG.TERNA_TAGS
+    var listaCambios = cambiosCR[cleanTag(tag)];
+    if (listaCambios) {
+      // Ya cambió de rango en la corrida: se evalúa contra los requisitos del rango y del clan que tenía ANTES (el Directorio ya muestra lo nuevo).
+      var cambio = _resumenCambiosCR_(listaCambios);
+      var rolAntes = _rolDeRangoCR_(cambio.rango) || rolKey;
+      var idxClanAntes = cambio.clanTag ? CFG.TERNA_TAGS.indexOf(cambio.clanTag) : -1; // porClan sigue el orden de CFG.TERNA_TAGS
       var bloqueAntes = (idxClanAntes >= 0 && filaAscenso.porClan[idxClanAntes]) ? filaAscenso.porClan[idxClanAntes] : bloqueAsc;
-      veredicto = _ncVeredictoAscensoEfectuado_(yaAscendido, rolAntes, bloqueAntes, filaAscenso, promAsc, ctxVeredicto);
+      veredicto = (cambio.sentido === 'descenso')
+        ? _ncVeredictoDescensoEfectuado_(cambio, rolAntes, bloqueAntes, promDesc || promAsc)
+        : _ncVeredictoAscensoEfectuado_(cambio, rolAntes, bloqueAntes, filaAscenso, promAsc, ctxVeredicto);
+      veredicto.detalle += ' Cambios de rango en la corrida: ' + cambio.texto + '.';
     } else {
       veredicto = _ncVeredictoCambioRango(rolKey, bloqueAsc, bloqueDesc, promAsc, promDesc, minGClan, ctxVeredicto);
     }
@@ -828,7 +828,7 @@ function _filasEvaluadosCambioRango_(lista) {
  * _conteoVeredictosTexto_(lista) — función pura. «Ascenso: 5 | Elegible para administración: 1», en el orden fijo de NC_VEREDICTO y sin los que no tienen ninguna cuenta.
  */
 function _conteoVeredictosTexto_(lista) {
-  var orden = [NC_VEREDICTO.ASCENSO, NC_VEREDICTO.ASCENDIDO, NC_VEREDICTO.ELEGIBLE, NC_VEREDICTO.MANTENER, NC_VEREDICTO.DESCENSO, NC_VEREDICTO.EXPULSION, NC_VEREDICTO.EXCEPCION];
+  var orden = [NC_VEREDICTO.ASCENSO, NC_VEREDICTO.ASCENDIDO, NC_VEREDICTO.ELEGIBLE, NC_VEREDICTO.MANTENER, NC_VEREDICTO.DESCENSO, NC_VEREDICTO.DESCENDIDO, NC_VEREDICTO.EXPULSION, NC_VEREDICTO.EXCEPCION];
   var conteo = {};
   (lista || []).forEach(function (e) { conteo[e.veredicto] = (conteo[e.veredicto] || 0) + 1; });
   var partes = [];
@@ -943,11 +943,33 @@ function _ncVeredictoCambioRango(rolKey, bloqueAsc, bloqueDesc, promAsc, promDes
 }
 
 /**
+ * _semanasTemporadaCompletaCR_(semanas) — número de semanas si la corrida cubre UNA temporada entera (4 o 5); 0 si no.
+ */
+function _semanasTemporadaCompletaCR_(semanas) {
+  var porTemp = {};
+  (semanas || []).forEach(function (sm) { porTemp[sm.temporada] = (porTemp[sm.temporada] || 0) + 1; });
+  var temps = Object.keys(porTemp);
+  return (temps.length === 1 && porTemp[temps[0]] === _getSemanasDeTemporada(Number(temps[0]))) ? porTemp[temps[0]] : 0;
+}
+
+/**
+ * _ncVeredictoDescensoEfectuado_(cambio, rolKey, bloque, prom) — veredicto de quien ya bajó de rango en la corrida (`cambio` de _resumenCambiosCR_()): no se pide otro cambio. Muestra sus cifras si alguna semana cuenta.
+ */
+function _ncVeredictoDescensoEfectuado_(cambio, rolKey, bloque, prom) {
+  var queCambio = (cambio.rango && cambio.rango2) ? ' (' + cambio.rango + ' → ' + cambio.rango2 + ')' : '';
+  var cifras = (bloque && prom) ? ' Sus cifras — ' + _ncTextoRequisitoVsReal(bloque.minCR[rolKey], bloque.ataques[rolKey], prom) + '.' : '';
+  return {
+    veredicto: NC_VEREDICTO.DESCENDIDO, cumpleAscenso: false,
+    detalle: 'Su descenso ya se efectuó el ' + cambio.fechaTxt + queCambio + ': no se pide otro.' + cifras + (cambio.comentario ? ' Comentario del historial: «' + cambio.comentario + '».' : '')
+  };
+}
+
+/**
  * _ncMotivoAtaquesCompletos_(prom, semanasTemporada) — función pura (se prueba en Node, sin hojas). 8-dic-2026 (indicación de la usuaria).
  * Único motivo de una excepción de Ascenso que el sistema anota solo: la cuenta hizo TODOS los ataques de la temporada (16 por semana: 64 en una temporada de 4 semanas, 80 en una de 5). Los ataques de los días opcionales
  * no suman, y cada domingo opcional que el clan cruzó antes (exoneración por cruce) cuenta como sus 4 ataques (misma cuenta que _ataquesCumplenRequisito(), 28_Torneos_Docs.gs). Solo se anota si la corrida cubre la
  * temporada entera (`semanasTemporada` > 0) y las contó todas (`prom.semanasEval` igual a `semanasTemporada`); si faltó alguna semana, no se puede decir «toda la temporada». Devuelve el texto o ''.
- * Los demás motivos (ser admin, ayudar al clan, faltarle poco para el requisito) no se anotan solos: van en el Comentario de Historial_A/D (ver Contexto_Base_Web.md §PF696, punto 9).
+ * Los demás motivos (ser admin, ayudar al clan, faltarle poco para el requisito) no se anotan solos: van en el Comentario de Historial_A/D (ver Contexto_Base_Web.md §PF696, puntos 10 y 11).
  */
 function _ncMotivoAtaquesCompletos_(prom, semanasTemporada) {
   var n = Number(semanasTemporada) || 0;
@@ -961,7 +983,7 @@ function _ncMotivoAtaquesCompletos_(prom, semanasTemporada) {
 
 /**
  * _ncVeredictoAscensoEfectuado_(ascenso, rolKey, bloque, filaAscenso, prom, ctx) — 8-dic-2026 (indicación de la usuaria).
- * Veredicto de una cuenta cuyo Ascenso (o Ascenso de clan) YA se efectuó en la corrida: no se le pide otro ascenso. `ascenso` es lo de _ascendidosDesdeVerificacionCR_(); `rolKey` y `bloque` son los del rango y
+ * Veredicto de una cuenta cuyo Ascenso (o Ascenso de clan) YA se efectuó en la corrida: no se le pide otro ascenso. `ascenso` es lo de _resumenCambiosCR_(); `rolKey` y `bloque` son los del rango y
  * el clan que tenía ANTES del cambio; `prom` son sus promedios con el filtro de presencia (null si ninguna semana cuenta); `ctx` es el de _ncVeredictoCambioRango() (wspG, miembroVigente) más `semanasTemporada` (semanas de la temporada si la corrida la cubre entera; 0 si no).
  *  - Cumplía los requisitos de Ascenso: «Ascenso ya efectuado», cumpleAscenso true (va en calificados), con la fecha, el cambio y sus cifras.
  *  - No los cumplía (o no tuvo ninguna semana contada): «Ascenso por excepción», cumpleAscenso false (va en no calificados), con la fecha, el cambio, qué requisitos no cumplía y sus cifras. Los motivos de la excepción
@@ -990,7 +1012,8 @@ function _ncVeredictoAscensoEfectuado_(ascenso, rolKey, bloque, filaAscenso, pro
     };
   }
   var incumple = _requisitosIncumplidosCR_(bloque, rolKey, glob, prom, mv, ctx.wspG || '');
-  var motivoAtaques = _ncMotivoAtaquesCompletos_(prom, ctx.semanasTemporada);
+  // Si el Comentario de Historial_A/D ya trae el motivo (_anotarMotivosAtaquesCompletosCR_()), no se repite.
+  var motivoAtaques = (String(ascenso.comentario || '').indexOf('ataques completos de toda la temporada') >= 0) ? '' : _ncMotivoAtaquesCompletos_(prom, ctx.semanasTemporada);
   return {
     veredicto: NC_VEREDICTO.EXCEPCION, cumpleAscenso: false,
     detalle: 'Ascenso por excepción: su ascenso ya se efectuó' + cambio + queCambio + ' sin cumplir los requisitos de Ascenso' +
