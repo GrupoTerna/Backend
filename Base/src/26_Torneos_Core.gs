@@ -3884,6 +3884,18 @@ function _calcularPropuestasCambioRango(idAscenso, idDescenso) {
   var fechaInicioDescenso = _fechaInicioSemanasCR(filaDescenso.semanas);
 
   var dataDir = _leerDirectorioFisicoComoDC(ss);
+  // PF692 (8-dic-2026): quien jugó en 2 o más clanes Terna en las semanas evaluadas lleva su desempeño en cada uno (campo aditivo `desgloseClanes`).
+  var clanActualPorTagCR = _clanActualPorTagCR_(dataDir);
+  var desgloseAsc = _desglosePorClanCR_(filaAscenso.semanas, ctxReal, clanActualPorTagCR);
+  var desgloseDesc = mismasSemanasAD ? desgloseAsc : _desglosePorClanCR_(filaDescenso.semanas, ctxReal, clanActualPorTagCR);
+  function desgloseDe(mapa, tag) {
+    var lista = mapa[tag];
+    if (!lista) return undefined;
+    return lista.map(function (d) {
+      return { clan: d.clan, clanTag: d.clanTag, semanas: d.semanas, numSemanas: d.numSemanas, ataques: d.ataques, ataquesEnOpcionales: d.ataquesEnOpcionales,
+        exentos: d.exentos, fame: d.fame, barcos: d.barcos, ataquesProm: d.ataquesProm, fameProm: d.fameProm, texto: _textoDesglosePorClanCR_(d) };
+    });
+  }
   var propuestas = [];
   // 28-sep-2026: orden de los clanes = orden de CFG.TERNA_TAGS (indice 0 = principal, 3 = Mini);
   // _getFilaCRListaPorId() ya arma porClan en ese orden, asi que no hace falta otra consulta.
@@ -3952,7 +3964,8 @@ function _calcularPropuestasCambioRango(idAscenso, idDescenso) {
           // NUEVO (16-sep-2026, pedido del usuario -- cuarto paso chico, [→ Contexto_Base_Web.md §26B077]
           cumpleAtaques: reqAtaquesDesc.activo ? _ataquesCumplenRequisito(promDesc, reqAtaquesDesc.qty) : null,
           cumplePuntaje: reqMinCRDesc.activo   ? _fameCumpleRequisito(promDesc, reqMinCRDesc.qty) : null,
-          cumpleBarcos:  filaDescenso.barcos.activo ? _barcosCumplenRequisito(promDesc, filaDescenso.barcos.qty) : null
+          cumpleBarcos:  filaDescenso.barcos.activo ? _barcosCumplenRequisito(promDesc, filaDescenso.barcos.qty) : null,
+          desgloseClanes: desgloseDe(desgloseDesc, tag) // PF692
         });
       }
     }
@@ -4002,7 +4015,8 @@ function _calcularPropuestasCambioRango(idAscenso, idDescenso) {
           // equivalente en el bloque de Descenso, justo arriba.
           cumpleAtaques: reqAtaquesAsc.activo ? _ataquesCumplenRequisito(promAsc, reqAtaquesAsc.qty) : null,
           cumplePuntaje: reqMinCRAsc.activo   ? _fameCumpleRequisito(promAsc, reqMinCRAsc.qty) : null,
-          cumpleBarcos:  filaAscenso.barcos.activo ? _barcosCumplenRequisito(promAsc, filaAscenso.barcos.qty) : null
+          cumpleBarcos:  filaAscenso.barcos.activo ? _barcosCumplenRequisito(promAsc, filaAscenso.barcos.qty) : null,
+          desgloseClanes: desgloseDe(desgloseAsc, tag) // PF692
         };
         if (tipoPropuesta === 'AscensoClan') {
           propAsc.clanDestino = clanDestinoAsc;

@@ -675,6 +675,12 @@ function _evaluarCambioRango_(idAscenso, idDescenso) {
   var tMedR2_ = _medidorEmpieza_('Cambio de rango (evaluación): leer el Directorio'); // §PF630
   var dataDir = _leerDirectorioFisicoComoDC(ss);
   _medidorTermina_('Cambio de rango (evaluación): leer el Directorio', tMedR2_, dataDir.length + ' fila(s)');
+  // PF692 (8-dic-2026): desempeño por clan de quien jugó en 2 o más clanes Terna en las semanas evaluadas (filas extra bajo la suya en los documentos).
+  var tMedR4_ = _medidorEmpieza_('Cambio de rango (evaluación): desglose por clan');
+  var clanActualPorTagCR = _clanActualPorTagCR_(dataDir);
+  var desgloseAsc = _desglosePorClanCR_(filaAscenso.semanas, ctxReal, clanActualPorTagCR);
+  var desgloseDesc = mismasSemanasAD ? desgloseAsc : _desglosePorClanCR_(filaDescenso.semanas, ctxReal, clanActualPorTagCR);
+  _medidorTermina_('Cambio de rango (evaluación): desglose por clan', tMedR4_, Object.keys(desgloseDesc).length + ' cuenta(s) en varios clanes');
   var evaluados = [];
   var tMedR3_ = _medidorEmpieza_('Cambio de rango (evaluación): recorrer el padrón (' + dataDir.length + ' fila(s))');
   var latidoMedR_ = Date.now();
@@ -739,7 +745,8 @@ function _evaluarCambioRango_(idAscenso, idDescenso) {
       ataques: promMostrado ? promMostrado.ataquesProm : 0,
       veredicto: veredicto.veredicto,
       detalle: veredicto.detalle,
-      cumpleAscenso: !!veredicto.cumpleAscenso
+      cumpleAscenso: !!veredicto.cumpleAscenso,
+      desgloseClanes: (promDesc ? desgloseDesc : desgloseAsc)[tag] || null // PF692: de las mismas semanas que los promedios mostrados
     });
   }
 
@@ -791,6 +798,10 @@ function _filasEvaluadosCambioRango_(lista) {
   var filas = [NC_ENCABEZADO_TABLA_CAMBIO_RANGO.slice()];
   (lista || []).forEach(function (e) {
     filas.push([e.nombre, e.clan, e.rangoActual, _ncFmtNum(e.fame), _ncFmtNum(e.ataques), e.veredicto, e.detalle]);
+    // PF692: una fila más por cada clan Terna donde jugó en las semanas evaluadas (solo si fueron 2 o más), con su promedio por semana jugada en ese clan.
+    (e.desgloseClanes || []).forEach(function (d) {
+      filas.push(['   ↳ ' + e.nombre, d.clan, '', _ncFmtNum(d.fameProm), _ncFmtNum(d.ataquesProm), '', 'En ' + d.clan + ', ' + _textoDesglosePorClanCR_(d)]);
+    });
   });
   return filas;
 }

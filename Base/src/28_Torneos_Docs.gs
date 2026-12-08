@@ -937,6 +937,110 @@ function _totalesSemanaDesdeAcumulados(semData) {
 }
 
 /**
+ * _clanActualPorTagCR_(dataDir) [→ Contexto_Base_Web.md §PF692]
+ * { tag del jugador: Tag de su clan actual } desde las filas del Directorio (forma DC). Lo usa _desglosePorClanCR_() para atribuir las filas de Guerra sin clan.
+ */
+function _clanActualPorTagCR_(dataDir) {
+  var mapa = {};
+  (dataDir || []).forEach(function (f) {
+    var t = String(f[DC.TAG - 1] || '').trim();
+    if (t) mapa[t] = _normalizarClanTagCorreccion(f[DC.CLAN_TAG - 1]);
+  });
+  return mapa;
+}
+
+/**
+ * _desglosePorClanCR_(semanas, ctxReal, clanActualPorTag) [→ Contexto_Base_Web.md §PF692]
+ * 8-dic-2026 (pedido de la usuaria): desempeño de cada cuenta en cada clan Terna donde jugó durante las semanas evaluadas de un cambio de rango.
+ * Los promedios de siempre (_getTrofeosYAtaquesSemanalesPorTag()) ya suman todos los clanes; esto solo los separa para mostrarlos, no decide nada.
+ * Devuelve { tag: [ { clanTag, clan, semanas: ['T39 S2', ...], numSemanas, ataques, ataquesEnOpcionales, exentos, fame, barcos, ataquesProm, fameProm } ] },
+ * solo para las cuentas que jugaron en 2 o más clanes Terna; primero su clan actual y después en el orden de CFG.TERNA_TAGS. Usa las mismas fuentes que
+ * Control_2 (_getFilasGuerraTemporadaParaControl_() y _procesarFilasGuerraParaControlPorClan_()); el domingo es opcional si ESE clan ya había cruzado la meta.
+ * Nunca lanza error: si algo falla, lo registra y devuelve {} (la tabla sale sin desglose, como antes).
+ */
+function _desglosePorClanCR_(semanas, ctxReal, clanActualPorTag) {
+  var acum = {}; // tag -> clanTag -> acumulado
+  try {
+    var porTemporada = {};
+    (semanas || []).forEach(function (s) { (porTemporada[s.temporada] = porTemporada[s.temporada] || []).push(Number(s.semana)); });
+    Object.keys(porTemporada).forEach(function (temp) {
+      var ctxTok = _clonarCtxParaTemporada(ctxReal, temp);
+      var filas = _getFilasGuerraTemporadaParaControl_(ctxTok, ctxReal.temporada);
+      if (!filas || !filas.length) return;
+      var porClan = _procesarFilasGuerraParaControlPorClan_(filas, ctxTok, clanActualPorTag || {});
+      var esVigente = String(temp) === String(ctxReal.temporada);
+      var cruzo = {}; // 'clanTag|sIdx' -> bool (memo local)
+      porTemporada[temp].forEach(function (semana) {
+        var sIdx = semana - 1;
+        for (var tag in porClan) {
+          for (var clanTag in porClan[tag]) {
+            if (CFG.TERNA_TAGS.indexOf(clanTag) < 0) continue;
+            var semData = porClan[tag][clanTag] ? porClan[tag][clanTag][sIdx] : null;
+            if (!semData) continue;
+            var tot = _totalesSemanaDesdeAcumulados(semData);
+            var barcos = 0;
+            for (var d = 0; d < 4; d++) { if (semData['dia_' + d]) barcos += Number(semData['dia_' + d].barcos) || 0; }
+            var exentos = 0, atqOpc = 0;
+            if (semData.dia_3) {
+              var kc = clanTag + '|' + sIdx;
+              if (!cruzo.hasOwnProperty(kc)) cruzo[kc] = _clanYaCruzoMetaEnPeriodo(clanTag, sIdx * 7 + 6, temp, esVigente);
+              if (cruzo[kc]) { exentos = 4; atqOpc = Math.min(4, Number(semData.dia_3.ataques) || 0); }
+            }
+            if (!acum[tag]) acum[tag] = {};
+            var a = acum[tag][clanTag] || (acum[tag][clanTag] = { clanTag: clanTag, semanas: [], ataques: 0, ataquesEnOpcionales: 0, exentos: 0, fame: 0, barcos: 0 });
+            a.semanas.push('T' + temp + ' S' + semana);
+            a.ataques += tot.ataques;
+            a.ataquesEnOpcionales += atqOpc;
+            a.exentos += exentos;
+            a.fame += tot.fame;
+            a.barcos += barcos;
+          }
+        }
+      });
+    });
+  } catch (e) {
+    Logger.log('[CambioRango] No se pudo armar el desglose por clan: ' + e.message);
+    return {};
+  }
+  var nombres = {};
+  try { nombres = _mapaNombresClanTerna_(CFG.TERNA_TAGS.slice()); } catch (eNom) { nombres = {}; }
+  var res = {};
+  Object.keys(acum).forEach(function (tag) {
+    var clanes = Object.keys(acum[tag]);
+    if (clanes.length < 2) return; // un solo clan: la fila del jugador ya es su desempeño
+    var actual = (clanActualPorTag || {})[tag];
+    clanes.sort(function (x, y) {
+      if (x === actual) return -1;
+      if (y === actual) return 1;
+      return CFG.TERNA_TAGS.indexOf(x) - CFG.TERNA_TAGS.indexOf(y);
+    });
+    res[tag] = clanes.map(function (ct) {
+      var a = acum[tag][ct];
+      var n = a.semanas.length;
+      a.clan = nombres[ct] || ct; // clan-por-nombre-ok: solo texto de pantalla
+      a.numSemanas = n;
+      a.ataquesProm = n ? a.ataques / n : 0;
+      a.fameProm = n ? a.fame / n : 0;
+      return a;
+    });
+  });
+  return res;
+}
+
+/**
+ * _textoDesglosePorClanCR_(d) [→ Contexto_Base_Web.md §PF692] — función pura.
+ * Texto de una fila del desglose: «T39 S2 y T39 S3: 32 ataques (4 del domingo opcional, que no cuentan), 5400 medallas, 1 barco».
+ */
+function _textoDesglosePorClanCR_(d) {
+  var sem = d.semanas.length > 1 ? d.semanas.slice(0, -1).join(', ') + ' y ' + d.semanas[d.semanas.length - 1] : (d.semanas[0] || '');
+  var opc = d.ataquesEnOpcionales > 0
+    ? ' (' + d.ataquesEnOpcionales + ' del domingo opcional, que no cuenta' + (d.ataquesEnOpcionales > 1 ? 'n' : '') + ')'
+    : (d.exentos > 0 ? ' (domingo opcional: el clan ya había cruzado la meta)' : '');
+  return sem + ': ' + d.ataques + ' ataque' + (d.ataques === 1 ? '' : 's') + opc + ', ' + Math.round(d.fame) + ' medallas, ' +
+    d.barcos + ' barco' + (d.barcos === 1 ? '' : 's') + '.';
+}
+
+/**
  * _ataquesCumplenRequisito(p, qty) [→ Contexto_Base_Web.md §28B086]
  */
 function _ataquesCumplenRequisito(p, qty) {
