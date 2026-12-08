@@ -573,32 +573,81 @@ var NOMBRES_PASOS_RUNSYNCCSV = [
 ];
 
 // §PF697 (8-dic-2026, pedido de la usuaria): cadena corta para dejar al día Historial_I/S e Historial_A/D sin correr runUpdate(). Sin /players.
+// §PF698 (8-dic-2026): cada historial es su propio paso, con presupuesto declarado (PRESUPUESTOS_PASOS_RUNHISTORIALES) y medidores. Historial_I/S corre en fases que se reanudan solas dentro del paso (_correrFasesDePaso_()).
 var PASOS_RUNHISTORIALES = [
   function () {
+    var t0 = _medidorEmpieza_('runHistoriales: pedir los clanes a la API');
     forzarRosterFrescoAhora();
     capturarApiClanes_(CFG.CLANES_PROGRESO_MAX_EDAD_MS, 'runHistoriales paso 0');
+    _medidorTermina_('runHistoriales: pedir los clanes a la API', t0);
   },
   function () {
     if (typeof CACHE_CLAN_DATA === 'undefined' || CACHE_CLAN_DATA === null) capturarApiClanes_(CFG.CLANES_PROGRESO_MAX_EDAD_MS, 'runHistoriales paso 1');
     // updateDirectorioSheet() solo anota el fallo y vuelve; aquí se corta para no registrar historiales con datos viejos.
     CFG.TERNA_TAGS.forEach(function (tag) { if (!_getClanCache(tag)) throw new Error('La API no devolvió el clan ' + tag + '; no se registró ningún historial. Vuelve a correr runHistoriales().'); });
+    var t0 = _medidorEmpieza_('runHistoriales: actualizar la hoja Directorio');
     updateDirectorioSheet();
+    _medidorTermina_('runHistoriales: actualizar la hoja Directorio', t0);
   },
+  function () { return _pasoRunHistorialesIS_(); },
+  function () { return _pasoRunHistorialesAD_(); },
+  // Va después de los historiales: Historial_I/S compara contra este CSV solo la primera vez (después usa su registro propio), pero guardarlo antes seguiría perdiendo las entradas y salidas de esa primera vez.
   function () {
-    var ss = _getSs();
-    var dirData = _leerDirectorioFisicoComoDC(ss);
-    _updateHistorial(ss, dirData);
-    updateAscensosSheet(ss, dirData); // después de _updateHistorial(), igual que en updateVistasDerivadas()
-  },
-  // Va después de los historiales: Historial_I/S compara contra este CSV, así que guardarlo antes perdería las entradas y salidas.
-  function () { syncDirectorioCSV(); }
+    var t0 = _medidorEmpieza_('runHistoriales: sincronizar Backup_Directorio.csv');
+    syncDirectorioCSV();
+    _medidorTermina_('runHistoriales: sincronizar Backup_Directorio.csv', t0);
+  }
 ];
 var NOMBRES_PASOS_RUNHISTORIALES = [
   'Clanes: pedir a la API los miembros actuales → datos de clanes cargados',
   'Hoja Directorio: actualizar → rangos y clanes al día',
-  'Historial_I/S e Historial_A/D: registrar entradas, salidas y cambios de rango → historiales al día',
+  'Historial_I/S: registrar entradas y salidas, ordenar la hoja y calcular temporada, semana y día → historial de ingreso y salida al día (puede necesitar varias tandas)',
+  'Historial_A/D: registrar cambios de rango y ordenar la hoja → historial de ascensos y descensos al día',
   'Backup CSV Directorio: sincronizar → CSV en Drive al día'
 ];
+// §PF698: tope de tiempo de cada paso en una llamada, en ms (mismo orden que PASOS_RUNHISTORIALES). Sirve de duración esperada mientras no hay medida y limita las llamadas extra del mismo paso; Apps Script no puede cortar un paso por dentro.
+var PRESUPUESTOS_PASOS_RUNHISTORIALES = [
+  90000,  // 1 Clanes
+  170000, // 2 Directorio (llegó a 159 s)
+  120000, // 3 Historial_I/S (cuatro fases)
+  150000, // 4 Historial_A/D
+  60000   // 5 Backup CSV Directorio
+];
+
+/**
+ * _pasoRunHistorialesIS_() - §PF698. Paso 3 de runHistoriales(): Historial_I/S en cuatro fases (registrar, ordenar, formato, temporada/semana/día). Devuelve true si terminó y false si quedó alguna fase pendiente.
+ * El Directorio se lee sin la hoja Links: estas fases solo usan Tag, Estado, Nombre, Clan y Clan_Tag.
+ */
+function _pasoRunHistorialesIS_() {
+  var ss = _getSs();
+  return _correrFasesDePaso_('Historial_I/S', 'RUNHISTORIALES_IS', [
+    { nombre: 'registrar entradas y salidas', estimadoMs: 45000, fn: function () {
+      var t0 = _medidorEmpieza_('Historial_I/S: leer el Directorio');
+      var dirData = _leerDirectorioFisicoComoDC(ss, { sinLinks: true });
+      _medidorTermina_('Historial_I/S: leer el Directorio', t0, dirData.length + ' fila(s)');
+      var r = _historialISRegistrar_(ss, dirData, { conPresupuesto: true });
+      return r.completo ? true : { incompleto: true, avance: r.escritas, texto: 'filas nuevas escritas: ' + r.escritas + ' de ' + r.total + ' en esta llamada' };
+    } },
+    { nombre: 'ordenar la hoja', estimadoMs: 60000, fn: function () { _historialISOrdenar_(ss); return true; } },
+    { nombre: 'dar formato por movimiento', estimadoMs: 20000, fn: function () { _historialISFormato_(ss); return true; } },
+    { nombre: 'calcular temporada, semana y día', estimadoMs: 30000, fn: function () { _historialISTSD_(ss); return true; } }
+  ]);
+}
+
+/**
+ * _pasoRunHistorialesAD_() - §PF698. Paso 4 de runHistoriales(): Historial_A/D. Compara los rangos del Directorio con el registro propio de rangos (PF404) y deja la hoja ordenada. Se corre entero: si se cortara en medio
+ * después de resolver una propuesta, el cambio de rango se repetiría como un registro nuevo; por eso el motor solo lo empieza cuando le queda tiempo según su presupuesto y sus duraciones medidas.
+ */
+function _pasoRunHistorialesAD_() {
+  var ss = _getSs();
+  var t0 = _medidorEmpieza_('Historial_A/D: leer el Directorio');
+  var dirData = _leerDirectorioFisicoComoDC(ss);
+  _medidorTermina_('Historial_A/D: leer el Directorio', t0, dirData.length + ' fila(s)');
+  var t1 = _medidorEmpieza_('Historial_A/D: registrar cambios de rango');
+  updateAscensosSheet(ss, dirData);
+  _medidorTermina_('Historial_A/D: registrar cambios de rango', t1);
+  return true;
+}
 
 // ----- Funciones manuales / punto de entrada -----
 
@@ -656,7 +705,7 @@ function cancelarEjecucion() {
   props.deleteProperty('RUNUPDATE_PASO');
   props.deleteProperty('RUNALL_REINTENTO');
   props.deleteProperty('RUNUPDATE_REINTENTO');
-  ['RUNHISTORIALES_PASO', 'RUNHISTORIALES_REINTENTO'].forEach(function(k) { props.deleteProperty(k); }); // §PF697
+  _limpiarEstadoRunHistoriales_(props); // §PF697; §PF698: también la marca del paso, el progreso, los rescates y la fase de Historial_I/S
   props.deleteProperty('RUNGUERRARAPIDO_PASO');
   props.deleteProperty('RUNGUERRARAPIDO_REINTENTO'); ['RUNSORTEOS_PASO', 'RUNSORTEOS_REINTENTO', 'RUNSYNCCSV_PASO', 'RUNSYNCCSV_REINTENTO'].forEach(function(k) { props.deleteProperty(k); }); // PF354
   ['CORRGUERRA_PASO', 'CORRGUERRA_PASO_NOMBRE', 'CORRGUERRA_REINTENTO', 'CORRGUERRA_TANDAS_PASO', 'CORRGUERRA_PROGRESO_PASO', 'CORRGUERRA_ESTADO'].forEach(function(k) { props.deleteProperty(k); }); // PF358: cadena de aplicarCorreccionGuerraATodasLasTemporadas()
@@ -1291,31 +1340,80 @@ function runDirectorio() {
 
 /**
  * runHistoriales() - A MANO. Actualiza el Directorio e Historial_I/S e Historial_A/D, por tandas y sin /players. Para tener registros frescos antes de las propuestas de cambio de rango. [→ Contexto_Base_Web.md §PF697]
+ * §PF698 (8-dic-2026): cada paso tiene presupuesto de tiempo y medidores, Historial_I/S se reanuda por fases dentro del paso, y cada tanda deja un activador de respaldo que retoma la cadena sola si la plataforma la corta.
  */
 function runHistoriales() {
   if (!_adquirirLockEjecucion('runHistoriales')) return;
-  PropertiesService.getScriptProperties().setProperty('RUNHISTORIALES_PASO', '0');
+  var props = PropertiesService.getScriptProperties();
+  _limpiarEstadoRunHistoriales_(props); // una corrida nueva no hereda avance, reintento ni fases de una que se abortó
+  props.setProperty('RUNHISTORIALES_PASO', '0');
   _continuarRunHistoriales();
 }
 
 /**
- * _continuarRunHistoriales() - punto de entrada de runHistoriales() y de su continuación automática.
+ * _limpiarEstadoRunHistoriales_(props) - §PF698. Borra todo el avance guardado de la cadena runHistoriales(): paso, marca del paso, reintento, tandas del paso, progreso, marca de arranque, rescates y fase de Historial_I/S.
+ * No toca las duraciones medidas (<ID>_DURS): sirven para planear las corridas siguientes.
+ */
+function _limpiarEstadoRunHistoriales_(props) {
+  ['RUNHISTORIALES_PASO', 'RUNHISTORIALES_PASO_NOMBRE', 'RUNHISTORIALES_REINTENTO', 'RUNHISTORIALES_TANDAS_PASO', 'RUNHISTORIALES_PROGRESO_PASO',
+   'RUNHISTORIALES_ARRANQUE', 'RUNHISTORIALES_RESCATES', 'FASES_RUNHISTORIALES_IS'].forEach(function (k) { props.deleteProperty(k); });
+}
+
+/**
+ * _programarRespaldoRunHistoriales_() - §PF698. Deja un activador que retoma la cadena si esta tanda no llega a programar la siguiente (la plataforma corta la ejecución a los 360 s y entonces nadie la continúa).
+ * Salta a los 360 s más 90 s; la continuación normal (_programarContinuacion(), 10 s) lo reemplaza y el fin de la cadena lo borra. Un error al programarlo no detiene la cadena.
+ */
+function _programarRespaldoRunHistoriales_() {
+  try {
+    _borrarTriggersDeContinuacion('_continuarRunHistoriales');
+    ScriptApp.newTrigger('_continuarRunHistoriales').timeBased().after(CFG.PLATAFORMA_LIMITE_EJECUCION_MS + 90 * 1000).create();
+  } catch (e) {
+    Logger.log('[Historiales] No se pudo programar la continuación de respaldo (' + (e && e.message ? e.message : e) + '); si la plataforma corta esta tanda, vuelve a correr runHistoriales().');
+  }
+}
+
+/**
+ * _continuarRunHistoriales() - punto de entrada de runHistoriales() y de su continuación automática (la normal y la de respaldo).
+ * §PF698: si la tanda anterior se cortó dentro de un paso (quedó su marca de arranque), esta llamada es un rescate: toma el candado, cuenta el rescate y, pasados 3 rescates seguidos, abandona la cadena en vez de repetir el mismo corte.
  */
 function _continuarRunHistoriales() {
   var props = PropertiesService.getScriptProperties();
   var paso = parseInt(props.getProperty('RUNHISTORIALES_PASO') || '0', 10);
+  if (props.getProperty('RUNHISTORIALES_ARRANQUE')) { // la tanda anterior no devolvió el control: la plataforma la cortó
+    var rescates = (parseInt(props.getProperty('RUNHISTORIALES_RESCATES') || '0', 10) || 0) + 1;
+    props.setProperty('RUNHISTORIALES_RESCATES', String(rescates));
+    if (rescates > 3) {
+      Logger.log('[Historiales] ABANDONADA: la cadena se cortó por tiempo ' + (rescates - 1) + ' veces seguidas en el paso ' + (paso + 1) + '/' + PASOS_RUNHISTORIALES.length + '. Se descarta el avance; revisa el registro del paso y vuelve a correr runHistoriales().');
+      _borrarTriggersDeContinuacion('_continuarRunHistoriales');
+      _limpiarEstadoRunHistoriales_(props);
+      _liberarLockEjecucion();
+      return;
+    }
+    Logger.log('[Historiales] RESCATE ' + rescates + ' de 3: la tanda anterior se cortó dentro del paso ' + (paso + 1) + '/' + PASOS_RUNHISTORIALES.length + '; se retoma ese paso.');
+    if (!_adquirirLockEjecucion('runHistoriales')) {
+      Logger.log('[Historiales] RESCATE ' + rescates + ' de 3: hay otra ejecución en curso; se reintenta más tarde.');
+      _programarRespaldoRunHistoriales_();
+      return;
+    }
+  }
   Logger.log(paso === 0 ? '=== Historiales INICIO ===' : '=== Historiales CONTINÚA desde el paso ' + (paso + 1) + '/' + PASOS_RUNHISTORIALES.length + ' ===');
   SUPRIMIR_PLAYERS_TEMPORAL = true; // en memoria: se pone en cada tanda
+  _programarRespaldoRunHistoriales_();
   try {
-    var completo = _ejecutarPorTandas('RUNHISTORIALES', PASOS_RUNHISTORIALES, CFG.RUNGUERRARAPIDO_PRESUPUESTO_MS, '_continuarRunHistoriales', NOMBRES_PASOS_RUNHISTORIALES);
+    var completo = _ejecutarPorTandas('RUNHISTORIALES', PASOS_RUNHISTORIALES, CFG.RUNGUERRARAPIDO_PRESUPUESTO_MS, '_continuarRunHistoriales', NOMBRES_PASOS_RUNHISTORIALES, PRESUPUESTOS_PASOS_RUNHISTORIALES);
     SUPRIMIR_PLAYERS_TEMPORAL = false;
     if (completo) {
+      _borrarTriggersDeContinuacion('_continuarRunHistoriales');
+      props.deleteProperty('RUNHISTORIALES_RESCATES');
+      props.deleteProperty('FASES_RUNHISTORIALES_IS');
       _liberarLockEjecucion();
       Logger.log('=== Historiales FIN ===');
+    } else {
+      props.deleteProperty('RUNHISTORIALES_RESCATES'); // esta tanda terminó por sí sola: el corte anterior no se repitió
     }
   } catch (e) {
     SUPRIMIR_PLAYERS_TEMPORAL = false;
-    props.deleteProperty('RUNHISTORIALES_PASO');
+    _limpiarEstadoRunHistoriales_(props);
     _borrarTriggersDeContinuacion('_continuarRunHistoriales');
     _liberarLockEjecucion();
     Logger.log('[runHistoriales] ERROR: ' + e.message + ' — lock liberado.');
@@ -2265,6 +2363,60 @@ function _logProgresoPaso_(etiqueta, nombre, previas, estaTanda, total, unidad) 
   Logger.log('[' + etiqueta + ']   ' + nombre + ': acumulado ' + acum + ' de ' + total + ' ' + unidad + ' (' + pct + ' %); en tandas anteriores: ' + previas + '; faltan ' + Math.max(total - acum, 0) + '.');
   Logger.log('[' + etiqueta + ']   ' + nombre + ': en esta tanda: ' + estaTanda + ' ' + unidad + '.');
   _anotarProgresoPaso_(nombre + ': ' + acum + ' de ' + total + ' ' + unidad, acum);
+}
+
+/**
+ * _correrFasesDePaso_(etiqueta, clave, fases) - §PF698 (8-dic-2026). Corre un paso largo como una lista de fases que se reanuda sola: la fase por la que va se guarda en la propiedad FASES_<clave>.
+ * fases: [{ nombre, estimadoMs, fn }]. fn devuelve true al terminar, o { incompleto: true, avance: n, texto } si quedó a medias y puede continuar (por ejemplo, filas escritas hasta ahora).
+ * Una fase que no es la primera de la llamada solo empieza si al paso (según su presupuesto) y a la ejecución les queda el tiempo que declara su estimadoMs (_haySuficienteTiempoParaFase_()); la primera siempre
+ * empieza, así que cada llamada avanza. Devuelve true si todas las fases terminaron (y borra la propiedad) o false si quedó alguna pendiente; en ese caso anota el avance para el motor (_anotarProgresoPaso_()):
+ * fase * 1.000.000 + unidades de la fase en curso, así el motor ve que avanzó y puede volver a llamar al mismo paso en la misma tanda o programar la continuación.
+ * Quien inicia la cadena debe borrar la propiedad (_limpiarEstadoRunHistoriales_() lo hace) para que una corrida nueva no salte fases de una abortada.
+ */
+function _correrFasesDePaso_(etiqueta, clave, fases) {
+  var props = PropertiesService.getScriptProperties();
+  var prop = 'FASES_' + clave;
+  var est = { fase: 0, u: 0 };
+  try {
+    var g = JSON.parse(props.getProperty(prop) || 'null');
+    if (g && Number(g.fase) >= 0 && Number(g.fase) < fases.length) est = { fase: Math.floor(Number(g.fase)), u: Number(g.u) || 0 };
+  } catch (eFase) { est = { fase: 0, u: 0 }; }
+  var previas = est.fase, hechasLlamada = 0;
+  for (var i = est.fase; i < fases.length; i++) {
+    var f = fases[i];
+    if (hechasLlamada > 0 && !_haySuficienteTiempoParaFase_(f.estimadoMs)) {
+      Logger.log('[' + etiqueta + '] La fase ' + (i + 1) + '/' + fases.length + ' (' + f.nombre + ') no empieza ahora: necesita unos ' + Math.round(f.estimadoMs / 1000) + ' s y al paso le quedan ' +
+        (PRESUPUESTO_PASO_MS_ > 0 ? Math.max(Math.round(_msRestantesDePaso_() / 1000), 0) + ' s de su presupuesto' : 'pocos segundos') + ' y a la ejecución ' + Math.max(Math.round(_msRestantesDeEjecucion_() / 1000), 0) + ' s. Sigue en la llamada siguiente.');
+      break;
+    }
+    var nombreFase = etiqueta + ' (fase ' + (i + 1) + '/' + fases.length + '): ' + f.nombre;
+    var t0 = _medidorEmpieza_(nombreFase);
+    var r = f.fn();
+    _medidorTermina_(nombreFase, t0);
+    if (r && r.incompleto) {
+      est.u += Number(r.avance) || 0;
+      props.setProperty(prop, JSON.stringify(est));
+      Logger.log('[' + etiqueta + '] Fase ' + (i + 1) + '/' + fases.length + ' (' + f.nombre + ') incompleta: ' + (r.texto || 'quedó a medias') + '. Se retoma ahí en la llamada siguiente.');
+      _anotarProgresoPaso_(etiqueta + ': fase ' + (i + 1) + ' de ' + fases.length + ' (' + f.nombre + '), ' + (r.texto || 'a medias'), est.fase * 1000000 + est.u);
+      return false;
+    }
+    est = { fase: i + 1, u: 0 };
+    hechasLlamada++;
+    if (est.fase < fases.length) props.setProperty(prop, JSON.stringify(est));
+  }
+  if (est.fase >= fases.length) {
+    props.deleteProperty(prop);
+    return true;
+  }
+  _logProgresoPaso_(etiqueta, 'Fases terminadas', previas, hechasLlamada, fases.length, 'fases');
+  _anotarProgresoPaso_(etiqueta + ': ' + est.fase + ' de ' + fases.length + ' fases terminadas', est.fase * 1000000); // misma escala que arriba, para que el motor compare bien
+  return false;
+}
+
+/** _haySuficienteTiempoParaFase_(estimadoMs) - §PF698. true si al paso (según su presupuesto declarado, si lo tiene) y a la ejecución les queda el tiempo de la fase; el margen de la ejecución es el de _debeAplazarPaso_(). */
+function _haySuficienteTiempoParaFase_(estimadoMs) {
+  if (PRESUPUESTO_PASO_MS_ > 0 && _msRestantesDePaso_() < estimadoMs) return false;
+  return !_debeAplazarPaso_(estimadoMs, _msRestantesDeEjecucion_());
 }
 
 function _logEstadoTanda_(id, paso, total, reintento, tandasPaso, progPrevio, nombresPasos) {
