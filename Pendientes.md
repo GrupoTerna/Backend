@@ -41,7 +41,6 @@ Ninguno abierto: se decidieron el 21-nov-2026 (`§PF550`). Lo que queda es de pr
 Ninguno abierto: decidido el 6-dic-2026 (`§PF584` punto 25). La opción B (`pointsEarned` como desempate) no se programa: la identidad cuadra en todo lo medido y el residuo contra la hoja sale de jugadores sin fila, que atiende el cambio del punto 22. Lo que queda es de prueba (B5).
 
 - [ ] `PF696` — Decidir si admin avisa cuando un domingo de coliseo solo se evaluó el Ascenso. (§PF696, punto 5)
-- [ ] `PF696` — Decidir si admin también omite el Descenso de quien ya fue degradado en la corrida (hoy solo omite el Ascenso de quien ya fue ascendido). (§PF696, punto 10 (d))
 
 
 
@@ -139,7 +138,7 @@ Ninguno abierto: decidido el 6-dic-2026 (`§PF584` punto 25). La opción B (`poi
 - [ ] `PF685` — Vigilar que no haya más ejecuciones «Fallidas» al borrar activadores. (§PF685)
 - [ ] `PF694` — Columna «Ascenso» de Control y Control_2: compararla con las propuestas de Ascenso de una corrida terminada y, el domingo de coliseo, confirmar que solo aparece en quienes ya hicieron sus 4 ataques. (§PF694)
 - [ ] `PF695` — En Control y Control_2, revisar el «%» de ataques y «Prom» y «%» de medallas de una cuenta con domingo opcional, y en admin el motivo de una expulsión de una semana así. (§PF695)
-- [ ] `PF696` — En Control y Control_2, con la temporada en curso y con una anterior: «%» y «Prom» sin la semana en curso, «Ascenso» sobre la temporada mostrada y sin semanas anteriores al ingreso, y el domingo de coliseo solo en quien ya hizo sus 4 ataques. En admin, ese domingo, que Cambio de rango proponga solo Ascensos, y que quien entró a mitad de la corrida (por ejemplo, en la semana 3) se evalúe solo con las semanas contadas y no salga en Ascenso si no tiene ninguna, con la nota «Semanas contadas» en el detalle. En los documentos de calificados y no calificados (cambio de rango): quien ya fue ascendido en la corrida sale como «Ascenso ya efectuado» (si cumplía) o «Ascenso por excepción» con sus cifras (si no), sin pedir otro ascenso, y admin no se lo vuelve a proponer. (§PF696, puntos 8 y 9)
+- [ ] `PF696` — En Control y Control_2, con la temporada en curso y con una anterior: «%» y «Prom» sin la semana en curso, «Ascenso» sobre la temporada mostrada y sin semanas anteriores al ingreso, y el domingo de coliseo solo en quien ya hizo sus 4 ataques. En admin, ese domingo, que Cambio de rango proponga solo Ascensos, y que quien entró a mitad de la corrida (por ejemplo, en la semana 3) se evalúe solo con las semanas contadas y no salga en Ascenso si no tiene ninguna, con la nota «Semanas contadas» en el detalle. En admin y en los documentos de cambio de rango: quien ya ascendió o bajó en la corrida (aun antes de generar propuestas) no recibe otra y sale listado con sus cambios; y el motivo «ataques completos» aparece en el Comentario de Historial_A/D de los ascensos por excepción. (§PF696, puntos 8 a 11)
 
 ### B5. Guerra, corrección y Tampermonkey (la vigente es la v3.48; las versiones que nombran las filas viejas ya quedaron superadas)
 
