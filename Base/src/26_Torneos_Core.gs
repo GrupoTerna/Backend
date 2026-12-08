@@ -3433,6 +3433,96 @@ function _getParCRListaPorId(idCualquiera) {
 }
 
 /**
+ * _idsParCRPorTemporada_(temporada) -- §PF696.
+ * Ids { idAscenso, idDescenso } de la corrida de CR_Lista cuyas semanas son TODAS de `temporada` (la temporada que esa corrida EVALÚA), o null si no hay. Se busca por las semanas de la fila
+ * y no por CR.TEMPORADA, porque esa columna guarda la temporada en que ARRANCA el cambio (temporadaQueArranca de la autogeneración), no la evaluada. Exige que exista el par (Ascenso y
+ * Descenso con el mismo sufijo de id). Si hubiera varias, gana la última fila de la hoja. Solo lee.
+ */
+function _idsParCRPorTemporada_(temporada) {
+  var t = Number(temporada);
+  if (!isFinite(t) || t < 1) return null;
+  var ss = _getSs();
+  var lecturaCR;
+  if (typeof _DASH_MEMO !== 'undefined' && _DASH_MEMO) { // misma lectura única que _getFilaCRListaPorId() (PF635)
+    if (!_DASH_MEMO.lecturaCRLista) _DASH_MEMO.lecturaCRLista = _obtenerFilasConFallbackCSV(ss, CFG.SHEETS.CR_LISTA, 'Backup_CR_Lista.csv', CR_TOTAL_COLS, 3);
+    lecturaCR = _DASH_MEMO.lecturaCRLista;
+  } else {
+    lecturaCR = _obtenerFilasConFallbackCSV(ss, CFG.SHEETS.CR_LISTA, 'Backup_CR_Lista.csv', CR_TOTAL_COLS, 3);
+  }
+  var datos = (lecturaCR && lecturaCR.filas) || [];
+  var idsDescenso = {};
+  datos.forEach(function (f) {
+    if (String(f[CR.TIPO - 1] || '').trim() === 'Descenso') idsDescenso[String(f[CR.ID - 1] || '').trim()] = true;
+  });
+  var elegido = null;
+  for (var i = 0; i < datos.length; i++) {
+    var f = datos[i];
+    if (String(f[CR.TIPO - 1] || '').trim() !== 'Ascenso') continue;
+    var id = String(f[CR.ID - 1] || '').trim();
+    if (!id || !idsDescenso['D' + id.slice(1)]) continue;
+    var semanas = _parseSemanasSorteo(f[CR.SEMANAS - 1]);
+    if (!semanas.length) continue;
+    var todasDeT = semanas.every(function (s) { return Number(s.temporada) === t; });
+    if (todasDeT) elegido = { idAscenso: id, idDescenso: 'D' + id.slice(1) };
+  }
+  return elegido;
+}
+
+/**
+ * _getFilasCRParaTemporada_(temporada) -- §PF696.
+ * Las filas de CR_Lista { filaAsc, filaDesc, origen } con las que Control y Control_2 evalúan la temporada que están mostrando (columna «Ascenso», «%» de ataques, «Prom» y «%» de medallas, Min_G):
+ *  1) 'vigente': la corrida vigente de Extra, si sus semanas son las de esa temporada (lo de siempre mientras se muestra la temporada en curso);
+ *  2) 'propia': si no, la corrida cuyas semanas son las de esa temporada (_idsParCRPorTemporada_());
+ *  3) 'vigente-criterios': si esa temporada no tiene corrida, los CRITERIOS de la corrida vigente (mínimos, barcos, miembro activo, WhatsApp) aplicados a las semanas de esa temporada (indicación de la usuaria, 7-dic-2026).
+ * Sin corrida vigente ni propia: filaAsc y filaDesc quedan en null y origen en 'sin corrida' (cada llamador usa 16 ataques y Min_G, como antes). Solo lee; un error se registra y se trata como «sin corrida».
+ */
+function _getFilasCRParaTemporada_(temporada) {
+  var res = { filaAsc: null, filaDesc: null, origen: 'sin corrida' };
+  try {
+    var t = Number(temporada);
+    function deLaTemporada(fila) {
+      return !!fila && fila.semanas.length > 0 && fila.semanas.every(function (s) { return Number(s.temporada) === t; });
+    }
+    var idAscV = _getIdVigenteExtraCR('Ascenso');
+    var idDescV = _getIdVigenteExtraCR('Descenso');
+    var filaAscV = idAscV ? _getFilaCRListaPorId(idAscV) : null;
+    var filaDescV = idDescV ? _getFilaCRListaPorId(idDescV) : null;
+
+    if (deLaTemporada(filaAscV)) {
+      res.filaAsc = filaAscV; res.filaDesc = filaDescV; res.origen = 'vigente';
+      return res;
+    }
+    var par = _idsParCRPorTemporada_(t);
+    if (par) {
+      var filaAscP = _getFilaCRListaPorId(par.idAscenso);
+      var filaDescP = _getFilaCRListaPorId(par.idDescenso);
+      if (filaAscP && filaDescP) {
+        res.filaAsc = filaAscP; res.filaDesc = filaDescP; res.origen = 'propia';
+        return res;
+      }
+    }
+    if (filaAscV) {
+      var n = Number(_getSemanasDeTemporada(t)) || 0;
+      var semanasT = [];
+      for (var s = 1; s <= n; s++) semanasT.push({ temporada: t, semana: s });
+      if (!semanasT.length) return res;
+      var clonar = function (fila) {
+        if (!fila) return null;
+        var c = {};
+        for (var k in fila) c[k] = fila[k];
+        c.semanas = semanasT;
+        return c;
+      };
+      res.filaAsc = clonar(filaAscV); res.filaDesc = clonar(filaDescV); res.origen = 'vigente-criterios';
+    }
+  } catch (e) {
+    Logger.log('[CR][PF696] No se pudo leer la corrida de la temporada ' + temporada + '; se usan 16 ataques y Min_G: ' + e.message);
+    res.filaAsc = null; res.filaDesc = null; res.origen = 'sin corrida';
+  }
+  return res;
+}
+
+/**
  * _getRequisitosCambioRangoBloqueCategoria(nombreCategoria) [→ Contexto_Base_Web.md §26B033]
  */
 function _getRequisitosCambioRangoBloqueCategoria(nombreCategoria) {
@@ -3823,7 +3913,12 @@ function _calcularPropuestasCambioRango(idAscenso, idDescenso) {
   // CAMBIO (29-sep-2026, pedido de la usuaria, opcion B): la corrida se evalua con TODAS sus [→ Contexto_Base_Web.md §26B065]
   var pendientesAsc  = _semanasPendientesCR(filaAscenso.semanas, ctxReal);
   var pendientesDesc = _semanasPendientesCR(filaDescenso.semanas, ctxReal);
-  if (pendientesAsc.length || pendientesDesc.length) {
+  // §PF696 (indicación de la usuaria, 7-dic-2026): excepción del domingo de coliseo, la misma de la columna «Ascenso» de Control y Control_2 (_ascensoPuedeAdelantarse_()). Si lo único que falta
+  // terminar de la corrida de Ascenso es la semana de coliseo en curso y hoy es su domingo, se evalúa el Ascenso de quien ya hizo sus 4 ataques de ese domingo (ya no puede cambiar su resultado).
+  // Ese día el Descenso NO se calcula: quien aún no atacó puede cambiar su resultado.
+  var adelantoAsc = pendientesAsc.length > 0 && _ascensoPuedeAdelantarse_(pendientesAsc, ctxReal);
+  var omitirDescenso = adelantoAsc && pendientesDesc.length > 0;
+  if ((pendientesAsc.length && !adelantoAsc) || (pendientesDesc.length && !adelantoAsc)) {
     return {
       ok: false,
       error: 'Esta corrida evalúa semanas que todavía no terminan: ' +
@@ -3860,6 +3955,13 @@ function _calcularPropuestasCambioRango(idAscenso, idDescenso) {
   _ULTIMO_DIAGNOSTICO_GUERRA_CSV = diagDescenso || diagAscenso || null;
   // 4-oct-2026, P2: ventanas de Historial_I/S, leidas una sola vez por corrida.
   var ventanasHist = _ventanasHistorialParaDescensoCR_();
+
+  // §PF696: con el adelanto del domingo de coliseo, solo entra al Ascenso quien ya hizo sus 4 ataques de ese domingo (mismo dato que usa _getAscensoPorTag_()).
+  var guerraHoyCR = adelantoAsc ? _getDatosGuerraParaControl(ctxReal, ctxReal.temporada) : null;
+  function yaHizoLos4DelDomingoCR(tag) {
+    var semHoy = (guerraHoyCR && guerraHoyCR[tag]) ? guerraHoyCR[tag][ctxReal.sectionIndex] : null;
+    return !!(semHoy && semHoy.dia_3 && Number(semHoy.dia_3.ataques) >= 4);
+  }
 
   var cachePromedios = {};
   function promediosCache(tag, semanas, sufijoCache) {
@@ -3933,7 +4035,7 @@ function _calcularPropuestasCambioRango(idAscenso, idDescenso) {
     // 28-sep-2026: el Descenso ya NO se bloquea entero por Fecha_ing posterior al inicio de la [→ Contexto_Base_Web.md §26B072]
 
     // --- Descenso: mismo patrón para los 3 rangos (Miembro/Veterano/Colíder) ---
-    if (bloqueDesc) {
+    if (bloqueDesc && !omitirDescenso) {
       var reqMinCRDesc  = bloqueDesc.minCR[rolKey];
       var reqAtaquesDesc = bloqueDesc.ataques[rolKey];
       // 28-sep-2026 (decision del usuario): solo cuentan las semanas completas de ESTE jugador;
@@ -3972,7 +4074,7 @@ function _calcularPropuestasCambioRango(idAscenso, idDescenso) {
 
     // --- Ascenso: Miembro/Veterano generan propuesta real; Colíder solo
     // "elegible para administración" (sin generar ascenso de rango) ---
-    if (bloqueAsc) {
+    if (bloqueAsc && (!adelantoAsc || yaHizoLos4DelDomingoCR(tag))) {
       var reqMinCRAsc  = bloqueAsc.minCR[rolKey];
       var reqAtaquesAsc = bloqueAsc.ataques[rolKey];
       var promAsc = promediosCache(tag, filaAscenso.semanas, 'A');
@@ -4031,6 +4133,7 @@ function _calcularPropuestasCambioRango(idAscenso, idDescenso) {
 
   // FIX (16-sep-2026, pedido del usuario -- "Sin propuestas" sin ningún [→ Contexto_Base_Web.md §26B079]
   var resultado = { ok: true, propuestas: propuestas };
+  if (adelantoAsc) resultado.adelantoColiseo = true; // §PF696, campo aditivo: hoy se evaluó solo el Ascenso de quien ya hizo sus 4 ataques del domingo; el Descenso espera al cierre de la corrida
   if (_ULTIMO_DIAGNOSTICO_GUERRA_CSV) {
     resultado.diagnostico = _ULTIMO_DIAGNOSTICO_GUERRA_CSV;
   }

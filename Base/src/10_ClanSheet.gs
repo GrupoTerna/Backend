@@ -200,13 +200,22 @@ function _aplicarFormatoCondicionalClan(sh, lastRow) {
 /**
  * _getMinGClanMaps() [→ Contexto_Base_Web.md §10B009]
  */
-function _getMinGClanMaps() {
+function _getMinGClanMaps(temporada) {
   var byTag = {}, byNombre = {};
 
   // Fuente única: par vigente de CR_Lista (Extra!Descenso_Vigente_ID). Se [→ Contexto_Base_Web.md §10B010]
   var tMedMg_ = Date.now(); // PF635: el dashboard midió 20 s en c2.minG sin saber en qué tramo; solo se anota si un tramo tarda 1 s o más
-  var idDescensoVigente = _getIdVigenteExtraCR('Descenso');
-  var filaDescensoCR = idDescensoVigente ? _getFilaCRListaPorId(idDescensoVigente) : null;
+  var idDescensoVigente = '';
+  var filaDescensoCR = null;
+  // §PF696: con `temporada` (Control y Control_2, que muestran una temporada concreta) el Min_G sale del Descenso de la corrida de esa temporada, o de los criterios de la vigente si no tiene; sin ella, la corrida vigente, como siempre.
+  if (temporada !== undefined && temporada !== null && temporada !== '') {
+    filaDescensoCR = _getFilasCRParaTemporada_(temporada).filaDesc || null;
+    idDescensoVigente = filaDescensoCR ? filaDescensoCR.idFila : '';
+  }
+  if (!filaDescensoCR) {
+    idDescensoVigente = _getIdVigenteExtraCR('Descenso');
+    filaDescensoCR = idDescensoVigente ? _getFilaCRListaPorId(idDescensoVigente) : null;
+  }
   if (Date.now() - tMedMg_ >= 1000) Logger.log('[Min_G][medidor] par vigente de CR_Lista (' + (idDescensoVigente || 'sin id') + ') tardó ' + _medidorSeg_(Date.now() - tMedMg_) + ' s');
 
   if (filaDescensoCR) {
