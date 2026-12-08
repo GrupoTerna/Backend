@@ -103,10 +103,11 @@ function actualizarControl2() {
   var guerraData, guerraPorClan, overlayCrudo, overlayGuerra, clanActualPorTag = {}, ascensoPorTag, numSemanasTemporada, mapasMinG, minGPorTagClan, minGPorNombreClan;
   try {
   guerraData = _getDatosGuerraParaControl(ctx, ctxReal.temporada); // por jugador y SUMADO entre clanes: alimenta «Ataques pendientes» y la fila de quien tiene un solo clan
-  ascensoPorTag = _getAscensoPorTag_(jugadores); // §PF694: reglas de Cambio de rango
-  var filaAscCR = _filaAscensoVigenteCR_(); // §PF695
+  var filasCR = _getFilasCRParaTemporada_(ctx.temporada); // §PF696: la corrida de la temporada que se muestra (o los criterios de la vigente si esa temporada no tiene)
+  ascensoPorTag = _getAscensoPorTag_(jugadores, ctx, filasCR); // §PF694: reglas de Cambio de rango, sobre la temporada mostrada (§PF696)
+  var filaAscCR = filasCR.filaAsc; // §PF695
   numSemanasTemporada = lunesEnMes(ctx.mesEfectivoAnio, ctx.mesEfectivoMes) || 4;
-  mapasMinG = _getMinGClanMaps(); // 6-nov-2026 (tanda 7b-1): el Min_G se busca por Tag del clan y, de respaldo, por nombre
+  mapasMinG = _getMinGClanMaps(ctx.temporada); // 6-nov-2026 (tanda 7b-1): el Min_G se busca por Tag del clan y, de respaldo, por nombre; §PF696: de la corrida de la temporada mostrada
   minGPorTagClan = mapasMinG.byTag;
   minGPorNombreClan = mapasMinG.byNombre;
 
@@ -253,7 +254,7 @@ function actualizarControl2() {
   }
 
   // FIX (03-ago-2026): formato condicional de Control_2, con las MISMAS [→ Contexto_Base_Web.md §23B014]
-  _aplicarFmtCondicionalControl2(sh, fixedRows.length);
+  _aplicarFmtCondicionalControl2(sh, fixedRows.length, ctx.temporada);
 
   // FIX (16-ago-2026): Control_2 tiene el MISMO esquema de encabezado que [→ Contexto_Base_Web.md §23B015]
   _limpiarLinksAccidentalesEnHoja(sh, 3);
@@ -415,7 +416,7 @@ function generarBackupGuerraSemanalCSV() {
 /**
  * _aplicarFmtCondicionalControl2(sh, numJugadores) [→ Contexto_Base_Web.md §23B021]
  */
-function _aplicarFmtCondicionalControl2(sh, numJugadores) {
+function _aplicarFmtCondicionalControl2(sh, numJugadores, temporada) {
   if (numJugadores === 0) return;
 
   var rangoFijo = sh.getRange(4, 1, numJugadores, CC2_TOTAL_FIJAS);
@@ -439,7 +440,7 @@ function _aplicarFmtCondicionalControl2(sh, numJugadores) {
     // Puntaje: ídem, equivalente a la 5ta columna de Puntaje en Control.
     var colPun   = COL_INICIO_GRID2 + OFF2.PUN + sem;
     var rangoPun = sh.getRange(4, colPun, numJugadores, 1);
-    rules = rules.concat(_reglasCondFmtPuntajeTotalSemana(rangoPun, colLetter(colPun), colClanL));
+    rules = rules.concat(_reglasCondFmtPuntajeTotalSemana(rangoPun, colLetter(colPun), colClanL, temporada));
 
     // Barcos: ídem, equivalente a la 5ta columna de Barcos en Control.
     var colBar   = COL_INICIO_GRID2 + OFF2.BAR + sem;
@@ -545,7 +546,8 @@ function _calcularGridControl2_(gd, ctx, numSemanasTemporada, correccionDeSemana
         semCR.ataquesOpc = Math.min(semCR.ataques, semCR.ataquesOpc);
         semCR.fameOpc = Math.min(semCR.fame, semCR.fameOpc);
       }
-      semanasCR.push(semCR);
+      // §PF696: el «Total» muestra todo lo hecho, pero «%», «Prom» y «%» de medallas cuentan solo semanas terminadas (más la excepción del domingo de coliseo).
+      if (_semanaCuentaParaCR_(sem, semData, ctx)) semanasCR.push(semCR);
     }
     barcoSemTotales.push(Number(tsxBarco) || 0);
   }
