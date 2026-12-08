@@ -24,7 +24,7 @@ vm.runInContext("var NC_VEREDICTO = { ASCENSO: 'Ascenso', ASCENDIDO: 'Ascenso ya
 cargar(SRC.c24, ['_ascendidosDesdeVerificacionCR_', '_requisitosIncumplidosCR_']);
 cargar(SRC.c26, ['_cumpleRequisitoCR']);
 cargar(SRC.c28, ['_ataquesCumplenRequisito', '_fameCumpleRequisito', '_barcosCumplenRequisito', '_factorMedallasPorExentos_']);
-cargar(SRC.c29, ['_ncVeredictoAscensoEfectuado_', '_ncTextoRequisitoVsReal', '_ncFmtNum']);
+cargar(SRC.c29, ['_ncMotivoAtaquesCompletos_', '_ncVeredictoAscensoEfectuado_', '_ncTextoRequisitoVsReal', '_ncFmtNum']);
 
 // ===== 1) Quiénes ya fueron ascendidos =====
 const v = {
@@ -62,6 +62,24 @@ r = sandbox._ncVeredictoAscensoEfectuado_(asc, 'miembro', bloque, fila, null, {}
 assert.strictEqual(r.veredicto, 'Ascenso por excepción'); assert.ok(/ninguna de sus semanas cuenta/.test(r.detalle), 'sin semanas contadas no hay cifras');
 r = sandbox._ncVeredictoAscensoEfectuado_({ tipo: 'Ascenso de clan', rango: 'Colíder', rango2: '', clan: 'Mini', fechaTxt: '06/12/2026', comentario: '' }, 'colider', { minCR: { colider: req(1) }, ataques: { colider: req(1) } }, fila, prom(10, 10), {});
 assert.ok(/\(ascenso de clan, Colíder\)/.test(r.detalle), 'Ascenso de clan sin rango nuevo: ' + r.detalle);
+
+// ===== 2b) Motivo «ataques completos de toda la temporada» (el único que se anota solo) =====
+const pa = (suma, exentos, opc, sem) => Object.assign(prom(2900, 14), { ataquesSuma: suma, ataquesExentos: exentos, ataquesEnOpcionales: opc, semanasEval: sem });
+assert.strictEqual(sandbox._ncMotivoAtaquesCompletos_(pa(64, 0, 0, 4), 4), 'ataques completos de toda la temporada (64 de 64)', '4 semanas: 64');
+assert.strictEqual(sandbox._ncMotivoAtaquesCompletos_(pa(80, 0, 0, 5), 5), 'ataques completos de toda la temporada (80 de 80)', '5 semanas: 80');
+assert.strictEqual(sandbox._ncMotivoAtaquesCompletos_(pa(60, 4, 0, 4), 4), 'ataques completos de toda la temporada (64 de 64, contando 4 exonerados por domingo opcional)', 'con un cruce: 60 + 4 exonerados');
+assert.strictEqual(sandbox._ncMotivoAtaquesCompletos_(pa(64, 4, 4, 4), 4), 'ataques completos de toda la temporada (64 de 64, contando 4 exonerados por domingo opcional)', 'lo jugado en el día opcional no suma');
+assert.strictEqual(sandbox._ncMotivoAtaquesCompletos_(pa(63, 0, 0, 4), 4), '', 'le faltó un ataque: sin motivo');
+assert.strictEqual(sandbox._ncMotivoAtaquesCompletos_(pa(48, 0, 0, 3), 4), '', 'no estuvo todas las semanas: no es «toda la temporada»');
+assert.strictEqual(sandbox._ncMotivoAtaquesCompletos_(pa(64, 0, 0, 4), 0), '', 'la corrida no cubre la temporada entera');
+// En el veredicto: solo en la excepción, junto al comentario del historial.
+r = sandbox._ncVeredictoAscensoEfectuado_(Object.assign({}, asc, { comentario: 'Es admin' }), 'miembro', bloque, fila, pa(64, 0, 0, 4), { semanasTemporada: 4 });
+assert.strictEqual(r.veredicto, 'Ascenso por excepción');
+assert.ok(/Motivo de la excepción: ataques completos de toda la temporada \(64 de 64\)\./.test(r.detalle) && /Comentario del historial: «Es admin»/.test(r.detalle), r.detalle);
+r = sandbox._ncVeredictoAscensoEfectuado_(asc, 'miembro', bloque, fila, pa(64, 0, 0, 4), { semanasTemporada: 0 });
+assert.ok(!/Motivo de la excepción/.test(r.detalle), 'sin cobertura de temporada no se anota');
+r = sandbox._ncVeredictoAscensoEfectuado_(asc, 'miembro', bloque, fila, Object.assign(prom(3500, 16), { ataquesSuma: 64, semanasEval: 4 }), { semanasTemporada: 4 });
+assert.strictEqual(r.veredicto, 'Ascenso ya efectuado'); assert.ok(!/Motivo/.test(r.detalle), 'si cumplía no es excepción: no hay motivo');
 
 // ===== 3) Texto de las funciones que lo usan =====
 const cuerpoCR = extraer(SRC.c26, '_calcularPropuestasCambioRango');

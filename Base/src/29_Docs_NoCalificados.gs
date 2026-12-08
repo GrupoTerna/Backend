@@ -652,6 +652,13 @@ function _evaluarCambioRango_(idAscenso, idDescenso) {
 
   // 8-dic-2026 (indicación de la usuaria): cuentas que ya fueron ascendidas en esta corrida; no piden otro ascenso (ver _ncVeredictoAscensoEfectuado_()).
   var ascendidosCR = _leerAscendidosDeCorridaCR_(filaAscenso.idFila || idA);
+  // Semanas de la temporada si la corrida cubre una temporada entera (la usa _ncMotivoAtaquesCompletos_()); 0 si no.
+  var semanasTemporadaCR = (function () {
+    var porTemp = {};
+    filaAscenso.semanas.forEach(function (sm) { porTemp[sm.temporada] = (porTemp[sm.temporada] || 0) + 1; });
+    var temps = Object.keys(porTemp);
+    return (temps.length === 1 && porTemp[temps[0]] === _getSemanasDeTemporada(Number(temps[0]))) ? porTemp[temps[0]] : 0;
+  })();
 
   // 4-oct-2026: "Miembro activo" (consulta a la API) solo se pide si el requisito esta activo, y una
   // sola vez por jugador (mismo criterio que miembroVigenteCache() de _calcularPropuestasCambioRango()).
@@ -726,7 +733,8 @@ function _evaluarCambioRango_(idAscenso, idDescenso) {
       miembroVigente: function () { return miembroVigenteCache(tag); },
       sinSemanasDesc: !!(bloqueDesc && !promDesc),
       clanDestinoColider: (rolKey === 'colider' && idxClanDoc > 0) ? ordenClanesCR[idxClanDoc - 1] : '',
-      yaEsAdmin: _esAdminEnDirectorioCR(fila[DC.ADMIN - 1])
+      yaEsAdmin: _esAdminEnDirectorioCR(fila[DC.ADMIN - 1]),
+      semanasTemporada: semanasTemporadaCR
     };
     // Los indicadores que se muestran son los de la corrida de Descenso [→ Contexto_Base_Web.md §29B017]
     var promMostrado = promDesc || promAsc;
@@ -935,9 +943,26 @@ function _ncVeredictoCambioRango(rolKey, bloqueAsc, bloqueDesc, promAsc, promDes
 }
 
 /**
+ * _ncMotivoAtaquesCompletos_(prom, semanasTemporada) — función pura (se prueba en Node, sin hojas). 8-dic-2026 (indicación de la usuaria).
+ * Único motivo de una excepción de Ascenso que el sistema anota solo: la cuenta hizo TODOS los ataques de la temporada (16 por semana: 64 en una temporada de 4 semanas, 80 en una de 5). Los ataques de los días opcionales
+ * no suman, y cada domingo opcional que el clan cruzó antes (exoneración por cruce) cuenta como sus 4 ataques (misma cuenta que _ataquesCumplenRequisito(), 28_Torneos_Docs.gs). Solo se anota si la corrida cubre la
+ * temporada entera (`semanasTemporada` > 0) y las contó todas (`prom.semanasEval` igual a `semanasTemporada`); si faltó alguna semana, no se puede decir «toda la temporada». Devuelve el texto o ''.
+ * Los demás motivos (ser admin, ayudar al clan, faltarle poco para el requisito) no se anotan solos: van en el Comentario de Historial_A/D (ver Contexto_Base_Web.md §PF696, punto 9).
+ */
+function _ncMotivoAtaquesCompletos_(prom, semanasTemporada) {
+  var n = Number(semanasTemporada) || 0;
+  if (!prom || !(n > 0) || Number(prom.semanasEval) !== n) return '';
+  var exentos = Number(prom.ataquesExentos) || 0;
+  var hechos = Math.max(0, (Number(prom.ataquesSuma) || 0) - (Number(prom.ataquesEnOpcionales) || 0)) + exentos;
+  var total = 16 * n;
+  if (hechos < total) return '';
+  return 'ataques completos de toda la temporada (' + hechos + ' de ' + total + (exentos > 0 ? ', contando ' + exentos + ' exonerados por domingo opcional' : '') + ')';
+}
+
+/**
  * _ncVeredictoAscensoEfectuado_(ascenso, rolKey, bloque, filaAscenso, prom, ctx) — 8-dic-2026 (indicación de la usuaria).
  * Veredicto de una cuenta cuyo Ascenso (o Ascenso de clan) YA se efectuó en la corrida: no se le pide otro ascenso. `ascenso` es lo de _ascendidosDesdeVerificacionCR_(); `rolKey` y `bloque` son los del rango y
- * el clan que tenía ANTES del cambio; `prom` son sus promedios con el filtro de presencia (null si ninguna semana cuenta); `ctx` es el de _ncVeredictoCambioRango() (wspG, miembroVigente).
+ * el clan que tenía ANTES del cambio; `prom` son sus promedios con el filtro de presencia (null si ninguna semana cuenta); `ctx` es el de _ncVeredictoCambioRango() (wspG, miembroVigente) más `semanasTemporada` (semanas de la temporada si la corrida la cubre entera; 0 si no).
  *  - Cumplía los requisitos de Ascenso: «Ascenso ya efectuado», cumpleAscenso true (va en calificados), con la fecha, el cambio y sus cifras.
  *  - No los cumplía (o no tuvo ninguna semana contada): «Ascenso por excepción», cumpleAscenso false (va en no calificados), con la fecha, el cambio, qué requisitos no cumplía y sus cifras. Los motivos de la excepción
  *    (ser admin, ayudar en el clan, ataques completos toda la temporada, faltarle poco para el requisito) no se registran por cuenta; si el historial trae un comentario, se muestra.
@@ -965,10 +990,12 @@ function _ncVeredictoAscensoEfectuado_(ascenso, rolKey, bloque, filaAscenso, pro
     };
   }
   var incumple = _requisitosIncumplidosCR_(bloque, rolKey, glob, prom, mv, ctx.wspG || '');
+  var motivoAtaques = _ncMotivoAtaquesCompletos_(prom, ctx.semanasTemporada);
   return {
     veredicto: NC_VEREDICTO.EXCEPCION, cumpleAscenso: false,
     detalle: 'Ascenso por excepción: su ascenso ya se efectuó' + cambio + queCambio + ' sin cumplir los requisitos de Ascenso' +
-      (incumple.length ? ' (no cumplía: ' + incumple.join('; ') + ')' : '') + '. Sus cifras — ' + cifras + '.' + comentario
+      (incumple.length ? ' (no cumplía: ' + incumple.join('; ') + ')' : '') + '. Sus cifras — ' + cifras + '.' +
+      (motivoAtaques ? ' Motivo de la excepción: ' + motivoAtaques + '.' : '') + comentario
   };
 }
 
