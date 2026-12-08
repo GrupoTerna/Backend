@@ -1359,28 +1359,28 @@ Ninguno.
 | `_jsonGrupalOrdenar_` | función | 20_HistorialGuerraJugador.gs | 1064 |  |
 | `_jsonGrupalReenumerarDoc_` | función | 20_HistorialGuerraJugador.gs | 1121 | Contexto_Base_Web.md §PF322 |
 | `_JU_MEMO_` | global | 62_Justificaciones.gs | 35 |  |
-| `_juActivosTerna_` | función | 62_Justificaciones.gs | 283 |  |
-| `_juAdminAutorizado_` | función | 62_Justificaciones.gs | 500 |  |
-| `_juAlEditarHoja_` | función | 62_Justificaciones.gs | 468 |  |
-| `_juAplicarJustificados_` | función | 62_Justificaciones.gs | 433 |  |
-| `_juAsegurarFiltro_` | función | 62_Justificaciones.gs | 177 |  |
-| `_juAtaquesDeSemana_` | función | 62_Justificaciones.gs | 370 |  |
-| `_juClave_` | función | 62_Justificaciones.gs | 271 |  |
-| `_juComparar_` | función | 62_Justificaciones.gs | 258 |  |
-| `_juDecisiones_` | función | 62_Justificaciones.gs | 396 |  |
-| `_juDetectarFaltas_` | función | 62_Justificaciones.gs | 321 |  |
-| `_juEscribirFilas_` | función | 62_Justificaciones.gs | 242 |  |
-| `_juEsJustificado_` | función | 62_Justificaciones.gs | 453 |  |
-| `_juEstaDecidida_` | función | 62_Justificaciones.gs | 277 |  |
+| `_juActivosTerna_` | función | 62_Justificaciones.gs | 292 |  |
+| `_juAdminAutorizado_` | función | 62_Justificaciones.gs | 509 |  |
+| `_juAlEditarHoja_` | función | 62_Justificaciones.gs | 477 |  |
+| `_juAplicarJustificados_` | función | 62_Justificaciones.gs | 442 |  |
+| `_juAsegurarFiltro_` | función | 62_Justificaciones.gs | 186 |  |
+| `_juAtaquesDeSemana_` | función | 62_Justificaciones.gs | 379 |  |
+| `_juClave_` | función | 62_Justificaciones.gs | 280 |  |
+| `_juComparar_` | función | 62_Justificaciones.gs | 267 |  |
+| `_juDecisiones_` | función | 62_Justificaciones.gs | 405 |  |
+| `_juDetectarFaltas_` | función | 62_Justificaciones.gs | 330 |  |
+| `_juEscribirFilas_` | función | 62_Justificaciones.gs | 251 |  |
+| `_juEsJustificado_` | función | 62_Justificaciones.gs | 462 |  |
+| `_juEstaDecidida_` | función | 62_Justificaciones.gs | 286 |  |
 | `_juevesGuerraSemanaCR` | función | 26_Torneos_Core.gs | 3802 | Contexto_Base_Web.md §26B056 |
-| `_juFechaDelDia_` | función | 62_Justificaciones.gs | 381 |  |
-| `_juIndexarDecisiones_` | función | 62_Justificaciones.gs | 411 |  |
-| `_juInfoPorTagYDia_` | función | 62_Justificaciones.gs | 298 |  |
-| `_juLeerCsv_` | función | 62_Justificaciones.gs | 218 |  |
-| `_juLeerFilas_` | función | 62_Justificaciones.gs | 234 |  |
-| `_juMigrarColumnaNumero_` | función | 62_Justificaciones.gs | 162 |  |
-| `_juNombreClan_` | función | 62_Justificaciones.gs | 493 |  |
-| `_juNoPedirCelular_` | función | 62_Justificaciones.gs | 461 |  |
+| `_juFechaDelDia_` | función | 62_Justificaciones.gs | 390 |  |
+| `_juIndexarDecisiones_` | función | 62_Justificaciones.gs | 420 |  |
+| `_juInfoPorTagYDia_` | función | 62_Justificaciones.gs | 307 |  |
+| `_juLeerCsv_` | función | 62_Justificaciones.gs | 227 |  |
+| `_juLeerFilas_` | función | 62_Justificaciones.gs | 243 |  |
+| `_juMigrarColumnaNumero_` | función | 62_Justificaciones.gs | 165 |  |
+| `_juNombreClan_` | función | 62_Justificaciones.gs | 502 |  |
+| `_juNoPedirCelular_` | función | 62_Justificaciones.gs | 470 |  |
 | `_latidoCrear_` | función | 00_Main.gs | 2976 |  |
 | `_latidoTick_` | función | 00_Main.gs | 2980 |  |
 | `_leerAnchosColumnasGuardados` | función | 04_Formato_Comun.gs | 1097 | Contexto_Base_Web.md §04B067 |
@@ -2281,8 +2281,8 @@ Ninguno.
 | `_webAdminDocIdsValidos` | función | 37_Web_API.gs | 5525 | Contexto_Base_Web.md §37B216 |
 | `_webAdminEditarAutorAscenso` | función | 24_Historial_Ascensos.gs | 1260 | Contexto_Base_Web.md §24B046 |
 | `_webAdminEstadoActualizacion` | función | 41_Web_ActualizarRoster.gs | 156 | Contexto_Base_Web.md §41B004 |
-| `_webAdminFaltas` | función | 62_Justificaciones.gs | 517 |  |
-| `_webAdminFaltasDecidir` | función | 62_Justificaciones.gs | 563 |  |
+| `_webAdminFaltas` | función | 62_Justificaciones.gs | 526 |  |
+| `_webAdminFaltasDecidir` | función | 62_Justificaciones.gs | 572 |  |
 | `_webAdminGanadoresTorneoDetalle` | función | 37_Web_API.gs | 5970 | Contexto_Base_Web.md §37B245 |
 | `_webAdminGuardarGestion` | función | 37_Web_API.gs | 4932 | Contexto_Base_Web.md §37B193 |
 | `_webAdministradoresLegibles_` | función | 37_Web_API.gs | 351 |  |
@@ -3032,7 +3032,7 @@ Ninguno.
 | `importarDirectorioDesdeCSV` | función | 05_Backup_CSV.gs | 698 |  |
 | `importarExtraDesdeCSV` | función | 05_Backup_CSV.gs | 816 | Contexto_Base_Web.md §05B047 |
 | `importarIndiceDesdeCSV` | función | 03_Indice_Sheet.gs | 22 | Contexto_Base_Web.md §03B001 |
-| `importarJustificacionesDesdeCSV` | función | 62_Justificaciones.gs | 207 |  |
+| `importarJustificacionesDesdeCSV` | función | 62_Justificaciones.gs | 216 |  |
 | `importarSAsistenciaDesdeCSV` | función | 26_Torneos_Core.gs | 713 | Contexto_Base_Web.md §26B122 |
 | `importarSListaDesdeCSV` | función | 26_Torneos_Core.gs | 543 | Contexto_Base_Web.md §26B107 |
 | `importarTAsistenciaDesdeCSV` | función | 26_Torneos_Core.gs | 644 | Contexto_Base_Web.md §26B116 |
@@ -3342,7 +3342,7 @@ Ninguno.
 | `respaldarHojasDerivadasCSV` | función | 05_Backup_CSV.gs | 616 | Contexto_Base_Web.md §05B019 |
 | `respaldarHojasRestantesCSV` | función | 05_Backup_CSV.gs | 673 | Contexto_Base_Web.md §05B006 |
 | `respaldarIndiceYProtegidasCSV` | función | 05_Backup_CSV.gs | 539 | Contexto_Base_Web.md §05B008 |
-| `respaldarJustificacionesCSV` | función | 62_Justificaciones.gs | 188 |  |
+| `respaldarJustificacionesCSV` | función | 62_Justificaciones.gs | 197 |  |
 | `restaurarAnchosColumnasFijos` | función | 04_Formato_Comun.gs | 475 | Contexto_Base_Web.md §04B055 |
 | `RESUMEN_CLANES_JSON` | global | 15_DeteccionInfiltrados.gs | 35 |  |
 | `REVISION_GUERRA_CSV` | global | 18_CorreccionGuerra.gs | 70 |  |
