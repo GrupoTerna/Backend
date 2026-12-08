@@ -29,6 +29,7 @@ var HISTORIAL_TOTAL_COLS = 12; // Historial_I/S: 7 columnas propias + 5 de TSD
 var HISTORIAL_TSD_COL = 8;     // primera columna de TSD en Historial_I/S
 var ASC_PAR_ENCABEZADO = 'Par_CR'; // encabezado de la columna ASC.PAR_ID de Historial_A/D (PF286)
 var ASC_SNAPSHOT_PROP = 'ASCENSOS_RANGOS_SNAPSHOT'; // PF404: propiedad del script con el último rango visto por Tag (texto «tag=0;tag=2»; 0 Miembro, 1 Veterano, 2 Colíder, 3 Líder). Solo la escribe updateAscensosSheet()
+var HIST_IS_SNAPSHOT_PROP = 'HISTORIAL_IS_SNAPSHOT'; // §PF698: propiedad del script con los jugadores activos de clanes Terna y su clan (texto «tag=0;tag=2»: índice del clan en CFG.TERNA_TAGS). Solo la escribe _historialISRegistrar_()
 
 // Tipos de Historial_A/D que son un cambio real de la cuenta (los que la rama «verificar» busca cuando no hay propuesta). «Elegible Admin» no lo es: solo se propone, no cambia el rango.
 var CR_TIPOS_CAMBIO_REAL_ = { 'Ascenso': true, 'Degradación': true, 'Expulsión': true, 'Ascenso de clan': true };
@@ -275,13 +276,19 @@ function updateAscensosSheet(ss, dirData) {
   if (nuevosRegistros.length === 0 && propuestasResueltas === 0) {
     Logger.log('[Ascensos] Sin cambios de rango detectados en esta corrida.');
     // Igual se reordena globalmente: cubre el caso de que la hoja haya [→ Contexto_Base_Web.md §24B007]
+    var tMot0 = _medidorEmpieza_('Historial_A/D: anotar el motivo de las excepciones (sin cambios nuevos)'); // §PF698
     _anotarMotivosAtaquesCompletosCR_(sh, [], dirData); // §PF696
+    _medidorTermina_('Historial_A/D: anotar el motivo de las excepciones (sin cambios nuevos)', tMot0);
+    var tOrd0 = _medidorEmpieza_('Historial_A/D: ordenar la hoja');
     _reordenarHistorialAscensosGlobal(ss, sh, []);
+    _medidorTermina_('Historial_A/D: ordenar la hoja', tOrd0);
     _guardarSnapshotRangosAscensos_(dirData); // PF404: el registro de rangos avanza solo cuando la corrida terminó de escribir
     return;
   }
 
+  var tMot1 = _medidorEmpieza_('Historial_A/D: anotar el motivo de las excepciones (' + nuevosRegistros.length + ' registro(s) nuevo(s))'); // §PF698
   _anotarMotivosAtaquesCompletosCR_(sh, nuevosRegistros, dirData); // §PF696: antes de copiar a Comentarios y de reordenar
+  _medidorTermina_('Historial_A/D: anotar el motivo de las excepciones (' + nuevosRegistros.length + ' registro(s) nuevo(s))', tMot1);
 
   var shCom = ss.getSheetByName(CFG.SHEETS.COMENTARIOS);
   // Copiar el comentario por defecto a la hoja Comentarios ANTES de [→ Contexto_Base_Web.md §24B008]
@@ -293,7 +300,9 @@ function updateAscensosSheet(ss, dirData) {
   }
 
   // Reordena TODA la hoja (existentes + nuevos) por Clan > Fecha — ver [→ Contexto_Base_Web.md §24B009]
+  var tOrd1 = _medidorEmpieza_('Historial_A/D: ordenar la hoja');
   _reordenarHistorialAscensosGlobal(ss, sh, nuevosRegistros);
+  _medidorTermina_('Historial_A/D: ordenar la hoja', tOrd1);
 
   Logger.log('[Ascensos] ' + nuevosRegistros.length + ' registro(s) nuevo(s) creado(s), ' +
     propuestasResueltas + ' propuesta(s) CR_Lista resuelta(s) como Realizado, hoja reordenada globalmente.');
@@ -481,9 +490,19 @@ function _escribirTSDEnFilaHoja_(sh, fila, colTsd, fecha) {
 /**
  * _updateHistorial [→ Contexto_Base_Web.md §24B010]
  */
-function _updateHistorial(ss, dirData) {
+/**
+ * _historialISRegistrar_(ss, dirData, opciones) - §PF698 (8-dic-2026). Primera fase de Historial_I/S: detecta ingresos, reingresos y salidas y las escribe al final de la hoja.
+ * El punto de comparación es el registro propio de jugadores activos (_leerSnapshotActivosHistorialIS_()), que solo escribe esta función. Antes era únicamente Backup_Directorio.csv,
+ * y la actualización automática de las 7:00 a. m. (runSyncCSV) lo reescribe sin pasar por esta hoja: si runGuerraRapido ya había reflejado un cambio en el Directorio y esta función no corrió antes,
+ * la entrada o la salida no quedaba anotada. El CSV queda solo como respaldo de la primera corrida (aún sin registro propio) y para completar nombre o clan de quien el Directorio ya no trae.
+ * opciones.conPresupuesto = true (solo la cadena runHistoriales()): deja de escribir filas cuando al paso o a la ejecución les queda poco tiempo; devuelve completo = false y el registro propio NO avanza,
+ * así que la llamada siguiente detecta solo las filas que faltan (la segunda capa de abajo evita repetir las ya escritas). Sin opciones escribe todas las filas, como antes.
+ * Devuelve { completo, escritas, total }. [→ Contexto_Base_Web.md §PF698]
+ */
+function _historialISRegistrar_(ss, dirData, opciones) {
   var sh = ss.getSheetByName(CFG.SHEETS.HISTORIAL);
-  if (!sh) return;
+  if (!sh) return { completo: true, escritas: 0, total: 0 };
+  var conPresupuesto = !!(opciones && opciones.conPresupuesto);
 
   var now = new Date();
 
@@ -522,33 +541,24 @@ function _updateHistorial(ss, dirData) {
     }
   }
 
-  // Snapshot previo (último Backup_Directorio.csv sincronizado): tags activos [→ Contexto_Base_Web.md §24B013]
-  var csvExistente = _loadCSVFromDrive('Backup_Directorio.csv');
-  var tagsActivosPrevios = {};
-  if (csvExistente) {
-    try {
-      var parsedDir = _parseCSV(csvExistente);
-      if (parsedDir.length > 1) {
-        var headers = parsedDir[0];
-        var hIdx = {};
-        for (var c = 0; c < headers.length; c++) hIdx[headers[c].trim()] = c;
-        for (var i = 1; i < parsedDir.length; i++) {
-          var row = parsedDir[i];
-          var estado = hIdx['Estado'] !== undefined ? String(row[hIdx['Estado']] || '') : '';
-          var tg = hIdx['Tag'] !== undefined ? String(row[hIdx['Tag']] || '').trim() : '';
-          if (tg && estado === 'Activo') {
-            tagsActivosPrevios[tg] = {
-              jugador: hIdx['Jugador'] !== undefined ? String(row[hIdx['Jugador']] || '') :
-                       (hIdx['Nombre'] !== undefined ? String(row[hIdx['Nombre']] || '') : ''),
-              nombre:  hIdx['Nombre']  !== undefined ? String(row[hIdx['Nombre']] || '')  : '',
-              clan:    hIdx['Clan']    !== undefined ? String(row[hIdx['Clan']] || '')    : '',
-              clanTag: hIdx['ClanTag'] !== undefined ? String(row[hIdx['ClanTag']] || '') : ''
-            };
-          }
-        }
-      }
-    } catch(e) { Logger.log('[Historial] Error leyendo CSV Directorio para salidas: ' + e.message); }
+  // Sin ningún jugador activo de un clan Terna el Directorio no se leyó bien (o está vacío): registrar así todas las salidas de golpe sería un error. No se escribe nada y el registro propio no cambia.
+  var hayActivosTerna = false;
+  for (var tagAct in activosActuales) { if (CFG.TERNA_TAGS.indexOf(activosActuales[tagAct].clanTag) !== -1) { hayActivosTerna = true; break; } }
+  if (!hayActivosTerna) {
+    Logger.log('[Historial][ALERTA] El Directorio no trae ningún jugador activo de los clanes Terna; no se registró ninguna entrada ni salida.');
+    return { completo: true, escritas: 0, total: 0 };
   }
+
+  // Jugadores activos de la comparación anterior: registro propio (§PF698) o, solo la primera vez, el último Backup_Directorio.csv. [→ Contexto_Base_Web.md §24B013]
+  var tagsActivosPrevios;
+  var registroPropio = _leerSnapshotActivosHistorialIS_();
+  if (registroPropio) {
+    tagsActivosPrevios = _historialISPreviosDesdeRegistroPropio_(registroPropio, dirData);
+  } else {
+    Logger.log('[Historial] Primera corrida con registro propio de jugadores activos: se compara contra Backup_Directorio.csv por última vez.');
+    tagsActivosPrevios = _historialISPreviosDesdeCsv_();
+  }
+  _medidorMarca_('Historial_I/S: jugadores activos de la comparación anterior (' + Object.keys(tagsActivosPrevios).length + ') listos');
 
   var nuevasFilas = [];
 
@@ -594,16 +604,158 @@ function _updateHistorial(ss, dirData) {
   }
 
   // Escribir nuevas filas
-  if (nuevasFilas.length > 0) {
-    for (var j = 0; j < nuevasFilas.length; j++) {
-      var startRowApp = sh.getLastRow() < 1 ? 2 : sh.getLastRow() + 1;
-      nuevasFilas[j][0] = startRowApp;
-      sh.appendRow(nuevasFilas[j]);
-      var newRow = sh.getLastRow();
-      // Fecha en col 2
-      _setDateCell(sh, newRow, 2, nuevasFilas[j][1], 'dddd, d "de" mmmm"," yyyy h:mm:ss am/pm');
-    }
+  var escritas = 0;
+  var latidoFilas = _latidoCrear_('Historial_I/S: escribir filas nuevas', nuevasFilas.length);
+  for (var j = 0; j < nuevasFilas.length; j++) {
+    if (conPresupuesto && j > 0 && _historialISSinTiempo_()) break; // la primera fila de cada llamada siempre se escribe: así cada llamada avanza
+    var startRowApp = sh.getLastRow() < 1 ? 2 : sh.getLastRow() + 1;
+    nuevasFilas[j][0] = startRowApp;
+    sh.appendRow(nuevasFilas[j]);
+    var newRow = sh.getLastRow();
+    // Fecha en col 2
+    _setDateCell(sh, newRow, 2, nuevasFilas[j][1], 'dddd, d "de" mmmm"," yyyy h:mm:ss am/pm');
+    escritas++;
+    _latidoTick_(latidoFilas, escritas);
   }
+  if (escritas < nuevasFilas.length) {
+    Logger.log('[Historial] Entradas y salidas: se escribieron ' + escritas + ' de ' + nuevasFilas.length + ' fila(s) nuevas; el resto queda para la llamada siguiente.');
+    return { completo: false, escritas: escritas, total: nuevasFilas.length };
+  }
+  Logger.log('[Historial] Entradas y salidas: ' + nuevasFilas.length + ' fila(s) nueva(s) escritas.');
+  _guardarSnapshotActivosHistorialIS_(dirData); // §PF698: el registro avanza solo cuando todas las filas ya están escritas
+  return { completo: true, escritas: escritas, total: nuevasFilas.length };
+}
+
+/**
+ * _historialISSinTiempo_() - §PF698. true si ya no conviene empezar otra fila: al paso le quedan menos de 10 s de su presupuesto o a la ejecución menos de 50 s hasta el corte de la plataforma.
+ * Fuera de una cadena por tandas la ejecución tiene el límite entero y el paso no tiene presupuesto, así que nunca corta.
+ */
+function _historialISSinTiempo_() {
+  if (PRESUPUESTO_PASO_MS_ > 0 && _msRestantesDePaso_() < 10000) return true;
+  return _msRestantesDeEjecucion_() < 50000;
+}
+
+/**
+ * _historialISPreviosDesdeCsv_() - §PF698. { tag: { jugador, nombre, clan, clanTag } } con los jugadores Activo del último Backup_Directorio.csv. Es la comparación de siempre; vacío si no hay CSV o no se pudo leer.
+ */
+function _historialISPreviosDesdeCsv_() {
+  var csvExistente = _loadCSVFromDrive('Backup_Directorio.csv');
+  var tagsActivosPrevios = {};
+  if (csvExistente) {
+    try {
+      var parsedDir = _parseCSV(csvExistente);
+      if (parsedDir.length > 1) {
+        var headers = parsedDir[0];
+        var hIdx = {};
+        for (var c = 0; c < headers.length; c++) hIdx[headers[c].trim()] = c;
+        for (var i = 1; i < parsedDir.length; i++) {
+          var row = parsedDir[i];
+          var estado = hIdx['Estado'] !== undefined ? String(row[hIdx['Estado']] || '') : '';
+          var tg = hIdx['Tag'] !== undefined ? String(row[hIdx['Tag']] || '').trim() : '';
+          if (tg && estado === 'Activo') {
+            tagsActivosPrevios[tg] = {
+              jugador: hIdx['Jugador'] !== undefined ? String(row[hIdx['Jugador']] || '') :
+                       (hIdx['Nombre'] !== undefined ? String(row[hIdx['Nombre']] || '') : ''),
+              nombre:  hIdx['Nombre']  !== undefined ? String(row[hIdx['Nombre']] || '')  : '',
+              clan:    hIdx['Clan']    !== undefined ? String(row[hIdx['Clan']] || '')    : '',
+              clanTag: hIdx['ClanTag'] !== undefined ? String(row[hIdx['ClanTag']] || '') : ''
+            };
+          }
+        }
+      }
+    } catch(e) { Logger.log('[Historial] Error leyendo CSV Directorio para salidas: ' + e.message); }
+  }
+  return tagsActivosPrevios;
+}
+
+/**
+ * _historialISPreviosDesdeRegistroPropio_(registroPropio, dirData) - §PF698. Arma la misma forma que _historialISPreviosDesdeCsv_() a partir del registro propio (tag → clanTag).
+ * El nombre y el clan se toman del Directorio actual (un jugador que salió sigue allí con su nombre); lo que falte se completa con el último CSV, que solo se lee si hace falta.
+ */
+function _historialISPreviosDesdeRegistroPropio_(registroPropio, dirData) {
+  var nombrePorTag = {}, clanActivoPorClanTag = {}, clanCualquieraPorClanTag = {};
+  for (var i = 0; i < dirData.length; i++) {
+    var r = dirData[i];
+    var tg = String(r[DC.TAG - 1] || '').trim();
+    var nom = String(r[DC.NOMBRE - 1] || '');
+    if (tg && nom) nombrePorTag[tg] = nom;
+    var ct = String(r[DC.CLAN_TAG - 1] || '').trim();
+    var cn = String(r[DC.CLAN - 1] || '');
+    if (!ct || !cn) continue;
+    if (!clanCualquieraPorClanTag[ct]) clanCualquieraPorClanTag[ct] = cn;
+    if (String(r[DC.ESTADO - 1] || '') === 'Activo' && !clanActivoPorClanTag[ct]) clanActivoPorClanTag[ct] = cn;
+  }
+  var previos = {}, csv = null;
+  for (var tag in registroPropio) {
+    var clanTag = registroPropio[tag];
+    var nombre = nombrePorTag[tag] || '';
+    var clan = clanActivoPorClanTag[clanTag] || clanCualquieraPorClanTag[clanTag] || '';
+    if (!nombre || !clan) {
+      if (csv === null) csv = _historialISPreviosDesdeCsv_();
+      var delCsv = csv[tag];
+      if (delCsv) {
+        if (!nombre) nombre = delCsv.nombre;
+        if (!clan && delCsv.clanTag === clanTag) clan = delCsv.clan;
+      }
+    }
+    previos[tag] = { jugador: nombre, nombre: nombre, clan: clan, clanTag: clanTag };
+  }
+  return previos;
+}
+
+/**
+ * _leerSnapshotActivosHistorialIS_() - §PF698. Devuelve { tag: clanTag } con los jugadores activos de clanes Terna que vio la última corrida completa de _historialISRegistrar_(),
+ * o null si aún no hay registro propio o está dañado (entonces se compara contra Backup_Directorio.csv, como antes).
+ */
+function _leerSnapshotActivosHistorialIS_() {
+  try {
+    var txt = PropertiesService.getScriptProperties().getProperty(HIST_IS_SNAPSHOT_PROP);
+    if (!txt) return null;
+    var mapa = {}, n = 0;
+    var partes = String(txt).split(';');
+    for (var i = 0; i < partes.length; i++) {
+      var kv = partes[i].split('=');
+      if (kv.length !== 2 || !kv[0] || !kv[1]) continue;
+      mapa[kv[0]] = kv[1];
+      n++;
+    }
+    return n ? mapa : null;
+  } catch (e) {
+    Logger.log('[Historial] No se pudo leer el registro propio de jugadores activos (' + e.message + '); se usa Backup_Directorio.csv.');
+    return null;
+  }
+}
+
+/**
+ * _guardarSnapshotActivosHistorialIS_(dirData) - §PF698. Guarda el tag y el clan de cada jugador Activo de un clan Terna (mismo criterio que _historialISRegistrar_()). Si el texto no cabe en la propiedad (9 KB)
+ * no guarda nada y avisa: la corrida siguiente vuelve a comparar contra Backup_Directorio.csv. Un Directorio sin activos Terna no borra el registro anterior.
+ */
+function _guardarSnapshotActivosHistorialIS_(dirData) {
+  try {
+    var partes = [];
+    for (var d = 0; d < dirData.length; d++) {
+      var dir = dirData[d];
+      if (String(dir[DC.ESTADO - 1] || '').trim() !== 'Activo') continue;
+      var tag = String(dir[DC.TAG - 1] || '').trim();
+      var clanTag = String(dir[DC.CLAN_TAG - 1] || '').trim();
+      if (!tag || CFG.TERNA_TAGS.indexOf(clanTag) < 0) continue;
+      partes.push(tag + '=' + clanTag);
+    }
+    var txt = partes.join(';');
+    if (txt.length > 8500) { Logger.log('[Historial] AVISO: el registro de jugadores activos (' + txt.length + ' caracteres) no cabe en la propiedad; no se guarda.'); return; }
+    if (!partes.length) return;
+    PropertiesService.getScriptProperties().setProperty(HIST_IS_SNAPSHOT_PROP, txt);
+  } catch (e) {
+    Logger.log('[Historial] No se pudo guardar el registro propio de jugadores activos: ' + e.message);
+  }
+}
+
+/**
+ * _historialISOrdenar_(ss) - §PF698. Segunda fase de Historial_I/S: ordena toda la hoja por Clan, Fecha, Tag y Movimiento, renumera, aplica bordes y limpia el formato sobrante. Es el mismo bloque que tenía _updateHistorial().
+ */
+function _historialISOrdenar_(ss) {
+  var sh = ss.getSheetByName(CFG.SHEETS.HISTORIAL);
+  if (!sh) return;
 
   // GUARD (28-sep-2026): solo se reordena/reescribe la hoja si TODAS las filas [→ Contexto_Base_Web.md §24B018]
   var hayFilasSinFecha = false;
@@ -658,7 +810,9 @@ function _updateHistorial(ss, dirData) {
 
     for (var i = 0; i < allHist.length; i++) allHist[i][0] = i + 1;
     // FIX (28-sep-2026): escritura de UN SOLO PASO con las fechas incluidas. [→ Contexto_Base_Web.md §24B019]
+    _medidorMarca_('Historial_I/S ordenar: ' + allHist.length + ' fila(s) ordenadas en memoria, se escriben'); // §PF698
     sh.getRange(2, 1, allHist.length, 7).setValues(allHist);
+    _medidorMarca_('Historial_I/S ordenar: filas escritas'); // §PF698
     try {
       sh.getRange(2, 2, allHist.length, 1).setNumberFormat('dddd, d "de" mmmm"," yyyy h:mm:ss am/pm');
     } catch (eFmt) {
@@ -690,6 +844,7 @@ function _updateHistorial(ss, dirData) {
       }
     }
 
+    _medidorMarca_('Historial_I/S ordenar: bordes por clan aplicados'); // §PF698
     // Limpiar bordes/formato residual en filas vacías por debajo de los datos
     // ("basura" visual que quedaba de versiones anteriores con más filas).
     var maxRowsHist = sh.getMaxRows();
@@ -700,7 +855,14 @@ function _updateHistorial(ss, dirData) {
           .setBackground(null);
       } catch(e) {}
     }
-  }
+  }}
+
+/**
+ * _historialISFormato_(ss) - §PF698. Tercera fase de Historial_I/S: reglas de formato condicional por Movimiento. Mismo bloque que tenía _updateHistorial().
+ */
+function _historialISFormato_(ss) {
+  var sh = ss.getSheetByName(CFG.SHEETS.HISTORIAL);
+  if (!sh) return;
 
   // Formato condicional por Movimiento (col 5 = colLetter(5))
   if (sh.getLastRow() >= 2) {
@@ -712,10 +874,27 @@ function _updateHistorial(ss, dirData) {
       SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied('=$' + colMov + '2="Expulsión"').setBackground('#f8bbd0').setRanges([dataRange]).build(),
     ];
     _tryCondFmt(sh, rules);
-  }
+  }}
+
+/**
+ * _historialISTSD_(ss) - §PF698. Cuarta fase de Historial_I/S: Temporada / Semana / Día desde la Fecha. Mismo bloque que tenía _updateHistorial().
+ */
+function _historialISTSD_(ss) {
+  var sh = ss.getSheetByName(CFG.SHEETS.HISTORIAL);
+  if (!sh) return;
 
   // 26-oct-2026 (§PF267): Temporada / Semana / Día se recalculan desde Fecha DESPUÉS de ordenar y escribir (las filas se reordenan por Clan y Fecha, y las filas nuevas entran sin estas columnas).
-  _completarTSDEnHoja_(sh, 2, HISTORIAL_TSD_COL);
+  _completarTSDEnHoja_(sh, 2, HISTORIAL_TSD_COL);}
+
+/**
+ * _updateHistorial(ss, dirData) - Historial_I/S completo en una sola llamada (updateVistasDerivadas(), runUpdate y las demás cadenas). Las cuatro fases son las de siempre; runHistoriales() las corre una por una con presupuesto de tiempo.
+ * [→ Contexto_Base_Web.md §PF698]
+ */
+function _updateHistorial(ss, dirData) {
+  _historialISRegistrar_(ss, dirData);
+  _historialISOrdenar_(ss);
+  _historialISFormato_(ss);
+  _historialISTSD_(ss);
 }
 
 // HOJA ASCENSOS [→ Contexto_Base_Web.md §24B022]
