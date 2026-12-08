@@ -273,6 +273,7 @@ Ninguno abierto: decidido el 6-dic-2026 (`§PF584` punto 25). La opción B (`poi
 
 ### admin.html
 
+- [ ] `PF707` — En `admin.html`, «Faltas y permisos»: marcar las faltas de un miembro con varias y ver que la pantalla no salta y que solo baja al marcar la última. (§PF707)
 - [ ] `PF706` — En `admin.html`, «Faltas y permisos»: ver en el sitio publicado que los desplegables y cuadros de texto salen oscuros, también al desplegar la lista de temporadas. (§PF706)
 - [ ] `PF700` — En `admin.html`, con un admin al que se le dio «Otorgar permisos o justificaciones» en `permisos.html` (volver a iniciar sesión): abrir «Faltas y permisos», cargar, cambiar de temporada y de clan, justificar un día y marcar otro como incumplimiento, y agregar y quitar a alguien de «No pedir celular»; mirar también en el celular. (§PF700, punto 14)
 - [ ] `PF692` — En `admin.html`, Cambio de rango > «Ver propuestas» de una corrida con alguien que jugó en dos clanes Terna en esas semanas: bajo su fila deben salir las filas «↳ en …» de cada clan y la nota sobre la tabla, en el computador y en el celular (sin desborde lateral). (§PF692)

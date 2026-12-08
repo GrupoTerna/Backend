@@ -727,6 +727,7 @@ Las secciones `### PFxxx` están repartidas por el archivo (no van en orden de n
 | `PF704` | **Registro de ejecuciones fallidas del 3 al 8-dic-2026 (`fallas.txt`, 50 ejecuciones): clasificación, qué cubre ya el código y qué queda abierto** (8-dic-2026, Lima; pedido de la usuaria; partes 1 y 2 solo lectura; el código de los tres pendientes está en el punto 11) |
 | `PF705` | **Fallas del Generador del 2 al 8-dic-2026: reintentos con GitHub y copia de Drive que ya no se corta** (8-dic-2026, Lima) |
 | `PF706` | **Campos oscuros en «Faltas y permisos» de `admin.html`** (8-dic-2026, Lima) |
+| `PF707` | **«Faltas y permisos»: orden por decisión y nombre, sin saltos al marcar** (8-dic-2026, Lima) |
 
 
 ## Equivalencias de nombres de archivo `.gs`
@@ -13144,3 +13145,10 @@ Pedido textual: «verificar cómo se evalúa alguien que no ataca un domingo opc
 
 1. **Causa.** Los `select` e `input` de la tarjeta (`§PF700`) solo tenían reglas de tamaño en `.ju-controles` y `.ju-acciones`, así que salían con el aspecto del navegador. En `admin.html` el estilo oscuro de los campos va por contenedor (`.field`, `.buscador`, `.ce-controles`): un contenedor nuevo con campos necesita sus propias reglas.
 2. **Verificado** en Chromium (escritorio y Pixel 7 emulado) con datos de prueba: los seis campos con fondo oscuro y sin desborde lateral; 1484 pruebas de `Web` en verde.
+
+### PF707 — «Faltas y permisos»: orden por decisión y nombre, sin saltos al marcar (8-dic-2026, Lima; pedido de la usuaria; `Web`, `admin.html`, commit `89ca550`, `sw.js` v394; navegador emulado)
+
+1. **Orden dentro de cada clan.** Primero quien tiene alguna falta «Sin revisar», luego quien tiene algún «Incumplimiento», al final quien tiene todo «Justificado»; dentro de cada grupo, por nombre. Con todo revisado y mezclado cuenta como «Incumplimiento» (lectura de Claude).
+2. **No se mueve mientras le quede una sin revisar.** El grupo sale de todas las faltas del miembro en ese clan, no solo de las que deja ver el filtro.
+3. **Sin saltos.** `repintarFaltasSinSaltar()` conserva los miembros abiertos, los motivos a medio escribir y la posición de la lista. Antes el repintado cerraba los demás miembros.
+4. **Verificado:** prueba nueva en `test/admin-faltas-permisos-dom.test.js`, y en Chromium (escritorio y Pixel 7 emulado, 15 miembros de prueba) `scrollY` no cambia al marcar y el miembro baja solo con la tercera de tres.
