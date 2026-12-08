@@ -179,5 +179,15 @@ const cuerpoCR = extraer(SRC.c26, '_calcularPropuestasCambioRango');
 assert.ok(/var adelantoAsc = pendientesAsc\.length > 0 && _ascensoPuedeAdelantarse_\(pendientesAsc, ctxReal\);/.test(cuerpoCR));
 assert.ok(/if \(bloqueDesc && !omitirDescenso\)/.test(cuerpoCR), 'el Descenso se omite el día del adelanto');
 assert.ok(/if \(bloqueAsc && \(!adelantoAsc \|\| yaHizoLos4DelDomingoCR\(tag\)\)\)/.test(cuerpoCR), 'el Ascenso del adelanto exige los 4 ataques del domingo');
+// La rama de Ascenso lleva el mismo filtro de presencia que el Descenso y que la columna «Ascenso» de las hojas (8-dic-2026): sin ninguna semana contada no se propone nada.
+assert.ok(/var blqAsc = _bloqueDescensoDesdeSemanasCompletas\(\(porTagAscenso\[tag\] \|\| \{\}\)\.semanasCompletas, fechaIngreso, tag, ventanasHist\);/.test(cuerpoCR), 'el Ascenso filtra las semanas por presencia');
+assert.ok(/var promAsc = blqAsc \? _getPromediosCRParaJugador\(tag, filaAscenso\.semanas, ctxReal, porTagAscenso, blqAsc\) : null;/.test(cuerpoCR), 'el promedio del Ascenso se divide solo entre las semanas contadas');
+assert.ok(/if \(promAsc && _cumpleRequisitoCR\(reqMinCRAsc/.test(cuerpoCR), 'sin ninguna semana contada no hay propuesta de Ascenso');
+assert.ok(!/promediosCache/.test(cuerpoCR), 'ya no queda la caché de promedios sin filtro');
+// Mismas semanas contadas, mismo resultado que la columna «Ascenso»: el jugador que ingresó en la semana 3 se evalúa solo con las semanas 3 y 4.
+estado.porTag['#NUEVO'] = { semanasCompletas: [semC(1, 16, 3000, true), semC(2, 16, 3000, true), semC(3, 4, 800, false), semC(4, 4, 800, false)] };
+const blqNuevo = sandbox._bloqueDescensoDesdeSemanasCompletas(estado.porTag['#NUEVO'].semanasCompletas, new Date(2026, 9, 14), '#NUEVO', null);
+assert.strictEqual(blqNuevo.semanasEval, 2, 'el filtro deja 2 de 4 semanas');
+assert.strictEqual(sandbox._bloqueDescensoDesdeSemanasCompletas(estado.porTag['#NUEVO'].semanasCompletas.slice(0, 2), new Date(2026, 9, 14), '#NUEVO', null), null, 'sin ninguna semana contada devuelve null y no se propone Ascenso');
 
 console.log('OK: prueba_control_semanas_temporada.js (PF696)');

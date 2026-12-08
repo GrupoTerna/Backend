@@ -3963,15 +3963,6 @@ function _calcularPropuestasCambioRango(idAscenso, idDescenso) {
     return !!(semHoy && semHoy.dia_3 && Number(semHoy.dia_3.ataques) >= 4);
   }
 
-  var cachePromedios = {};
-  function promediosCache(tag, semanas, sufijoCache) {
-    var key = tag + '|' + sufijoCache;
-    if (!cachePromedios[key]) {
-      cachePromedios[key] = _getPromediosCRParaJugador(tag, semanas, ctxReal, (sufijoCache === 'A') ? porTagAscenso : porTagDescenso);
-    }
-    return cachePromedios[key];
-  }
-
   // FIX (16-sep-2026, pedido del usuario -- requisito "Miembro activo"): un [→ Contexto_Base_Web.md §26B069]
   var cacheMiembroVigente = {};
   function miembroVigenteCache(tag) {
@@ -4077,10 +4068,14 @@ function _calcularPropuestasCambioRango(idAscenso, idDescenso) {
     if (bloqueAsc && (!adelantoAsc || yaHizoLos4DelDomingoCR(tag))) {
       var reqMinCRAsc  = bloqueAsc.minCR[rolKey];
       var reqAtaquesAsc = bloqueAsc.ataques[rolKey];
-      var promAsc = promediosCache(tag, filaAscenso.semanas, 'A');
+      // §PF696 (indicación de la usuaria, 8-dic-2026): el Ascenso lleva el mismo filtro de presencia que el Descenso y que la columna «Ascenso» de Control y Control_2 (_getAscensoPorTag_()):
+      // no cuentan las semanas reconstruidas sin actividad, anteriores a Fecha_ing o de cuando Historial_I/S dice que no estaba en Terna, y el promedio se divide solo entre las semanas contadas.
+      // Sin ninguna semana contada (no estaba, o es nuevo) no se propone nada.
+      var blqAsc = _bloqueDescensoDesdeSemanasCompletas((porTagAscenso[tag] || {}).semanasCompletas, fechaIngreso, tag, ventanasHist);
+      var promAsc = blqAsc ? _getPromediosCRParaJugador(tag, filaAscenso.semanas, ctxReal, porTagAscenso, blqAsc) : null;
       // Ver comentario equivalente en el bloque de Descenso, justo arriba.
-      var miembroVigenteAsc = filaAscenso.miembroActivo.activo ? miembroVigenteCache(tag) : false;
-      if (_cumpleRequisitoCR(reqMinCRAsc, reqAtaquesAsc, filaAscenso.barcos, filaAscenso.miembroActivo, filaAscenso.whatsapp, promAsc, miembroVigenteAsc, wspG)) {
+      var miembroVigenteAsc = (promAsc && filaAscenso.miembroActivo.activo) ? miembroVigenteCache(tag) : false;
+      if (promAsc && _cumpleRequisitoCR(reqMinCRAsc, reqAtaquesAsc, filaAscenso.barcos, filaAscenso.miembroActivo, filaAscenso.whatsapp, promAsc, miembroVigenteAsc, wspG)) {
         // 28-sep-2026 (decisiones del usuario, Fase 14 pregunta 29): [→ Contexto_Base_Web.md §26B078]
         var tiposAsc = [];
         var clanDestinoAsc = '';
@@ -4101,7 +4096,7 @@ function _calcularPropuestasCambioRango(idAscenso, idDescenso) {
           clanTag: clanTagFilaCR,
           rangoActual: rangoActual,
           tipoPropuesta: tipoPropuesta,
-          detalle: _detalleRequisitoCR(tipoPropuesta, rolKey, reqMinCRAsc, reqAtaquesAsc, filaAscenso.barcos, filaAscenso.miembroActivo, filaAscenso.whatsapp, promAsc, miembroVigenteAsc, wspG),
+          detalle: _detalleRequisitoCR(tipoPropuesta, rolKey, reqMinCRAsc, reqAtaquesAsc, filaAscenso.barcos, filaAscenso.miembroActivo, filaAscenso.whatsapp, promAsc, miembroVigenteAsc, wspG) + _notaSemanasContadasCR(promAsc.semanasEval, filaAscenso.semanas.length), // §PF696
           // FASE 8 -- ver comentario equivalente en el bloque de Descenso,
           // justo arriba en esta misma función.
           ataquesProm: promAsc.ataquesProm,
