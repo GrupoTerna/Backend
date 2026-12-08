@@ -36,7 +36,7 @@ AVISO PARA CUALQUIER IA O PERSONA QUE EDITE ESTE PROYECTO:
    y es más difícil de manejar en archivos largos.
 */
 
-/* CÓDIGO CONSOLIDADO GENERADO EL 08/12/2026 15:59:50 */
+/* CÓDIGO CONSOLIDADO GENERADO EL 08/12/2026 17:16:00 */
 
 
 
@@ -3563,11 +3563,12 @@ var CFG = {
     HEADER_BG:'#000000', HEADER_FG:'#ffffff',
     VETADO_BG:'#ff0000', VETADO_FG:'#ffffff',
     INACTIVO_BG:'#f3f3f3',
-    LIDER_BG:'#ffcce5',   COLIDER_BG:'#ccffcc',
-    VETERANO_BG:'#ffffcc', MIEMBRO_BG:'#e5ccff',
+    LIDER_BG:'#ffe0a3',   COLIDER_BG:'#e5ccff',     // §PF696: tonos de la web; Miembro nunca en blanco (blanco = no se aplicó el formato)
+    VETERANO_BG:'#cdebe5', MIEMBRO_BG:'#dbeafe',
     ATAQUE_4:'#b7e1cd', ATAQUE_1_3:'#fce8b2', ATAQUE_0:'#f4c7c3',
     ATAQUE_OPC:'#efefef', // §PF599: 0 ataques en el día opcional de un clan que ya cruzó la meta (gris, no rojo)
     BARCO_POS:'#f4c7c3',
+    BARCO_DIA_POS:'#f9cb9c', // §PF696: día con 1 barco o más (naranja suave; el rojo queda para la semana que pasa el máximo)
     BARCO_CERO_BG:'#b7e1cd', BARCO_TOTAL_GRIS_BG:'#d9d9d9', BARCO_TOTAL_ROJO_BG:'#f4c7c3',
     // Azul "cumple" (totales de Ataques = 16 y totales de Puntaje >= Min_G del clan).
     CUMPLE_MING_BG:'#4a86e8', CUMPLE_MING_FG:'#ffffff',
@@ -45969,16 +45970,122 @@ function _filaAscensoVigenteCR_() {
 
 /**
  * _minimosCRDeFila_(filaAsc, clanTag, rango, minG) -- §PF695.
- * Mínimos semanales de una fila: los de Ascenso de CR_Lista para el clan de la fila y el rango de la cuenta. Sin corrida, en el Líder o si ese requisito no está activo: 16 ataques y Min_G.
+ * Mínimos semanales de una fila: los de Ascenso de CR_Lista para el clan de la fila y el rango de la cuenta. El Líder se mide como Colíder (solo para monitorear su desempeño). Sin corrida o si ese requisito no está activo: 16 ataques y Min_G.
  */
 function _minimosCRDeFila_(filaAsc, clanTag, rango, minG) {
   var res = { ataques: 16, medallas: minG };
-  var rolKey = String(rango || '').trim().toLowerCase().replace('í', 'i');
+  var rolKey = _rolKeyColorCR_(rango);
   var bloque = filaAsc ? filaAsc.porClan[CFG.TERNA_TAGS.indexOf(clanTag)] : null; // porClan sigue el orden de CFG.TERNA_TAGS
   if (!bloque) return res;
   if (bloque.ataques[rolKey] && bloque.ataques[rolKey].activo) res.ataques = bloque.ataques[rolKey].qty;
   if (bloque.minCR[rolKey] && bloque.minCR[rolKey].activo) res.medallas = bloque.minCR[rolKey].qty;
   return res;
+}
+
+/** Clave de rango en CR_Lista. El Líder usa los requisitos del Colíder: no se le degrada, sirve para monitorearlo. */
+function _rolKeyColorCR_(rango) {
+  var k = String(rango || '').trim().toLowerCase().replace('í', 'i');
+  return k === 'lider' ? 'colider' : k;
+}
+
+/** Mínimo semanal de medallas de Descenso de la fila (clan y rango), o null si no hay o no está activo. */
+function _minimoDescensoCR_(filaDesc, clanTag, rango) {
+  var bloque = filaDesc ? filaDesc.porClan[CFG.TERNA_TAGS.indexOf(clanTag)] : null;
+  var req = bloque ? bloque.minCR[_rolKeyColorCR_(rango)] : null;
+  return req && req.activo ? req.qty : null;
+}
+
+// ----- Colores de la cuadrícula (los usan Control y Control_2) [→ Contexto_Base_Web.md §PF696] -----
+
+/**
+ * _estilosFilaGuerraCR_(semanas, reglas) -- función pura.
+ * semanas[0..4] = { dias: [ { ata, pun, bar, opc } x4 ] o null, ata, pun, bar (totales mostrados; '' sin datos), cr (de _semanaCR_), terminada }.
+ * reglas = { minAsc, minDesc (null si no hay), maxBarcos (null sin tope) }.
+ * Devuelve { ata: [25], pun: [25], bar: [26] } con el orden de columnas de Control (J, V, S, D, total por semana; bar[25] = total de la temporada). Cada celda: null o { bg, fg, negrita }.
+ */
+function _estilosFilaGuerraCR_(semanas, reglas) {
+  var C = CFG.COLORES;
+  var fondo = function (bg) { return { bg: bg }; };
+  var azul = { bg: C.CUMPLE_MING_BG, fg: C.CUMPLE_MING_FG, negrita: true };
+  var res = { ata: new Array(25).fill(null), pun: new Array(25).fill(null), bar: new Array(26).fill(null) };
+  var hayBarcos = false, algunaPasada = false;
+
+  for (var sem = 0; sem < 5; sem++) {
+    var s = semanas[sem];
+    if (!s) continue;
+    var base = sem * 5;
+
+    for (var d = 0; d < 4; d++) {
+      var dia = s.dias ? s.dias[d] : null;
+      if (!dia) continue;
+      if (dia.ata !== '') {
+        // 4 cumplió; día opcional o justificado, gris; 0, la cuenta se puede reemplazar; 1 a 3, hay que insistirle al jugador.
+        var color = Number(dia.ata) >= 4 ? C.ATAQUE_4 : (dia.opc ? C.ATAQUE_OPC : (Number(dia.ata) === 0 ? C.ATAQUE_0 : C.ATAQUE_1_3));
+        res.ata[base + d] = fondo(color);
+        if (dia.pun !== '') res.pun[base + d] = fondo(color);
+      }
+      if (dia.bar !== '') res.bar[base + d] = fondo(Number(dia.bar) > 0 ? C.BARCO_DIA_POS : C.ATAQUE_OPC);
+    }
+
+    var cr = s.cr;
+    // Ataques: azul si hizo todo lo que no estaba justificado ni era opcional (16, 12, 8...).
+    if (s.ata !== '' && Math.max(0, Number(s.ata) - cr.ataquesOpc) >= 16 - cr.exentos) res.ata[base + 4] = azul;
+
+    // Medallas: azul alcanza para Ascenso, ámbar mantiene el rango, rojo está bajo el mínimo. Cada día exceptuado rebaja un cuarto.
+    if (s.pun !== '') {
+      var fame = Math.max(0, Number(s.pun) - cr.fameOpc);
+      var factor = Math.max(0, 1 - cr.exentos / 16);
+      if (fame >= reglas.minAsc * factor - 1e-9) res.pun[base + 4] = azul;
+      else if (reglas.minDesc !== null && fame >= reglas.minDesc * factor - 1e-9) res.pun[base + 4] = fondo(C.ATAQUE_1_3);
+      else if (s.terminada) res.pun[base + 4] = fondo(C.ATAQUE_0); // la semana en curso todavía puede llegar
+    }
+
+    if (s.bar !== '') {
+      hayBarcos = true;
+      var pasada = reglas.maxBarcos !== null && Number(s.bar) > reglas.maxBarcos;
+      algunaPasada = algunaPasada || pasada;
+      res.bar[base + 4] = pasada ? fondo(C.BARCO_TOTAL_ROJO_BG) : azul;
+    }
+  }
+  if (hayBarcos) res.bar[25] = algunaPasada ? fondo(C.BARCO_TOTAL_ROJO_BG) : azul;
+  return res;
+}
+
+/** Arma la entrada de _estilosFilaGuerraCR_() para una semana: los totales son los que muestra la hoja; lo exonerado sale de _semanaCR_(). */
+function _semanaParaColorCR_(sem, gd, ctx, cruzo, totales, dias) {
+  if (totales.ata === '' && totales.pun === '' && totales.bar === '' && !dias) return null;
+  var semData = gd ? gd[sem] : null;
+  return { dias: dias, ata: totales.ata, pun: totales.pun, bar: totales.bar,
+    cr: _semanaCR_(semData, cruzo && cruzo[sem]), terminada: _semanaCuentaParaCR_(sem, semData, ctx) };
+}
+
+/** Colores de una fila de Control, a partir de la fila de valores ya calculada. */
+function _estilosFilaControl_(gridFila, gd, ctx, cruzo, reglas) {
+  var OFF = CONTROL_OFF_;
+  var semanas = [];
+  for (var sem = 0; sem < 5; sem++) {
+    var dias = [];
+    for (var d = 0; d < 4; d++) {
+      var i = sem * 5 + d;
+      var dato = gd && gd[sem] ? gd[sem]['dia_' + d] : null;
+      dias.push({ ata: gridFila[OFF.ATA + i], pun: gridFila[OFF.PUN + i], bar: gridFila[OFF.BAR + i],
+        opc: !!((dato && (dato.opcional || dato.justificado)) || (d === 3 && cruzo && cruzo[sem])) });
+    }
+    var t = sem * 5 + 4;
+    semanas.push(_semanaParaColorCR_(sem, gd, ctx, cruzo, { ata: gridFila[OFF.ATA + t], pun: gridFila[OFF.PUN + t], bar: gridFila[OFF.BAR + t] }, dias));
+  }
+  return _estilosFilaGuerraCR_(semanas, reglas);
+}
+
+/** Pinta un bloque de columnas desde la fila 4 (limpia antes lo que quedara de otras filas). filas[i] = arreglo de celdas de _estilosFilaGuerraCR_(). */
+function _pintarBloqueCR_(sh, col, ancho, filas) {
+  sh.getRange(4, col, Math.max(sh.getMaxRows() - 3, 1), ancho).setBackground(null).setFontColor(null).setFontWeight(null);
+  if (!filas.length) return;
+  var matriz = function (valor) { return filas.map(function (f) { return f.map(valor); }); };
+  sh.getRange(4, col, filas.length, ancho)
+    .setBackgrounds(matriz(function (c) { return c ? c.bg : null; }))
+    .setFontColors(matriz(function (c) { return (c && c.fg) || '#000000'; }))
+    .setFontWeights(matriz(function (c) { return c && c.negrita ? 'bold' : 'normal'; }));
 }
 
 /**
@@ -46299,6 +46406,8 @@ function updateControlSheet(ctxOverride) {
   var estadoRows  = [];
   var numFila = 0;
   var cruzoPorClan = _clanesCruzadosPorSemana_(ctx); // §PF690
+  var estiloRows = []; // §PF696: colores de la cuadrícula
+  var maxBarcosCR = _maxBarcosHojas_(filaAscCR);
 
   for (var i = 0; i < jugadores.length; i++) {
     var jug    = jugadores[i];
@@ -46337,7 +46446,10 @@ function updateControlSheet(ctxOverride) {
       var minGFila = (clanTagFila && minGPorTagClan[clanTagFila] !== undefined ? minGPorTagClan[clanTagFila] : minGPorNombreClan[nombreClanFila]) || CFG.MIN_G_DEFAULT;
       // Con una sola fila: los datos sumados, exactamente como antes. Con varias: los datos de ESE clan.
       var gdFila = variasFilas ? (porClanJug[clanTagFila] || null) : gd;
-      var gridFila = _calcularGridControl_(gdFila, ctx, numSemanasTemporada, _minimosCRDeFila_(filaAscCR, clanTagFila, jug[DC.RANGO - 1], minGFila), cruzoPorClan[clanTagFila]);
+      var minimosFila = _minimosCRDeFila_(filaAscCR, clanTagFila, jug[DC.RANGO - 1], minGFila);
+      var gridFila = _calcularGridControl_(gdFila, ctx, numSemanasTemporada, minimosFila, cruzoPorClan[clanTagFila]);
+      estiloRows.push(_estilosFilaControl_(gridFila, gdFila, ctx, cruzoPorClan[clanTagFila],
+        { minAsc: minimosFila.medallas, minDesc: _minimoDescensoCR_(filasCR.filaDesc, clanTagFila, jug[DC.RANGO - 1]), maxBarcos: maxBarcosCR }));
 
       numFila++;
       // Columnas fijas (usando constantes DC, 0-based = DC.X - 1): [→ Contexto_Base_Web.md §22B025]
@@ -46428,6 +46540,11 @@ function updateControlSheet(ctxOverride) {
       'sin cambios de jugadores/temporada/semana desde la última reconstrucción (respaldo forzado cada ' +
       Math.round(CONTROL_FORMATO_REBUILD_MAX_ELAPSED_MS / 3600000) + 'h).');
   }
+
+  // §PF696: los colores de Ataques, Medallas y Barcos dependen de cada fila; se escriben en cada corrida.
+  _pintarBloqueCR_(sh, COL_INICIO_GRID + OFF.ATA, 25, estiloRows.map(function (e) { return e.ata; }));
+  _pintarBloqueCR_(sh, COL_INICIO_GRID + OFF.PUN, 25, estiloRows.map(function (e) { return e.pun; }));
+  _pintarBloqueCR_(sh, COL_INICIO_GRID + OFF.BAR, 26, estiloRows.map(function (e) { return e.bar; }));
 
   // §PF599 (30-nov-2026): el 0 del domingo de un clan que ya cruzó la meta no se pinta de rojo. Va siempre después del formato pesado: ese formato reescribe todas las reglas.
   if (fixedRows.length > 0) _aplicarExencionCruceControl_(sh, ctx, fixedRows.length);
@@ -46624,7 +46741,7 @@ function _controlNecesitaRebuildFormato(ctx, numJugadores, sh, maxBarcos) {
   var claveFirma   = '_controlFormatoFirma';
   var claveUltimoMs = '_controlFormatoUltimoRebuildMs';
 
-  var firmaActual = numJugadores + '|' + ctx.temporada + '|' + ctx.sectionIndex + '|' + maxBarcos;
+  var firmaActual = numJugadores + '|' + ctx.temporada + '|' + ctx.sectionIndex + '|' + maxBarcos + '|pctAtaques|rango2|colores3';
   var firmaPrev   = props.getProperty(claveFirma);
   var ultimoMs    = Number(props.getProperty(claveUltimoMs)) || 0;
   var pasoElRespaldo = (Date.now() - ultimoMs) >= CONTROL_FORMATO_REBUILD_MAX_ELAPSED_MS;
@@ -47724,17 +47841,6 @@ function _reglaCondFmtAscenso(rangoAscenso, colAscL) {
   ];
 }
 
-// Corresponde a la 5ta columna (total semanal) de cada bloque de Ataques en Control.
-function _reglaCondFmtAtaquesTotalSemana(rangoTotal, letr) {
-  return [
-    SpreadsheetApp.newConditionalFormatRule()
-      .whenFormulaSatisfied('=AND($' + letr + '4<>"", $' + letr + '4=16)')
-      .setBackground(CFG.COLORES.CUMPLE_MING_BG)
-      .setFontColor(CFG.COLORES.CUMPLE_MING_FG)
-      .setBold(true)
-      .setRanges([rangoTotal]).build()
-  ];
-}
 
 /**
  * _buildMinGSwitchFormula(colClanL) [→ Contexto_Base_Web.md §22B077]
@@ -47752,113 +47858,24 @@ function _buildMinGSwitchFormula(colClanL, temporada) {
 }
 
 function _aplicarFmtCondicionalControl(sh, numJugadores, temporada) {
-  var maxBarcos = _maxBarcosHojas_(temporada ? _getFilasCRParaTemporada_(temporada).filaAsc : _filaAscensoVigenteCR_()); // §PF696
   if (numJugadores === 0) return;
 
   // FIX (03-ago-2026): 17->16 / 18->17 / col 7->6 / col 17->16 (se sacó "Jugador").
   var NUM_COLS_FIJAS  = 16;
   var COL_INICIO_GRID = 17;
-  var rangoFijo = sh.getRange(4, 1, numJugadores, NUM_COLS_FIJAS);
   var colRango  = colLetter(6); // Rango en col 6
   var colClanL  = colLetter(5); // Clan en col 5 (usado por los VLOOKUP de Min_G)
+  // §PF696: los colores de Ataques, Medallas y Barcos ya no son reglas condicionales; ver _estilosFilaGuerraCR_().
+
   var rules     = [];
 
-  rules = rules.concat(_reglasCondFmtRango(rangoFijo, colRango));
+  rules = rules.concat(_reglasCondFmtRango(sh.getRange(4, 1, numJugadores, 3), colRango)); // §PF696: solo N°, Tag y Nombre
 
   // Columna fija "Ascenso" (16, después de "Ataques pendientes"): resalta en
   // verde cuando el jugador ya cumple los requisitos ("Sí").
   var colAscenso = sh.getRange(4, 16, numJugadores, 1);
   var colAscL = colLetter(16);
   rules = rules.concat(_reglaCondFmtAscenso(colAscenso, colAscL));
-
-  for (var sem = 0; sem < 5; sem++) {
-    for (var d = 0; d < 4; d++) {
-      var gridCol = COL_INICIO_GRID + sem * 5 + d;
-      var rango   = sh.getRange(4, gridCol, numJugadores, 1);
-      var colL    = colLetter(gridCol);
-      rules.push(SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied('=AND($' + colL + '4<>"", $' + colL + '4=4)').setBackground(CFG.COLORES.ATAQUE_4).setRanges([rango]).build());
-      rules.push(SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied('=AND($' + colL + '4<>"", $' + colL + '4>=1, $' + colL + '4<=3)').setBackground(CFG.COLORES.ATAQUE_1_3).setRanges([rango]).build());
-      rules.push(SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied('=AND($' + colL + '4<>"", $' + colL + '4=0)').setBackground(CFG.COLORES.ATAQUE_0).setRanges([rango]).build());
-    }
-  }
-
-  // Totales semanales de Ataques (5ta columna de cada semana dentro del [→ Contexto_Base_Web.md §22B078]
-  for (var sem = 0; sem < 5; sem++) {
-    var colAtaTotal   = COL_INICIO_GRID + sem * 5 + 4;
-    var rangoAtaTotal = sh.getRange(4, colAtaTotal, numJugadores, 1);
-    var letrAtaTotal  = colLetter(colAtaTotal);
-    rules = rules.concat(_reglaCondFmtAtaquesTotalSemana(rangoAtaTotal, letrAtaTotal));
-  }
-
-  for (var sem = 0; sem < 5; sem++) {
-    for (var d = 0; d < 4; d++) {
-      var gridCol = COL_INICIO_GRID + 79 + sem * 5 + d;
-      var rango   = sh.getRange(4, gridCol, numJugadores, 1);
-      var colL    = colLetter(gridCol);
-      if (maxBarcos !== null) rules.push(SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied('=AND($' + colL + '4<>"", $' + colL + '4>' + maxBarcos + ')').setBackground(CFG.COLORES.BARCO_POS).setRanges([rango]).build());
-      rules.push(SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied('=AND($' + colL + '4<>"", $' + colL + '4=0)').setBackground(CFG.COLORES.BARCO_CERO_BG).setRanges([rango]).build());
-    }
-  }
-
-  // Totales semanales de Barcos (5ta columna de cada semana dentro del bloque Barcos, [→ Contexto_Base_Web.md §22B079]
-  for (var sem = 0; sem < 5; sem++) {
-    var colBarcoTotal  = COL_INICIO_GRID + 79 + sem * 5 + 4;
-    var rangoBarcoTotal = sh.getRange(4, colBarcoTotal, numJugadores, 1);
-    var letrBarcoTotal  = colLetter(colBarcoTotal);
-    rules = rules.concat(_reglasCondFmtBarcosTotalSemana(rangoBarcoTotal, letrBarcoTotal, maxBarcos));
-  }
-  var colBarTemp = COL_INICIO_GRID + CONTROL_OFF_.BAR_TOTAL;
-  rules = rules.concat(_reglasCondFmtBarcosTotalSemana(sh.getRange(4, colBarTemp, numJugadores, 1), colLetter(colBarTemp), maxBarcos));
-
-  for (var sem = 0; sem < 5; sem++) {
-    // --- PUNTAJE DIARIO (J, V, S, D) ---
-    // Eliminado el relleno gris de base. Las reglas condicionales se activan solo si <>"".
-    var colPuntDiario   = COL_INICIO_GRID + 27 + sem * 5;
-    var rangoPuntDiario = sh.getRange(4, colPuntDiario, numJugadores, 4);
-    // Ya no se pinta de gris de base aquí.
-
-    for (var d = 0; d < 4; d++) {
-      var colPuntDia   = colPuntDiario + d;
-      var rangoPuntDia = sh.getRange(4, colPuntDia, numJugadores, 1);
-      var letrPuntDia  = colLetter(colPuntDia);
-      var minGLookupDia = _buildMinGSwitchFormula(colClanL, temporada);
-
-      // 🔥 REGLAS DE PUNTAJE DIARIO (activadas solo si la celda NO está vacía)
-
-      // 1. Si tiene dato y es 0 -> GRIS
-      rules.push(SpreadsheetApp.newConditionalFormatRule()
-        .whenFormulaSatisfied('=AND($' + letrPuntDia + '4<>"", $' + letrPuntDia + '4=0)')
-        .setBackground(CFG.COLORES.PUNTAJE_DIARIO_BG)
-        .setRanges([rangoPuntDia]).build());
-
-      // 2. Si tiene dato y está entre 1 y 1599 -> NARANJA
-      rules.push(SpreadsheetApp.newConditionalFormatRule()
-        .whenFormulaSatisfied('=AND($' + letrPuntDia + '4<>"", $' + letrPuntDia + '4>=1, $' + letrPuntDia + '4 < 1600)')
-        .setBackground(CFG.COLORES.PUNTAJE_BAJO_BG)
-        .setRanges([rangoPuntDia]).build());
-
-      // 3. Si tiene dato y está entre 1600 y Menos de Min_G -> AMARILLO
-      rules.push(SpreadsheetApp.newConditionalFormatRule()
-        .whenFormulaSatisfied('=AND($' + letrPuntDia + '4<>"", $' + letrPuntDia + '4 >= 1600, $' + letrPuntDia + '4 < ' + minGLookupDia + ')')
-        .setBackground(CFG.COLORES.PUNTAJE_MEDIO_BG)
-        .setRanges([rangoPuntDia]).build());
-
-      // 4. Si tiene dato y >= Min_G -> AZUL (Cumple)
-      rules.push(SpreadsheetApp.newConditionalFormatRule()
-        .whenFormulaSatisfied('=AND($' + letrPuntDia + '4<>"", $' + letrPuntDia + '4 >= ' + minGLookupDia + ')')
-        .setBackground(CFG.COLORES.CUMPLE_MING_BG)
-        .setFontColor(CFG.COLORES.CUMPLE_MING_FG)
-        .setBold(true)
-        .setRanges([rangoPuntDia]).build());
-    }
-
-    // --- TOTAL SEMANAL DE PUNTAJE (T1, T2, T3...) ---
-    // Regla compartida con Control_2 — ver _reglasCondFmtPuntajeTotalSemana().
-    var colPuntaje = COL_INICIO_GRID + 27 + sem * 5 + 4;
-    var rangoPunt  = sh.getRange(4, colPuntaje, numJugadores, 1);
-    var letrPunt   = colLetter(colPuntaje);
-    rules = rules.concat(_reglasCondFmtPuntajeTotalSemana(rangoPunt, letrPunt, colClanL, temporada));
-  }
 
   // --- PUNTAJE ACUMULADO (se mantienen las reglas, aunque las columnas estén ocultas) --- [→ Contexto_Base_Web.md §22B080]
   for (var sem = 0; sem < 5; sem++) {
@@ -47878,6 +47895,8 @@ function _aplicarFmtCondicionalControl(sh, numJugadores, temporada) {
   var rangoPuntPct = sh.getRange(4, colPuntPct, numJugadores, 1);
   var letrPuntPct  = colLetter(colPuntPct);
   rules = rules.concat(_reglaCondFmtPuntajePct(rangoPuntPct, letrPuntPct));
+  var colAtaPctFmt = COL_INICIO_GRID + CONTROL_OFF_.ATA_PCT; // §PF696: el «%» de ataques, igual que el de medallas
+  rules = rules.concat(_reglaCondFmtPuntajePct(sh.getRange(4, colAtaPctFmt, numJugadores, 1), colLetter(colAtaPctFmt)));
 
   _tryCondFmt(sh, rules);
 
@@ -48038,29 +48057,7 @@ function _maxBarcosHojas_(filaAsc) {
   return filaAsc.barcos && filaAsc.barcos.activo ? Number(filaAsc.barcos.qty) || 0 : null;
 }
 
-// Corresponde a la 5ta columna (total semanal) de cada bloque de Barcos en Control y al total de la temporada.
-function _reglasCondFmtBarcosTotalSemana(rangoBarco, letr, maxBarcos) {
-  var reglas = [
-    SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied('=AND($' + letr + '4<>"", $' + letr + '4=0)').setBackground(CFG.COLORES.BARCO_TOTAL_GRIS_BG).setRanges([rangoBarco]).build()
-  ];
-  if (maxBarcos !== null) {
-    reglas.push(SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied('=AND($' + letr + '4<>"", $' + letr + '4>' + maxBarcos + ')').setBackground(CFG.COLORES.BARCO_TOTAL_ROJO_BG).setRanges([rangoBarco]).build());
-  }
-  return reglas;
-}
 
-// Corresponde a la 5ta columna (total semanal) de cada bloque de Puntaje en Control. [→ Contexto_Base_Web.md §22B084]
-function _reglasCondFmtPuntajeTotalSemana(rangoPunt, letr, colClanL, temporada) {
-  var minGLookup = _buildMinGSwitchFormula(colClanL, temporada);
-  var formAzul     = '=AND($' + letr + '4<>"", $' + letr + '4 >= ' + minGLookup + ')';
-  var formAmarillo = '=AND($' + letr + '4<>"", $' + letr + '4 >= 1600, $' + letr + '4 < ' + minGLookup + ')';
-  var formNaranja  = '=AND($' + letr + '4<>"", $' + letr + '4 < 1600)';
-  return [
-    SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied(formAzul).setBackground(CFG.COLORES.CUMPLE_MING_BG).setFontColor(CFG.COLORES.CUMPLE_MING_FG).setBold(true).setRanges([rangoPunt]).build(),
-    SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied(formAmarillo).setBackground(CFG.COLORES.PUNTAJE_MEDIO_BG).setRanges([rangoPunt]).build(),
-    SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied(formNaranja).setBackground(CFG.COLORES.PUNTAJE_BAJO_BG).setRanges([rangoPunt]).build()
-  ];
-}
 
 
 // --- ARCHIVO: 23_Control2_GuerraSemanal.gs ---
@@ -48206,7 +48203,7 @@ function actualizarControl2() {
 
   var fixedRows = [];
   var gridRows = [];
-  var fondoAtaRows = []; // §PF689: gris en la semana de un clan que ya cruzó la meta
+  var estiloRows = []; // §PF696: colores de la cuadrícula
   var cruzoPorClan = _clanesCruzadosPorSemana_(ctx);
   var tagClanRows = []; // 6-nov-2026 (tanda 7): Clan_Tag de cada fila, en la columna CC2.CLAN_TAG (al final)
   var estadoRows = [];  // 17-nov-2026 (tanda 13a): Estado de cada fila, en la columna CC2.ESTADO (al final, junto a Clan_Tag)
@@ -48260,8 +48257,10 @@ function actualizarControl2() {
         return variasFilas ? overlayCrudo[claveSem + clanTagFila + '|' + tagJug] : overlayGuerra[claveSem + tagJug];
       };
 
-      var gridFila = _calcularGridControl2_(gdFila, ctx, numSemanasTemporada, correccionDeSemana, _minimosCRDeFila_(filaAscCR, clanTagFila, jug[DC.RANGO - 1], minGFila), cruzoPorClan[clanTagFila]);
-      fondoAtaRows.push(_c2FondosAtaques_(gridFila, gdFila, cruzoPorClan[clanTagFila]));
+      var minimosFila = _minimosCRDeFila_(filaAscCR, clanTagFila, jug[DC.RANGO - 1], minGFila);
+      var gridFila = _calcularGridControl2_(gdFila, ctx, numSemanasTemporada, correccionDeSemana, minimosFila, cruzoPorClan[clanTagFila]);
+      estiloRows.push(_estilosFilaControl2_(gridFila, gdFila, ctx, cruzoPorClan[clanTagFila],
+        { minAsc: minimosFila.medallas, minDesc: _minimoDescensoCR_(filasCR.filaDesc, clanTagFila, jug[DC.RANGO - 1]), maxBarcos: _maxBarcosHojas_(filaAscCR) }));
 
       numFila++;
       fixedRows.push([
@@ -48309,9 +48308,6 @@ function actualizarControl2() {
 
   if (gridRows.length > 0) {
     sh.getRange(4, COL_INICIO_GRID2 + OFF2.ATA_TOTAL, gridRows.length, 1).setNumberFormat('#,##0');
-    // §PF689: se limpia todo el bloque semanal de Ataques antes de pintar, para no arrastrar grises de otra temporada. El azul de 16 es formato condicional y va por encima.
-    sh.getRange(4, COL_INICIO_GRID2 + OFF2.ATA, sh.getMaxRows() - 3, 5).setBackground(null);
-    sh.getRange(4, COL_INICIO_GRID2 + OFF2.ATA, fondoAtaRows.length, 5).setBackgrounds(fondoAtaRows);
     sh.getRange(4, COL_INICIO_GRID2 + OFF2.ATA_PCT,   gridRows.length, 1).setNumberFormat('0%');
     sh.getRange(4, COL_INICIO_GRID2 + OFF2.PUN_PROM,  gridRows.length, 1).setNumberFormat('#,##0');
     sh.getRange(4, COL_INICIO_GRID2 + OFF2.PUN_PCT,   gridRows.length, 1).setNumberFormat('0%');
@@ -48321,6 +48317,12 @@ function actualizarControl2() {
 
   // FIX (03-ago-2026): formato condicional de Control_2, con las MISMAS [→ Contexto_Base_Web.md §23B014]
   _aplicarFmtCondicionalControl2(sh, fixedRows.length, ctx.temporada);
+
+  // §PF696: mismos colores que Control, solo en los totales.
+  var totalesDe = function (celdas) { return [celdas[4], celdas[9], celdas[14], celdas[19], celdas[24]]; };
+  _pintarBloqueCR_(sh, COL_INICIO_GRID2 + OFF2.ATA, 5, estiloRows.map(function (e) { return totalesDe(e.ata); }));
+  _pintarBloqueCR_(sh, COL_INICIO_GRID2 + OFF2.PUN, 5, estiloRows.map(function (e) { return totalesDe(e.pun); }));
+  _pintarBloqueCR_(sh, COL_INICIO_GRID2 + OFF2.BAR, 6, estiloRows.map(function (e) { return totalesDe(e.bar).concat(e.bar[25]); }));
 
   // FIX (16-ago-2026): Control_2 tiene el MISMO esquema de encabezado que [→ Contexto_Base_Web.md §23B015]
   _limpiarLinksAccidentalesEnHoja(sh, 3);
@@ -48483,44 +48485,23 @@ function generarBackupGuerraSemanalCSV() {
  * _aplicarFmtCondicionalControl2(sh, numJugadores) [→ Contexto_Base_Web.md §23B021]
  */
 function _aplicarFmtCondicionalControl2(sh, numJugadores, temporada) {
-  var maxBarcos = _maxBarcosHojas_(temporada ? _getFilasCRParaTemporada_(temporada).filaAsc : _filaAscensoVigenteCR_()); // §PF696
   if (numJugadores === 0) return;
 
-  var rangoFijo = sh.getRange(4, 1, numJugadores, CC2_TOTAL_FIJAS);
   var colRango  = colLetter(CC2.RANGO);
-  var colClanL  = colLetter(CC2.CLAN);
   var rules     = [];
 
-  rules = rules.concat(_reglasCondFmtRango(rangoFijo, colRango));
+  rules = rules.concat(_reglasCondFmtRango(sh.getRange(4, 1, numJugadores, 3), colRango)); // §PF696: solo N°, Tag y Nombre
 
   var rangoAscenso = sh.getRange(4, CC2.ASCENSO, numJugadores, 1);
   var colAscL = colLetter(CC2.ASCENSO);
   rules = rules.concat(_reglaCondFmtAscenso(rangoAscenso, colAscL));
 
-  for (var sem = 0; sem < 5; sem++) {
-    // Ataques: cada columna de semana ES el total semanal (equivalente a la
-    // 5ta columna de cada bloque de Ataques en Control).
-    var colAta   = COL_INICIO_GRID2 + OFF2.ATA + sem;
-    var rangoAta = sh.getRange(4, colAta, numJugadores, 1);
-    rules = rules.concat(_reglaCondFmtAtaquesTotalSemana(rangoAta, colLetter(colAta)));
-
-    // Puntaje: ídem, equivalente a la 5ta columna de Puntaje en Control.
-    var colPun   = COL_INICIO_GRID2 + OFF2.PUN + sem;
-    var rangoPun = sh.getRange(4, colPun, numJugadores, 1);
-    rules = rules.concat(_reglasCondFmtPuntajeTotalSemana(rangoPun, colLetter(colPun), colClanL, temporada));
-
-    // Barcos: ídem, equivalente a la 5ta columna de Barcos en Control.
-    var colBar   = COL_INICIO_GRID2 + OFF2.BAR + sem;
-    var rangoBar = sh.getRange(4, colBar, numJugadores, 1);
-    rules = rules.concat(_reglasCondFmtBarcosTotalSemana(rangoBar, colLetter(colBar), maxBarcos));
-  }
-  var colBarTemp = COL_INICIO_GRID2 + OFF2.BAR_TOTAL;
-  rules = rules.concat(_reglasCondFmtBarcosTotalSemana(sh.getRange(4, colBarTemp, numJugadores, 1), colLetter(colBarTemp), maxBarcos));
-
   // "%" de Puntaje (Prom / Min_G) — equivalente al mismo agregado en Control.
   var colPunPct   = COL_INICIO_GRID2 + OFF2.PUN_PCT;
   var rangoPunPct = sh.getRange(4, colPunPct, numJugadores, 1);
   rules = rules.concat(_reglaCondFmtPuntajePct(rangoPunPct, colLetter(colPunPct)));
+  var colAtaPctFmt = COL_INICIO_GRID2 + OFF2.ATA_PCT; // §PF696: el «%» de ataques, igual que el de medallas
+  rules = rules.concat(_reglaCondFmtPuntajePct(sh.getRange(4, colAtaPctFmt, numJugadores, 1), colLetter(colAtaPctFmt)));
 
   _tryCondFmt(sh, rules);
 }
@@ -48536,21 +48517,6 @@ function _c2CorreccionConDatos_(c) {
   return !!c && (Number(c.ataquesSemana) > 0 || Number(c.fame) > 0 || Number(c.barcos) > 0);
 }
 
-/**
- * _c2FondosAtaques_(gridFila, gd, cruzo) [→ Contexto_Base_Web.md §PF689]
- * Fondos de las 5 columnas semanales de Ataques de una fila: gris (ATAQUE_OPC) si el clan cruzó esa semana y el jugador hizo los 12 ataques
- * de jueves a sábado (total menos lo del domingo) sin llegar a 16; null en el resto (incompleto de verdad, completo o sin datos).
- */
-function _c2FondosAtaques_(gridFila, gd, cruzo) {
-  var fondos = [];
-  for (var sem = 0; sem < 5; sem++) {
-    var total = gridFila[OFF2.ATA + sem];
-    var domingo = (gd && gd[sem] && gd[sem].dia_3) ? Number(gd[sem].dia_3.ataques) || 0 : 0;
-    var cumplio = !!(cruzo && cruzo[sem]) && total !== '' && total < 16 && total - domingo >= 12;
-    fondos.push(cumplio ? CFG.COLORES.ATAQUE_OPC : null);
-  }
-  return fondos;
-}
 
 /**
  * _calcularGridControl2_(gd, ctx, numSemanasTemporada, correccionDeSemana, minG, cruzo)
@@ -48634,6 +48600,15 @@ function _calcularGridControl2_(gd, ctx, numSemanasTemporada, correccionDeSemana
   }
 
   return gridFila;
+}
+
+/** Colores de una fila de Control_2 (solo totales semanales), con las mismas reglas que Control. */
+function _estilosFilaControl2_(gridFila, gd, ctx, cruzo, reglas) {
+  var semanas = [];
+  for (var sem = 0; sem < 5; sem++) {
+    semanas.push(_semanaParaColorCR_(sem, gd, ctx, cruzo, { ata: gridFila[OFF2.ATA + sem], pun: gridFila[OFF2.PUN + sem], bar: gridFila[OFF2.BAR + sem] }, null));
+  }
+  return _estilosFilaGuerraCR_(semanas, reglas);
 }
 
 // ----- Control2: restaurar la hoja si no existe (lo usa RUNALL) -----
@@ -76238,7 +76213,18 @@ function _getControlActivosGridPorTemporada(dataDir, temporada, temporadaReal, s
       fila.barcos.total  = diasPresente ? totalBar : null;
       // NUEVO 05-oct-2026: días de ESTA semana en que el clan ya había cruzado la meta (atacar era opcional); campo aditivo `opc` (ej. ['s','d']); se calcula solo con Guerra_Logs. [→ Contexto_Base_Web.md §38B163]
       var opcDias = _diasOpcionalesClanSemana_(a.clan, temporada, sIdx, opcMemoSemana);
-      if (opcDias.length) fila.opc = opcDias;
+      // §PF703: `opc` es por jugador = días en que el clan ya cruzó la meta + los días que un administrador justificó (hoja Justificaciones, PF700); `just` = solo los justificados, para el aviso de la celda.
+      // Un día justificado vale aunque el jugador no atacara o atacara incompleto (queda opcional solo ese día).
+      var opcFila = opcDias.slice(), justFila = [];
+      for (var dj = 0; dj < 4; dj++) {
+        var djData = (gdSemana && !diasSinRegistro[dj]) ? gdSemana['dia_' + dj] : null;
+        if (!djData) continue;
+        if (djData.justificado) justFila.push(LETRAS[dj]);
+        if ((djData.justificado || djData.opcional) && opcFila.indexOf(LETRAS[dj]) < 0) opcFila.push(LETRAS[dj]);
+      }
+      opcFila.sort(function (x, y) { return LETRAS.indexOf(x) - LETRAS.indexOf(y); });
+      if (opcFila.length) fila.opc = opcFila;
+      if (justFila.length) fila.just = justFila;
       if (!porClan[a.clan]) porClan[a.clan] = [];
       porClan[a.clan].push(fila);
     });
@@ -76496,7 +76482,14 @@ function _getControlTemporadaPorClan(ss, ctx, dataDirParam, temporadaReal) {
       puntajeSem.push(tsxPunt);
       barcosSem.push(tsxBarco);
       if (!opcMemoPorSemana[sem]) opcMemoPorSemana[sem] = {};
-      var nOpcSem = _diasOpcionalesClanSemana_(clanNombre, ctx.temporada, sem, opcMemoPorSemana[sem]).length;
+      // §PF703: días opcionales de ESTA semana para ESTE jugador = los del clan por cruce de meta + los días justificados por un administrador (o marcados opcionales en el mapa de guerra).
+      var opcLetrasSem = _diasOpcionalesClanSemana_(clanNombre, ctx.temporada, sem, opcMemoPorSemana[sem]).slice();
+      for (var dOpc = 0; dOpc < 4; dOpc++) {
+        var dOpcData = semData ? semData['dia_' + dOpc] : null;
+        var letraOpc = ['j', 'v', 's', 'd'][dOpc];
+        if (dOpcData && (dOpcData.justificado || dOpcData.opcional) && opcLetrasSem.indexOf(letraOpc) < 0) opcLetrasSem.push(letraOpc);
+      }
+      var nOpcSem = opcLetrasSem.length;
       opcSem.push(nOpcSem);
       opcPresentes += nOpcSem; // solo semanas en que el jugador estuvo: se descuentan del denominador del %
 
@@ -76661,7 +76654,10 @@ function _getAportesInactivosSemanaActual(ss, ctx) {
   });
 
   var resultado = {};
+  var opcMemoAportes = {}; // §PF703: memo de _diasOpcionalesClanSemana_() (una evaluación por clan)
   Object.keys(grupos).forEach(function (clanNombre) {
+    // §PF703: días de esta semana en que el clan ya había cruzado la meta (hoy solo el domingo, PF599) + los días que un administrador justificó a ese jugador.
+    var opcDiasClan = _diasOpcionalesClanSemana_(clanNombre, ctx.temporada, ctx.sectionIndex, opcMemoAportes);
     var lista = Object.keys(grupos[clanNombre]).map(function (tag) {
       var r = grupos[clanNombre][tag];
       var total = r.dias[0].ataques + r.dias[1].ataques + r.dias[2].ataques + r.dias[3].ataques;
@@ -76673,7 +76669,7 @@ function _getAportesInactivosSemanaActual(ss, ctx) {
         j: r.dias[0].barcos, v: r.dias[1].barcos, s: r.dias[2].barcos, d: r.dias[3].barcos
       };
       barcos.total = barcos.j + barcos.v + barcos.s + barcos.d;
-      return {
+      var filaAporte = {
         tag:     tag,
         nombre:  r.nombre,
         j:       r.dias[0].ataques,
@@ -76684,6 +76680,16 @@ function _getAportesInactivosSemanaActual(ss, ctx) {
         puntaje: puntaje,
         barcos:  barcos
       };
+      var opcAporte = opcDiasClan.slice(), justAporte = [];
+      ['j', 'v', 's', 'd'].forEach(function (letra, dd) {
+        if (!_juEsJustificado_(tag, ctx.temporada, basePIdx + dd)) return;
+        justAporte.push(letra);
+        if (opcAporte.indexOf(letra) < 0) opcAporte.push(letra);
+      });
+      opcAporte.sort(function (x, y) { return 'jvsd'.indexOf(x) - 'jvsd'.indexOf(y); });
+      if (opcAporte.length) filaAporte.opc = opcAporte;   // §PF703: campo aditivo, igual que `opc` de Valores diarios
+      if (justAporte.length) filaAporte.just = justAporte;
+      return filaAporte;
     }).filter(function (r) { return r.total > 0; }); // Sin aportes reales de ataques esta semana, no se muestra
 
     if (lista.length > 0) {
