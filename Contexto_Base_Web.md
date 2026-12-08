@@ -12849,9 +12849,18 @@ Corrige `§PF644` punto 4 y la nota «quien solo tiene usuario vuelve a salir en
 7. **Confirmación de la usuaria (7-dic-2026): probado en PC y funciona.** Falta solo el celular.
 8. **Aviso de numeración.** El primer commit (`c9a5182`) llevaba `§PF680` por error (ya existía otra sección PF680); `7eb9dba` lo cambió a `§PF686`.
 
-### PF687 — La etiqueta del par de cambio de rango muestra el mes de cada temporada (8-dic-2026, Lima; pedido de la usuaria; `Base`: `37_Web_API.gs` (`_webCRListaListar()`); `Web`: `admin.html` (`etiquetaParCR()`), `sw.js` v386)
+### PF687 — La etiqueta del par de cambio de rango muestra el mes de cada temporada (7-dic-2026, Lima; pedido de la usuaria; `Base`: `37_Web_API.gs` (`_webCRListaListar()`); `Web`: `admin.html` (`etiquetaParCR()`), `sw.js` v386)
 
 1. **Pedido.** Que se vea a qué mes corresponde cada temporada del par (la 40 es diciembre 2026 y la 39 noviembre 2026), usando la temporada de Supercell («AAAA-MM»).
 2. **Cómo funciona.** `_webCRListaListar()` agrega a cada par `mesesSupercell` (`{ temporada: 'AAAA-MM' }`) para la temporada del id y las evaluadas, con `_cgwTemporadaSupercellTexto_()` y el offset leído una sola vez. `etiquetaParCR()` escribe «Temporada 40 · dic 2026». Vale para «Par vigente», «Editar», «Ver propuestas» y «Verificar», que usan la misma lista.
 3. **Por qué viene del backend.** El offset es la propiedad `CFG_OFFSET_ROYALEAPI` y cambia con la reenumeración; no se calcula el mes en la web ni a partir de la `Fecha` de la corrida. Sin el dato (backend sin subir) la etiqueta queda como antes.
 4. **Verificación.** Sintaxis, `validar_proyecto_gs.js Base` y `etiquetaParCR()` en Node con y sin el dato. Sin probar en Apps Script real ni en navegador.
+
+### PF688 — Editar `Extra!Mostrar_T` redibuja Control y Control_2 (7-dic-2026, Lima; pedido de la usuaria; `Base`: `00_Main.gs` (`onEditTrigger()`), `22_ControlCalendario.gs` (`_redibujarPorEdicionMostrarT_()`, `mostrarTemporadaEnControl()`), `02_Setup_Hojas.gs` (nota de la columna))
+
+1. **Antes.** `onEditTrigger()` no atendía esa celda; había que escribir el número y correr `mostrarTemporadaEnControl()` a mano.
+2. **Ahora.** Al editar G2 de Extra, avisa con un mensaje emergente, toma el candado de ejecución (`_adquirirLockEjecucion`), llama a `mostrarTemporadaEnControl()` (que ahora devuelve si Control se escribió) y libera. Celda vacía o no numérica: no hace nada. Candado ocupado (otra cadena, ventana de guerra o reenumeración): no dibuja y pide volver a escribir. Si G2 cambió mientras dibujaba, redibuja una vez más, solo si van menos de 150 s.
+3. **Medición** (registro de la usuaria, 7-dic-2026, temporada 39, corrida manual): 96 s en total; Control unos 73 s (dos listados de Drive de 9 s) y Control_2 unos 22 s. El disparador es instalable (`08_Activadores.gs`), con límite de 6 minutos; no hace falta reinstalarlo.
+4. **Efecto a saber.** Mientras dibuja, las cadenas que usan el mismo candado se cancelan en ese disparo.
+5. **Verificación.** Sintaxis, `validar_proyecto_gs.js Base` y la función nueva en Node con dobles (normal, vacío, ocupado, cambio durante el dibujo). Sin probar en Apps Script real.
+
