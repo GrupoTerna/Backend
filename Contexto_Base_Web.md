@@ -726,6 +726,7 @@ Las secciones `### PFxxx` están repartidas por el archivo (no van en orden de n
 | `PF703` | **La web recibe los días justificados por un administrador como opcionales: el día justificado (aunque no atacara o atacara incompleto) va en gris** (8-dic-2026, Lima; pedido de la usuaria) |
 | `PF704` | **Registro de ejecuciones fallidas del 3 al 8-dic-2026 (`fallas.txt`, 50 ejecuciones): clasificación, qué cubre ya el código y qué queda abierto** (8-dic-2026, Lima; pedido de la usuaria; partes 1 y 2 solo lectura; el código de los tres pendientes está en el punto 11) |
 | `PF705` | **Fallas del Generador del 2 al 8-dic-2026: reintentos con GitHub y copia de Drive que ya no se corta** (8-dic-2026, Lima) |
+| `PF706` | **Campos oscuros en «Faltas y permisos» de `admin.html`** (8-dic-2026, Lima) |
 
 
 ## Equivalencias de nombres de archivo `.gs`
@@ -13138,3 +13139,8 @@ Pedido textual: «verificar cómo se evalúa alguien que no ataca un domingo opc
 5. **Copias `Correcciones_Guerra_antes_…` (17 MB).** Salían como omitidas por tamaño en cada corrida; ahora no se miran. Siguen en Drive y no se borra nada del repo.
 6. **No se arregla desde el código.** `INTERNAL` al leer desde el almacenamiento (8-dic 5:25 a. m., 0 s: no llegó a ejecutar) y `INTERNAL` del motor (3-dic 5:26 a. m.: después de subir los 13 archivos; mismo caso que `§PF704` punto 5).
 7. **Estado de la copia al cerrar.** El último commit de «Datos descargados» es `4e0305dc` (8-dic 2:38 a. m., 12 archivos): lo que quedó pendiente de esa corrida sigue sin subir.
+
+### PF706 — Campos oscuros en «Faltas y permisos» de `admin.html` (8-dic-2026, Lima; la usuaria vio los campos blancos; `Web`, commit `f5d5776`, `sw.js` v393; navegador emulado)
+
+1. **Causa.** Los `select` e `input` de la tarjeta (`§PF700`) solo tenían reglas de tamaño en `.ju-controles` y `.ju-acciones`, así que salían con el aspecto del navegador. En `admin.html` el estilo oscuro de los campos va por contenedor (`.field`, `.buscador`, `.ce-controles`): un contenedor nuevo con campos necesita sus propias reglas.
+2. **Verificado** en Chromium (escritorio y Pixel 7 emulado) con datos de prueba: los seis campos con fondo oscuro y sin desborde lateral; 1484 pruebas de `Web` en verde.
