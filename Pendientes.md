@@ -129,6 +129,11 @@ Ninguno abierto: decidido el 6-dic-2026 (`§PF584` punto 25). La opción B (`poi
 - [ ] `PF679` — **Presupuestos entre pasos y por paso (`§PF679`).** Tras subir `Base` (proyecto **Base**, archivo `00_Main.gs`), mirar el registro de `runGuerra`: deben salir «Presupuesto del paso N/11: X s» y, si una tanda va justa, «§PF679: la tanda lleva … de 150 s» con el paso aplazado a la tanda siguiente. Buscar «pasó su presupuesto» (subir ese presupuesto o partir el paso) y comprobar que la cadena sigue terminando en la hora (no debe haber más tandas de las necesarias).
 
 - [ ] `PF680` — **Medidores del paso `roster.json` (`§PF680`).** Tras subir `Base` (proyecto **Base**, archivos `37_Web_API.gs` y `51_Publicar_Roster.gs`), en el registro de `runGuerra` buscar «[Medidor] … [Roster] _webRosterCalcular» y «[RosterEstatico]»: dicen si los ~53 s se van en leer el directorio, en armar los clanes o en GitHub. Con ese dato se decide el arreglo.
+- [ ] `PF681` — En el registro, confirmar que ya no sale el `TypeError` de `localeCompare` al generar mensajes. (§PF681)
+- [ ] `PF682` — Leer los medidores nuevos de Mensajes, de `runPendientesYMensajesProgramado` y de `home.json` para ubicar los tramos lentos. (§PF682)
+- [ ] `PF683` — Con un envío grande de historial de guerra, confirmar que el corte a los 210 s guarda lo avanzado y que el reenvío completa el resto. (§PF683)
+- [ ] `PF684` — Si abrir los Docs se pone lento, confirmar que Plantillas termina y reutiliza el texto guardado. (§PF684)
+- [ ] `PF685` — Vigilar que no haya más ejecuciones «Fallidas» al borrar activadores. (§PF685)
 
 ### B5. Guerra, corrección y Tampermonkey (la vigente es la v3.48; las versiones que nombran las filas viejas ya quedaron superadas)
 

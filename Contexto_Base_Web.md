@@ -12838,6 +12838,38 @@ Corrige `§PF644` punto 4 y la nota «quien solo tiene usuario vuelve a salir en
 4. **Sigue sin medidor ni causa:** el silencio de 207 s tras `roster.json` (`§PF678`) solo tiene el aviso previo al `flush`; si esa línea sale, el colgado está en el `flush`, y si no, en las propiedades de script.
 5. **Sin probar en Apps Script real**; ver `Pendientes.md` (`PF680`, B4).
 
+### PF681 — Un nombre numérico rompía el orden de los mensajes (7-dic-2026, Lima; `Base`: `30_Mensajes.gs` (`generarTodosMensajes()`, `_obtenerDatosPendientes()`, `_obtenerDatosSinCelular()`, `_obtenerDatosSinEtiqueta()`))
+
+1. **Síntoma.** `TypeError` de `localeCompare` cada 5 minutos el 7-dic.
+2. **Causa y regla.** El nombre puede llegar como número si la hoja lo guarda así. Se convierte a texto al leerlo y al comparar.
+3. Sección reconstruida el 7-dic-2026 desde el commit `7a222d89`.
+
+### PF682 — Medidores en Mensajes, en el arranque de Pendientes y en `home.json` (7-dic-2026, Lima; `Base`: `30_Mensajes.gs`, `00_Main.gs` (`runPendientesYMensajesProgramado()`), `52_Publicar_Home.gs` (`_publicarHomeEstatico_()`))
+
+1. **Motivo.** Tramos largos sin una línea de registro: 4 min en `generarTodosMensajes()` (3:31 a. m.), una ejecución de 480 s (3:15 p. m.) y 69 s en `home.json`.
+2. **Qué miden.** Mensajes por fases (lecturas, cupos y puestos, armado y escritura de la hoja), el candado y el checkpoint de `runPendientesYMensajesProgramado()`, y cada sección de `home.json` y su subida. Solo registran; no cambian el comportamiento.
+3. Sección reconstruida el 7-dic-2026 desde el commit `5c31d33f` y los comentarios del código.
+
+### PF683 — Historial de guerra: corte por tiempo, y orden del roster con nombres numéricos (7-dic-2026, Lima; `Base`: `20_HistorialGuerraJugador.gs` (`_aplicarHistorialGuerra()`), `01_Config_Global.gs` (`HISTORIAL_GUERRA_TOPE_EJEC_MS`), `38_Web_Endpoints.gs` (`_getControlActivosGridPorTemporada()`))
+
+1. **Síntoma.** El `doPost` «historialGuerra» se cortó a los 361 s (1:08 p. m., en el jugador 121); el CSV grupal y el JSON grupal no llegaban a escribirse.
+2. **Regla.** Pasados 210 s no se empieza otro jugador. Lo procesado se guarda en el CSV y el JSON grupales.
+3. **Respuesta `ok: false`, `parcial: true`.** Tampermonkey (v3.48) da por confirmado todo el envío cuando `ok` es true; con `false` vuelve a su cola. Según el comentario del código, reenviar es seguro: lo ya guardado no se vuelve a escribir en Drive.
+4. **Orden del roster.** El mismo fallo de `§PF681`: el nombre se convierte a texto antes de ordenar.
+5. Sección reconstruida el 7-dic-2026 desde los commits `835de590` y `f5429b2f`.
+
+### PF684 — Plantillas: tope de tiempo al abrir Docs (7-dic-2026, Lima; `Base`: `43_Menu_Dinamico.gs` (`_leerEntradasEstaticasDrive()`), `01_Config_Global.gs` (`PLANTILLAS_TOPE_EJEC_MS`))
+
+1. **Síntoma.** A la 1:18 p. m. abrir un Doc tardó de 6 a 68 s (en otros momentos, 1 s) y la ejecución se cortó a los 361 s con 14 de 24 Docs leídos.
+2. **Regla.** Pasados 250 s no se abren más Docs. Los que faltan usan el texto del índice guardado; los que no lo tienen se omiten esa vez. Se releen en la próxima sincronización.
+3. Sección reconstruida el 7-dic-2026 desde el commit `6fcd927a`.
+
+### PF685 — Un fallo pasajero de `ScriptApp` ya no tumba la tanda (7-dic-2026, Lima; `Base`: `00_Main.gs` (`_borrarTriggersDeContinuacion()`))
+
+1. **Síntoma.** Dos ejecuciones «Fallidas»: 3-dic 12:15 p. m. y 4-dic 12:09 a. m.
+2. **Regla.** Se intenta hasta 3 veces; si sigue fallando, la ejecución continúa sin borrar los activadores.
+3. Sección reconstruida el 7-dic-2026 desde el commit `cb2647a9`.
+
 ### PF686 — Al desmarcar un miembro en «Ingresos recientes» la página saltaba a la primera fila de tarjetas (7-dic-2026, Lima; pedido de la usuaria; `Web`: `directorio.html` (`reordenarTarjetasIngresos()`), `sw.js` v385, `CHANGELOG.md`, `test/directorio-ingresos-reorden-minimo-dom.test.js`; commits `c9a5182` y `7eb9dba`; **probado en Chromium móvil emulado, no en celular real**)
 
 1. **Qué pasaba.** Al desmarcar la casilla de una tarjeta, la página subía sola hasta la primera fila de tarjetas. Reproducido en la página real servida en local, con la API simulada (36 tarjetas, 390 x 780 móvil emulado, sin sesión de admin): `scrollY` 7567 → 2365.
