@@ -42,6 +42,8 @@ Ninguno abierto: decidido el 6-dic-2026 (`§PF584` punto 25). La opción B (`poi
 
 - [ ] `PF696` — Decidir si admin avisa cuando un domingo de coliseo solo se evaluó el Ascenso. (§PF696, punto 5) Además: terminar de evaluar la propuesta de colores comunes de hojas y web y programarla; ya decididos el azul de 16 o 12 y los colores de ataques por día (§PF696, punto 14).
 - [ ] `PF699` — Comprobar con un caso real cómo queda en `Backup_Guerra.csv` y en Historial_I/S el día que un Veterano pasa fuera del clan (expulsado para que otra cuenta repita sus ataques); lo necesita el panel de faltas. (§PF699, puntos 5 y 6)
+- [ ] `PF701` — Añadir un mensaje a la categoría «Celular» con la lista por clan de miembros con usuario de WhatsApp. (§PF701)
+- [ ] `PF702` — Verificar cómo se evalúa a quien no ataca un domingo opcional, a quien ataca en ese clan y a quien ataca en otro clan Terna donde no se haya cruzado la meta. (§PF702)
 
 
 
