@@ -1581,8 +1581,9 @@ function _explicarBajasCR_(bajas, v, par, ctxReal, dir) {
     if (x.tipo === 'Expulsión') {
       var tagClanBaja = String(x.clanTag || '').trim().toUpperCase();
       var mg = (tagClanBaja && minGPorTag[tagClanBaja] !== undefined) ? minGPorTag[tagClanBaja] : ((minG[x.clan] !== undefined) ? minG[x.clan] : CFG.MIN_G_DEFAULT);
-      if (prom.fameProm < mg) x.incumple.push('Medallas promedio ' + _ncFmtNum(prom.fameProm) + ', por debajo de Min_G (' + mg + ')');
-      else x.requisitoNota = 'Alcanzaba Min_G (' + mg + ', con ' + _ncFmtNum(prom.fameProm) + ' medallas promedio): con los datos del par correspondía Descenso, no Expulsión.';
+      var fameC = _fameContableCR_(prom), notaMg = _notaMedallasRebajadas_(mg, _factorMedallasPorExentos_(prom)); // §PF695
+      if (!_alcanzaMinGCR_(prom, mg)) x.incumple.push('Medallas promedio ' + _ncFmtNum(fameC) + ', por debajo de Min_G (' + mg + notaMg + ')');
+      else x.requisitoNota = 'Alcanzaba Min_G (' + mg + notaMg + ', con ' + _ncFmtNum(fameC) + ' medallas promedio): con los datos del par correspondía Descenso, no Expulsión.';
     }
     if (!x.incumple.length && !x.requisitoNota) {
       x.requisitoNota = 'Con los datos del par cumplía los requisitos de Descenso: no correspondía ' + (x.tipo === 'Expulsión' ? 'expulsar' : 'degradar') + '.';

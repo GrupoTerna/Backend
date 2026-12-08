@@ -104,6 +104,7 @@ function actualizarControl2() {
   try {
   guerraData = _getDatosGuerraParaControl(ctx, ctxReal.temporada); // por jugador y SUMADO entre clanes: alimenta «Ataques pendientes» y la fila de quien tiene un solo clan
   ascensoPorTag = _getAscensoPorTag_(jugadores); // §PF694: reglas de Cambio de rango
+  var filaAscCR = _filaAscensoVigenteCR_(); // §PF695
   numSemanasTemporada = lunesEnMes(ctx.mesEfectivoAnio, ctx.mesEfectivoMes) || 4;
   mapasMinG = _getMinGClanMaps(); // 6-nov-2026 (tanda 7b-1): el Min_G se busca por Tag del clan y, de respaldo, por nombre
   minGPorTagClan = mapasMinG.byTag;
@@ -192,7 +193,7 @@ function actualizarControl2() {
         return variasFilas ? overlayCrudo[claveSem + clanTagFila + '|' + tagJug] : overlayGuerra[claveSem + tagJug];
       };
 
-      var gridFila = _calcularGridControl2_(gdFila, ctx, numSemanasTemporada, correccionDeSemana, minGFila, cruzoPorClan[clanTagFila]);
+      var gridFila = _calcularGridControl2_(gdFila, ctx, numSemanasTemporada, correccionDeSemana, _minimosCRDeFila_(filaAscCR, clanTagFila, jug[DC.RANGO - 1], minGFila), cruzoPorClan[clanTagFila]);
       fondoAtaRows.push(_c2FondosAtaques_(gridFila, gdFila, cruzoPorClan[clanTagFila]));
 
       numFila++;
@@ -485,15 +486,13 @@ function _c2FondosAtaques_(gridFila, gd, cruzo) {
  * _calcularGridControl2_(gd, ctx, numSemanasTemporada, correccionDeSemana, minG, cruzo)
  * Tanda 13a (17-nov-2026): el cálculo de la cuadrícula de UNA fila de Control_2 (antes en línea dentro de actualizarControl2(); mismo cálculo, sin cambios de lógica).
  * `gd` = { sIdx: { dia_0..dia_3 } } del jugador (sumado entre clanes si tiene una sola fila; el de su clan si tiene varias) o null; `correccionDeSemana(sem)`
- * (sem de 0 a 4) devuelve la corrección de RoyaleAPI de esa semana o un valor vacío; `minG` = Min_G del clan de la fila. Devuelve el arreglo de GRID_WIDTH2 columnas.
+ * (sem de 0 a 4) devuelve la corrección de RoyaleAPI de esa semana o un valor vacío; `minimos` = { ataques, medallas } por semana de la fila (_minimosCRDeFila_()). Devuelve el arreglo de GRID_WIDTH2 columnas.
  */
-function _calcularGridControl2_(gd, ctx, numSemanasTemporada, correccionDeSemana, minG, cruzo) {
+function _calcularGridControl2_(gd, ctx, numSemanasTemporada, correccionDeSemana, minimos, cruzo) {
   var gridFila = new Array(GRID_WIDTH2).fill('');
 
   var ataqSemTotales = [];
-  var domingosOpc = 0;
-  var ataqEnDomOpc = 0; // PF691: lo atacado en esos domingos no cuenta para el «%»
-  var puntSemTotales = [];
+  var semanasCR = []; // §PF695
   var barcoSemTotales = [];
 
   for (var sem = 0; sem < 5; sem++) {
@@ -537,28 +536,26 @@ function _calcularGridControl2_(gd, ctx, numSemanasTemporada, correccionDeSemana
     gridFila[OFF2.PUN + sem] = tsxPunt;
     gridFila[OFF2.BAR + sem] = tsxBarco;
 
-    if (sem < numSemanasTemporada) ataqSemTotales.push(Number(tsxAta) || 0);
-    if (sem < numSemanasTemporada && cruzo && cruzo[sem]) {
-      domingosOpc++;
-      var domSem = (semData && semData.dia_3) ? semData.dia_3.ataques : 0;
-      ataqEnDomOpc += Math.min(Number(tsxAta) || 0, _ataquesEnDomingoOpc_(domSem)); // con corrección de RoyaleAPI, nunca más que el total de la semana
+    if (sem < numSemanasTemporada) {
+      ataqSemTotales.push(Number(tsxAta) || 0);
+      var semCR = _semanaCR_(semData, cruzo && cruzo[sem]);
+      if (correccionSem) { // la corrección de RoyaleAPI manda en los totales; lo del domingo nunca pasa de ellos
+        semCR.ataques = Number(tsxAta) || 0;
+        semCR.fame = Number(tsxPunt) || 0;
+        semCR.ataquesOpc = Math.min(semCR.ataques, semCR.ataquesOpc);
+        semCR.fameOpc = Math.min(semCR.fame, semCR.fameOpc);
+      }
+      semanasCR.push(semCR);
     }
-    if (sem < numSemanasTemporada) puntSemTotales.push(Number(tsxPunt) || 0);
     barcoSemTotales.push(Number(tsxBarco) || 0);
   }
 
   if (ataqSemTotales.length > 0) {
-    var ataqTotalTemp = ataqSemTotales.reduce(function(a,b){ return a+b; }, 0);
-    gridFila[OFF2.ATA_TOTAL] = ataqTotalTemp;
-    // FIX (24-ago-2026, pedido usuario): denominador dinámico — antes [→ Contexto_Base_Web.md §23B011]
-    gridFila[OFF2.ATA_PCT] = _pctAtaquesTemporada_(Math.max(0, ataqTotalTemp - ataqEnDomOpc), ataqSemTotales.length, domingosOpc); // §PF690, §PF691
-  }
-
-  if (puntSemTotales.length > 0) {
-    var prom = puntSemTotales.reduce(function(a,b){ return a+b; }, 0) / puntSemTotales.length;
-    gridFila[OFF2.PUN_PROM] = prom;
-    var pctPunt = minG > 0 ? (prom / minG) : 0;
-    gridFila[OFF2.PUN_PCT] = (pctPunt >= 1) ? 1 : pctPunt;
+    var agreg = _agregadosTemporadaCR_(semanasCR, minimos);
+    gridFila[OFF2.ATA_TOTAL] = ataqSemTotales.reduce(function(a,b){ return a+b; }, 0);
+    gridFila[OFF2.ATA_PCT] = agreg.ataPct;
+    gridFila[OFF2.PUN_PROM] = agreg.prom;
+    gridFila[OFF2.PUN_PCT] = agreg.punPct;
   }
 
   if (barcoSemTotales.length > 0) {

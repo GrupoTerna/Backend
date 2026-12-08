@@ -81,31 +81,77 @@ function _clanesCruzadosPorSemana_(ctx) {
 }
 
 /**
- * _pctAtaquesTemporada_(total, semanasContadas, domingosOpcionales) [→ Contexto_Base_Web.md §PF690]
- * Ataques hechos sobre los exigidos: 16 por semana contada menos 4 por cada domingo de un clan que ya había cruzado. Tope 100 %.
- * PF691 (8-dic-2026): `total` llega sin lo atacado en esos domingos opcionales (_ataquesEnDomingoOpc_()), para que no compense lo que faltó de jueves a sábado.
+ * _semanaCR_(semData, cruzoSemana) -- §PF695.
+ * Lo que Cambio de rango cuenta de una semana: ataques y medallas (de los contadores acumulados) y, si el clan ya había cruzado la meta y hay registro del domingo, lo hecho ese día y sus 4 ataques exonerados.
  */
-function _pctAtaquesTemporada_(total, semanasContadas, domingosOpcionales) {
-  var exigidos = 16 * semanasContadas - 4 * domingosOpcionales;
-  return exigidos > 0 ? Math.min(total / exigidos, 1) : 0;
+function _semanaCR_(semData, cruzoSemana) {
+  var tot = _totalesSemanaDesdeAcumulados(semData);
+  var dom = (cruzoSemana && semData) ? semData.dia_3 : null;
+  return {
+    ataques: tot.ataques, fame: tot.fame,
+    ataquesOpc: dom ? Math.min(4, Number(dom.ataques) || 0) : 0,
+    fameOpc: dom ? (Number(dom.puntaje) || 0) : 0,
+    exentos: dom ? 4 : 0
+  };
 }
 
 /**
- * _ataquesEnDomingoOpc_(ataquesDomingo) [→ Contexto_Base_Web.md §PF691]
- * Ataques del domingo de una semana en que el clan ya había cruzado la meta que se restan antes del «%» (como mucho 4, los de un día).
- * Así quien dejó ataques de jueves a sábado y los repuso el domingo no llega al 100 %; el Total de la hoja sí los sigue mostrando.
+ * _agregadosTemporadaCR_(semanas, minimos) -- §PF695.
+ * «%» de Ataques, «Prom» y «%» de medallas de una fila de Control o Control_2 con las fórmulas de _ataquesCumplenRequisito() y _fameCumpleRequisito():
+ * lo hecho en un domingo opcional no cuenta, sus 4 ataques se dan por cumplidos y las medallas exigidas bajan al 75 % en esa semana. `minimos` = { ataques, medallas } por semana.
  */
-function _ataquesEnDomingoOpc_(ataquesDomingo) {
-  return Math.min(4, Math.max(0, Number(ataquesDomingo) || 0));
+function _agregadosTemporadaCR_(semanas, minimos) {
+  var n = semanas.length;
+  if (!n) return { ataPct: '', prom: '', punPct: '' };
+  var ata = 0, fame = 0, exentos = 0;
+  semanas.forEach(function (s) {
+    ata += Math.max(0, s.ataques - s.ataquesOpc);
+    fame += Math.max(0, s.fame - s.fameOpc);
+    exentos += s.exentos;
+  });
+  function pct(hecho, exigido) { return hecho >= exigido - 1e-9 ? 1 : hecho / exigido; }
+  var exigidoFame = minimos.medallas * (n - exentos / 16);
+  return {
+    ataPct: minimos.ataques > 0 ? pct(ata + exentos, minimos.ataques * n) : 0,
+    prom: fame / n,
+    punPct: minimos.medallas > 0 ? pct(fame, exigidoFame) : 0
+  };
+}
+
+/**
+ * _filaAscensoVigenteCR_() -- §PF695. Fila de Ascenso vigente de CR_Lista, o null (se registra) si no se puede leer.
+ */
+function _filaAscensoVigenteCR_() {
+  try {
+    var id = _getIdVigenteExtraCR('Ascenso');
+    return id ? _getFilaCRListaPorId(id) : null;
+  } catch (e) {
+    Logger.log('[Control] No se pudo leer la corrida de Ascenso vigente; se usan 16 ataques y Min_G: ' + e.message);
+    return null;
+  }
+}
+
+/**
+ * _minimosCRDeFila_(filaAsc, clanTag, rango, minG) -- §PF695.
+ * Mínimos semanales de una fila: los de Ascenso de CR_Lista para el clan de la fila y el rango de la cuenta. Sin corrida, en el Líder o si ese requisito no está activo: 16 ataques y Min_G.
+ */
+function _minimosCRDeFila_(filaAsc, clanTag, rango, minG) {
+  var res = { ataques: 16, medallas: minG };
+  var rolKey = String(rango || '').trim().toLowerCase().replace('í', 'i');
+  var bloque = filaAsc ? filaAsc.porClan[CFG.TERNA_TAGS.indexOf(clanTag)] : null; // porClan sigue el orden de CFG.TERNA_TAGS
+  if (!bloque) return res;
+  if (bloque.ataques[rolKey] && bloque.ataques[rolKey].activo) res.ataques = bloque.ataques[rolKey].qty;
+  if (bloque.minCR[rolKey] && bloque.minCR[rolKey].activo) res.medallas = bloque.minCR[rolKey].qty;
+  return res;
 }
 
 /**
  * _calcularGridControl_(gd, ctx, numSemanasTemporada, minG, cruzo)
  * Tanda 13b-1 (17-nov-2026, Clanes por Tag). Cálculo de la cuadrícula de UNA fila de la hoja Control (105 columnas), sacado tal cual de updateControlSheet() para poder
  * llamarlo una vez por jugador y clan. `gd` es el mapa del jugador { sIdx: { dia_0..dia_3 } } (sumado entre clanes si el jugador tiene una sola fila, o el de un clan si tiene varias);
- * `minG` es el Min_G del clan de la fila (se usa en el % de puntaje). Devuelve el arreglo de CONTROL_GRID_WIDTH_ valores.
+ * `minimos` = { ataques, medallas } por semana de la fila (_minimosCRDeFila_()). Devuelve el arreglo de CONTROL_GRID_WIDTH_ valores.
  */
-function _calcularGridControl_(gd, ctx, numSemanasTemporada, minG, cruzo) {
+function _calcularGridControl_(gd, ctx, numSemanasTemporada, minimos, cruzo) {
   var GRID_WIDTH = CONTROL_GRID_WIDTH_;
   var OFF = CONTROL_OFF_;
   var gridFila = new Array(GRID_WIDTH).fill('');
@@ -153,34 +199,21 @@ function _calcularGridControl_(gd, ctx, numSemanasTemporada, minG, cruzo) {
   }
 
   // Columnas agregadas de TEMPORADA (fuera del ciclo por semana, una sola [→ Contexto_Base_Web.md §22B021]
+  // §PF695: Total sigue mostrando todo lo hecho; «%», «Prom» y «%» de medallas se calculan como en Cambio de rango.
   var ataqSemTotales = [];
-  var domingosOpc = 0;
-  var ataqEnDomOpc = 0; // PF691: lo atacado en esos domingos no cuenta para el «%»
+  var semanasCR = [];
   for (var sA = 0; sA < Math.min(5, numSemanasTemporada); sA++) {
     var vA = gridFila[OFF.ATA + sA*5 + 4];
-    if (vA !== '') {
-      ataqSemTotales.push(Number(vA) || 0);
-      if (cruzo && cruzo[sA]) { domingosOpc++; ataqEnDomOpc += _ataquesEnDomingoOpc_(gridFila[OFF.ATA + sA*5 + 3]); }
-    }
+    if (vA === '') continue;
+    ataqSemTotales.push(Number(vA) || 0);
+    semanasCR.push(_semanaCR_(gd[sA], cruzo && cruzo[sA]));
   }
   if (ataqSemTotales.length > 0) {
-    var ataqTotalTemp = ataqSemTotales.reduce(function(a,b){ return a+b; }, 0);
-    gridFila[OFF.ATA_TOTAL] = ataqTotalTemp;
-    // FIX (24-ago-2026, pedido usuario): antes el divisor era SIEMPRE [→ Contexto_Base_Web.md §22B022]
-    gridFila[OFF.ATA_PCT] = _pctAtaquesTemporada_(Math.max(0, ataqTotalTemp - ataqEnDomOpc), ataqSemTotales.length, domingosOpc); // §PF690, §PF691
-  }
-
-  // Prom de Puntaje: promedio de los totales semanales de las semanas 1..N [→ Contexto_Base_Web.md §22B023]
-  var puntSemTotales = [];
-  for (var sP = 0; sP < Math.min(5, numSemanasTemporada); sP++) {
-    var vP = gridFila[OFF.PUN + sP*5 + 4];
-    if (vP !== '') puntSemTotales.push(Number(vP) || 0);
-  }
-  if (puntSemTotales.length > 0) {
-    var prom = puntSemTotales.reduce(function(a,b){ return a+b; }, 0) / puntSemTotales.length;
-    gridFila[OFF.PUN_PROM] = prom;
-    var pctPunt = minG > 0 ? (prom / minG) : 0;
-    gridFila[OFF.PUN_PCT] = (pctPunt >= 1) ? 1 : pctPunt; // fijo en 100% si se cumple o supera
+    var agreg = _agregadosTemporadaCR_(semanasCR, minimos);
+    gridFila[OFF.ATA_TOTAL] = ataqSemTotales.reduce(function(a,b){ return a+b; }, 0);
+    gridFila[OFF.ATA_PCT] = agreg.ataPct;
+    gridFila[OFF.PUN_PROM] = agreg.prom;
+    gridFila[OFF.PUN_PCT] = agreg.punPct;
   }
 
   var barcoSemTotales = [];
@@ -393,6 +426,7 @@ function updateControlSheet(ctxOverride) {
   var ataqCacheMap = _getAtaquesHoyCache();
 
   var ascensoPorTag = _getAscensoPorTag_(jugadores); // §PF694: reglas de Cambio de rango
+  var filaAscCR = _filaAscensoVigenteCR_(); // §PF695
 
   // FIX (03-ago-2026): 17->16 / 18->17 (se sacó la columna "Jugador").
   var NUM_COLS_FIJAS  = 16;
@@ -465,7 +499,7 @@ function updateControlSheet(ctxOverride) {
       var minGFila = (clanTagFila && minGPorTagClan[clanTagFila] !== undefined ? minGPorTagClan[clanTagFila] : minGPorNombreClan[nombreClanFila]) || CFG.MIN_G_DEFAULT;
       // Con una sola fila: los datos sumados, exactamente como antes. Con varias: los datos de ESE clan.
       var gdFila = variasFilas ? (porClanJug[clanTagFila] || null) : gd;
-      var gridFila = _calcularGridControl_(gdFila, ctx, numSemanasTemporada, minGFila, cruzoPorClan[clanTagFila]);
+      var gridFila = _calcularGridControl_(gdFila, ctx, numSemanasTemporada, _minimosCRDeFila_(filaAscCR, clanTagFila, jug[DC.RANGO - 1], minGFila), cruzoPorClan[clanTagFila]);
 
       numFila++;
       // Columnas fijas (usando constantes DC, 0-based = DC.X - 1): [→ Contexto_Base_Web.md §22B025]

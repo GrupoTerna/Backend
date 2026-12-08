@@ -552,7 +552,7 @@ function _requisitosCambioRango_(par, minGPorNombreClan, opciones) {
       });
     }
     requisitos.push(b.clan + ' — Min_G (umbral de expulsión, sobre medallas promedio): ' +
-      (minGPorNombreClan[b.clan] !== undefined ? minGPorNombreClan[b.clan] : CFG.MIN_G_DEFAULT) + '.');
+      (minGPorNombreClan[b.clan] !== undefined ? minGPorNombreClan[b.clan] : CFG.MIN_G_DEFAULT) + ' (se rebaja al 75 % en las semanas con domingo opcional).'); // clan-por-nombre-ok: texto de requisitos, el mapa ya venía por nombre
   });
   requisitos.push('Descenso: solo cuentan las semanas completas de cada jugador (con fila el primer día de ' +
     'guerra); si ninguna cuenta, no se evalúa el Descenso y queda en Mantener rango. Ascenso: todas las semanas evaluadas.');
@@ -819,6 +819,19 @@ function _conteoVeredictosTexto_(lista) {
 }
 
 /**
+ * _fameContableCR_(p) / _alcanzaMinGCR_(p, minG) -- §PF695. Medallas promedio sin las del domingo opcional, y si alcanzan Min_G con la rebaja de _fameCumpleRequisito().
+ */
+function _fameContableCR_(p) {
+  if (!p) return 0;
+  if (!(Number(p.semanasEval) > 0)) return Number(p.fameProm) || 0;
+  return Math.max(0, (Number(p.fameSuma) || 0) - (Number(p.fameEnOpcionales) || 0)) / Number(p.semanasEval);
+}
+
+function _alcanzaMinGCR_(p, minG) {
+  return !!p && _fameCumpleRequisito(p, minG);
+}
+
+/**
  * _ncVeredictoCambioRango(rolKey, bloqueAsc, bloqueDesc, promAsc, promDesc, minGClan) [→ Contexto_Base_Web.md §29B018]
  */
 function _ncVeredictoCambioRango(rolKey, bloqueAsc, bloqueDesc, promAsc, promDesc, minGClan, ctx) {
@@ -889,11 +902,13 @@ function _ncVeredictoCambioRango(rolKey, bloqueAsc, bloqueDesc, promAsc, promDes
 
   // 3 y 4. Por debajo de Descenso: Min_G decide entre Descenso y Expulsión.
   var promParaMinG = promDesc || promAsc;
-  var fame = promParaMinG ? promParaMinG.fameProm : 0;
-  if (fame < minGClan) {
+  // §PF695: Min_G con la misma rebaja por domingo opcional que los demás mínimos de medallas, sin contar las medallas de ese domingo.
+  var fame = _fameContableCR_(promParaMinG);
+  var notaMinG = _notaMedallasRebajadas_(minGClan, _factorMedallasPorExentos_(promParaMinG));
+  if (!_alcanzaMinGCR_(promParaMinG, minGClan)) {
     return {
       veredicto: NC_VEREDICTO.EXPULSION,
-      detalle: 'Medallas promedio ' + _ncFmtNum(fame) + ', por debajo de Min_G (' + minGClan + ')' +
+      detalle: 'Medallas promedio ' + _ncFmtNum(fame) + ', por debajo de Min_G (' + minGClan + notaMinG + ')' +
         (bloqueDesc && promDesc
           ? '. Descenso: ' + _ncTextoRequisitoVsReal(bloqueDesc.minCR[rolKey], bloqueDesc.ataques[rolKey], promDesc) + '.'
           : '.')
@@ -905,7 +920,7 @@ function _ncVeredictoCambioRango(rolKey, bloqueAsc, bloqueDesc, promAsc, promDes
       (bloqueDesc && promDesc
         ? ' — ' + _ncTextoRequisitoVsReal(bloqueDesc.minCR[rolKey], bloqueDesc.ataques[rolKey], promDesc)
         : '') +
-      '. Medallas promedio ' + _ncFmtNum(fame) + ', alcanza Min_G (' + minGClan + '), así que no corresponde expulsión.'
+      '. Medallas promedio ' + _ncFmtNum(fame) + ', alcanza Min_G (' + minGClan + notaMinG + '), así que no corresponde expulsión.'
   };
 }
 
