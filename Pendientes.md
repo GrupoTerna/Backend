@@ -42,7 +42,6 @@ Ninguno abierto: decidido el 6-dic-2026 (`§PF584` punto 25). La opción B (`poi
 
 - [ ] `PF696` — Decidir si admin avisa cuando un domingo de coliseo solo se evaluó el Ascenso. (§PF696, punto 5)
 - [ ] `PF699` — Comprobar con un caso real cómo queda en `Backup_Guerra.csv` y en Historial_I/S el día que un Veterano pasa fuera del clan (expulsado para que otra cuenta repita sus ataques); lo necesita el panel de faltas. (§PF699, puntos 5 y 6)
-- [ ] `PF700` — Panel interno de faltas de guerra por clan, temporada, semana y fecha para justificar o marcar incumplimiento, categoría de permiso «Otorgar permisos o justificaciones» y permiso de «no dejar celular»: confirmar la propuesta y programar. (§PF700)
 
 
 
@@ -85,6 +84,8 @@ Ninguno abierto: decidido el 6-dic-2026 (`§PF584` punto 25). La opción B (`poi
 - [ ] `PF603` — **`Control` recreada con color (`§PF603`).** Tras subir `Base`, demoler, correr `runAll` y comprobar que `Control` sale con colores, bordes y reglas; en el registro no debe salir «Formato pesado … SALTADO».
 - [ ] `PF599` — **Hoja `Control`: el 0 del domingo de un clan que ya cruzó la meta sale gris y no rojo (`§PF599` puntos 4, 5 y 7a).** Tras subir `Base` (lo dice `estado_subidas.py`), correr `updateControlSheet()` o esperar la corrida normal en un día en que algún clan ya haya cruzado al empezar el domingo: su 0 en la columna del domingo debe verse gris y el de los clanes que no cruzaron, rojo; el registro debe traer `[Control] Días opcionales por cruce de meta: …`. Mirar también que una segunda corrida diga «sin cambios» y que el viernes y el sábado nunca salgan grises por este motivo.
 - [ ] `PF609` — Historial completo de «Ingresos recientes» desde `Correcciones_Nuevos.csv` (`37_Web_API.gs`, 2-dic-2026): tras subir `Base`, abrir `directorio.html` con sesión de admin y ver que la gráfica de Gremory (`#VUVVY9C9`) trae todas sus semanas (hasta 60, desde 06/2024) y que el tooltip no falla en las fechas anteriores al proyecto. Revisar también que no aparezcan avisos nuevos de «clan rival y que la carga de «Ingresos recientes» no se note más lenta (el CSV se lee una sola vez).
+
+- [ ] `PF700` — **Hoja `Justificaciones`.** Correr `runUpdate()` (o `actualizarJustificaciones()`, proyecto **Base**, archivo `62_Justificaciones.gs`) y revisar que salgan las faltas de la temporada actual y la anterior; justificar un día desde la hoja y ver que Control y Cambio de rango lo toman como opcional solo ese día; demoler y correr `runAll()` y ver que la hoja vuelve desde `Backup_Justificaciones.csv`. (§PF700, puntos 9 a 12)
 
 ### B2. Acta del sorteo y Docs de Drive (con Word real)
 
@@ -269,6 +270,7 @@ Ninguno abierto: decidido el 6-dic-2026 (`§PF584` punto 25). La opción B (`poi
 
 ### admin.html
 
+- [ ] `PF700` — En `admin.html`, con un admin al que se le dio «Otorgar permisos o justificaciones» en `permisos.html` (volver a iniciar sesión): abrir «Faltas y permisos», cargar, cambiar de temporada y de clan, justificar un día y marcar otro como incumplimiento, y agregar y quitar a alguien de «No pedir celular»; mirar también en el celular. (§PF700, punto 14)
 - [ ] `PF692` — En `admin.html`, Cambio de rango > «Ver propuestas» de una corrida con alguien que jugó en dos clanes Terna en esas semanas: bajo su fila deben salir las filas «↳ en …» de cada clan y la nota sobre la tabla, en el computador y en el celular (sin desborde lateral). (§PF692)
 - [ ] `PF582` — En `admin.html`, «Buscar clan» → «Cruce con roster», con sesión de admin y en el celular: ordenar y filtrar en las tres tablas, cambiar de pastilla de clan y ver que el filtro se conserva. Detalle en `§PF582`.
 - [ ] `PF583` — En `guerra.html`, «Log de Guerra (Histórico)», en el celular y en el computador: desplazar la tabla hacia abajo y ver que los valores ya no atraviesan los encabezados (clan y columnas). Detalle en `§PF583`. El 4-dic-2026 se tapó una rendija que quedaba entre las dos filas del encabezado (`§PF583` punto 7, `sw.js` v376). Mirar lo mismo en «Valores diarios» y «Valores semanales» de `guerra.html` y en los de `clan.html`: nada debe asomarse entre las dos filas del encabezado (`§PF583` punto 8, `sw.js` v377).
