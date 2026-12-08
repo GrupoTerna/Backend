@@ -36,7 +36,7 @@ AVISO PARA CUALQUIER IA O PERSONA QUE EDITE ESTE PROYECTO:
    y es más difícil de manejar en archivos largos.
 */
 
-/* CÓDIGO CONSOLIDADO GENERADO EL 08/12/2026 17:16:00 */
+/* CÓDIGO CONSOLIDADO GENERADO EL 08/12/2026 18:05:12 */
 
 
 
@@ -69,9 +69,16 @@ var PASOS_RUNGUERRARAPIDO = [
   // Directorio (sin /players) — roster 100% fresco desde aquí en adelante.
   function () { updateDirectorioSheet(); },
   // FIX (20-ago-2026, pedido usuario): "expulsé miembros, corrí [→ Contexto_Base_Web.md §B005]
+  // §PF704 (8-dic-2026): el antiguo paso único «Paso1_FormatoYPurgado» se partió en dos para que el motor pueda aplazar la segunda mitad a otra tanda
+  // (el formato tardó 227 s el 8-dic 10:59 a. m. y el resto quedó cortado a los 361 s). Cada mitad tiene su propio try/catch: si el formato falla, el purgado corre igual.
+  // Las duraciones medidas (<ID>_DURS) van por índice: con el paso nuevo se corren un lugar y se corrigen solas en 3 corridas.
   function () {
-    try { _refrescarColumnasFijasNuevos_Paso1_FormatoYPurgado(); }
-    catch (eNuevos1) { Logger.log('[PASOS_RUNGUERRARAPIDO] _refrescarColumnasFijasNuevos_Paso1_FormatoYPurgado() falló: ' + eNuevos1.message); }
+    try { _refrescarColumnasFijasNuevos_Paso1a_Formato(); }
+    catch (eNuevos1a) { Logger.log('[PASOS_RUNGUERRARAPIDO] _refrescarColumnasFijasNuevos_Paso1a_Formato() falló: ' + eNuevos1a.message); }
+  },
+  function () {
+    try { _refrescarColumnasFijasNuevos_Paso1b_PurgadoYAltas(); }
+    catch (eNuevos1b) { Logger.log('[PASOS_RUNGUERRARAPIDO] _refrescarColumnasFijasNuevos_Paso1b_PurgadoYAltas() falló: ' + eNuevos1b.message); }
   },
   function () {
     try { _refrescarColumnasFijasNuevos_Paso2_ColumnasFijas(); }
@@ -97,7 +104,8 @@ var PASOS_RUNGUERRARAPIDO = [
 var NOMBRES_PASOS_RUNGUERRARAPIDO = [
   'Clanes: cargar los datos básicos de los clanes, sin /players (de la API, o de lo ya guardado si se corre sin API) → datos de clanes cargados',
   'Hoja Directorio: actualizar → hoja Directorio al día',
-  'Nuevos (formato y purgado): aplicar → hoja Nuevos con su formato y purgada',
+  'Nuevos (formato de los encabezados): reaplicar → filas 1 a 3 de Nuevos con su formato',
+  'Nuevos (purgado y altas): leer el Directorio, purgar y agregar los ingresos recientes → hoja Nuevos purgada y con sus ingresos',
   'Nuevos (columnas fijas): refrescar → columnas fijas de Nuevos al día',
   'Nuevos (orden y formato condicional): aplicar → hoja Nuevos ordenada y con su formato condicional',
   'Hoja Guerra: actualizar → hoja Guerra al día (puede necesitar varias tandas)',
@@ -7232,7 +7240,7 @@ function _compararFilasIndice(a, b) {
   var rEdA = idxEdicion(a.edicion), rEdB = idxEdicion(b.edicion);
   if (rEdA !== rEdB) return rEdA - rEdB;
 
-  return a.nombre.localeCompare(b.nombre, 'es');
+  return String(a.nombre).localeCompare(String(b.nombre), 'es');
 }
 
 /**
@@ -20824,7 +20832,23 @@ function _refrescarColumnasFijasNuevos() {
   _refrescarColumnasFijasNuevos_Paso3_OrdenYFormato();
 }
 
+/**
+ * _refrescarColumnasFijasNuevos_Paso1_FormatoYPurgado() - §PF704 (8-dic-2026): ahora solo llama a las dos mitades de siempre, en el mismo orden:
+ * Paso1a (formato de los encabezados) y Paso1b (Directorio, purgado y altas). Lo siguen usando RUNALL, RUNUPDATE y Actualizar roster, que no cambian.
+ * runGuerraRapido las pone como dos pasos distintos de su lista (PASOS_RUNGUERRARAPIDO, 00_Main.gs) para que el motor de tandas pueda aplazar la segunda
+ * a otra tanda: el 8-dic 10:59 a. m. el formato tardó 227 s siendo el primer paso, y el Directorio, el purgado y las altas quedaron cortados a los 361 s.
+ * [→ Contexto_Base_Web.md §PF704]
+ */
 function _refrescarColumnasFijasNuevos_Paso1_FormatoYPurgado() {
+  _refrescarColumnasFijasNuevos_Paso1a_Formato();
+  _refrescarColumnasFijasNuevos_Paso1b_PurgadoYAltas();
+}
+
+/**
+ * _refrescarColumnasFijasNuevos_Paso1a_Formato() - primera mitad del Paso1 (§PF704): ordena los bloques de fecha y reaplica el formato de las filas 1 a 3.
+ * Es la parte lenta (≈227 s el 8-dic con 76 bloques de historial). No necesita el Directorio. [→ Contexto_Base_Web.md §PF704]
+ */
+function _refrescarColumnasFijasNuevos_Paso1a_Formato() {
   var ss = _getSs();
   var sh = ss.getSheetByName(CFG.SHEETS.NUEVOS);
   if (!sh) return;
@@ -20833,6 +20857,16 @@ function _refrescarColumnasFijasNuevos_Paso1_FormatoYPurgado() {
   _ordenarBloquesFechaNuevos(sh);
   repararFormatoEncabezadosNuevos();
   _medidorTermina_('Nuevos (formato y purgado): ordenar bloques y reparar encabezados', tMedN1a_);
+}
+
+/**
+ * _refrescarColumnasFijasNuevos_Paso1b_PurgadoYAltas() - segunda mitad del Paso1 (§PF704): lee el Directorio, purga establecidos y expulsados, restaura desde el CSV
+ * si hace falta y agrega los ingresos recientes (§PF575). Es independiente de Paso1a: si Paso1a falla, esta mitad puede correr igual. [→ Contexto_Base_Web.md §PF704]
+ */
+function _refrescarColumnasFijasNuevos_Paso1b_PurgadoYAltas() {
+  var ss = _getSs();
+  var sh = ss.getSheetByName(CFG.SHEETS.NUEVOS);
+  if (!sh) return;
 
   // FIX (20-ago-2026, pedido usuario): dirPorTag se construye AQUÍ ARRIBA [→ Contexto_Base_Web.md §14B104]
   var tMedN1b_ = _medidorEmpieza_('Nuevos (formato y purgado): leer el Directorio'); // §PF630
@@ -47243,12 +47277,14 @@ function _cruceMetaDesdeJsonDrive_(clanOTag, pIdx, temporada) { // PF407: acepta
     // Falta la clave en un índice que viene de la caché: puede ser un archivo creado después de listar. Se relista, con piso de tiempo para no listar en cada consulta de una clave que de verdad no existe.
     if (!idArch && !ent.fresco && (Date.now() - ent.t) > CFG.CRUCE_META_IDX_REFRESCO_MIN_MS && !_cruceMetaAusenteConfirmada_(nombre, claveArch, temporada, pIdx)) {
       var _edadIdxMed = Math.round((Date.now() - ent.t) / 1000); // PF627: medidor del re-listado (≈8 s por clan cada hora en el registro del 3-dic-2026)
+      var _marcaAntesMed = _cruceMetaAusenteEstadoTexto_(nombre, claveArch, temporada, pIdx); // §PF704: estado de la marca de ausencia ANTES de listar
       ent = _cruceMetaListarIndiceDrive_(nombreClan, nombre);
       _CRUCE_META_JSON_IDX[nombre] = ent;
       idArch = ent.ids[claveArch];
       if (!idArch) _cruceMetaMarcarAusente_(nombre, claveArch, temporada, pIdx);
       Logger.log('[TorneosMed][medidor] re-listado de "' + nombre + '" porque la clave ' + claveArch + ' no estaba en el índice de la caché (edad ' + _edadIdxMed + ' s, mínimo ' +
-                 Math.round(CFG.CRUCE_META_IDX_REFRESCO_MIN_MS / 1000) + ' s): ' + (idArch ? 'ahora SÍ existe en Drive' : 'sigue sin existir (se volverá a listar cada vez que pase el mínimo)') + '.');
+                 Math.round(CFG.CRUCE_META_IDX_REFRESCO_MIN_MS / 1000) + ' s): ' + (idArch ? 'ahora SÍ existe en Drive' : 'sigue sin existir') +
+                 '. Marca de ausencia: antes de listar, ' + _marcaAntesMed + (idArch ? '' : '; después de listar, ' + _cruceMetaAusenteEstadoTexto_(nombre, claveArch, temporada, pIdx)) + '.');
     }
     var etiMedCr_ = 'Control: JSON de currentriverrace de "' + nombre + '", periodo ' + pIdx; // §PF630: el registro callaba entre «índice … tomado de la caché» y la lectura del JSON
     var tMedAb_ = idArch ? _medidorEmpieza_(etiMedCr_ + ': abrir el archivo en Drive') : 0;
@@ -47358,6 +47394,21 @@ function _cruceMetaMarcarAusente_(nombre, claveArch, temporada, pIdx) {
     if (!_cruceMetaAusenteEsAntigua_(temporada, pIdx)) return;
     CacheService.getScriptCache().put(_cruceMetaAusenteClave_(nombre, claveArch), '1', CFG.CRUCE_META_AUSENTE_TTL_SEG);
   } catch (e) { /* sin caché: se vuelve a listar como antes */ }
+}
+/**
+ * _cruceMetaAusenteEstadoTexto_(nombre, claveArch, temporada, pIdx) - §PF704 (8-dic-2026). SOLO LECTURA y solo para el registro: dice si la marca de «este archivo no existe en Drive»
+ * (§PF634) está en la caché, para que el aviso de re-listado explique por qué se listó otra vez. El 8-dic 7:06 a. m. el listado de «GQQPPJGR» tardó 70,9 s y el registro no decía
+ * si la marca había faltado. Nunca cambia lo que decide _cruceMetaAusenteConfirmada_(); un error devuelve un texto y no corta nada. [→ Contexto_Base_Web.md §PF704]
+ */
+function _cruceMetaAusenteEstadoTexto_(nombre, claveArch, temporada, pIdx) {
+  try {
+    if (!_cruceMetaAusenteEsAntigua_(temporada, pIdx)) return 'periodo reciente, su ausencia no se recuerda porque el archivo todavía puede aparecer';
+    return CacheService.getScriptCache().get(_cruceMetaAusenteClave_(nombre, claveArch))
+      ? 'marca guardada en la caché'
+      : 'sin marca en la caché (nunca se guardó, venció o la caché la desalojó)';
+  } catch (e) {
+    return 'no se pudo consultar la caché';
+  }
 }
 function _cruceMetaIndiceDesdeCache_(nombre) {
   try {
@@ -48140,7 +48191,9 @@ function actualizarControl2() {
 
   var lastRow = sh.getLastRow();
   if (lastRow >= 4) {
+    var tMedC2a_ = _medidorEmpieza_('Control_2: borrar el contenido anterior de la hoja'); // §PF704: este paso quedó 76 s sin una línea de registro el 8-dic
     sh.getRange(4, 1, lastRow - 3, sh.getLastColumn()).clearContent();
+    _medidorTermina_('Control_2: borrar el contenido anterior', tMedC2a_, (lastRow - 3) + ' fila(s)');
   }
 
   var shDir = ss.getSheetByName(CFG.SHEETS.DIRECTORIO);
@@ -48151,11 +48204,13 @@ function actualizarControl2() {
     return;
   }
 
+  var tMedC2b_ = _medidorEmpieza_('Control_2: leer el Directorio'); // §PF704
   var dirData = _leerDirectorioFisicoComoDC(ss);
   var jugadores = dirData.filter(function (r) {
     return String(r[DC.ESTADO - 1]) === 'Activo' &&
            CFG.TERNA_TAGS.indexOf(String(r[DC.CLAN_TAG - 1])) >= 0;
   });
+  _medidorTermina_('Control_2: leer el Directorio', tMedC2b_, dirData.length + ' fila(s), ' + jugadores.length + ' jugador(es) activo(s) de clanes Terna');
   if (jugadores.length === 0) {
     Logger.log('[Control_2] ABORT: Directorio tiene ' + shDir.getLastRow() + ' fila(s), pero ninguna es ' +
       'Activo + clan Terna — Control_2 queda con encabezados pero SIN datos hasta la próxima corrida.');
@@ -48165,7 +48220,10 @@ function actualizarControl2() {
   _C2_FILAS_GUERRA_ACTIVO_ = true; _C2_FILAS_GUERRA_ = null; // PF666: la hoja Guerra se lee una sola vez para las dos pasadas de más abajo
   var guerraData, guerraPorClan, overlayCrudo, overlayGuerra, clanActualPorTag = {}, ascensoPorTag, numSemanasTemporada, mapasMinG, minGPorTagClan, minGPorNombreClan;
   try {
+  var tMedC2c_ = _medidorEmpieza_('Control_2: datos de guerra por jugador'); // §PF704
   guerraData = _getDatosGuerraParaControl(ctx, ctxReal.temporada); // por jugador y SUMADO entre clanes: alimenta «Ataques pendientes» y la fila de quien tiene un solo clan
+  _medidorTermina_('Control_2: datos de guerra por jugador', tMedC2c_);
+  var tMedC2d_ = _medidorEmpieza_('Control_2: criterios de ascenso y mínimos de ataques por clan'); // §PF704
   var filasCR = _getFilasCRParaTemporada_(ctx.temporada); // §PF696: la corrida de la temporada que se muestra (o los criterios de la vigente si esa temporada no tiene)
   ascensoPorTag = _getAscensoPorTag_(jugadores, ctx, filasCR); // §PF694: reglas de Cambio de rango, sobre la temporada mostrada (§PF696)
   var filaAscCR = filasCR.filaAsc; // §PF695
@@ -48173,11 +48231,14 @@ function actualizarControl2() {
   mapasMinG = _getMinGClanMaps(ctx.temporada); // 6-nov-2026 (tanda 7b-1): el Min_G se busca por Tag del clan y, de respaldo, por nombre; §PF696: de la corrida de la temporada mostrada
   minGPorTagClan = mapasMinG.byTag;
   minGPorNombreClan = mapasMinG.byNombre;
+  _medidorTermina_('Control_2: criterios de ascenso y mínimos', tMedC2d_);
 
   // Overlay de correcciones desde RoyaleAPI (ver 18_CorreccionGuerra.gs). [→ Contexto_Base_Web.md §23B008]
   // 17-nov-2026 (tanda 13a): se lee UNA vez por clan (overlayCrudo, clave 'temporada|semana|clanTag|tag') y se agrupa por jugador (overlayGuerra, clave 'temporada|semana|tag', suma entre clanes, igual que antes).
+  var tMedC2e_ = _medidorEmpieza_('Control_2: correcciones de guerra de RoyaleAPI'); // §PF704
   overlayCrudo = _cargarOverlayCorreccionesGuerraPorClan();
   overlayGuerra = _agruparOverlayCorreccionesGuerra_(overlayCrudo);
+  _medidorTermina_('Control_2: correcciones de guerra de RoyaleAPI', tMedC2e_, Object.keys(overlayCrudo).length + ' registro(s)');
 
   // TANDA 13a (17-nov-2026; Consolidado_Clanes_por_Tag.md, tanda 13, P7): una fila por jugador Y por clan con registros esa temporada, cada una con el clan de sus
   // registros y la columna Estado («Activo» solo en el clan donde el jugador está presente según el Directorio; «Inactivo» en los demás). Ascenso, Días inactivo y Alerta
@@ -48186,7 +48247,9 @@ function actualizarControl2() {
   for (var ja = 0; ja < jugadores.length; ja++) {
     clanActualPorTag[String(jugadores[ja][DC.TAG - 1] || '').trim()] = _normalizarClanTagCorreccion(jugadores[ja][DC.CLAN_TAG - 1]);
   }
+  var tMedC2f_ = _medidorEmpieza_('Control_2: leer y procesar las filas de guerra de la temporada'); // §PF704
   guerraPorClan = _procesarFilasGuerraParaControlPorClan_(_getFilasGuerraTemporadaParaControl_(ctx, ctxReal.temporada), ctx, clanActualPorTag);
+  _medidorTermina_('Control_2: leer y procesar las filas de guerra', tMedC2f_);
   } finally { _C2_FILAS_GUERRA_ACTIVO_ = false; _C2_FILAS_GUERRA_ = null; } // PF666: apagada siempre al salir del tramo
   var clanesOverlayPorTag = {}; // tag del jugador -> { clanTag: true } con una corrección de RoyaleAPI de un clan Terna esa temporada
   var clavesOverlay = Object.keys(overlayCrudo);
@@ -48204,7 +48267,9 @@ function actualizarControl2() {
   var fixedRows = [];
   var gridRows = [];
   var estiloRows = []; // §PF696: colores de la cuadrícula
+  var tMedC2g_ = _medidorEmpieza_('Control_2: ver qué clanes cruzaron la meta en cada semana (puede listar carpetas de Drive)'); // §PF704
   var cruzoPorClan = _clanesCruzadosPorSemana_(ctx);
+  _medidorTermina_('Control_2: ver qué clanes cruzaron la meta', tMedC2g_);
   var tagClanRows = []; // 6-nov-2026 (tanda 7): Clan_Tag de cada fila, en la columna CC2.CLAN_TAG (al final)
   var estadoRows = [];  // 17-nov-2026 (tanda 13a): Estado de cada fila, en la columna CC2.ESTADO (al final, junto a Clan_Tag)
   var numFila = 0;
@@ -48274,6 +48339,8 @@ function actualizarControl2() {
     }
   }
 
+  _medidorMarca_('Control_2: filas armadas (' + fixedRows.length + ' fila(s))'); // §PF704
+  var tMedC2h_ = _medidorEmpieza_('Control_2: escribir las filas y darles formato'); // §PF704
   // FIX (15-ago-2026, pedido usuario: "Control_2 solo actualiza hasta la [→ Contexto_Base_Web.md §23B013]
   // 6-nov-2026 (tanda 7): la hoja ya existente puede no tener la columna Clan_Tag; se agrega (idempotente) antes de escribir.
   _asegurarColumnaClanTagControl2_(sh);
@@ -48326,6 +48393,7 @@ function actualizarControl2() {
 
   // FIX (16-ago-2026): Control_2 tiene el MISMO esquema de encabezado que [→ Contexto_Base_Web.md §23B015]
   _limpiarLinksAccidentalesEnHoja(sh, 3);
+  _medidorTermina_('Control_2: escribir las filas y darles formato', tMedC2h_);
 
   Logger.log('[Control_2] Actualizado — temporada ' + ctx.temporada +
     (String(ctx.temporada) === String(ctxReal.temporada) ? ' (real vigente).' : ' (vía Extra!Mostrar).') +
@@ -59226,7 +59294,7 @@ function _reemplazarListaParticipantes(body, grupos) {
 
     // --- Una línea por persona: "●" + tab fingido (6 espacios en Times [→ Contexto_Base_Web.md §28B073]
     var personas = (grupo.personas || []).slice().sort(function (a, b) {
-      return a.nombre.localeCompare(b.nombre, 'es', { sensitivity: 'base' });
+      return String(a.nombre).localeCompare(String(b.nombre), 'es', { sensitivity: 'base' });
     });
     for (var p = 0; p < personas.length; p++) {
       insertAt = _insertarLineaParticipante(body, insertAt, personas[p].nombre, personas[p].puntaje);
@@ -67762,7 +67830,7 @@ function _webRosterCalcular() {
     var miembros = porClan[nombreClan].slice().sort(function (a, b) {
       var rA = _ordenRango(a.rango), rB = _ordenRango(b.rango);
       if (rA !== rB) return rA - rB;
-      return a.nombre.localeCompare(b.nombre);
+      return String(a.nombre).localeCompare(String(b.nombre));
     });
     return { nombre: nombreClan, clanTag: tagPorClanNombre[nombreClan] || '', miembros: miembros };
   });
@@ -68288,7 +68356,7 @@ function _ingresosBasicosDeCandidatos_(candidatosBase, tz) {
     var oA = CFG.TERNA_TAGS.indexOf(tagA); if (oA === -1) oA = 999;
     var oB = CFG.TERNA_TAGS.indexOf(tagB); if (oB === -1) oB = 999;
     if (oA !== oB) return oA - oB;
-    return a.nombre.localeCompare(b.nombre);
+    return String(a.nombre).localeCompare(String(b.nombre));
   });
   return lista;
 }
@@ -68740,7 +68808,7 @@ function _construirIngresosRecientesUnificado(dataDirPrefetch, ctxPrefetch, data
     var oA = CFG.TERNA_TAGS.indexOf(tagA); if (oA === -1) oA = 999;
     var oB = CFG.TERNA_TAGS.indexOf(tagB); if (oB === -1) oB = 999;
     if (oA !== oB) return oA - oB;
-    return a.nombre.localeCompare(b.nombre);
+    return String(a.nombre).localeCompare(String(b.nombre));
   });
 
   // FASE 10 (09-sep-2026): ver comentario junto a 'fechaMasRecientePorSemana' más arriba. Se ordena de más antigua a más reciente (mismo criterio de fecha real "dd/MM/yyyy" que ya usa historialSemanal cuando viene de "Nuevos") y se… [→ Contexto_Base_Web.md §37B275]
@@ -71162,7 +71230,7 @@ function _webMisCuentas(token) {
     var cuentasOrd = info.cuentas.slice().sort(function (a, b) {
       var rA = _ordenRango(a.rango), rB = _ordenRango(b.rango);
       if (rA !== rB) return rA - rB;
-      return a.nombre.localeCompare(b.nombre);
+      return String(a.nombre).localeCompare(String(b.nombre));
     });
     return { nombre: info.nombre, clanTag: info.clanTag || '', cuentas: cuentasOrd };
   });
@@ -71299,7 +71367,7 @@ function _webAdminCuentasInactivas(token) {
     cuentas[iLk].cwstats   = _webUrlPerfilExterno(tagLk, 'cwstats.com',   'player');
   }
 
-  cuentas.sort(function (a, b) { return a.nombre.localeCompare(b.nombre); });
+  cuentas.sort(function (a, b) { return String(a.nombre).localeCompare(String(b.nombre)); });
 
   return { ok: true, cuentas: cuentas };
 }
@@ -71395,7 +71463,7 @@ function _webAdminOtrasCuentas(token, tag) {
     cuentas.push(c.salida);
   });
 
-  cuentas.sort(function (a, b) { return a.nombre.localeCompare(b.nombre); });
+  cuentas.sort(function (a, b) { return String(a.nombre).localeCompare(String(b.nombre)); });
   return { ok: true, cuentas: cuentas };
 }
 
@@ -72179,7 +72247,7 @@ function _webSorteoCalificados(token, idSorteoElegido, soloInfo) {
   });
 
   var clanes = ordenClanes.map(function (c) {
-    var lista = porClan[c].slice().sort(function (a, b) { return a.nombre.localeCompare(b.nombre); });
+    var lista = porClan[c].slice().sort(function (a, b) { return String(a.nombre).localeCompare(String(b.nombre)); });
     return { nombre: c, clanTag: _getClanTagByName(c), calificados: lista }; // PF406: aditivo
   });
 
@@ -76534,7 +76602,7 @@ function _getControlTemporadaPorClan(ss, ctx, dataDirParam, temporadaReal) {
   _dashAcum_('c2.bucleJugadores', _c2t);
   Object.keys(porClan).forEach(function (clanNombre) {
     // FIX 28-sep-2026 (Fase 3b): mismo orden que la cuadrícula diaria (rango, luego nombre).
-    porClan[clanNombre].sort(function (a, b) { return (b.activo ? 1 : 0) - (a.activo ? 1 : 0) || _ordenRango(a.rango) - _ordenRango(b.rango) || a.nombre.localeCompare(b.nombre); });
+    porClan[clanNombre].sort(function (a, b) { return (b.activo ? 1 : 0) - (a.activo ? 1 : 0) || _ordenRango(a.rango) - _ordenRango(b.rango) || String(a.nombre).localeCompare(String(b.nombre)); }); // clan-por-nombre-ok: ordena jugadores por nombre dentro de su clan, no compara clanes
   });
 
   var semanas = [];
@@ -77221,7 +77289,7 @@ function _noticiasBarcos_(semana) {
       j.excedeEn = limites.filter(function (l) { return j.ataques > l.qty; }).map(function (l) { return l.origen + (l.nombre ? ' ' + l.nombre : '') + (l.id ? ' (' + l.id + ')' : '') + ': ' + l.qty; });
       j.excede = j.excedeEn.length > 0;
       return j;
-    }).sort(function (a, b) { return b.ataques - a.ataques || a.nombre.localeCompare(b.nombre); });
+    }).sort(function (a, b) { return b.ataques - a.ataques || String(a.nombre).localeCompare(String(b.nombre)); });
     var total = 0; jugadores.forEach(function (j) { total += j.ataques; });
     return { clan: c.clan, clanTag: c.clanTag, totalAtaques: total, jugadores: jugadores };
   }).sort(function (a, b) {
@@ -79653,7 +79721,7 @@ function _msgBienvenidaAdmin(telefono) {
       var rA = CFG.RANGO_ORDEN[a.rango.toLowerCase().replace('í', 'i')] || 4;
       var rB = CFG.RANGO_ORDEN[b.rango.toLowerCase().replace('í', 'i')] || 4;
       if (rA !== rB) return rA - rB;
-      return a.nombre.localeCompare(b.nombre, 'es');
+      return String(a.nombre).localeCompare(String(b.nombre), 'es');
     });
     var lineasCuentas = clanInfo.cuentas.map(function(cu) { return '• ' + cu.nombre + ' — ' + cu.rango; }).join('\n');
     bloques.push('🍀 ' + clanInfo.nombre + '\n\n' + lineasCuentas);
