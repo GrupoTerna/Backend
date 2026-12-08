@@ -12864,3 +12864,12 @@ Corrige `§PF644` punto 4 y la nota «quien solo tiene usuario vuelve a salir en
 4. **Efecto a saber.** Mientras dibuja, las cadenas que usan el mismo candado se cancelan en ese disparo.
 5. **Verificación.** Sintaxis, `validar_proyecto_gs.js Base` y la función nueva en Node con dobles (normal, vacío, ocupado, cambio durante el dibujo). Sin probar en Apps Script real.
 
+### PF689 — Control_2 distingue la semana de un clan que ya cruzó la meta (7-dic-2026, Lima; pedido de la usuaria con captura; `Base`: `23_Control2_GuerraSemanal.gs` (`actualizarControl2()`, `_c2ClanesCruzadosPorSemana_()`, `_c2FondosAtaques_()`))
+
+1. **Síntoma.** La usuaria lo llamó «hoja Control», pero la captura es `Control_2` (temporada 39): un 12 de la semana 3 en `#GCRG8L00` se veía igual que un ataque incompleto. `Control` ya pintaba gris el domingo (`§PF599`); `Control_2`, con solo totales semanales, nunca recibió ese criterio.
+2. **Contrastado.** `Backup_Guerra_Logs.csv`, T39: `#GCRG8L00` inició el `periodIndex` 20 con 10 034 (cruzó); en el 27 inició con 7 734 (no cruzó).
+3. **Regla.** Fondo `ATAQUE_OPC` en el total semanal si el clan de la fila ya había cruzado al empezar el domingo (`_clanYaCruzoMetaEnPeriodo()`, sin coliseo), el total es menor que 16 y total menos ataques del domingo es 12 o más. Quien dejó de atacar de jueves a sábado sigue sin gris. El 16 sigue en azul.
+4. **Cómo se pinta.** Fondo fijo (no formato condicional), limpiando el bloque en cada corrida.
+5. **No se cambió** el «%» (sigue sobre 16 por semana, igual que `Control`); el cálculo de ascensos sí descuenta los días opcionales.
+6. **Verificación.** Sintaxis, `validar_proyecto_gs.js Base` y las dos funciones en Node con casos simulados. Sin probar en Apps Script real.
+
