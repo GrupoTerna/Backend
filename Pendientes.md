@@ -40,7 +40,7 @@ Ninguno abierto: se decidieron el 21-nov-2026 (`§PF550`). Lo que queda es de pr
 
 Ninguno abierto: decidido el 6-dic-2026 (`§PF584` punto 25). La opción B (`pointsEarned` como desempate) no se programa: la identidad cuadra en todo lo medido y el residuo contra la hoja sale de jugadores sin fila, que atiende el cambio del punto 22. Lo que queda es de prueba (B5).
 
-- [ ] `PF696` — Decidir si admin avisa cuando un domingo de coliseo solo se evaluó el Ascenso. (§PF696, punto 5) Además: confirmar las decisiones de Claude sobre los colores y si la web debe tratar el día justificado como opcional (§PF696, punto 21).
+- [ ] `PF696` — Decidir si admin avisa cuando un domingo de coliseo solo se evaluó el Ascenso. (§PF696, punto 5) Además: confirmar las decisiones de Claude sobre los colores (§PF696, punto 21; la web ya trata el día justificado como opcional, `§PF703`).
 - [ ] `PF699` — Comprobar con un caso real cómo queda en `Backup_Guerra.csv` y en Historial_I/S el día que un Veterano pasa fuera del clan (expulsado para que otra cuenta repita sus ataques); lo necesita el panel de faltas. (§PF699, puntos 5 y 6)
 - [ ] `PF701` — Añadir un mensaje a la categoría «Celular» con la lista por clan de miembros con usuario de WhatsApp. (§PF701)
 - [ ] `PF702` — Verificar cómo se evalúa a quien no ataca un domingo opcional, a quien ataca en ese clan y a quien ataca en otro clan Terna donde no se haya cruzado la meta. (§PF702)
@@ -193,6 +193,8 @@ Ninguno abierto: decidido el 6-dic-2026 (`§PF584` punto 25). La opción B (`poi
 - [ ] `PF584` — **Punto 17 (día de las lecturas por miembro):** después de subir `Base`, correr Tampermonkey en un día de guerra y ver en el log `Log_Tampermonkey_LecturasRiverRace.csv` que `lecturasGuardadas` sea mayor que 0 y que `Lecturas_RiverRace.csv` aparezca en Drive con el día correcto (V si es viernes).
 - [ ] `PF584` — Residuo de medallas por día contra la hoja (`§PF584` puntos 24 y 25): en una semana nueva, tras `subirBaseDesdeGithub()`, correr `informeMedallasPorDiaContraApi()` (proyecto **Base**, archivo `60_Control_Medallas_API.gs`) y mirar que el residuo salga en 0, salvo jugadores con fila y valor distinto (hasta 500 medallas en la semana medida). Si quedan jugadores sin fila, o un clan Terna da `difiere` en `Control_Medallas_API.csv`, se reabre la opción B. Falta además: usar el log (domingo) y la primera captura del día siguiente (jueves a sábado) para los ex-miembros, y confirmar cuánto tarda el log en publicar una semana cerrada.
 
+- [ ] `PF703` — Subir `Base`. Con un día «Justificado» en la hoja `Justificaciones` (uno sin ataques y otro con 1 a 3) y un clan que ya cruzó la meta: la respuesta de Valores diarios (`webGuerraEnVivo`) trae `opc` por jugador (el cruce del clan más el día justificado) y `just` solo en el justificado; en Valores semanales el verde y el «%» bajan en 4 por ese día; en `webAportesInactivos` las filas traen `opc` y `just`. (§PF703)
+
 ### B6. Clanes externos, infiltrados e índices
 
 - [ ] `PF375` — Probar el ⚠️ de punta a punta. (1) **Visto el 6-dic-2026 (`§PF668`):** el índice se completó y el registro trae `[AlertasClanes]` y la escritura de `Alertas_Clanes_Sospechosos.json`; solo falta comprobar que ese archivo esté en `Otros`. (2) Con sesión de admin: ⚠️ a la izquierda del WhatsApp y del 📈 en `guerra.html` (en `directorio.html` ya se vio el 19-nov, `§PF521`), modal con clanes y semanas. (3) Confirmar con la usuaria las decisiones del punto 2 (archivo en vez de columna, `perfil.html` sin ⚠️).
@@ -234,6 +236,8 @@ Ninguno abierto: decidido el 6-dic-2026 (`§PF584` punto 25). La opción B (`poi
 - [ ] Respaldo local de los JSON estáticos (`PF115`, `PF116`, `PF117`): falta probarlo en Safari, Firefox y móvil.
 - [ ] Dos filas que se salían del ancho en celular real (`PF526`): `guerra.html` (botones «Imprimir/Descargar PDF») y el modal «costo de mejora» de `perfil.html`; ya comprobadas en un navegador emulado (`PF531`).
 - [ ] `PF567` — «Log de Guerra (Histórico)» con el aspecto del modal del historial (23-nov-2026). Falta abrir `guerra.html` real en navegador y celular (360 y 390 px): (1) encabezado morado con el embudo visible en cada columna, y filtro y orden funcionando; (2) filas sombreadas por temporada y columnas de colores; (3) sin desborde lateral con los cuatro clanes. Pasó en navegador emulado el 4-dic-2026 (`§PF567` punto 7); falta con tus equipos y datos reales.
+
+- [ ] `PF703` — En `guerra.html` (navegador y celular, `sw.js` v392): el día justificado por un administrador va en gris aunque el jugador tenga 0, 1, 2 o 3 ataques (con 4 sigue verde) y su aviso dice «Día justificado por un administrador»; el domingo de un clan que ya cruzó va en gris con «Meta ya cruzada»; en el bloque «Inactivos» (solo admin) pasa lo mismo; un 0 obligatorio ya cerrado sigue en rojo; el PDF de un clan muestra esos días en gris. (§PF703)
 
 ### directorio.html
 
