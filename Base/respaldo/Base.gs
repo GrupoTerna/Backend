@@ -36,7 +36,7 @@ AVISO PARA CUALQUIER IA O PERSONA QUE EDITE ESTE PROYECTO:
    y es más difícil de manejar en archivos largos.
 */
 
-/* CÓDIGO CONSOLIDADO GENERADO EL 07/12/2026 18:36:55 */
+/* CÓDIGO CONSOLIDADO GENERADO EL 07/12/2026 21:44:08 */
 
 
 
@@ -2880,6 +2880,11 @@ function onEditTrigger(e) {
   var row    = e.range.getRow();
 
   if (row < 2) return;
+
+  // Extra!Mostrar_T (G2): redibuja Control y Control_2 con la temporada escrita. [→ Contexto_Base_Web.md §PF688]
+  if (shName === CFG.SHEETS.EXTRA && row === 2 && col === 7) {
+    _redibujarPorEdicionMostrarT_(e.source);
+  }
 
   // FIX (05-ago-2026): estas 3 comparaciones usaban DC.COMENTARIO (55), [→ Contexto_Base_Web.md §B139]
   if (shName === CFG.SHEETS.DIRECTORIO && col === IC.COMENTARIO) {
@@ -6192,7 +6197,7 @@ function _notasColumnasClanExtra_(defs) {
     { enc: 'Ref', texto: 'Fecha de referencia desde la que se numeran las temporadas (CFG.REF_DEFAULT). La escribe updateExtraSheet().' },
     { enc: 'Primer lunes', texto: 'Primer lunes del mes efectivo de la temporada en curso. La escribe updateExtraSheet().' },
     { enc: '# Sem', texto: 'Cantidad de lunes del mes efectivo de la temporada en curso. La escribe updateExtraSheet().' },
-    { enc: 'Mostrar_T', texto: 'Temporada que muestra la hoja Control. Para ver otra temporada, escribe aquí su número y corre mostrarTemporadaEnControl(); updateExtraSheet() la devuelve a la temporada actual en su siguiente corrida. Las funciones de reparto de guerra también la usan.' },
+    { enc: 'Mostrar_T', texto: 'Temporada que muestra la hoja Control. Para ver otra temporada, escribe aquí su número: Control y Control_2 se redibujan solos (cerca de 2 minutos); updateExtraSheet() la devuelve a la temporada actual en su siguiente corrida. Las funciones de reparto de guerra también la usan.' },
     { enc: 'Mostrar_S', texto: 'Reservada para mostrar una semana concreta. Hoy el sistema no la escribe ni la lee.' },
     { enc: 'Mostrar_D', texto: 'Reservada para mostrar un día concreto. Hoy el sistema no la escribe ni la lee.' },
     { enc: 'Trofeos', texto: 'Trofeos de guerra mínimos de cada liga (de Bronce I a Legendaria III), en la fila de la liga de la columna siguiente.' + exFija },
@@ -6476,7 +6481,7 @@ function _notasColumnasControlGrid_(defs) {
     }
   });
   lista.push({ col: INI + OFF.ATA_TOTAL, enc: 'Total', texto: 'Total de ataques de la temporada: suma de los totales semanales (Tₛ) de las semanas que ya tienen dato, hasta las semanas que tiene la temporada. Queda vacío si ninguna semana tiene dato.' + pie });
-  lista.push({ col: INI + OFF.ATA_PCT, enc: '%', texto: 'Porcentaje de ataques hechos: el Total dividido entre 16 por cada semana contada (16 = 4 ataques por día en los 4 días de guerra). 100 % = hizo todos los ataques. Queda vacío si no hay Total.' + pie });
+  lista.push({ col: INI + OFF.ATA_PCT, enc: '%', texto: 'Porcentaje de ataques hechos: el Total dividido entre 16 por cada semana contada (16 = 4 ataques por día en los 4 días de guerra), menos 4 por cada domingo en que el clan de la fila ya había cruzado la meta; tope de 100 %. Queda vacío si no hay Total.' + pie });
   lista.push({ col: INI + OFF.PUN_PROM, enc: 'Prom', texto: 'Promedio de medallas por semana: el promedio de los totales semanales (Tₛ) de las semanas que ya tienen dato, hasta las semanas que tiene la temporada. Queda vacío si ninguna semana tiene dato.' + pie });
   lista.push({ col: INI + OFF.PUN_PCT, enc: '%', texto: 'Cumplimiento del mínimo de medallas: el Prom dividido entre el Min_G del clan de la fila (ver la hoja Clan), con tope de 100 %. Vale 0 % si el clan no tiene Min_G.' + pie });
   lista.push({ col: INI + OFF.BAR_TOTAL, enc: 'Total', texto: 'Total de ataques a barcos de la temporada: suma de los totales semanales (Tₛ) de las semanas que ya tienen dato. Queda vacío si ninguna semana tiene dato.' + pie });
@@ -45603,12 +45608,38 @@ var CONTROL_COL_CLAN_TAG = 122; // 16 fijas + 105 de cuadrícula = 121; el Tag d
 var CONTROL_COL_ESTADO   = 123; // «Activo» o «Inactivo» (del Directorio), junto a Clan_Tag
 
 /**
- * _calcularGridControl_(gd, ctx, numSemanasTemporada, minG)
+ * _clanesCruzadosPorSemana_(ctx) [→ Contexto_Base_Web.md §PF689]
+ * { clanTag: [sem1..sem5] }: true si ese clan ya había cruzado la meta al empezar el domingo de esa semana. Lo usan Control y Control_2.
+ */
+function _clanesCruzadosPorSemana_(ctx) {
+  var res = {};
+  for (var t = 0; t < CFG.TERNA_TAGS.length; t++) {
+    var semanas = [];
+    for (var sem = 0; sem < 5; sem++) {
+      var pIdxDom = sem * 7 + 6;
+      semanas.push(pIdxDom <= ctx.periodIndex && _clanYaCruzoMetaEnPeriodo(CFG.TERNA_TAGS[t], pIdxDom, ctx.temporada, true));
+    }
+    res[CFG.TERNA_TAGS[t]] = semanas;
+  }
+  return res;
+}
+
+/**
+ * _pctAtaquesTemporada_(total, semanasContadas, domingosOpcionales) [→ Contexto_Base_Web.md §PF690]
+ * Ataques hechos sobre los exigidos: 16 por semana contada menos 4 por cada domingo de un clan que ya había cruzado. Tope 100 %.
+ */
+function _pctAtaquesTemporada_(total, semanasContadas, domingosOpcionales) {
+  var exigidos = 16 * semanasContadas - 4 * domingosOpcionales;
+  return exigidos > 0 ? Math.min(total / exigidos, 1) : 0;
+}
+
+/**
+ * _calcularGridControl_(gd, ctx, numSemanasTemporada, minG, cruzo)
  * Tanda 13b-1 (17-nov-2026, Clanes por Tag). Cálculo de la cuadrícula de UNA fila de la hoja Control (105 columnas), sacado tal cual de updateControlSheet() para poder
  * llamarlo una vez por jugador y clan. `gd` es el mapa del jugador { sIdx: { dia_0..dia_3 } } (sumado entre clanes si el jugador tiene una sola fila, o el de un clan si tiene varias);
  * `minG` es el Min_G del clan de la fila (se usa en el % de puntaje). Devuelve el arreglo de CONTROL_GRID_WIDTH_ valores.
  */
-function _calcularGridControl_(gd, ctx, numSemanasTemporada, minG) {
+function _calcularGridControl_(gd, ctx, numSemanasTemporada, minG, cruzo) {
   var GRID_WIDTH = CONTROL_GRID_WIDTH_;
   var OFF = CONTROL_OFF_;
   var gridFila = new Array(GRID_WIDTH).fill('');
@@ -45657,16 +45688,19 @@ function _calcularGridControl_(gd, ctx, numSemanasTemporada, minG) {
 
   // Columnas agregadas de TEMPORADA (fuera del ciclo por semana, una sola [→ Contexto_Base_Web.md §22B021]
   var ataqSemTotales = [];
+  var domingosOpc = 0;
   for (var sA = 0; sA < Math.min(5, numSemanasTemporada); sA++) {
     var vA = gridFila[OFF.ATA + sA*5 + 4];
-    if (vA !== '') ataqSemTotales.push(Number(vA) || 0);
+    if (vA !== '') {
+      ataqSemTotales.push(Number(vA) || 0);
+      if (cruzo && cruzo[sA]) domingosOpc++;
+    }
   }
   if (ataqSemTotales.length > 0) {
     var ataqTotalTemp = ataqSemTotales.reduce(function(a,b){ return a+b; }, 0);
     gridFila[OFF.ATA_TOTAL] = ataqTotalTemp;
     // FIX (24-ago-2026, pedido usuario): antes el divisor era SIEMPRE [→ Contexto_Base_Web.md §22B022]
-    var denomAtaques = 16 * ataqSemTotales.length;
-    gridFila[OFF.ATA_PCT] = denomAtaques > 0 ? (ataqTotalTemp / denomAtaques) : 0;
+    gridFila[OFF.ATA_PCT] = _pctAtaquesTemporada_(ataqTotalTemp, ataqSemTotales.length, domingosOpc); // §PF690
   }
 
   // Prom de Puntaje: promedio de los totales semanales de las semanas 1..N [→ Contexto_Base_Web.md §22B023]
@@ -45926,6 +45960,7 @@ function updateControlSheet(ctxOverride) {
   var tagClanRows = [];
   var estadoRows  = [];
   var numFila = 0;
+  var cruzoPorClan = _clanesCruzadosPorSemana_(ctx); // §PF690
 
   for (var i = 0; i < jugadores.length; i++) {
     var jug    = jugadores[i];
@@ -45970,7 +46005,7 @@ function updateControlSheet(ctxOverride) {
       var minGFila = (clanTagFila && minGPorTagClan[clanTagFila] !== undefined ? minGPorTagClan[clanTagFila] : minGPorNombreClan[nombreClanFila]) || CFG.MIN_G_DEFAULT;
       // Con una sola fila: los datos sumados, exactamente como antes. Con varias: los datos de ESE clan.
       var gdFila = variasFilas ? (porClanJug[clanTagFila] || null) : gd;
-      var gridFila = _calcularGridControl_(gdFila, ctx, numSemanasTemporada, minGFila);
+      var gridFila = _calcularGridControl_(gdFila, ctx, numSemanasTemporada, minGFila, cruzoPorClan[clanTagFila]);
 
       numFila++;
       // Columnas fijas (usando constantes DC, 0-based = DC.X - 1): [→ Contexto_Base_Web.md §22B025]
@@ -46119,6 +46154,37 @@ function mostrarTemporadaEnControl() {
     actualizarControl2();
   } catch (e) {
     Logger.log('[Control-Mostrar] actualizarControl2() falló: ' + e.message);
+  }
+  return ok;
+}
+
+/**
+ * _redibujarPorEdicionMostrarT_(ss) [→ Contexto_Base_Web.md §PF688]
+ * Lo llama onEditTrigger() al editar Extra!Mostrar_T. Toma el candado de ejecución para no cruzarse con las cadenas ni con otra edición y,
+ * si la celda cambió mientras dibujaba, redibuja una vez más (solo si queda tiempo).
+ */
+function _redibujarPorEdicionMostrarT_(ss) {
+  var celda = ss.getSheetByName(CFG.SHEETS.EXTRA).getRange(2, 7);
+  var temporada = Number(celda.getValue());
+  if (!temporada) return;
+
+  if (!_adquirirLockEjecucion('mostrarTemporadaEnControl')) {
+    ss.toast('Hay otra ejecución en curso. Vuelve a escribir la temporada en unos minutos.', 'Mostrar_T', 15);
+    return;
+  }
+  var inicio = Date.now();
+  try {
+    for (var vuelta = 0; vuelta < 2 && temporada; vuelta++) {
+      ss.toast('Redibujando Control con la temporada ' + temporada + '. Tarda cerca de 2 minutos.', 'Mostrar_T', 30);
+      var ok = mostrarTemporadaEnControl();
+      ss.toast(ok ? 'Control redibujado con la temporada ' + temporada + '.'
+                  : 'No se pudo redibujar Control con la temporada ' + temporada + '. Revisa el registro de ejecución.', 'Mostrar_T', 15);
+      var nueva = Number(celda.getValue());
+      if (nueva === temporada || Date.now() - inicio > 150000) break;
+      temporada = nueva;
+    }
+  } finally {
+    _liberarLockEjecucion();
   }
 }
 
@@ -47815,6 +47881,8 @@ function actualizarControl2() {
 
   var fixedRows = [];
   var gridRows = [];
+  var fondoAtaRows = []; // §PF689: gris en la semana de un clan que ya cruzó la meta
+  var cruzoPorClan = _clanesCruzadosPorSemana_(ctx);
   var tagClanRows = []; // 6-nov-2026 (tanda 7): Clan_Tag de cada fila, en la columna CC2.CLAN_TAG (al final)
   var estadoRows = [];  // 17-nov-2026 (tanda 13a): Estado de cada fila, en la columna CC2.ESTADO (al final, junto a Clan_Tag)
   var numFila = 0;
@@ -47870,7 +47938,8 @@ function actualizarControl2() {
         return variasFilas ? overlayCrudo[claveSem + clanTagFila + '|' + tagJug] : overlayGuerra[claveSem + tagJug];
       };
 
-      var gridFila = _calcularGridControl2_(gdFila, ctx, numSemanasTemporada, correccionDeSemana, minGFila);
+      var gridFila = _calcularGridControl2_(gdFila, ctx, numSemanasTemporada, correccionDeSemana, minGFila, cruzoPorClan[clanTagFila]);
+      fondoAtaRows.push(_c2FondosAtaques_(gridFila, gdFila, cruzoPorClan[clanTagFila]));
 
       numFila++;
       fixedRows.push([
@@ -47918,6 +47987,9 @@ function actualizarControl2() {
 
   if (gridRows.length > 0) {
     sh.getRange(4, COL_INICIO_GRID2 + OFF2.ATA_TOTAL, gridRows.length, 1).setNumberFormat('#,##0');
+    // §PF689: se limpia todo el bloque semanal de Ataques antes de pintar, para no arrastrar grises de otra temporada. El azul de 16 es formato condicional y va por encima.
+    sh.getRange(4, COL_INICIO_GRID2 + OFF2.ATA, sh.getMaxRows() - 3, 5).setBackground(null);
+    sh.getRange(4, COL_INICIO_GRID2 + OFF2.ATA, fondoAtaRows.length, 5).setBackgrounds(fondoAtaRows);
     sh.getRange(4, COL_INICIO_GRID2 + OFF2.ATA_PCT,   gridRows.length, 1).setNumberFormat('0%');
     sh.getRange(4, COL_INICIO_GRID2 + OFF2.PUN_PROM,  gridRows.length, 1).setNumberFormat('#,##0');
     sh.getRange(4, COL_INICIO_GRID2 + OFF2.PUN_PCT,   gridRows.length, 1).setNumberFormat('0%');
@@ -48131,15 +48203,32 @@ function _aplicarFmtCondicionalControl2(sh, numJugadores) {
 // ----- Control2: armado de la cuadrícula de una fila (lo usa actualizarControl2) -----
 
 /**
- * _calcularGridControl2_(gd, ctx, numSemanasTemporada, correccionDeSemana, minG)
+ * _c2FondosAtaques_(gridFila, gd, cruzo) [→ Contexto_Base_Web.md §PF689]
+ * Fondos de las 5 columnas semanales de Ataques de una fila: gris (ATAQUE_OPC) si el clan cruzó esa semana y el jugador hizo los 12 ataques
+ * de jueves a sábado (total menos lo del domingo) sin llegar a 16; null en el resto (incompleto de verdad, completo o sin datos).
+ */
+function _c2FondosAtaques_(gridFila, gd, cruzo) {
+  var fondos = [];
+  for (var sem = 0; sem < 5; sem++) {
+    var total = gridFila[OFF2.ATA + sem];
+    var domingo = (gd && gd[sem] && gd[sem].dia_3) ? Number(gd[sem].dia_3.ataques) || 0 : 0;
+    var cumplio = !!(cruzo && cruzo[sem]) && total !== '' && total < 16 && total - domingo >= 12;
+    fondos.push(cumplio ? CFG.COLORES.ATAQUE_OPC : null);
+  }
+  return fondos;
+}
+
+/**
+ * _calcularGridControl2_(gd, ctx, numSemanasTemporada, correccionDeSemana, minG, cruzo)
  * Tanda 13a (17-nov-2026): el cálculo de la cuadrícula de UNA fila de Control_2 (antes en línea dentro de actualizarControl2(); mismo cálculo, sin cambios de lógica).
  * `gd` = { sIdx: { dia_0..dia_3 } } del jugador (sumado entre clanes si tiene una sola fila; el de su clan si tiene varias) o null; `correccionDeSemana(sem)`
  * (sem de 0 a 4) devuelve la corrección de RoyaleAPI de esa semana o un valor vacío; `minG` = Min_G del clan de la fila. Devuelve el arreglo de GRID_WIDTH2 columnas.
  */
-function _calcularGridControl2_(gd, ctx, numSemanasTemporada, correccionDeSemana, minG) {
+function _calcularGridControl2_(gd, ctx, numSemanasTemporada, correccionDeSemana, minG, cruzo) {
   var gridFila = new Array(GRID_WIDTH2).fill('');
 
   var ataqSemTotales = [];
+  var domingosOpc = 0;
   var puntSemTotales = [];
   var barcoSemTotales = [];
 
@@ -48184,6 +48273,7 @@ function _calcularGridControl2_(gd, ctx, numSemanasTemporada, correccionDeSemana
     gridFila[OFF2.BAR + sem] = tsxBarco;
 
     if (sem < numSemanasTemporada) ataqSemTotales.push(Number(tsxAta) || 0);
+    if (sem < numSemanasTemporada && cruzo && cruzo[sem]) domingosOpc++;
     if (sem < numSemanasTemporada) puntSemTotales.push(Number(tsxPunt) || 0);
     barcoSemTotales.push(Number(tsxBarco) || 0);
   }
@@ -48192,8 +48282,7 @@ function _calcularGridControl2_(gd, ctx, numSemanasTemporada, correccionDeSemana
     var ataqTotalTemp = ataqSemTotales.reduce(function(a,b){ return a+b; }, 0);
     gridFila[OFF2.ATA_TOTAL] = ataqTotalTemp;
     // FIX (24-ago-2026, pedido usuario): denominador dinámico — antes [→ Contexto_Base_Web.md §23B011]
-    var denomAtaques = 16 * ataqSemTotales.length;
-    gridFila[OFF2.ATA_PCT] = denomAtaques > 0 ? (ataqTotalTemp / denomAtaques) : 0;
+    gridFila[OFF2.ATA_PCT] = _pctAtaquesTemporada_(ataqTotalTemp, ataqSemTotales.length, domingosOpc); // §PF690
   }
 
   if (puntSemTotales.length > 0) {
@@ -71285,6 +71374,7 @@ function _webCRListaListar(token) {
     if (/^D_/.test(idFila)) idsDescenso[idFila] = true;
   });
 
+  var offsetRoyaleApi = _getTemporadaOffsetRoyaleApi(); // se lee una sola vez, no por fila (§PF242)
   var pares = [];
   datos.forEach(function (f) {
     var idAscenso = String(f[CR.ID - 1] || '').trim();
@@ -71296,8 +71386,16 @@ function _webCRListaListar(token) {
     var fechaObj = (fechaCelda instanceof Date) ? fechaCelda : _parseSpanishDate(fechaCelda);
     var fechaOk = fechaObj instanceof Date && !isNaN(fechaObj.getTime());
 
+    // Mes de Supercell («AAAA-MM») de cada temporada que nombra la etiqueta: la del id y las evaluadas. [→ Contexto_Base_Web.md §PF687]
+    var mesesSupercell = {};
+    var temporadas = (String(f[CR.SEMANAS - 1] || '').match(/T\d+(?=_S)/gi) || []).map(function (t) { return Number(t.slice(1)); });
+    var mId = idAscenso.match(/^A_(\d+)_/);
+    if (mId) temporadas.push(Number(mId[1]));
+    temporadas.forEach(function (t) { mesesSupercell[t] = _cgwTemporadaSupercellTexto_(t, offsetRoyaleApi); });
+
     pares.push({
       idAscenso:      idAscenso,
+      mesesSupercell: mesesSupercell,
       idDescenso:     idDescenso,
       existeDescenso: !!idsDescenso[idDescenso],
       fechaIso:       fechaOk ? fechaObj.toISOString() : '',
