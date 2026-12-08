@@ -832,7 +832,7 @@ function _controlNecesitaRebuildFormato(ctx, numJugadores, sh, maxBarcos) {
   var claveFirma   = '_controlFormatoFirma';
   var claveUltimoMs = '_controlFormatoUltimoRebuildMs';
 
-  var firmaActual = numJugadores + '|' + ctx.temporada + '|' + ctx.sectionIndex + '|' + maxBarcos + '|pctAtaques';
+  var firmaActual = numJugadores + '|' + ctx.temporada + '|' + ctx.sectionIndex + '|' + maxBarcos + '|pctAtaques|rango2';
   var firmaPrev   = props.getProperty(claveFirma);
   var ultimoMs    = Number(props.getProperty(claveUltimoMs)) || 0;
   var pasoElRespaldo = (Date.now() - ultimoMs) >= CONTROL_FORMATO_REBUILD_MAX_ELAPSED_MS;
@@ -1966,12 +1966,11 @@ function _aplicarFmtCondicionalControl(sh, numJugadores, temporada) {
   // FIX (03-ago-2026): 17->16 / 18->17 / col 7->6 / col 17->16 (se sacó "Jugador").
   var NUM_COLS_FIJAS  = 16;
   var COL_INICIO_GRID = 17;
-  var rangoFijo = sh.getRange(4, 1, numJugadores, NUM_COLS_FIJAS);
   var colRango  = colLetter(6); // Rango en col 6
   var colClanL  = colLetter(5); // Clan en col 5 (usado por los VLOOKUP de Min_G)
   var rules     = [];
 
-  rules = rules.concat(_reglasCondFmtRango(rangoFijo, colRango));
+  rules = rules.concat(_reglasCondFmtRango(sh.getRange(4, 1, numJugadores, 3), colRango)); // §PF696: solo N°, Tag y Nombre
 
   // Columna fija "Ascenso" (16, después de "Ataques pendientes"): resalta en
   // verde cuando el jugador ya cumple los requisitos ("Sí").

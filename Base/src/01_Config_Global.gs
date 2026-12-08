@@ -416,8 +416,8 @@ var CFG = {
     HEADER_BG:'#000000', HEADER_FG:'#ffffff',
     VETADO_BG:'#ff0000', VETADO_FG:'#ffffff',
     INACTIVO_BG:'#f3f3f3',
-    LIDER_BG:'#ffcce5',   COLIDER_BG:'#ccffcc',
-    VETERANO_BG:'#ffffcc', MIEMBRO_BG:'#e5ccff',
+    LIDER_BG:'#ffe0a3',   COLIDER_BG:'#e5ccff',     // §PF696: tonos de la web; Miembro nunca en blanco (blanco = no se aplicó el formato)
+    VETERANO_BG:'#cdebe5', MIEMBRO_BG:'#dbeafe',
     ATAQUE_4:'#b7e1cd', ATAQUE_1_3:'#fce8b2', ATAQUE_0:'#f4c7c3',
     ATAQUE_OPC:'#efefef', // §PF599: 0 ataques en el día opcional de un clan que ya cruzó la meta (gris, no rojo)
     BARCO_POS:'#f4c7c3',

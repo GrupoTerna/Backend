@@ -420,12 +420,11 @@ function _aplicarFmtCondicionalControl2(sh, numJugadores, temporada) {
   var maxBarcos = _maxBarcosHojas_(temporada ? _getFilasCRParaTemporada_(temporada).filaAsc : _filaAscensoVigenteCR_()); // §PF696
   if (numJugadores === 0) return;
 
-  var rangoFijo = sh.getRange(4, 1, numJugadores, CC2_TOTAL_FIJAS);
   var colRango  = colLetter(CC2.RANGO);
   var colClanL  = colLetter(CC2.CLAN);
   var rules     = [];
 
-  rules = rules.concat(_reglasCondFmtRango(rangoFijo, colRango));
+  rules = rules.concat(_reglasCondFmtRango(sh.getRange(4, 1, numJugadores, 3), colRango)); // §PF696: solo N°, Tag y Nombre
 
   var rangoAscenso = sh.getRange(4, CC2.ASCENSO, numJugadores, 1);
   var colAscL = colLetter(CC2.ASCENSO);
