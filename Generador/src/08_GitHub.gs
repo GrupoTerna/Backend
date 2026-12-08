@@ -78,6 +78,13 @@ var GITHUB_AVISO_SOLO_CARPETA_ = true;
 // [→ Contexto_Base_Web.md §PF273]
 var GITHUB_INTENTOS_TRAER_ = 3;
 
+// Fallos pasajeros (conexión caída «Dirección no disponible» o HTTP 5xx): reintentos de cada petición, uno por uno, y espera base entre ellos
+// (crece con cada intento). GITHUB_INTENTOS_COMMIT_: veces que se rearma un commit si la rama se movió mientras se escribía (solo sin guardia).
+// [→ Contexto_Base_Web.md §PF705]
+var GITHUB_INTENTOS_PASAJERO_ = 3;
+var GITHUB_ESPERA_PASAJERO_MS_ = 5000;
+var GITHUB_INTENTOS_COMMIT_ = 3;
+
 // Subida puntual de archivos de Drive a GitHub (solo AGREGA, nunca borra)
 // [→ Contexto_Base_Web.md §PF080]
 var EVIDENCIA_T05_CARPETA_GITHUB_ = 'Datos descargados/JSON/Anomalías/';
@@ -205,7 +212,7 @@ function _githubTraerAProyectoAppsUnaVez_(nombreBase, forzar, esReintento) {
     var reqs = lote.map(function(n) {
       return _ghReq_('get', '/git/blobs/' + n.sha, null, 'application/vnd.github.raw+json');
     });
-    var resps = UrlFetchApp.fetchAll(reqs);
+    var resps = _ghFetchAll_(reqs);
     for (var k = 0; k < resps.length; k++) {
       var nombreArchivo = lote[k].path.substring(prefijo.length);
       var m = /^([^\/]+)\.(gs|html|json)$/.exec(nombreArchivo);
@@ -444,7 +451,7 @@ function _githubRevisarPullPendiente_(nombreBase) {
   var noComparable = '';
 
   var rq = _ghReq_('get', '/compare/' + base + '...' + cabeza);
-  var resp = UrlFetchApp.fetchAll([rq])[0];
+  var resp = _ghFetchAll_([rq])[0];
   var code = resp.getResponseCode();
   if (code === 404 || code === 422) {
     noComparable = 'el commit que recordaba (' + base.substring(0, 7) + ') ya no existe en GitHub';
@@ -631,7 +638,7 @@ function _githubGenerarLeeme_(nombreBase, nArchivos) {
  * responde 422 y con guardia también se devuelve desfasado. Sin guardia, todo se comporta como antes.
  * [→ Contexto_Base_Web.md §PF273]
  */
-function _githubCommitArchivos_(entradas, prefijoCarpeta, rutasAntiguas, mensaje, guardia) {
+function _githubCommitArchivos_(entradas, prefijoCarpeta, rutasAntiguas, mensaje, guardia, intento) {
   var ref = _ghJson_(_ghReq_('get', '/git/ref/heads/' + GITHUB_BRANCH_));
   var commitSha = ref.object.sha;
   if (guardia && guardia.cabeza && guardia.cabeza !== commitSha) {
@@ -656,7 +663,7 @@ function _githubCommitArchivos_(entradas, prefijoCarpeta, rutasAntiguas, mensaje
     var nodoI = (arbol.tree || []).filter(function(n) { return n.type === 'blob' && n.path === e.path; })[0];
     if (!nodoI) return;
     var rqI = _ghReq_('get', '/git/blobs/' + nodoI.sha, null, 'application/vnd.github.raw+json');
-    var viejoI = _ghRespuesta_(UrlFetchApp.fetchAll([rqI])[0], rqI).getContentText('UTF-8');
+    var viejoI = _ghRespuesta_(_ghFetchAll_([rqI])[0], rqI).getContentText('UTF-8');
     var hv = reHuellas.exec(viejoI), hn = reHuellas.exec(e.content);
     if (hv && hn && hv[1] === hn[1]) e.content = viejoI;
   });
@@ -665,7 +672,7 @@ function _githubCommitArchivos_(entradas, prefijoCarpeta, rutasAntiguas, mensaje
     var nodo = (arbol.tree || []).filter(function(n) { return n.type === 'blob' && n.path === e.path; })[0];
     if (!nodo) return;
     var rq = _ghReq_('get', '/git/blobs/' + nodo.sha, null, 'application/vnd.github.raw+json');
-    var viejo = _ghRespuesta_(UrlFetchApp.fetchAll([rq])[0], rq).getContentText('UTF-8');
+    var viejo = _ghRespuesta_(_ghFetchAll_([rq])[0], rq).getContentText('UTF-8');
     if (viejo.replace(reFechaConsolidado, '') === e.content.replace(reFechaConsolidado, '')) e.content = viejo;
   });
 
@@ -690,7 +697,7 @@ function _githubCommitArchivos_(entradas, prefijoCarpeta, rutasAntiguas, mensaje
       var reqs = lote.map(function(e) {
         return _ghReq_('post', '/git/blobs', { content: e.content, encoding: 'utf-8' });
       });
-      var resps = UrlFetchApp.fetchAll(reqs);
+      var resps = _ghFetchAll_(reqs);
       for (var k = 0; k < resps.length; k++) {
         shas.push(JSON.parse(_ghRespuesta_(resps[k], reqs[k]).getContentText()).sha);
       }
@@ -734,6 +741,13 @@ function _githubCommitArchivos_(entradas, prefijoCarpeta, rutasAntiguas, mensaje
       return { commit: null, desfasado: true, cabezaNueva: '', cambiados: [],
                motivo: 'la rama se movió mientras se escribía el commit', archivos: entradas.length, borrados: [] };
     }
+    // §PF705: sin guardia, si otro commit entró en medio («not a fast forward»), se rearma sobre la cabeza nueva; así se conserva lo del otro.
+    var n = intento || 1;
+    if (!guardia && n < GITHUB_INTENTOS_COMMIT_ && _ghEsRamaMovida_(ePatch)) {
+      console.warn('[GitHub] La rama se movió mientras se escribía el commit; se rearma (intento ' + (n + 1) + ' de ' + GITHUB_INTENTOS_COMMIT_ + ').');
+      Utilities.sleep(GITHUB_ESPERA_PASAJERO_MS_);
+      return _githubCommitArchivos_(entradas, prefijoCarpeta, rutasAntiguas, mensaje, guardia, n + 1);
+    }
     throw ePatch;
   }
   return { commit: commitNuevo.sha, archivos: entradas.length, borrados: borrados };
@@ -749,7 +763,7 @@ function _githubCambiosEnCarpeta_(desde, hasta, carpeta) {
   var cambiados = [];
   var noComparable = '';
   var rq = _ghReq_('get', '/compare/' + desde + '...' + hasta);
-  var resp = UrlFetchApp.fetchAll([rq])[0];
+  var resp = _ghFetchAll_([rq])[0];
   var code = resp.getResponseCode();
   if (code === 404 || code === 422) {
     noComparable = 'el commit esperado (' + desde.substring(0, 7) + ') ya no existe en GitHub';
@@ -911,8 +925,49 @@ function _ghRespuesta_(resp, req) {
   return resp;
 }
 
+/**
+ * §PF705: como UrlFetchApp.fetchAll, pero aguanta fallos pasajeros. Si la tanda entera falla por conexión («Dirección no disponible») o alguna
+ * respuesta es 5xx, esas peticiones se repiten una por una. Repetirlas no duplica nada: blobs y árboles salen con el mismo SHA, un commit
+ * repetido queda suelto y mover la rama al mismo commit no cambia nada.
+ */
+function _ghFetchAll_(reqs) {
+  var resps = null;
+  try {
+    resps = UrlFetchApp.fetchAll(reqs);
+  } catch (e) {
+    console.warn('[GitHub] Falló la conexión; se repite petición por petición: ' + String(e).substring(0, 150));
+  }
+  return reqs.map(function(req, i) {
+    if (resps && resps[i].getResponseCode() < 500) return resps[i];
+    return _ghFetchUnoReintento_(req);
+  });
+}
+
+function _ghFetchUnoReintento_(req) {
+  for (var intento = 1; ; intento++) {
+    try {
+      var resp = UrlFetchApp.fetchAll([req])[0];
+      if (resp.getResponseCode() < 500 || intento >= GITHUB_INTENTOS_PASAJERO_) return resp;
+    } catch (e) {
+      if (intento >= GITHUB_INTENTOS_PASAJERO_) throw e;
+    }
+    console.warn('[GitHub] Fallo pasajero; se reintenta (intento ' + (intento + 1) + ' de ' + GITHUB_INTENTOS_PASAJERO_ + ').');
+    Utilities.sleep(GITHUB_ESPERA_PASAJERO_MS_ * intento);
+  }
+}
+
+function _ghEsRamaMovida_(e) {
+  var t = String(e);
+  return /HTTP 422/.test(t) && /not a fast forward/i.test(t);
+}
+
+/** Errores que suelen pasar solos: conexión caída, HTTP 5xx o la rama moviéndose. */
+function _ghEsFalloPasajero_(e) {
+  return /HTTP 5\d\d|Dirección no disponible|Address unavailable/i.test(String(e)) || _ghEsRamaMovida_(e);
+}
+
 function _ghJson_(req) {
-  var resp = UrlFetchApp.fetchAll([req])[0];
+  var resp = _ghFetchAll_([req])[0];
   return JSON.parse(_ghRespuesta_(resp, req).getContentText());
 }
 
