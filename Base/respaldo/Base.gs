@@ -36,7 +36,7 @@ AVISO PARA CUALQUIER IA O PERSONA QUE EDITE ESTE PROYECTO:
    y es más difícil de manejar en archivos largos.
 */
 
-/* CÓDIGO CONSOLIDADO GENERADO EL 08/12/2026 02:22:02 */
+/* CÓDIGO CONSOLIDADO GENERADO EL 08/12/2026 03:23:49 */
 
 
 
@@ -171,6 +171,7 @@ var PASOS_RUNALL = [
     importarTAsistenciaDesdeCSV();
     importarTResolucionesDesdeCSV();
     importarSAsistenciaDesdeCSV();
+    importarJustificacionesDesdeCSV(); // PF700
   },
   function () {
     // GUARD (05-ago-2026): se envuelve la restauración opcional con [→ Contexto_Base_Web.md §B012]
@@ -261,6 +262,11 @@ var PASOS_RUNALL = [
     catch (eCierreNuevos) { Logger.log('[PASOS_RUNALL] _cerrarSemanaActualNuevos() falló: ' + eCierreNuevos.message); }
   },
   // FIX (20-ago-2026, pedido usuario): se agrega actualizarControl2() aquí, [→ Contexto_Base_Web.md §B029]
+  // PF700: antes de Control, para que las faltas nuevas y los días justificados se vean en la misma corrida.
+  function () {
+    try { actualizarJustificaciones(); }
+    catch (eJu) { Logger.log('[PASOS_RUNALL] actualizarJustificaciones() falló: ' + eJu.message); }
+  },
   function () { updateControlSheet(); },
   function () { updateVistasDerivadas(); },
   function () {
@@ -361,6 +367,7 @@ var NOMBRES_PASOS_RUNALL = [
   // FASE 11 (punto 4 del Consolidado): entrada nueva, corresponde al paso [→ Contexto_Base_Web.md §B046]
   'Nuevos (cierre semanal): pasar la semana actual al histórico → histórico de Nuevos al día',
   // FIX (22-ago-2026): entradas separadas en 3 (antes una sola "Actualizar [→ Contexto_Base_Web.md §B047]
+  'Justificaciones: detectar faltas de guerra y respaldar la hoja → hoja Justificaciones al día',
   'Hoja Control: actualizar → hoja Control al día',
   'Vistas derivadas (Inactivos, Vetados, Multicuentas, Historial, Ascensos): actualizar → vistas al día',
   'Hoja Control_2: actualizar → hoja Control_2 al día',
@@ -456,6 +463,11 @@ var PASOS_RUNUPDATE = [
     catch (eCierreNuevos) { Logger.log('[PASOS_RUNUPDATE] _cerrarSemanaActualNuevos() falló: ' + eCierreNuevos.message); }
   },
   // FIX (20-ago-2026, pedido usuario): se agrega actualizarControl2() aquí — [→ Contexto_Base_Web.md §B063]
+  // PF700: antes de Control, para que las faltas nuevas y los días justificados se vean en la misma corrida.
+  function () {
+    try { actualizarJustificaciones(); }
+    catch (eJu) { Logger.log('[PASOS_RUNUPDATE] actualizarJustificaciones() falló: ' + eJu.message); }
+  },
   function () { updateControlSheet(); },
   function () {
     try { actualizarControl2(); }
@@ -528,6 +540,7 @@ var NOMBRES_PASOS_RUNUPDATE = [
   'Hoja Guerra: actualizar (antes restaura desde el CSV si está vacía) → hoja Guerra al día (puede necesitar varias tandas)',
   'Hoja Guerra_Logs: actualizar → hoja Guerra_Logs al día',
   'Nuevos (cierre semanal): pasar la semana actual al histórico → histórico de Nuevos al día',
+  'Justificaciones: detectar faltas de guerra y respaldar la hoja → hoja Justificaciones al día',
   'Hoja Control: actualizar → hoja Control al día',
   'Hoja Control_2: actualizar → hoja Control_2 al día',
   'Plantillas: sincronizar desde Drive → índice de plantillas al día',
@@ -583,6 +596,7 @@ var PASOS_RUNSYNCCSV = [
   function () { respaldarIndiceYProtegidasCSV('T_ASISTENCIA'); },
   function () { respaldarIndiceYProtegidasCSV('S_ASISTENCIA'); },
   function () { respaldarIndiceYProtegidasCSV('EXTRA'); },
+  function () { respaldarIndiceYProtegidasCSV('JUSTIFICACIONES'); },
   // PF282 (26-oct-2026): presupuesto de 15 s por ejecucion (antes 60 s; el 25-oct Links sola tardo ~299 s). Con 0 (una hoja por ejecucion) la prueba del 26-oct mostro ~2 min de espera entre continuaciones. [→ Contexto_Base_Web.md §PF282]
   function () { return respaldarHojasDerivadasCSV(CFG.RESPALDO_DERIVADAS_SYNC_BUDGET_MS); },
   // NUEVO (2-oct-2026, pregunta 51, hoja Battlelogs; decision de la usuaria): [→ Contexto_Base_Web.md §B074]
@@ -3123,6 +3137,11 @@ function onEditTrigger(e) {
   if (esEdicionAdminCatDisp) {
     sincronizarEdicionAdminCatDisp(sh, row);
   }
+
+  // PF700: decisión escrita a mano en la hoja Justificaciones.
+  if (shName === CFG.SHEETS.JUSTIFICACIONES) {
+    _juAlEditarHoja_(sh, e.range);
+  }
 }
 
 // --- ARCHIVO: 01_Config_Global.gs ---
@@ -3274,6 +3293,8 @@ var CFG = {
     CR_LISTA:'CR_Lista',
     // NUEVO (14-sep-2026, pedido del usuario -- cierre del CONTRATO [→ Contexto_Base_Web.md §01B019]
     GRUPO_VERIFICADO:'Grupo_Verificado',
+    // PF700: faltas de guerra por día y permisos internos (62_Justificaciones.gs).
+    JUSTIFICACIONES:'Justificaciones',
   },
 
   // FASE 24 (02-sep-2026, pedido del usuario — descalificaciones y [→ Contexto_Base_Web.md §01B020]
@@ -3362,6 +3383,7 @@ var CFG = {
 
   // Configuración inicial recomendada por hoja para la tabla Índice (se usa [→ Contexto_Base_Web.md §01B028]
   INDICE_DEFAULTS: {
+    'Justificaciones': { visibilidad: 'Sí', tipo: 'Secundario', edicion: 'Editable'    },
     'Calendario':      { visibilidad: 'Sí', tipo: 'Raíz',       edicion: 'Editable'    },
     'Directorio':      { visibilidad: 'Sí', tipo: 'Raíz',       edicion: 'Editable'    },
     'Nuevos':          { visibilidad: 'Sí', tipo: 'Raíz',       edicion: 'Editable'    },
@@ -4534,7 +4556,7 @@ function _csvSubcarpetaDe_(filename) {
     'Backup_Pendientes.csv', 'Backup_Extra.csv', 'Backup_Mensajes.csv', 'Backup_Comentarios.csv',
     'Backup_Calendario_2.csv', 'Backup_T_Lista.csv', 'Backup_T_Asistencia.csv', 'Backup_T_Resoluciones.csv',
     'Backup_S_Lista.csv', 'Backup_S_Asistencia.csv', 'Backup_CR_Lista.csv', 'Backup_Historial_A-D.csv',
-    'Backup_Historial_I-S.csv', 'Backup_Grupo_Verificado.csv', 'Backup_Alertas_HistorialGuerra.csv',
+    'Backup_Historial_I-S.csv', 'Backup_Grupo_Verificado.csv', 'Backup_Alertas_HistorialGuerra.csv', 'Backup_Justificaciones.csv',
     'Alertas_HistorialGuerra.csv', 'Backup_Conflictos.csv', 'Backup_Índice.csv',
     'Backup_Control.csv', 'Backup_Control_2.csv', 'Backup_T_Control.csv', 'Backup_Calendario.csv', 'Backup_Links.csv',
     'Backup_Multicuentas.csv', 'Guerra_Desglose.csv'];   // §PF437 fase 2 (9-nov-2026): la hoja Guerra con el desglose por puntuación (desde el 10-nov-2026, formato ancho: una fila por jugador, semana y clan, §PF442); va con las hojas por ser su par derivado (deducción de Claude, a confirmar)
@@ -4864,6 +4886,8 @@ function setupAllSheets() {
   _setupConflictos(ss);
   // NUEVO (14-sep-2026, pedido del usuario): "Marcar visto en el grupo" [→ Contexto_Base_Web.md §02B010]
   _setupGrupoVerificado(ss);
+  // PF700: faltas de guerra por día y permisos internos (62_Justificaciones.gs).
+  _setupJustificaciones(ss);
 
   // 29-nov-2026 (PF591 A.2): notas de columna de todas las hojas que figuran en _definicionNotasColumnas_() (no pisa las puestas a mano).
   aplicarNotasColumnas();
@@ -8549,7 +8573,7 @@ function _agruparColumnasContiguas(cols) {
 var _BACKUP_OMITIR_CHECK_CLAVES_ = false;
 
 // PF146 (21-oct-2026): claves de los 8 respaldos de respaldarIndiceYProtegidasCSV(), en el orden en que se hacen.
-var PROTEGIDAS_CSV_CLAVES = ['INDICE', 'VETADOS', 'T_LISTA', 'S_LISTA', 'CR_LISTA', 'T_ASISTENCIA', 'S_ASISTENCIA', 'EXTRA'];
+var PROTEGIDAS_CSV_CLAVES = ['INDICE', 'VETADOS', 'T_LISTA', 'S_LISTA', 'CR_LISTA', 'T_ASISTENCIA', 'S_ASISTENCIA', 'EXTRA', 'JUSTIFICACIONES'];
 
 // CSV Sync Operations [→ Contexto_Base_Web.md §05B023]
 /**
@@ -9124,6 +9148,13 @@ function respaldarIndiceYProtegidasCSV(soloClave) {
   } catch (eExtra) {
     Logger.log('[Backup] ERROR respaldando Extra: ' + eExtra.message + ' -- se continúa con el resto de hojas protegidas.');
   }
+
+  // PF700: Justificaciones tiene su propia protección (no pisa el CSV si faltan filas ya decididas).
+  if (_tocaProtegida_(soloClave, 'JUSTIFICACIONES')) try {
+    respaldarJustificacionesCSV();
+  } catch (eJu) {
+    Logger.log('[Backup] ERROR respaldando Justificaciones: ' + eJu.message + ' -- se continúa con el resto de hojas protegidas.');
+  }
 }
 
 /**
@@ -9145,7 +9176,7 @@ function respaldarHojasDerivadasCSV(presupuestoMs) {
   CFG.SHEETS.COMENTARIOS, CFG.SHEETS.CALENDARIO2,
   CFG.SHEETS.GUERRA_LOGS, CFG.SHEETS.HISTORIAL, CFG.SHEETS.INACTIVOS, CFG.SHEETS.ASCENSOS,
   CFG.SHEETS.T_LISTA, CFG.SHEETS.T_ASISTENCIA, CFG.SHEETS.S_LISTA, CFG.SHEETS.S_ASISTENCIA,
-  CFG.SHEETS.CR_LISTA, CFG.SHEETS.EXTRA,
+  CFG.SHEETS.CR_LISTA, CFG.SHEETS.EXTRA, CFG.SHEETS.JUSTIFICACIONES,
   'Battlelogs'
 ];
 
@@ -18154,7 +18185,7 @@ function _construirFila(tag, member, info, clanTag, existing, csvRow, tagMulticu
   // Jugador = Nom_Multi calculado, para TODOS (incluso cuentas únicas)
   var jugador = _calcJugador(tag, member.name, nomMulti, celular, multiData);
   var iEstado = (colIdxMap && colIdxMap.estado !== undefined) ? colIdxMap.estado : (DC.ESTADO - 1);
-  var alerta = _calcAlerta(estado, fila[DC.INACTIVIDAD - 1], celular || usuarioWsp, fila[DC.INICIALES - 1], existing, iEstado); // 3-dic-2026: con Usuario_Wsp ya no está «Pendiente» por falta de celular
+  var alerta = _calcAlerta(estado, fila[DC.INACTIVIDAD - 1], celular || usuarioWsp || _juNoPedirCelular_(tag), fila[DC.INICIALES - 1], existing, iEstado); // 3-dic-2026: con Usuario_Wsp ya no está «Pendiente» por falta de celular
 
   fila[DC.NOM_MULTI  - 1] = nomMulti;
   fila[DC.MULTICUENTA - 1] = esMulti;
@@ -45878,13 +45909,16 @@ function _semanaCuentaParaCR_(sem, semData, ctx) {
  */
 function _semanaCR_(semData, cruzoSemana) {
   var tot = _totalesSemanaDesdeAcumulados(semData);
-  var dom = (cruzoSemana && semData) ? semData.dia_3 : null;
-  return {
-    ataques: tot.ataques, fame: tot.fame,
-    ataquesOpc: dom ? Math.min(4, Number(dom.ataques) || 0) : 0,
-    fameOpc: dom ? (Number(dom.puntaje) || 0) : 0,
-    exentos: dom ? 4 : 0
-  };
+  var res = { ataques: tot.ataques, fame: tot.fame, ataquesOpc: 0, fameOpc: 0, exentos: 0 };
+  for (var d = 0; d < 4; d++) {
+    var dia = semData ? semData['dia_' + d] : null;
+    // Opcional: el domingo de un clan que ya cruzó la meta o un día «Justificado» (PF700).
+    if (!dia || !((d === 3 && cruzoSemana) || dia.justificado)) continue;
+    res.ataquesOpc += Math.min(4, Number(dia.ataques) || 0);
+    res.fameOpc += Number(dia.puntaje) || 0;
+    res.exentos += 4;
+  }
+  return res;
 }
 
 /**
@@ -47431,7 +47465,8 @@ function _procesarFilasGuerraParaControl(data, ctx, aplicarCruceMeta, opciones) 
   }
 
   if (aplicarCruceMeta) Logger.log('[TorneosMed] procesar: ' + data.length + ' fila(s), ' + _medFilasOk + ' de día de guerra; bucle 1 = ' + _medBucle1 + 'ms (cruce de meta: ' + _medCrN + ' llamada(s), ' + _medCrMs + 'ms); bucle 2 = ' + (Date.now() - _medP0 - _medBucle1) + 'ms');
-  return map;
+  // PF700: cada día «Justificado» en la hoja Justificaciones queda opcional, solo ese día.
+  return _juAplicarJustificados_(map, ctx.temporada, opciones && opciones.clanTag);
 }
 
 /**
@@ -47550,7 +47585,7 @@ function _procesarFilasGuerraParaControlPorClan_(data, ctx, clanActualPorTag) {
   var resultado = {};
   var clanes = Object.keys(grupos);
   for (var c = 0; c < clanes.length; c++) {
-    var mapaClan = _procesarFilasGuerraParaControl(grupos[clanes[c]], ctx, false, { sinSumaEntreClanes: true });
+    var mapaClan = _procesarFilasGuerraParaControl(grupos[clanes[c]], ctx, false, { sinSumaEntreClanes: true, clanTag: clanes[c] });
     for (var tag in mapaClan) {
       if (!resultado[tag]) resultado[tag] = {};
       resultado[tag][clanes[c]] = mapaClan[tag];
@@ -49068,10 +49103,12 @@ function updateAscensosSheet(ss, dirData) {
   var shCom = ss.getSheetByName(CFG.SHEETS.COMENTARIOS);
   // Copiar el comentario por defecto a la hoja Comentarios ANTES de [→ Contexto_Base_Web.md §24B008]
   if (shCom) {
+    var tCom1 = _medidorEmpieza_('Historial_A/D: copiar los comentarios a la hoja Comentarios (' + nuevosRegistros.length + ' registro(s))'); // §PF698: el 8-dic-2026 este tramo tardó 13.7 s sin medidor
     for (var j = 0; j < nuevosRegistros.length; j++) {
       var registro = nuevosRegistros[j];
       if (registro[ASC.COMENTARIO - 1]) _copiarComentarioAscensoAComentarios(shCom, registro);
     }
+    _medidorTermina_('Historial_A/D: copiar los comentarios a la hoja Comentarios (' + nuevosRegistros.length + ' registro(s))', tCom1);
   }
 
   // Reordena TODA la hoja (existentes + nuevos) por Clan > Fecha — ver [→ Contexto_Base_Web.md §24B009]
@@ -50552,7 +50589,7 @@ function _requisitosIncumplidosCR_(bloque, rolKey, glob, prom, miembroVigente, w
     out.push('Medallas ' + num(prom.fameProm) + ' (se pide ' + minCR.qty + _notaMedallasRebajadas_(minCR.qty, _factorMedallasPorExentos_(prom)) + ')'); // PF640
   }
   if (atq && atq.activo && !_ataquesCumplenRequisito(prom, atq.qty)) {
-    var exentos = Number(prom.ataquesExentos) > 0 ? ', ' + prom.ataquesExentos + ' exonerados por domingo opcional' : '';
+    var exentos = Number(prom.ataquesExentos) > 0 ? ', ' + prom.ataquesExentos + ' exonerados por día opcional' : '';
     out.push('Ataques ' + num(prom.ataquesProm) + ' (se pide ' + atq.qty + exentos + ')');
   }
   if (glob.barcos && glob.barcos.activo && !_barcosCumplenRequisito(prom, glob.barcos.qty)) {
@@ -54934,7 +54971,7 @@ function _detalleRequisitoCR(tipoPropuesta, rolKey, reqMinCR, reqAtaques, reqBar
   var partes = [];
   if (reqAtaques.activo) {
     var okAtaques = _ataquesCumplenRequisito(promedios, reqAtaques.qty); // sumatoria, 19-sep-2026
-    var exoneradosTxt = (Number(promedios.ataquesExentos) > 0) ? ', ' + promedios.ataquesExentos + ' exonerados por domingo opcional' : '';
+    var exoneradosTxt = (Number(promedios.ataquesExentos) > 0) ? ', ' + promedios.ataquesExentos + ' exonerados por día opcional' : '';
     partes.push((okAtaques ? 'cumple' : 'no cumple') + ' ataques (' + _round1(promedios.ataquesProm) + '/' + reqAtaques.qty + exoneradosTxt + ')');
   }
   if (reqMinCR.activo) {
@@ -58752,7 +58789,7 @@ function _getTrofeosYAtaquesSemanalesPorTag(semanas, ctxReal, denominadorFijo, i
       (acumFameOpc[tag] = acumFameOpc[tag] || []).push(totalFameOpc);
 
       // NUEVO (28-sep-2026, decision del usuario -- Cambio de Rango, Descenso): [→ Contexto_Base_Web.md §28B083]
-      if (incluirSemanasCompletas && semData.dia_0) {
+      if (incluirSemanasCompletas && semData.dia_0 && !semData.dia_0.sinFila) { // PF700: un jueves sin fila, aunque esté justificado, no completa la semana
         (semanasCompletasPorTag[tag] = semanasCompletasPorTag[tag] || []).push({
           temporada: s.temporada, semana: s.semana,
           trofeos: totalTrofeos, ataques: totalAtaques, barcos: totalBarcos, exentos: totalExentos,
@@ -58873,10 +58910,16 @@ function _desglosePorClanCR_(semanas, ctxReal, clanActualPorTag) {
             var barcos = 0;
             for (var d = 0; d < 4; d++) { if (semData['dia_' + d]) barcos += Number(semData['dia_' + d].barcos) || 0; }
             var exentos = 0, atqOpc = 0;
-            if (semData.dia_3) {
-              var kc = clanTag + '|' + sIdx;
-              if (!cruzo.hasOwnProperty(kc)) cruzo[kc] = _clanYaCruzoMetaEnPeriodo(clanTag, sIdx * 7 + 6, temp, esVigente);
-              if (cruzo[kc]) { exentos = 4; atqOpc = Math.min(4, Number(semData.dia_3.ataques) || 0); }
+            for (var dx = 0; dx < 4; dx++) {
+              var diaX = semData['dia_' + dx];
+              if (!diaX) continue;
+              var opc = diaX.justificado === true; // PF700
+              if (!opc && dx === 3) {
+                var kc = clanTag + '|' + sIdx;
+                if (!cruzo.hasOwnProperty(kc)) cruzo[kc] = _clanYaCruzoMetaEnPeriodo(clanTag, sIdx * 7 + 6, temp, esVigente);
+                opc = cruzo[kc];
+              }
+              if (opc) { exentos += 4; atqOpc += Math.min(4, Number(diaX.ataques) || 0); }
             }
             if (!acum[tag]) acum[tag] = {};
             var a = acum[tag][clanTag] || (acum[tag][clanTag] = { clanTag: clanTag, semanas: [], ataques: 0, ataquesEnOpcionales: 0, exentos: 0, fame: 0, barcos: 0 });
@@ -58926,8 +58969,8 @@ function _desglosePorClanCR_(semanas, ctxReal, clanActualPorTag) {
 function _textoDesglosePorClanCR_(d) {
   var sem = d.semanas.length > 1 ? d.semanas.slice(0, -1).join(', ') + ' y ' + d.semanas[d.semanas.length - 1] : (d.semanas[0] || '');
   var opc = d.ataquesEnOpcionales > 0
-    ? ' (' + d.ataquesEnOpcionales + ' del domingo opcional, que no cuenta' + (d.ataquesEnOpcionales > 1 ? 'n' : '') + ')'
-    : (d.exentos > 0 ? ' (domingo opcional: el clan ya había cruzado la meta)' : '');
+    ? ' (' + d.ataquesEnOpcionales + ' de días opcionales, que no cuenta' + (d.ataquesEnOpcionales > 1 ? 'n' : '') + ')'
+    : (d.exentos > 0 ? ' (día opcional: meta del clan ya cruzada o día justificado)' : '');
   return sem + ': ' + d.ataques + ' ataque' + (d.ataques === 1 ? '' : 's') + opc + ', ' + Math.round(d.fame) + ' medallas, ' +
     d.barcos + ' barco' + (d.barcos === 1 ? '' : 's') + '.';
 }
@@ -58976,7 +59019,7 @@ function _factorMedallasPorExentos_(p) {
 function _notaMedallasRebajadas_(qty, factor) {
   var f = (factor === undefined || factor === null) ? 1 : Number(factor);
   if (!(f < 1)) return '';
-  return ', rebajado a ' + _medallasExigidas_(qty, f) + ' por domingo opcional';
+  return ', rebajado a ' + _medallasExigidas_(qty, f) + ' por día opcional';
 }
 
 /**
@@ -60325,7 +60368,7 @@ function actualizarDocNoCalificadosTorneo(ctxParam) {
     var trofeosContables = Math.max(0, trofeos - (medallasOpcPorTag[tag] || 0)); // PF641: sin lo hecho en el domingo opcional
     if (trofeosContables < minTExigido) {
       motivos.push('Medallas de guerra: ' + _ncFmtNum(trofeosContables) + (trofeosContables < trofeos ? ' sin contar el domingo opcional' : '') + ' (se piden ' + minTExigido +
-        (minTExigido < minTPorTag[clanTag] ? ', rebajado de ' + minTPorTag[clanTag] + ' por domingo opcional' : '') + ').');
+        (minTExigido < minTPorTag[clanTag] ? ', rebajado de ' + minTPorTag[clanTag] + ' por día opcional' : '') + ').');
     }
     if (reqBarcos.activo && barcosProm > reqBarcos.qty) {
       motivos.push('Barcos: ' + _ncFmtNum(barcosProm) + ' de promedio semanal (el tope es ' + reqBarcos.qty + ').');
@@ -60480,13 +60523,13 @@ function _evaluarCalificacionSorteo_(ctxParam) {
     var trofeosContablesSorteo = (semanalPorTag[tag] && semanalPorTag[tag].trofeosPromContables !== undefined) ? semanalPorTag[tag].trofeosPromContables : trofeos;
     if (req.minT.activo && trofeosContablesSorteo < _medallasExigidas_(req.minT.qty, factorMedallasSorteo)) {
       motivos.push('Medallas de guerra: ' + _ncFmtNum(trofeosContablesSorteo) + ' de promedio (se piden ' + _medallasExigidas_(req.minT.qty, factorMedallasSorteo) +
-        (factorMedallasSorteo < 1 ? ', rebajado de ' + req.minT.qty + ' por domingo opcional' : '') + ').');
+        (factorMedallasSorteo < 1 ? ', rebajado de ' + req.minT.qty + ' por día opcional' : '') + ').');
     }
     // 19-sep-2026: SUMATORIA (no promedio), igual que _webSorteoCalificados() (37_Web_API.gs).
     if (req.ataques.activo && !_ataquesCumplenRequisito(semanalPorTag[tag], req.ataques.qty)) {
       // 19-sep-2026: aviso de exoneración por domingo opcional (mismo texto que [→ Contexto_Base_Web.md §29B008]
       var exentosTxt = (semanalPorTag[tag] && Number(semanalPorTag[tag].ataquesExentos) > 0)
-        ? ', ' + semanalPorTag[tag].ataquesExentos + ' exonerados por domingo opcional'
+        ? ', ' + semanalPorTag[tag].ataquesExentos + ' exonerados por día opcional'
         : '';
       motivos.push('Ataques: ' + _ncFmtNum(ataques) + ' de promedio (se piden ' + req.ataques.qty + exentosTxt + ').');
     }
@@ -61108,7 +61151,7 @@ function _ncMotivoAtaquesCompletos_(prom, semanasTemporada) {
   var hechos = Math.max(0, (Number(prom.ataquesSuma) || 0) - (Number(prom.ataquesEnOpcionales) || 0)) + exentos;
   var total = 16 * n;
   if (hechos < total) return '';
-  return 'ataques completos de toda la temporada (' + hechos + ' de ' + total + (exentos > 0 ? ', contando ' + exentos + ' exonerados por domingo opcional' : '') + ')';
+  return 'ataques completos de toda la temporada (' + hechos + ' de ' + total + (exentos > 0 ? ', contando ' + exentos + ' exonerados por día opcional' : '') + ')';
 }
 
 /**
@@ -61195,7 +61238,7 @@ function _ncTextoRequisitoVsReal(reqMinCR, reqAtaques, promedios) {
   if (reqAtaques && reqAtaques.activo) {
     // 19-sep-2026: aviso de exoneración por domingo opcional, mismo criterio y [→ Contexto_Base_Web.md §29B025]
     var exentosTxt = (promedios && Number(promedios.ataquesExentos) > 0)
-      ? ', ' + promedios.ataquesExentos + ' exonerados por domingo opcional'
+      ? ', ' + promedios.ataquesExentos + ' exonerados por día opcional'
       : '';
     partes.push('Ataques ' + _ncFmtNum(promedios.ataquesProm) + ' (se pide ' + reqAtaques.qty + exentosTxt + ')');
   }
@@ -62020,6 +62063,7 @@ function _obtenerDatosSinCelular(ss) {
     if (String(data[i][IC.ESTADO    - 1]) === 'Activo' &&
         String(data[i][IC.CELULAR   - 1] || '').trim() === '' &&
         !_limpiarUsuarioWsp_(data[i][IC.USUARIO_WSP - 1]) && // con usuario ya se le puede agregar al grupo [→ Contexto_Base_Web.md §PF648]
+        !_juNoPedirCelular_(data[i][IC.TAG - 1]) && // PF700: permiso interno de no dejar celular
         CFG.TERNA_TAGS.indexOf(String(data[i][IC.CLAN_TAG - 1])) >= 0) {
       filtrado.push({ tag: data[i][IC.TAG - 1], nombre: String(data[i][IC.NOMBRE - 1] === null || data[i][IC.NOMBRE - 1] === undefined ? '' : data[i][IC.NOMBRE - 1]), clan: data[i][IC.CLAN - 1], clanTag: data[i][IC.CLAN_TAG - 1] });
     }
@@ -65962,6 +66006,9 @@ var WEB_FUNCION_ACTUALIZAR_ROSTER = 'Actualizar roster';
 // NUEVO 03-nov-2026 (§PF347): Función que permite que el botón «Actualizar» consulte además /players de los jugadores de «Ingresos recientes» (V. Guerra, Nivel y demás campos; §PF345). Sin ella el botón funciona igual pero sin /players. NO se da por defecto (ni en _aplicarFuncionesMultiSelect ni en una migración): Diana la da desde permisos.html. La usa _webActRosterExigirFuncion_() (41_Web_ActualizarRoster.gs), que además aplica el tope de consultas por hora y por día. [→ Contexto_Base_Web.md §PF347]
 var WEB_FUNCION_ACTUALIZAR_VGUERRA = 'Actualizar V. Guerra';
 
+// PF700: ver las faltas de guerra y decidirlas, y otorgar el permiso de no dejar celular (62_Justificaciones.gs).
+var WEB_FUNCION_JUSTIFICACIONES = 'Permisos y justificaciones';
+
 // Catálogo de Funciones del panel: `id` = texto exacto de la celda Funciones (y de _webAdminTieneFuncion()); etiqueta/descripcion solo para mostrar. Para sumar una: agregarla aquí y validarla en el endpoint. 'Corregir autor' no está en los valores por defecto de actualizarDropdownCatDisp() a propósito: Diana la da desde el panel. [→ Contexto_Base_Web.md §37B021]
 var WEB_FUNCIONES_ADMIN = [
   {
@@ -65988,6 +66035,11 @@ var WEB_FUNCIONES_ADMIN = [
     id: WEB_FUNCION_ACTUALIZAR_VGUERRA,
     etiqueta: 'Actualizar V. Guerra desde «Actualizar»',
     descripcion: 'Hace que el botón «Actualizar» de Ingresos recientes también consulte en la API de Clash Royale el perfil de esos jugadores (V. Guerra y demás datos del perfil). Es lo que más gasta de la cuota gratuita, por eso hay un tope de consultas por hora y por día compartido entre todos los admins. Es todo o nada: sin esta casilla, o con el tope alcanzado, el botón no consulta ningún perfil (ni V. Guerra ni otro dato de jugador) y solo actualiza lo que no sale de los perfiles (clanes, Directorio, Nuevos y Guerra).'
+  },
+  {
+    id: WEB_FUNCION_JUSTIFICACIONES,
+    etiqueta: 'Otorgar permisos o justificaciones',
+    descripcion: 'Ver las faltas de guerra de cada miembro, justificarlas o marcarlas como incumplimiento, y registrar a quién no se le debe pedir el celular. Es manejo interno: no se muestra a los miembros.'
   }
 ];
 
@@ -66857,6 +66909,19 @@ function _webManualSecciones() {
           'Sin este permiso, el botón sigue funcionando y actualiza todo lo demás, pero los datos del perfil (V. Guerra, etc.) quedan como estaban.'
         ] },
         { t: 'aviso', r: 'NOTA', x: 'Para ver el botón «🔄 Actualizar» necesitas también el permiso «Actualizar roster y datos de guerra».' }
+      ]
+    },
+    {
+      id: 'justificaciones', permiso: WEB_FUNCION_JUSTIFICACIONES, titulo: 'Otorgar permisos o justificaciones',
+      bloques: [
+        { t: 'p', x: 'En «Mi panel» (admin.html), la tarjeta «Faltas y permisos» muestra por clan los días de guerra en que cada miembro no hizo sus 4 ataques, con temporada, semana y fecha.' },
+        { t: 'l', x: [
+          '«Justificado» vuelve opcional SOLO ese día: no se le exigen sus ataques ni sus medallas. No cubre otros días de la semana. Úsalo en casos de fuerza mayor.',
+          '«Incumplimiento» deja constancia; cuenta igual que antes. «Sin revisar» es el estado inicial.',
+          'Que otra cuenta haya hecho sus ataques no lo justifica.',
+          '«No pedir celular»: el sistema deja de reclamarle ese dato.'
+        ] },
+        { t: 'aviso', r: 'NOTA', x: 'Es información interna: no la compartas con los miembros.' }
       ]
     },
     {
@@ -70096,6 +70161,7 @@ function _webHistorialGuerraComparador(tag1, tag2, opciones) {
               !_esPeriodoDeColiseo_(r.temporada, r.pIdx) &&
               _cruceMetaDesdeGuerraLogs_(r.clan, r.pIdx, r.temporada) === true) o.opcional = true;
         } catch (eOpc) { /* sin marca: lado conservador */ }
+        if (isFinite(r.pIdx) && _juEsJustificado_(tagNorm, r.temporada, r.pIdx)) o.opcional = true; // PF700
         return o;
       })
       .sort(function (a, b) { return a.fecha.localeCompare(b.fecha); });
@@ -73944,6 +74010,19 @@ function doGet(e) {
         .setMimeType(ContentService.MimeType.JSON);
     }
   }
+  // PF700: faltas de guerra y permisos internos (GET; exige la función «Permisos y justificaciones»), ver 62_Justificaciones.gs.
+  if (e && e.parameter && e.parameter.accion === 'webAdminFaltas') {
+    try {
+      return ContentService
+        .createTextOutput(JSON.stringify(_webAdminFaltas(e.parameter.sessionToken, e.parameter)))
+        .setMimeType(ContentService.MimeType.JSON);
+    } catch (errFaltas) {
+      Logger.log('[Web] Error interno: ' + errFaltas.toString());
+      return ContentService
+        .createTextOutput(JSON.stringify({ ok: false, error: 'Ocurrió un error interno. Si el problema persiste, avisa al administrador.', code: 500 }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+  }
   if (e && e.parameter && e.parameter.accion === 'webPermisosListar') {
     try {
       return ContentService
@@ -74121,6 +74200,21 @@ function doPost(e) {
         .setMimeType(ContentService.MimeType.JSON);
     } catch (errRegNuevo) {
       Logger.log('[Web] Error interno: ' + errRegNuevo.toString());
+      return ContentService
+        .createTextOutput(JSON.stringify({ ok: false, error: 'Ocurrió un error interno. Si el problema persiste, avisa al administrador.' }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+  }
+  // PF700: webAdminFaltasDecidir; datos = { items, decision, motivo } o { tag, sinCelular, motivo }, ver _webAdminFaltasDecidir() en 62_Justificaciones.gs.
+  if (e && e.parameter && e.parameter.accion === 'webAdminFaltasDecidir') {
+    try {
+      var payloadFaltas = JSON.parse(e.postData.contents);
+      var resultadoFaltas = _webConTurnoEscritura_(payloadFaltas && payloadFaltas.sessionToken, 'webAdminFaltasDecidir', function () { return _webAdminFaltasDecidir(payloadFaltas && payloadFaltas.sessionToken, payloadFaltas && payloadFaltas.datos); });
+      return ContentService
+        .createTextOutput(JSON.stringify(resultadoFaltas))
+        .setMimeType(ContentService.MimeType.JSON);
+    } catch (errDecidir) {
+      Logger.log('[Web] Error interno: ' + errDecidir.toString());
       return ContentService
         .createTextOutput(JSON.stringify({ ok: false, error: 'Ocurrió un error interno. Si el problema persiste, avisa al administrador.' }))
         .setMimeType(ContentService.MimeType.JSON);
@@ -93972,6 +94066,592 @@ function _webAccesosListar(token) {
 function _webAdminPing(token) {
   if (!_webAuthValidar(token)) return { ok: false, sesionVencida: true };
   return { ok: true };
+}
+
+
+// --- ARCHIVO: 62_Justificaciones.gs ---
+// ==============================================================================
+// 62_Justificaciones.gs
+// Hoja «Justificaciones»: faltas de guerra por día (para justificar o marcar incumplimiento) y permisos internos de «no dejar celular».
+// [→ Contexto_Base_Web.md §PF700]
+// ==============================================================================
+
+// ORDEN DE ESTE ARCHIVO (regla 0.9 de la skill): primero las constantes y variables globales; luego, por partes:
+//  Parte 1 — Funciones que se corren a mano
+//    - Detectar las faltas y actualizar la hoja
+//  Parte 2 — Funciones que no se corren a mano
+//    - Crear la hoja, respaldarla y restaurarla
+//    - Detección de faltas
+//    - Efecto de un día justificado y permiso de «no dejar celular»
+//    - Decisiones (edición en la hoja y desde la web)
+//    - Panel web (lectura y escritura)
+
+// Columnas (1-based) de la hoja «Justificaciones».
+var JU = {
+  TIPO: 1, TAG: 2, NOMBRE: 3, CLAN: 4, CLAN_TAG: 5, TEMPORADA: 6, SEMANA: 7, DIA: 8, FECHA: 9,
+  ATAQUES: 10, DECISION: 11, MOTIVO: 12, DECIDIDO_POR: 13, FECHA_DECISION: 14
+};
+var JU_TOTAL_COLS = 14;
+var JU_HEADERS = ['Tipo', 'Tag', 'Nombre', 'Clan', 'Clan_Tag', 'Temporada', 'Semana', 'Día', 'Fecha', 'Ataques', 'Decisión', 'Motivo', 'Decidido_Por', 'Fecha_Decisión'];
+var JU_TIPO_FALTA = 'Falta';
+var JU_TIPO_CELULAR = 'Sin celular';
+var JU_SIN_REVISAR = 'Sin revisar';
+var JU_INCUMPLIMIENTO = 'Incumplimiento';
+var JU_JUSTIFICADO = 'Justificado';
+var JU_DECISIONES = [JU_SIN_REVISAR, JU_INCUMPLIMIENTO, JU_JUSTIFICADO];
+var JU_DIAS = ['Jueves', 'Viernes', 'Sábado', 'Domingo'];
+var JU_SIN_REGISTRO = 'Sin registro';
+var JU_CSV = 'Backup_Justificaciones.csv';
+
+// Memo por ejecución de lo que la hoja ya decidió; null = sin leer. Se vacía cada vez que este archivo escribe la hoja.
+var _JU_MEMO_ = null;
+
+// =============================================================================
+// PARTE 1 — FUNCIONES QUE SE CORREN A MANO
+// =============================================================================
+
+// ----- Detectar las faltas y actualizar la hoja -----
+
+/**
+ * actualizarJustificaciones() — proyecto Base, archivo 62_Justificaciones.gs. También es un paso de runAll() y runUpdate().
+ * Agrega las faltas de la temporada actual y de la anterior como «Sin revisar» y retira las «Sin revisar» que dejaron de ser falta.
+ * Nunca cambia ni borra una fila que ya tenga una decisión.
+ */
+function actualizarJustificaciones() {
+  var ss = _getSs();
+  var sh = _setupJustificaciones(ss);
+  var ctxReal = _getCtx();
+  var temporada = Number(ctxReal.temporada);
+  if (!isFinite(temporada) || temporada < 1) { Logger.log('[Justificaciones] Sin temporada vigente; no se hace nada.'); return; }
+
+  var activos = _juActivosTerna_(ss);
+  var nombresClan = {};
+  try { nombresClan = _mapaNombresClanTerna_(CFG.TERNA_TAGS.slice()); } catch (e) { nombresClan = {}; }
+
+  var detectadas = [];
+  var evaluadas = {}; // temporadas que sí se pudieron leer: solo en ellas se retiran filas «Sin revisar»
+  [temporada, temporada - 1].forEach(function (t) {
+    if (t < 1) return;
+    var ctxT = _clonarCtxParaTemporada(ctxReal, t);
+    var mapa = _getDatosGuerraParaControl(ctxT, ctxReal.temporada);
+    var filas = _getFilasGuerraTemporadaParaControl_(ctxT, ctxReal.temporada);
+    if (!filas || !filas.length || !mapa || !Object.keys(mapa).length) return;
+    evaluadas[String(t)] = true;
+    var info = _juInfoPorTagYDia_(filas, t);
+    var hasta = (t === temporada) ? Number(ctxReal.periodIndex) : 35; // el día en curso aún no es falta
+    var faltas = _juDetectarFaltas_(mapa, info, hasta, function (clanTag, pIdx) {
+      return _pIdxPuedeSerDiaOpcional_(pIdx) && _clanYaCruzoMetaEnPeriodo(clanTag, pIdx, String(t), t === temporada);
+    });
+    faltas.forEach(function (f) {
+      if (!activos[f.tag] || CFG.TERNA_TAGS.indexOf(f.clanTag) < 0) return;
+      f.temporada = t;
+      detectadas.push(f);
+    });
+  });
+
+  var lock = LockService.getDocumentLock();
+  if (!lock.tryLock(30000)) { Logger.log('[Justificaciones] Hoja ocupada; se reintenta en la próxima corrida.'); return; }
+  try {
+    var actuales = _juLeerFilas_(sh);
+    var porClave = {};
+    actuales.forEach(function (r) { porClave[_juClave_(r)] = r; });
+    var vigentes = {};
+    var nuevas = 0;
+    detectadas.forEach(function (f) {
+      var fila = new Array(JU_TOTAL_COLS);
+      for (var i = 0; i < JU_TOTAL_COLS; i++) fila[i] = '';
+      fila[JU.TIPO - 1] = JU_TIPO_FALTA;
+      fila[JU.TAG - 1] = f.tag;
+      fila[JU.NOMBRE - 1] = f.nombre || (activos[f.tag] && activos[f.tag].nombre) || '';
+      fila[JU.CLAN - 1] = nombresClan[f.clanTag] || ''; // clan-por-nombre-ok: solo texto de pantalla
+      fila[JU.CLAN_TAG - 1] = f.clanTag;
+      fila[JU.TEMPORADA - 1] = f.temporada;
+      fila[JU.SEMANA - 1] = f.sIdx + 1;
+      fila[JU.DIA - 1] = JU_DIAS[f.d];
+      fila[JU.FECHA - 1] = _juFechaDelDia_(f.temporada, f.sIdx, f.d);
+      fila[JU.ATAQUES - 1] = (f.ataques === null) ? JU_SIN_REGISTRO : f.ataques;
+      fila[JU.DECISION - 1] = JU_SIN_REVISAR;
+      var clave = _juClave_(fila);
+      vigentes[clave] = true;
+      var previa = porClave[clave];
+      if (!previa) { porClave[clave] = fila; actuales.push(fila); nuevas++; return; }
+      if (!_juEstaDecidida_(previa)) previa[JU.ATAQUES - 1] = fila[JU.ATAQUES - 1];
+    });
+    var retiradas = 0;
+    var salida = actuales.filter(function (r) {
+      var sobra = String(r[JU.TIPO - 1]) === JU_TIPO_FALTA && !_juEstaDecidida_(r) && !String(r[JU.MOTIVO - 1] || '').trim() &&
+        evaluadas[String(r[JU.TEMPORADA - 1])] && activos[String(r[JU.TAG - 1]).trim()] && !vigentes[_juClave_(r)];
+      if (sobra) retiradas++;
+      return !sobra;
+    });
+    _juEscribirFilas_(sh, salida);
+    Logger.log('[Justificaciones] ' + nuevas + ' falta(s) nueva(s), ' + retiradas + ' retirada(s), ' + salida.length + ' fila(s) en la hoja.');
+  } finally {
+    lock.releaseLock();
+  }
+  respaldarJustificacionesCSV();
+}
+
+// =============================================================================
+// PARTE 2 — FUNCIONES QUE NO SE CORREN A MANO
+// =============================================================================
+
+// ----- Crear la hoja, respaldarla y restaurarla -----
+
+function _setupJustificaciones(ss) {
+  var sh = _getOrCreateSheet(ss, CFG.SHEETS.JUSTIFICACIONES);
+  sh.getRange(1, 1, 1, JU_TOTAL_COLS).setValues([JU_HEADERS]);
+  applyHeaderStyle(sh, JU_TOTAL_COLS);
+  sh.setFrozenRows(1);
+  sh.getRange(1, 1, 1, JU_TOTAL_COLS).setNotes([[
+    '«Falta»: un día de guerra sin los 4 ataques. «Sin celular»: permiso interno para no pedirle el celular (basta escribir Tipo, Tag y Decisión «Justificado»).',
+    'Tag de la cuenta. En una fila escrita a mano es obligatorio.',
+    'Nombre de la cuenta. Lo llena el sistema.',
+    'Clan de ese día (solo para leer). Lo llena el sistema.',
+    'Tag del clan de ese día. Lo llena el sistema; no lo edites.',
+    'Temporada de la falta. Con Tag, Semana y Día identifica la fila: no lo edites.',
+    'Semana de la temporada (1 a 5). No la edites.',
+    'Día de guerra (jueves a domingo). No lo edites.',
+    'Fecha de ese día. La llena el sistema.',
+    'Ataques hechos ese día. «Sin registro»: no estaba en el clan al tomar los datos de ese día.',
+    '«Justificado» vuelve opcional SOLO ese día (no se exigen sus ataques ni sus medallas). Para deshacer, pon «Sin revisar»; no borres la fila.',
+    'Texto libre. Es interno: no se muestra a los miembros.',
+    'Quién decidió: «Hoja» o el nombre del administrador de la web. Lo llena el sistema.',
+    'Cuándo se decidió. Lo llena el sistema.'
+  ].map(function (t) { return NOTA_COLUMNA_PREFIJO_ + t; })]);
+  var n = Math.max(sh.getMaxRows() - 1, 1);
+  sh.getRange(2, JU.DECISION, n, 1).setDataValidation(
+    SpreadsheetApp.newDataValidation().requireValueInList(JU_DECISIONES, true).setAllowInvalid(false).build());
+  sh.getRange(2, JU.TIPO, n, 1).setDataValidation(
+    SpreadsheetApp.newDataValidation().requireValueInList([JU_TIPO_FALTA, JU_TIPO_CELULAR], true).setAllowInvalid(false).build());
+  return sh;
+}
+
+/** Respalda la hoja en Drive. No pisa el CSV si en la hoja falta alguna fila que el CSV tiene decidida (hoja recién demolida o fila borrada). */
+function respaldarJustificacionesCSV() {
+  var sh = _getSs().getSheetByName(CFG.SHEETS.JUSTIFICACIONES);
+  if (!sh) return;
+  var filas = _juLeerFilas_(sh);
+  var enHoja = {};
+  filas.forEach(function (r) { enHoja[_juClave_(r)] = true; });
+  var perdidas = _juLeerCsv_().filter(function (r) { return _juEstaDecidida_(r) && !enHoja[_juClave_(r)]; });
+  if (perdidas.length) {
+    Logger.log('[ALERTA PROTECCIÓN] SKIP sobreescritura de ' + JU_CSV + ': en la hoja faltan ' + perdidas.length + ' fila(s) que el CSV tiene decididas. No se guardó.');
+    return;
+  }
+  var valores = [JU_HEADERS].concat(filas.map(function (r) {
+    return r.map(function (v, i) { return (v instanceof Date) ? Utilities.formatDate(v, 'America/Lima', i === JU.FECHA - 1 ? 'dd/MM/yyyy' : 'dd/MM/yyyy HH:mm') : v; });
+  }));
+  _saveCSVToDrive(JU_CSV, _encodeCSV(valores));
+  Logger.log('[Backup] ' + JU_CSV + ' sincronizado (' + filas.length + ' filas de dato).');
+}
+
+/** Paso de runAll() tras demoler: si la hoja está vacía, la rellena desde el CSV. */
+function importarJustificacionesDesdeCSV() {
+  var ss = _getSs();
+  var sh = ss.getSheetByName(CFG.SHEETS.JUSTIFICACIONES) || _setupJustificaciones(ss);
+  if (sh.getLastRow() >= 2) { Logger.log('[Justificaciones] La hoja ya tiene datos; se omite el import desde CSV.'); return; }
+  var filas = _juLeerCsv_();
+  if (!filas.length) { Logger.log('[Justificaciones] No hay ' + JU_CSV + ' para restaurar.'); return; }
+  _juEscribirFilas_(sh, filas);
+  Logger.log('[Justificaciones] Restaurada desde CSV: ' + filas.length + ' fila(s).');
+}
+
+/** Filas del CSV en el orden de columnas de JU (por encabezado), con las fechas convertidas. */
+function _juLeerCsv_() {
+  var csv = _loadCSVFromDrive(JU_CSV);
+  if (!csv) return [];
+  var p = _parseCSV(csv);
+  if (p.length < 2) return [];
+  var idx = JU_HEADERS.map(function (h) { return p[0].indexOf(h); });
+  return p.slice(1).map(function (r) {
+    var f = idx.map(function (i) { return (i >= 0 && r[i] !== undefined) ? r[i] : ''; });
+    [JU.FECHA, JU.FECHA_DECISION].forEach(function (c) {
+      var d = f[c - 1] ? _parseSpanishDate(f[c - 1]) : null;
+      if (d instanceof Date && !isNaN(d.getTime())) f[c - 1] = d;
+    });
+    return f;
+  });
+}
+
+function _juLeerFilas_(sh) {
+  if (!sh || sh.getLastRow() < 2) return [];
+  return sh.getRange(2, 1, sh.getLastRow() - 1, JU_TOTAL_COLS).getValues()
+    .filter(function (r) { return String(r[JU.TAG - 1] || '').trim() !== ''; });
+}
+
+/** Escribe todas las filas: primero las faltas (más recientes arriba) y al final los permisos de celular. */
+function _juEscribirFilas_(sh, filas) {
+  var orden = filas.slice().sort(_juComparar_);
+  if (orden.length > sh.getMaxRows() - 1) sh.insertRowsAfter(sh.getMaxRows(), orden.length - (sh.getMaxRows() - 1) + 20);
+  var previas = sh.getLastRow() - 1;
+  if (previas > 0) sh.getRange(2, 1, previas, JU_TOTAL_COLS).clearContent();
+  if (orden.length) {
+    sh.getRange(2, 1, orden.length, JU_TOTAL_COLS).setValues(orden);
+    sh.getRange(2, JU.FECHA, orden.length, 1).setNumberFormat('dd/mm/yyyy');
+    sh.getRange(2, JU.FECHA_DECISION, orden.length, 1).setNumberFormat('dd/mm/yyyy hh:mm');
+    applyBorderCenter(sh.getRange(2, 1, orden.length, JU_TOTAL_COLS));
+  }
+  _setupJustificaciones(sh.getParent()); // desplegables hasta la última fila, incluidas las recién insertadas
+  _JU_MEMO_ = null;
+}
+
+function _juComparar_(a, b) {
+  var fa = String(a[JU.TIPO - 1]) === JU_TIPO_CELULAR ? 1 : 0;
+  var fb = String(b[JU.TIPO - 1]) === JU_TIPO_CELULAR ? 1 : 0;
+  if (fa !== fb) return fa - fb;
+  return (Number(b[JU.TEMPORADA - 1]) || 0) - (Number(a[JU.TEMPORADA - 1]) || 0) ||
+    (Number(b[JU.SEMANA - 1]) || 0) - (Number(a[JU.SEMANA - 1]) || 0) ||
+    JU_DIAS.indexOf(String(b[JU.DIA - 1])) - JU_DIAS.indexOf(String(a[JU.DIA - 1])) ||
+    CFG.TERNA_TAGS.indexOf(String(a[JU.CLAN_TAG - 1])) - CFG.TERNA_TAGS.indexOf(String(b[JU.CLAN_TAG - 1])) ||
+    String(a[JU.NOMBRE - 1]).localeCompare(String(b[JU.NOMBRE - 1]));
+}
+
+// ----- Detección de faltas -----
+
+function _juClave_(r) {
+  var tag = String(r[JU.TAG - 1] || '').trim().toUpperCase();
+  if (String(r[JU.TIPO - 1]) === JU_TIPO_CELULAR) return JU_TIPO_CELULAR + '|' + tag;
+  return JU_TIPO_FALTA + '|' + tag + '|' + Number(r[JU.TEMPORADA - 1]) + '|' + Number(r[JU.SEMANA - 1]) + '|' + String(r[JU.DIA - 1]).trim();
+}
+
+function _juEstaDecidida_(r) {
+  var d = String(r[JU.DECISION - 1] || '').trim();
+  return d === JU_INCUMPLIMIENTO || d === JU_JUSTIFICADO;
+}
+
+/** { tag: { nombre, clanTag } } de las cuentas activas en un clan Terna según el Directorio. */
+function _juActivosTerna_(ss) {
+  var res = {};
+  var sh = ss.getSheetByName(CFG.SHEETS.DIRECTORIO);
+  if (!sh || sh.getLastRow() < 2) return res;
+  var data = sh.getRange(2, 1, sh.getLastRow() - 1, DIR_SHEET_COLS).getValues();
+  for (var i = 0; i < data.length; i++) {
+    var tag = String(data[i][IC.TAG - 1] || '').trim();
+    var clanTag = String(data[i][IC.CLAN_TAG - 1] || '').trim();
+    if (!tag || String(data[i][IC.ESTADO - 1]) !== 'Activo' || CFG.TERNA_TAGS.indexOf(clanTag) < 0) continue;
+    res[tag] = { nombre: String(data[i][IC.NOMBRE - 1]), clanTag: clanTag };
+  }
+  return res;
+}
+
+/** { tag: { periodIndex: { clanTag, nombre } } } desde las filas crudas de Guerra de una temporada. */
+function _juInfoPorTagYDia_(filas, temporada) {
+  var info = {};
+  var cache = {};
+  for (var i = 0; i < filas.length; i++) {
+    var f = filas[i];
+    if (String(f[GC.TEMPORADA - 1] || '') !== String(temporada)) continue;
+    var tag = String(f[GC.TAG - 1] || '').trim();
+    var pIdx = Number(f[GC.PERIOD_IDX - 1]);
+    if (!tag || !esDiaGuerraIdx(pIdx)) continue;
+    if (!info[tag]) info[tag] = {};
+    info[tag][pIdx] = { clanTag: _clanTagDeFilaGuerraControl_(f, cache), nombre: String(f[GC.NOMBRE - 1] || '') };
+  }
+  return info;
+}
+
+/**
+ * _juDetectarFaltas_(mapa, info, hasta, esOpcionalSinFila) — función pura.
+ * mapa: { tag: { sIdx: { dia_0..dia_3: { ataques, opcional, justificado, soloReconstruido } } } }. info: ver _juInfoPorTagYDia_().
+ * hasta: solo cuentan los días con periodIndex menor. esOpcionalSinFila(clanTag, pIdx): ¿era opcional para el clan un día sin fila?
+ * Falta = día no opcional con menos de 4 ataques. También el día sin fila de quien tiene filas antes y después (a lo más 4 días de guerra
+ * de distancia): salió del clan y volvió. No hay faltas en una semana con los 16 ataques hechos.
+ * Devuelve [{ tag, nombre, clanTag, sIdx, d, ataques (null = sin fila) }].
+ */
+function _juDetectarFaltas_(mapa, info, hasta, esOpcionalSinFila) {
+  var conDatos = {};
+  Object.keys(mapa).forEach(function (tag) {
+    Object.keys(mapa[tag]).forEach(function (s) {
+      for (var d = 0; d < 4; d++) {
+        var dd = mapa[tag][s]['dia_' + d];
+        if (dd && !dd.sinFila) conDatos[Number(s) * 4 + d] = true;
+      }
+    });
+  });
+  var salida = [];
+  Object.keys(mapa).forEach(function (tag) {
+    var dias = {}; // índice de día de guerra (0 a 19) -> dato
+    Object.keys(mapa[tag]).forEach(function (s) {
+      for (var d = 0; d < 4; d++) {
+        var dd = mapa[tag][s]['dia_' + d];
+        if (dd && !dd.sinFila) dias[Number(s) * 4 + d] = dd;
+      }
+    });
+    for (var g = 0; g < 20; g++) {
+      var sIdx = Math.floor(g / 4), d = g % 4, pIdx = sIdx * 7 + 3 + d;
+      if (pIdx >= hasta || !conDatos[g]) continue;
+      var semana = mapa[tag][sIdx];
+      if (semana && _juAtaquesDeSemana_(semana) >= 16) continue;
+      var dia = dias[g];
+      if (dia) {
+        if (dia.opcional && !dia.justificado) continue;
+        var atq = Number(dia.ataques) || 0;
+        if (atq >= 4 || (dia.soloReconstruido && atq === 0)) continue;
+        var inf = info[tag] && info[tag][pIdx];
+        if (!inf) continue;
+        salida.push({ tag: tag, nombre: inf.nombre, clanTag: inf.clanTag, sIdx: sIdx, d: d, ataques: atq });
+      } else {
+        var antes = null, despues = false;
+        for (var k = 1; k <= 4; k++) {
+          if (antes === null && dias[g - k]) antes = g - k;
+          if (dias[g + k]) despues = true;
+        }
+        if (antes === null || !despues) continue;
+        var infA = info[tag] && info[tag][Math.floor(antes / 4) * 7 + 3 + (antes % 4)];
+        if (!infA || esOpcionalSinFila(infA.clanTag, pIdx)) continue;
+        salida.push({ tag: tag, nombre: infA.nombre, clanTag: infA.clanTag, sIdx: sIdx, d: d, ataques: null });
+      }
+    }
+  });
+  return salida;
+}
+
+/** Ataques de una semana: el mayor contador acumulado visto o, si no hay, la suma de los días. */
+function _juAtaquesDeSemana_(semana) {
+  var acum = 0, suma = 0;
+  for (var d = 0; d < 4; d++) {
+    var dd = semana['dia_' + d];
+    if (!dd) continue;
+    suma += Number(dd.ataques) || 0;
+    acum = Math.max(acum, Number(dd.ataquesAcum) || 0);
+  }
+  return Math.max(acum, suma);
+}
+
+function _juFechaDelDia_(temporada, sIdx, d) {
+  try {
+    var r = _getRangoFechasSemana(temporada, sIdx);
+    if (!r) return '';
+    var f = new Date(r.inicio.getTime());
+    f.setDate(f.getDate() + 3 + d);
+    return f;
+  } catch (e) {
+    return '';
+  }
+}
+
+// ----- Efecto de un día justificado y permiso de «no dejar celular» -----
+
+/** { dias: { temporada: { tag: [ { sIdx, d, clanTag } ] } }, sinCelular: { TAG: true } }. Ante cualquier error devuelve vacío. */
+function _juDecisiones_() {
+  if (_JU_MEMO_) return _JU_MEMO_;
+  var res = { dias: {}, sinCelular: {} };
+  try {
+    var sh = _getSs().getSheetByName(CFG.SHEETS.JUSTIFICACIONES);
+    var filas = (sh && sh.getLastRow() >= 2) ? _juLeerFilas_(sh) : _juLeerCsv_();
+    res = _juIndexarDecisiones_(filas);
+  } catch (e) {
+    Logger.log('[Justificaciones] No se pudieron leer las decisiones: ' + e.message);
+  }
+  _JU_MEMO_ = res;
+  return res;
+}
+
+/** Función pura: índice de las filas «Justificado». */
+function _juIndexarDecisiones_(filas) {
+  var res = { dias: {}, sinCelular: {} };
+  filas.forEach(function (r) {
+    if (String(r[JU.DECISION - 1] || '').trim() !== JU_JUSTIFICADO) return;
+    var tag = String(r[JU.TAG - 1] || '').trim().toUpperCase();
+    if (!tag) return;
+    if (String(r[JU.TIPO - 1]) === JU_TIPO_CELULAR) { res.sinCelular[tag] = true; return; }
+    var t = String(Number(r[JU.TEMPORADA - 1]));
+    var sIdx = Number(r[JU.SEMANA - 1]) - 1;
+    var d = JU_DIAS.indexOf(String(r[JU.DIA - 1] || '').trim());
+    if (!(sIdx >= 0) || d < 0) return;
+    if (!res.dias[t]) res.dias[t] = {};
+    if (!res.dias[t][tag]) res.dias[t][tag] = [];
+    res.dias[t][tag].push({ sIdx: sIdx, d: d, clanTag: String(r[JU.CLAN_TAG - 1] || '').trim().toUpperCase() });
+  });
+  return res;
+}
+
+/**
+ * _juAplicarJustificados_(mapa, temporada, clanTag) — marca como opcional SOLO cada día justificado del mapa de guerra.
+ * Un día sin fila se agrega en cero (marcado «sinFila») si el jugador tiene datos esa semana. clanTag (opcional): el mapa es de un solo clan.
+ */
+function _juAplicarJustificados_(mapa, temporada, clanTag) {
+  var deTemporada = _juDecisiones_().dias[String(Number(temporada))];
+  if (!deTemporada) return mapa;
+  Object.keys(mapa).forEach(function (tag) {
+    (deTemporada[String(tag).toUpperCase()] || []).forEach(function (j) {
+      var semana = mapa[tag][j.sIdx];
+      if (!semana) return;
+      var clave = 'dia_' + j.d;
+      if (!semana[clave]) {
+        if (clanTag && j.clanTag !== String(clanTag).toUpperCase()) return;
+        semana[clave] = { ataques: 0, ataquesAcum: 0, fameAcum: 0, barcos: 0, puntaje: 0, sinFila: true };
+      }
+      semana[clave].opcional = true;
+      semana[clave].justificado = true;
+    });
+  });
+  return mapa;
+}
+
+/** true si ese día de guerra de la cuenta está «Justificado». El tag puede venir con o sin '#'. */
+function _juEsJustificado_(tag, temporada, pIdx) {
+  var t = '#' + String(tag || '').replace(/#/g, '').trim().toUpperCase();
+  var lista = (_juDecisiones_().dias[String(Number(temporada))] || {})[t] || [];
+  var sIdx = Math.floor(Number(pIdx) / 7), d = (Number(pIdx) % 7) - 3;
+  return lista.some(function (j) { return j.sIdx === sIdx && j.d === d; });
+}
+
+/** true si la cuenta tiene el permiso interno de no dejar celular. */
+function _juNoPedirCelular_(tag) {
+  return !!_juDecisiones_().sinCelular[String(tag || '').trim().toUpperCase()];
+}
+
+// ----- Decisiones (edición en la hoja y desde la web) -----
+
+/** La llama onEditTrigger(): sella quién y cuándo, completa las filas escritas a mano y respalda. */
+function _juAlEditarHoja_(sh, range) {
+  var col1 = range.getColumn(), col2 = col1 + range.getNumColumns() - 1;
+  if (col1 > JU.MOTIVO) return;
+  var desde = Math.max(2, range.getRow()), hasta = range.getRow() + range.getNumRows() - 1;
+  if (hasta < desde) return;
+  var filas = sh.getRange(desde, 1, hasta - desde + 1, JU_TOTAL_COLS).getValues();
+  var activos = null;
+  for (var i = 0; i < filas.length; i++) {
+    var r = filas[i];
+    var tag = String(r[JU.TAG - 1] || '').trim().toUpperCase();
+    if (!tag) continue;
+    if (tag.charAt(0) !== '#') tag = '#' + tag;
+    if (tag !== r[JU.TAG - 1]) sh.getRange(desde + i, JU.TAG).setValue(tag);
+    if (!String(r[JU.NOMBRE - 1] || '').trim()) {
+      activos = activos || _juActivosTerna_(sh.getParent());
+      if (activos[tag]) sh.getRange(desde + i, JU.NOMBRE, 1, 3).setValues([[activos[tag].nombre, _juNombreClan_(activos[tag].clanTag), activos[tag].clanTag]]);
+    }
+    if (col2 >= JU.DECISION) sh.getRange(desde + i, JU.DECIDIDO_POR, 1, 2).setValues([['Hoja', new Date()]]);
+  }
+  _JU_MEMO_ = null;
+  respaldarJustificacionesCSV();
+}
+
+function _juNombreClan_(clanTag) {
+  try { return _mapaNombresClanTerna_(CFG.TERNA_TAGS.slice())[clanTag] || ''; } catch (e) { return ''; }
+}
+
+// ----- Panel web (lectura y escritura) -----
+
+/** { admin } si la sesión es válida y tiene la función; si no, { ok:false, error }. */
+function _juAdminAutorizado_(token) {
+  var sinSesion = { ok: false, error: 'Sesión inválida o vencida. Vuelve a iniciar sesión.' };
+  if (!_webAuthValidar(token)) return sinSesion;
+  var admin = _webAuthObtenerAdmin(token);
+  if (!admin) return sinSesion;
+  var fresco = _webBuscarAdminPorCelular(admin.celular);
+  if (!fresco || !_webAdminTieneFuncion(fresco.funciones, WEB_FUNCION_JUSTIFICACIONES)) {
+    return { ok: false, error: 'No tienes permiso para otorgar permisos o justificaciones.' };
+  }
+  return { admin: fresco };
+}
+
+/**
+ * _webAdminFaltas(token, params) — params.temporada (opcional; por defecto la más reciente con faltas).
+ * Devuelve { ok, temporada, temporadas, clanes: [{ tag, nombre }], faltas: [...], miembros: [{ tag, nombre, clanTag, sinCelular, motivo }] }.
+ * Solo cuentas activas en un clan Terna.
+ */
+function _webAdminFaltas(token, params) {
+  var aut = _juAdminAutorizado_(token);
+  if (!aut.admin) return aut;
+  var ss = _getSs();
+  var filas = _juLeerFilas_(ss.getSheetByName(CFG.SHEETS.JUSTIFICACIONES));
+  var activos = _juActivosTerna_(ss);
+  var temporadas = {};
+  filas.forEach(function (r) { if (String(r[JU.TIPO - 1]) === JU_TIPO_FALTA) temporadas[Number(r[JU.TEMPORADA - 1])] = true; });
+  var lista = Object.keys(temporadas).map(Number).sort(function (a, b) { return b - a; });
+  var temporada = Number(params && params.temporada) || lista[0] || 0;
+  var permisos = {};
+  var faltas = [];
+  filas.forEach(function (r) {
+    var tag = String(r[JU.TAG - 1]).trim();
+    if (String(r[JU.TIPO - 1]) === JU_TIPO_CELULAR) {
+      if (String(r[JU.DECISION - 1]) === JU_JUSTIFICADO) permisos[tag] = String(r[JU.MOTIVO - 1] || '');
+      return;
+    }
+    if (Number(r[JU.TEMPORADA - 1]) !== temporada || !activos[tag]) return;
+    var fecha = r[JU.FECHA - 1];
+    faltas.push({
+      tag: tag, nombre: String(r[JU.NOMBRE - 1]), clanTag: String(r[JU.CLAN_TAG - 1]), temporada: temporada,
+      semana: Number(r[JU.SEMANA - 1]), dia: String(r[JU.DIA - 1]),
+      fecha: (fecha instanceof Date) ? Utilities.formatDate(fecha, 'America/Lima', 'dd/MM/yyyy') : String(fecha || ''),
+      ataques: r[JU.ATAQUES - 1] === JU_SIN_REGISTRO ? null : Number(r[JU.ATAQUES - 1]),
+      decision: String(r[JU.DECISION - 1] || JU_SIN_REVISAR), motivo: String(r[JU.MOTIVO - 1] || ''),
+      decididoPor: String(r[JU.DECIDIDO_POR - 1] || '')
+    });
+  });
+  var nombresClan = {};
+  try { nombresClan = _mapaNombresClanTerna_(CFG.TERNA_TAGS.slice()); } catch (e) { nombresClan = {}; }
+  return {
+    ok: true, temporada: temporada, temporadas: lista,
+    clanes: CFG.TERNA_TAGS.map(function (t) { return { tag: t, nombre: nombresClan[t] || t }; }),
+    faltas: faltas,
+    miembros: Object.keys(activos).map(function (t) {
+      return { tag: t, nombre: activos[t].nombre, clanTag: activos[t].clanTag, sinCelular: permisos.hasOwnProperty(t), motivo: permisos[t] || '' };
+    })
+  };
+}
+
+/**
+ * _webAdminFaltasDecidir(token, datos)
+ * Faltas: datos = { items: [{ tag, temporada, semana, dia }], decision, motivo }.
+ * Celular: datos = { tag, sinCelular: true|false, motivo }.
+ */
+function _webAdminFaltasDecidir(token, datos) {
+  var aut = _juAdminAutorizado_(token);
+  if (!aut.admin) return aut;
+  var autor = String(aut.admin.nombre || aut.admin.id || 'Web');
+  var motivo = String((datos && datos.motivo) || '').trim().replace(/\s+/g, ' ');
+  if (motivo.length > 200) return { ok: false, error: 'El motivo es muy largo (máximo 200 caracteres).' };
+  if (/^[=+\-@]/.test(motivo)) motivo = "'" + motivo; // que Sheets no lo tome como fórmula
+  var esCelular = !!datos && typeof datos.sinCelular === 'boolean';
+  if (!esCelular && (!datos || !Array.isArray(datos.items) || !datos.items.length || datos.items.length > 100 || JU_DECISIONES.indexOf(datos.decision) < 0)) {
+    return { ok: false, error: 'Faltan datos de la decisión.' };
+  }
+
+  var ss = _getSs();
+  var lock = LockService.getDocumentLock();
+  if (!lock.tryLock(20000)) return { ok: false, error: 'La hoja está ocupada. Intenta de nuevo en unos segundos.' };
+  var cambiadas = 0;
+  try {
+    var sh = ss.getSheetByName(CFG.SHEETS.JUSTIFICACIONES) || _setupJustificaciones(ss);
+    var n = sh.getLastRow() - 1;
+    var filas = n > 0 ? sh.getRange(2, 1, n, JU_TOTAL_COLS).getValues() : [];
+    var porClave = {};
+    filas.forEach(function (r, i) { porClave[_juClave_(r)] = i + 2; });
+    var sellar = function (fila, decision) {
+      sh.getRange(fila, JU.DECISION, 1, 4).setValues([[decision, motivo, autor, new Date()]]);
+      cambiadas++;
+    };
+    if (esCelular) {
+      var tag = '#' + String(datos.tag || '').replace(/#/g, '').trim().toUpperCase();
+      var activos = _juActivosTerna_(ss);
+      var fila = porClave[JU_TIPO_CELULAR + '|' + tag];
+      if (!fila) {
+        if (!activos[tag]) return { ok: false, error: 'No encontré a ese miembro activo.' };
+        if (datos.sinCelular) {
+          sh.appendRow([JU_TIPO_CELULAR, tag, activos[tag].nombre, _juNombreClan_(activos[tag].clanTag), activos[tag].clanTag, '', '', '', '', '', JU_JUSTIFICADO, motivo, autor, new Date()]);
+          cambiadas++;
+        }
+      } else {
+        sellar(fila, datos.sinCelular ? JU_JUSTIFICADO : JU_SIN_REVISAR);
+      }
+    } else {
+      datos.items.forEach(function (it) {
+        var clave = JU_TIPO_FALTA + '|' + String(it.tag || '').trim().toUpperCase() + '|' + Number(it.temporada) + '|' + Number(it.semana) + '|' + String(it.dia || '').trim();
+        if (porClave[clave]) sellar(porClave[clave], datos.decision);
+      });
+      if (!cambiadas) return { ok: false, error: 'Esa falta ya no está en la hoja. Actualiza la lista.' };
+    }
+    SpreadsheetApp.flush();
+  } finally {
+    lock.releaseLock();
+  }
+  _JU_MEMO_ = null;
+  respaldarJustificacionesCSV();
+  return { ok: true, cambiadas: cambiadas };
 }
 
 
