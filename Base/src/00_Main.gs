@@ -572,6 +572,34 @@ var NOMBRES_PASOS_RUNSYNCCSV = [
   'Hoja Battlelogs: actualizar (se omite si falta 07_Battlelogs_Hoja.gs) → hoja Battlelogs al día',
 ];
 
+// §PF697 (8-dic-2026, pedido de la usuaria): cadena corta para dejar al día Historial_I/S e Historial_A/D sin correr runUpdate(). Sin /players.
+var PASOS_RUNHISTORIALES = [
+  function () {
+    forzarRosterFrescoAhora();
+    capturarApiClanes_(CFG.CLANES_PROGRESO_MAX_EDAD_MS, 'runHistoriales paso 0');
+  },
+  function () {
+    if (typeof CACHE_CLAN_DATA === 'undefined' || CACHE_CLAN_DATA === null) capturarApiClanes_(CFG.CLANES_PROGRESO_MAX_EDAD_MS, 'runHistoriales paso 1');
+    // updateDirectorioSheet() solo anota el fallo y vuelve; aquí se corta para no registrar historiales con datos viejos.
+    CFG.TERNA_TAGS.forEach(function (tag) { if (!_getClanCache(tag)) throw new Error('La API no devolvió el clan ' + tag + '; no se registró ningún historial. Vuelve a correr runHistoriales().'); });
+    updateDirectorioSheet();
+  },
+  function () {
+    var ss = _getSs();
+    var dirData = _leerDirectorioFisicoComoDC(ss);
+    _updateHistorial(ss, dirData);
+    updateAscensosSheet(ss, dirData); // después de _updateHistorial(), igual que en updateVistasDerivadas()
+  },
+  // Va después de los historiales: Historial_I/S compara contra este CSV, así que guardarlo antes perdería las entradas y salidas.
+  function () { syncDirectorioCSV(); }
+];
+var NOMBRES_PASOS_RUNHISTORIALES = [
+  'Clanes: pedir a la API los miembros actuales → datos de clanes cargados',
+  'Hoja Directorio: actualizar → rangos y clanes al día',
+  'Historial_I/S e Historial_A/D: registrar entradas, salidas y cambios de rango → historiales al día',
+  'Backup CSV Directorio: sincronizar → CSV en Drive al día'
+];
+
 // ----- Funciones manuales / punto de entrada -----
 
 // Define todas las funciones ejecutables por el usuario o por triggers automáticos. [→ Contexto_Base_Web.md §B075]
@@ -607,7 +635,7 @@ function cancelarEjecucion() {
   try {
     var horaCancelar = String(Date.now());
     var propsCancelar = PropertiesService.getScriptProperties();
-    ['RUNALL', 'RUNUPDATE', 'RUNGUERRARAPIDO', 'RUNGUERRA', 'RUNSORTEOS', 'RUNSYNCCSV', 'CORRGUERRA'].forEach(function(idCadena) { propsCancelar.setProperty(idCadena + '_CANCELADA_TS', horaCancelar); }); // PF354 (4-nov-2026, decidido por la usuaria): RUNSORTEOS y RUNSYNCCSV también se cancelan. [→ Contexto_Base_Web.md §PF354]
+    ['RUNALL', 'RUNUPDATE', 'RUNGUERRARAPIDO', 'RUNGUERRA', 'RUNSORTEOS', 'RUNSYNCCSV', 'CORRGUERRA', 'RUNHISTORIALES'].forEach(function(idCadena) { propsCancelar.setProperty(idCadena + '_CANCELADA_TS', horaCancelar); }); // PF354 (4-nov-2026, decidido por la usuaria): RUNSORTEOS y RUNSYNCCSV también se cancelan. [→ Contexto_Base_Web.md §PF354]
   } catch (eMarcaCancelar) {
     Logger.log('[Cancelar] AVISO: no se pudo dejar la marca de cancelación (' + eMarcaCancelar.message + '). Si hay una tanda corriendo, puede volver a programar su continuación.');
   }
@@ -615,6 +643,7 @@ function cancelarEjecucion() {
   _borrarTriggersDeContinuacion('_continuarRunUpdate');
   // FIX (22-ago-2026): runGuerraRapido() ahora también usa el motor de [→ Contexto_Base_Web.md §B080]
   _borrarTriggersDeContinuacion('_continuarRunGuerraRapido');
+  _borrarTriggersDeContinuacion('_continuarRunHistoriales'); // §PF697
   _borrarTriggersDeContinuacion('_continuarRunGuerraCadena'); _borrarTriggersDeContinuacion('_continuarRunSorteos'); _borrarTriggersDeContinuacion('_continuarRunSyncCSV'); _borrarTriggersDeContinuacion('_continuarAplicarCorreccionGuerraATodas'); _borrarTriggersDeContinuacion('_continuarGenerarManualesProgramado'); // PF311 parte B; PF354 (dos de ellas); PF358; §PF613 (manuales)
 
   var props = PropertiesService.getScriptProperties();
@@ -627,6 +656,7 @@ function cancelarEjecucion() {
   props.deleteProperty('RUNUPDATE_PASO');
   props.deleteProperty('RUNALL_REINTENTO');
   props.deleteProperty('RUNUPDATE_REINTENTO');
+  ['RUNHISTORIALES_PASO', 'RUNHISTORIALES_REINTENTO'].forEach(function(k) { props.deleteProperty(k); }); // §PF697
   props.deleteProperty('RUNGUERRARAPIDO_PASO');
   props.deleteProperty('RUNGUERRARAPIDO_REINTENTO'); ['RUNSORTEOS_PASO', 'RUNSORTEOS_REINTENTO', 'RUNSYNCCSV_PASO', 'RUNSYNCCSV_REINTENTO'].forEach(function(k) { props.deleteProperty(k); }); // PF354
   ['CORRGUERRA_PASO', 'CORRGUERRA_PASO_NOMBRE', 'CORRGUERRA_REINTENTO', 'CORRGUERRA_TANDAS_PASO', 'CORRGUERRA_PROGRESO_PASO', 'CORRGUERRA_ESTADO'].forEach(function(k) { props.deleteProperty(k); }); // PF358: cadena de aplicarCorreccionGuerraATodasLasTemporadas()
@@ -1257,6 +1287,40 @@ function runDirectorio() {
   exportarBackupCelulares();
   _revisarCsvAlSalir_(t0); // PF291
   Logger.log('=== Actualización Directorio FIN ===');
+}
+
+/**
+ * runHistoriales() - A MANO. Actualiza el Directorio e Historial_I/S e Historial_A/D, por tandas y sin /players. Para tener registros frescos antes de las propuestas de cambio de rango. [→ Contexto_Base_Web.md §PF697]
+ */
+function runHistoriales() {
+  if (!_adquirirLockEjecucion('runHistoriales')) return;
+  PropertiesService.getScriptProperties().setProperty('RUNHISTORIALES_PASO', '0');
+  _continuarRunHistoriales();
+}
+
+/**
+ * _continuarRunHistoriales() - punto de entrada de runHistoriales() y de su continuación automática.
+ */
+function _continuarRunHistoriales() {
+  var props = PropertiesService.getScriptProperties();
+  var paso = parseInt(props.getProperty('RUNHISTORIALES_PASO') || '0', 10);
+  Logger.log(paso === 0 ? '=== Historiales INICIO ===' : '=== Historiales CONTINÚA desde el paso ' + (paso + 1) + '/' + PASOS_RUNHISTORIALES.length + ' ===');
+  SUPRIMIR_PLAYERS_TEMPORAL = true; // en memoria: se pone en cada tanda
+  try {
+    var completo = _ejecutarPorTandas('RUNHISTORIALES', PASOS_RUNHISTORIALES, CFG.RUNGUERRARAPIDO_PRESUPUESTO_MS, '_continuarRunHistoriales', NOMBRES_PASOS_RUNHISTORIALES);
+    SUPRIMIR_PLAYERS_TEMPORAL = false;
+    if (completo) {
+      _liberarLockEjecucion();
+      Logger.log('=== Historiales FIN ===');
+    }
+  } catch (e) {
+    SUPRIMIR_PLAYERS_TEMPORAL = false;
+    props.deleteProperty('RUNHISTORIALES_PASO');
+    _borrarTriggersDeContinuacion('_continuarRunHistoriales');
+    _liberarLockEjecucion();
+    Logger.log('[runHistoriales] ERROR: ' + e.message + ' — lock liberado.');
+    throw e;
+  }
 }
 
 /**
