@@ -36,7 +36,7 @@ AVISO PARA CUALQUIER IA O PERSONA QUE EDITE ESTE PROYECTO:
    y es más difícil de manejar en archivos largos.
 */
 
-/* CÓDIGO CONSOLIDADO GENERADO EL 08/12/2026 03:23:49 */
+/* CÓDIGO CONSOLIDADO GENERADO EL 08/12/2026 04:48:34 */
 
 
 
@@ -6111,7 +6111,7 @@ function _definicionNotasColumnas_() {
     { col: 15, enc: 'Ataques pendientes',
       texto: 'Vale «Si» (sin tilde) solo en día de guerra y solo en la fila activa del jugador, cuando tiene menos de 4 ataques hoy (se toma el mayor entre la API y la hoja Guerra). En las demás filas y fuera de los días de guerra queda vacía.' },
     { col: 16, enc: 'Ascenso',
-      texto: '«Sí» o «No» según los requisitos de Ascenso de Cambio de rango (en un Colíder, «Sí» es subir de clan o ser elegible para administración), sobre la temporada que muestra la hoja: con la corrida de esa temporada de CR_Lista o, si no tiene, con los criterios de la corrida vigente. Usa el mismo filtro de presencia de Cambio de rango: no cuentan las semanas reconstruidas sin actividad, anteriores al ingreso o de cuando no estaba en Terna, y el promedio se divide solo entre las semanas contadas. Queda vacía en el Líder, si no tiene ninguna semana contada y mientras la corrida tenga semanas sin terminar, salvo el domingo de coliseo para quien ya hizo sus 4 ataques. Se repite igual en todas las filas del jugador.' },
+      texto: '«Sí» o «No» según los requisitos de Ascenso de Cambio de rango (en un Colíder, «Sí» es subir de clan o ser elegible para administración), sobre la temporada que muestra la hoja: con la corrida de esa temporada de CR_Lista o, si no tiene, con los criterios de la corrida vigente. Usa el mismo filtro de presencia de Cambio de rango: no cuentan las semanas reconstruidas sin actividad, anteriores al ingreso o de cuando no estaba en Terna, y el promedio se divide solo entre las semanas contadas. Queda vacía en el Líder, si no tiene ninguna semana contada y mientras la corrida tenga semanas sin terminar, salvo el domingo de coliseo para quien ya hizo sus 4 ataques o tiene ese día «Justificado». «Ya cambió» = ya tuvo un cambio de rango en esa corrida y, como en Cambio de rango, no se lo vuelve a evaluar. Se repite igual en todas las filas del jugador.' },
     { col: CONTROL_COL_CLAN_TAG, enc: 'Clan_Tag',
       texto: 'Tag del clan de esa fila. El clan se identifica por este Tag, no por el nombre.' },
     { col: CONTROL_COL_ESTADO, enc: 'Estado',
@@ -45900,7 +45900,16 @@ function _esDomingoDeColiseoCtx_(ctx) {
 function _semanaCuentaParaCR_(sem, semData, ctx) {
   if (_semanaTerminadaParaCR_(sem, ctx)) return true;
   if (Number(sem) !== Number(ctx.sectionIndex) || !_esDomingoDeColiseoCtx_(ctx)) return false;
-  return !!(semData && semData.dia_3 && Number(semData.dia_3.ataques) >= 4);
+  return _domingoYaResueltoCR_(semData);
+}
+
+/**
+ * _domingoYaResueltoCR_(semData) -- §PF696.
+ * true si lo que pase hoy domingo ya no puede cambiar el resultado de la cuenta: hizo sus 4 ataques o ese día está «Justificado» (PF700: no se le exige ni se le cuenta).
+ */
+function _domingoYaResueltoCR_(semData) {
+  var dom = semData ? semData.dia_3 : null;
+  return !!(dom && (dom.justificado === true || Number(dom.ataques) >= 4));
 }
 
 /**
@@ -46390,7 +46399,7 @@ function updateControlSheet(ctxOverride) {
   }
 
   // FIX (20-ago-2026, pedido usuario — "no se está aplicando bien el [→ Contexto_Base_Web.md §22B027]
-  var necesitaRebuildFormato = _controlNecesitaRebuildFormato(ctx, fixedRows.length, sh);
+  var necesitaRebuildFormato = _controlNecesitaRebuildFormato(ctx, fixedRows.length, sh, _maxBarcosHojas_(filaAscCR));
 
   if (necesitaRebuildFormato) {
     if (fixedRows.length > 0) {
@@ -46610,12 +46619,12 @@ function updateCalendario2() {
 /**
  * _controlNecesitaRebuildFormato(ctx, numJugadores) [→ Contexto_Base_Web.md §22B009]
  */
-function _controlNecesitaRebuildFormato(ctx, numJugadores, sh) {
+function _controlNecesitaRebuildFormato(ctx, numJugadores, sh, maxBarcos) {
   var props = PropertiesService.getScriptProperties();
   var claveFirma   = '_controlFormatoFirma';
   var claveUltimoMs = '_controlFormatoUltimoRebuildMs';
 
-  var firmaActual = numJugadores + '|' + ctx.temporada + '|' + ctx.sectionIndex;
+  var firmaActual = numJugadores + '|' + ctx.temporada + '|' + ctx.sectionIndex + '|' + maxBarcos;
   var firmaPrev   = props.getProperty(claveFirma);
   var ultimoMs    = Number(props.getProperty(claveUltimoMs)) || 0;
   var pasoElRespaldo = (Date.now() - ultimoMs) >= CONTROL_FORMATO_REBUILD_MAX_ELAPSED_MS;
@@ -47608,7 +47617,7 @@ function _ascensoPuedeAdelantarse_(pendientes, ctxReal) {
 
 /**
  * _getAscensoPorTag_(jugadores, ctxMostrado, filasCR) -- §PF694, §PF696.
- * Columna «Ascenso» de Control y Control_2: { Tag: 'Sí' | 'No' } con las reglas de Ascenso de Cambio de rango (las filas de CR_Lista, las mismas funciones que
+ * Columna «Ascenso» de Control y Control_2: { Tag: 'Sí' | 'No' | 'Ya cambió' } con las reglas de Ascenso de Cambio de rango (las filas de CR_Lista, las mismas funciones que
  * _calcularPropuestasCambioRango()). `jugadores` son filas del Directorio (forma DC).
  * §PF696: se evalúa la temporada que la hoja está mostrando (`ctxMostrado`, el de updateControlSheet() o actualizarControl2(); sin él, la real) con la corrida de esa temporada
  * (`filasCR` = _getFilasCRParaTemporada_(); si no se pasa, se busca aquí). Si esa temporada no tiene corrida, con los criterios de la vigente. Además aplica el filtro de presencia de
@@ -47646,16 +47655,20 @@ function _getAscensoPorTag_(jugadores, ctxMostrado, filasCR) {
     var porTag = _getTrofeosYAtaquesSemanalesPorTag(filaAsc.semanas, ctxReal, true, true); // §PF696: el 4.º parámetro (true) trae el detalle de semanas completas para el filtro de presencia
     var ventanasHist = _ventanasHistorialParaDescensoCR_(); // §PF696: Historial_I/S, leído una vez
 
+    // §PF696: como en Cambio de rango, a quien ya cambió de rango en la corrida no se lo evalúa. Con 'vigente-criterios' la corrida es de otra temporada y sus cambios no aplican.
+    var cambiosCR = filas.origen === 'vigente-criterios' ? {} : _leerCambiosDeCorridaCR_(filaAsc.idFila);
+
     for (var i = 0; i < jugadores.length; i++) {
       var jug = jugadores[i];
       var tag = String(jug[DC.TAG - 1] || '').trim();
+      if (tag && cambiosCR[cleanTag(tag)]) { resultado[tag] = 'Ya cambió'; continue; }
       var idxClan = CFG.TERNA_TAGS.indexOf(String(jug[DC.CLAN_TAG - 1] || '').trim()); // porClan sigue el orden de CFG.TERNA_TAGS
       var rolKey = String(jug[DC.RANGO - 1] || '').trim().toLowerCase().replace('í', 'i');
       if (!tag || idxClan < 0 || (rolKey !== 'miembro' && rolKey !== 'veterano' && rolKey !== 'colider')) continue;
 
       if (adelanto) {
         var semHoy = guerraHoy[tag] ? guerraHoy[tag][ctxReal.sectionIndex] : null;
-        if (!semHoy || !semHoy.dia_3 || !(Number(semHoy.dia_3.ataques) >= 4)) continue; // todavía puede cambiar
+        if (!_domingoYaResueltoCR_(semHoy)) continue; // todavía puede cambiar
       }
 
       // §PF696: filtro de presencia de Cambio de rango. Sin ninguna semana contada (no estaba, o es nuevo) no se evalúa.
@@ -47739,6 +47752,7 @@ function _buildMinGSwitchFormula(colClanL, temporada) {
 }
 
 function _aplicarFmtCondicionalControl(sh, numJugadores, temporada) {
+  var maxBarcos = _maxBarcosHojas_(temporada ? _getFilasCRParaTemporada_(temporada).filaAsc : _filaAscensoVigenteCR_()); // §PF696
   if (numJugadores === 0) return;
 
   // FIX (03-ago-2026): 17->16 / 18->17 / col 7->6 / col 17->16 (se sacó "Jugador").
@@ -47781,7 +47795,7 @@ function _aplicarFmtCondicionalControl(sh, numJugadores, temporada) {
       var gridCol = COL_INICIO_GRID + 79 + sem * 5 + d;
       var rango   = sh.getRange(4, gridCol, numJugadores, 1);
       var colL    = colLetter(gridCol);
-      rules.push(SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied('=AND($' + colL + '4<>"", $' + colL + '4>0)').setBackground(CFG.COLORES.BARCO_POS).setRanges([rango]).build());
+      if (maxBarcos !== null) rules.push(SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied('=AND($' + colL + '4<>"", $' + colL + '4>' + maxBarcos + ')').setBackground(CFG.COLORES.BARCO_POS).setRanges([rango]).build());
       rules.push(SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied('=AND($' + colL + '4<>"", $' + colL + '4=0)').setBackground(CFG.COLORES.BARCO_CERO_BG).setRanges([rango]).build());
     }
   }
@@ -47791,8 +47805,10 @@ function _aplicarFmtCondicionalControl(sh, numJugadores, temporada) {
     var colBarcoTotal  = COL_INICIO_GRID + 79 + sem * 5 + 4;
     var rangoBarcoTotal = sh.getRange(4, colBarcoTotal, numJugadores, 1);
     var letrBarcoTotal  = colLetter(colBarcoTotal);
-    rules = rules.concat(_reglasCondFmtBarcosTotalSemana(rangoBarcoTotal, letrBarcoTotal));
+    rules = rules.concat(_reglasCondFmtBarcosTotalSemana(rangoBarcoTotal, letrBarcoTotal, maxBarcos));
   }
+  var colBarTemp = COL_INICIO_GRID + CONTROL_OFF_.BAR_TOTAL;
+  rules = rules.concat(_reglasCondFmtBarcosTotalSemana(sh.getRange(4, colBarTemp, numJugadores, 1), colLetter(colBarTemp), maxBarcos));
 
   for (var sem = 0; sem < 5; sem++) {
     // --- PUNTAJE DIARIO (J, V, S, D) ---
@@ -48014,12 +48030,23 @@ function _reglaCondFmtPuntajePct(rangoPct, letr) {
   ];
 }
 
-// Corresponde a la 5ta columna (total semanal) de cada bloque de Barcos en Control.
-function _reglasCondFmtBarcosTotalSemana(rangoBarco, letr) {
-  return [
-    SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied('=AND($' + letr + '4<>"", $' + letr + '4=0)').setBackground(CFG.COLORES.BARCO_TOTAL_GRIS_BG).setRanges([rangoBarco]).build(),
-    SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied('=AND($' + letr + '4<>"", $' + letr + '4<>0)').setBackground(CFG.COLORES.BARCO_TOTAL_ROJO_BG).setRanges([rangoBarco]).build()
+/**
+ * _maxBarcosHojas_(filaAsc) -- §PF696. Máximo de barcos con el que Control y Control_2 pintan de rojo, el mismo de Cambio de rango: el de la corrida; null si la corrida no pone tope (nada en rojo); 0 sin corrida (cualquier barco, como antes).
+ */
+function _maxBarcosHojas_(filaAsc) {
+  if (!filaAsc) return 0;
+  return filaAsc.barcos && filaAsc.barcos.activo ? Number(filaAsc.barcos.qty) || 0 : null;
+}
+
+// Corresponde a la 5ta columna (total semanal) de cada bloque de Barcos en Control y al total de la temporada.
+function _reglasCondFmtBarcosTotalSemana(rangoBarco, letr, maxBarcos) {
+  var reglas = [
+    SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied('=AND($' + letr + '4<>"", $' + letr + '4=0)').setBackground(CFG.COLORES.BARCO_TOTAL_GRIS_BG).setRanges([rangoBarco]).build()
   ];
+  if (maxBarcos !== null) {
+    reglas.push(SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied('=AND($' + letr + '4<>"", $' + letr + '4>' + maxBarcos + ')').setBackground(CFG.COLORES.BARCO_TOTAL_ROJO_BG).setRanges([rangoBarco]).build());
+  }
+  return reglas;
 }
 
 // Corresponde a la 5ta columna (total semanal) de cada bloque de Puntaje en Control. [→ Contexto_Base_Web.md §22B084]
@@ -48456,6 +48483,7 @@ function generarBackupGuerraSemanalCSV() {
  * _aplicarFmtCondicionalControl2(sh, numJugadores) [→ Contexto_Base_Web.md §23B021]
  */
 function _aplicarFmtCondicionalControl2(sh, numJugadores, temporada) {
+  var maxBarcos = _maxBarcosHojas_(temporada ? _getFilasCRParaTemporada_(temporada).filaAsc : _filaAscensoVigenteCR_()); // §PF696
   if (numJugadores === 0) return;
 
   var rangoFijo = sh.getRange(4, 1, numJugadores, CC2_TOTAL_FIJAS);
@@ -48484,8 +48512,10 @@ function _aplicarFmtCondicionalControl2(sh, numJugadores, temporada) {
     // Barcos: ídem, equivalente a la 5ta columna de Barcos en Control.
     var colBar   = COL_INICIO_GRID2 + OFF2.BAR + sem;
     var rangoBar = sh.getRange(4, colBar, numJugadores, 1);
-    rules = rules.concat(_reglasCondFmtBarcosTotalSemana(rangoBar, colLetter(colBar)));
+    rules = rules.concat(_reglasCondFmtBarcosTotalSemana(rangoBar, colLetter(colBar), maxBarcos));
   }
+  var colBarTemp = COL_INICIO_GRID2 + OFF2.BAR_TOTAL;
+  rules = rules.concat(_reglasCondFmtBarcosTotalSemana(sh.getRange(4, colBarTemp, numJugadores, 1), colLetter(colBarTemp), maxBarcos));
 
   // "%" de Puntaje (Prom / Min_G) — equivalente al mismo agregado en Control.
   var colPunPct   = COL_INICIO_GRID2 + OFF2.PUN_PCT;
@@ -55249,7 +55279,7 @@ function _calcularPropuestasCambioRango(idAscenso, idDescenso) {
   var guerraHoyCR = adelantoAsc ? _getDatosGuerraParaControl(ctxReal, ctxReal.temporada) : null;
   function yaHizoLos4DelDomingoCR(tag) {
     var semHoy = (guerraHoyCR && guerraHoyCR[tag]) ? guerraHoyCR[tag][ctxReal.sectionIndex] : null;
-    return !!(semHoy && semHoy.dia_3 && Number(semHoy.dia_3.ataques) >= 4);
+    return _domingoYaResueltoCR_(semHoy);
   }
 
   // FIX (16-sep-2026, pedido del usuario -- requisito "Miembro activo"): un [→ Contexto_Base_Web.md §26B069]
