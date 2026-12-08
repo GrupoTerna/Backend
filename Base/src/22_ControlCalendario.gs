@@ -589,6 +589,37 @@ function mostrarTemporadaEnControl() {
   } catch (e) {
     Logger.log('[Control-Mostrar] actualizarControl2() falló: ' + e.message);
   }
+  return ok;
+}
+
+/**
+ * _redibujarPorEdicionMostrarT_(ss) [→ Contexto_Base_Web.md §PF688]
+ * Lo llama onEditTrigger() al editar Extra!Mostrar_T. Toma el candado de ejecución para no cruzarse con las cadenas ni con otra edición y,
+ * si la celda cambió mientras dibujaba, redibuja una vez más (solo si queda tiempo).
+ */
+function _redibujarPorEdicionMostrarT_(ss) {
+  var celda = ss.getSheetByName(CFG.SHEETS.EXTRA).getRange(2, 7);
+  var temporada = Number(celda.getValue());
+  if (!temporada) return;
+
+  if (!_adquirirLockEjecucion('mostrarTemporadaEnControl')) {
+    ss.toast('Hay otra ejecución en curso. Vuelve a escribir la temporada en unos minutos.', 'Mostrar_T', 15);
+    return;
+  }
+  var inicio = Date.now();
+  try {
+    for (var vuelta = 0; vuelta < 2 && temporada; vuelta++) {
+      ss.toast('Redibujando Control con la temporada ' + temporada + '. Tarda cerca de 2 minutos.', 'Mostrar_T', 30);
+      var ok = mostrarTemporadaEnControl();
+      ss.toast(ok ? 'Control redibujado con la temporada ' + temporada + '.'
+                  : 'No se pudo redibujar Control con la temporada ' + temporada + '. Revisa el registro de ejecución.', 'Mostrar_T', 15);
+      var nueva = Number(celda.getValue());
+      if (nueva === temporada || Date.now() - inicio > 150000) break;
+      temporada = nueva;
+    }
+  } finally {
+    _liberarLockEjecucion();
+  }
 }
 
 function resaltarDiaActual() {

@@ -1661,7 +1661,7 @@ function _notasColumnasClanExtra_(defs) {
     { enc: 'Ref', texto: 'Fecha de referencia desde la que se numeran las temporadas (CFG.REF_DEFAULT). La escribe updateExtraSheet().' },
     { enc: 'Primer lunes', texto: 'Primer lunes del mes efectivo de la temporada en curso. La escribe updateExtraSheet().' },
     { enc: '# Sem', texto: 'Cantidad de lunes del mes efectivo de la temporada en curso. La escribe updateExtraSheet().' },
-    { enc: 'Mostrar_T', texto: 'Temporada que muestra la hoja Control. Para ver otra temporada, escribe aquí su número y corre mostrarTemporadaEnControl(); updateExtraSheet() la devuelve a la temporada actual en su siguiente corrida. Las funciones de reparto de guerra también la usan.' },
+    { enc: 'Mostrar_T', texto: 'Temporada que muestra la hoja Control. Para ver otra temporada, escribe aquí su número: Control y Control_2 se redibujan solos (cerca de 2 minutos); updateExtraSheet() la devuelve a la temporada actual en su siguiente corrida. Las funciones de reparto de guerra también la usan.' },
     { enc: 'Mostrar_S', texto: 'Reservada para mostrar una semana concreta. Hoy el sistema no la escribe ni la lee.' },
     { enc: 'Mostrar_D', texto: 'Reservada para mostrar un día concreto. Hoy el sistema no la escribe ni la lee.' },
     { enc: 'Trofeos', texto: 'Trofeos de guerra mínimos de cada liga (de Bronce I a Legendaria III), en la fila de la liga de la columna siguiente.' + exFija },

@@ -2838,6 +2838,11 @@ function onEditTrigger(e) {
 
   if (row < 2) return;
 
+  // Extra!Mostrar_T (G2): redibuja Control y Control_2 con la temporada escrita. [→ Contexto_Base_Web.md §PF688]
+  if (shName === CFG.SHEETS.EXTRA && row === 2 && col === 7) {
+    _redibujarPorEdicionMostrarT_(e.source);
+  }
+
   // FIX (05-ago-2026): estas 3 comparaciones usaban DC.COMENTARIO (55), [→ Contexto_Base_Web.md §B139]
   if (shName === CFG.SHEETS.DIRECTORIO && col === IC.COMENTARIO) {
     moverComentarioFila(sh, row);
