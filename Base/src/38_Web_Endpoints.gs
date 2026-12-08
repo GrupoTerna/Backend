@@ -3325,7 +3325,18 @@ function _getControlActivosGridPorTemporada(dataDir, temporada, temporadaReal, s
       fila.barcos.total  = diasPresente ? totalBar : null;
       // NUEVO 05-oct-2026: días de ESTA semana en que el clan ya había cruzado la meta (atacar era opcional); campo aditivo `opc` (ej. ['s','d']); se calcula solo con Guerra_Logs. [→ Contexto_Base_Web.md §38B163]
       var opcDias = _diasOpcionalesClanSemana_(a.clan, temporada, sIdx, opcMemoSemana);
-      if (opcDias.length) fila.opc = opcDias;
+      // §PF703: `opc` es por jugador = días en que el clan ya cruzó la meta + los días que un administrador justificó (hoja Justificaciones, PF700); `just` = solo los justificados, para el aviso de la celda.
+      // Un día justificado vale aunque el jugador no atacara o atacara incompleto (queda opcional solo ese día).
+      var opcFila = opcDias.slice(), justFila = [];
+      for (var dj = 0; dj < 4; dj++) {
+        var djData = (gdSemana && !diasSinRegistro[dj]) ? gdSemana['dia_' + dj] : null;
+        if (!djData) continue;
+        if (djData.justificado) justFila.push(LETRAS[dj]);
+        if ((djData.justificado || djData.opcional) && opcFila.indexOf(LETRAS[dj]) < 0) opcFila.push(LETRAS[dj]);
+      }
+      opcFila.sort(function (x, y) { return LETRAS.indexOf(x) - LETRAS.indexOf(y); });
+      if (opcFila.length) fila.opc = opcFila;
+      if (justFila.length) fila.just = justFila;
       if (!porClan[a.clan]) porClan[a.clan] = [];
       porClan[a.clan].push(fila);
     });
@@ -3583,7 +3594,14 @@ function _getControlTemporadaPorClan(ss, ctx, dataDirParam, temporadaReal) {
       puntajeSem.push(tsxPunt);
       barcosSem.push(tsxBarco);
       if (!opcMemoPorSemana[sem]) opcMemoPorSemana[sem] = {};
-      var nOpcSem = _diasOpcionalesClanSemana_(clanNombre, ctx.temporada, sem, opcMemoPorSemana[sem]).length;
+      // §PF703: días opcionales de ESTA semana para ESTE jugador = los del clan por cruce de meta + los días justificados por un administrador (o marcados opcionales en el mapa de guerra).
+      var opcLetrasSem = _diasOpcionalesClanSemana_(clanNombre, ctx.temporada, sem, opcMemoPorSemana[sem]).slice();
+      for (var dOpc = 0; dOpc < 4; dOpc++) {
+        var dOpcData = semData ? semData['dia_' + dOpc] : null;
+        var letraOpc = ['j', 'v', 's', 'd'][dOpc];
+        if (dOpcData && (dOpcData.justificado || dOpcData.opcional) && opcLetrasSem.indexOf(letraOpc) < 0) opcLetrasSem.push(letraOpc);
+      }
+      var nOpcSem = opcLetrasSem.length;
       opcSem.push(nOpcSem);
       opcPresentes += nOpcSem; // solo semanas en que el jugador estuvo: se descuentan del denominador del %
 
@@ -3748,7 +3766,10 @@ function _getAportesInactivosSemanaActual(ss, ctx) {
   });
 
   var resultado = {};
+  var opcMemoAportes = {}; // §PF703: memo de _diasOpcionalesClanSemana_() (una evaluación por clan)
   Object.keys(grupos).forEach(function (clanNombre) {
+    // §PF703: días de esta semana en que el clan ya había cruzado la meta (hoy solo el domingo, PF599) + los días que un administrador justificó a ese jugador.
+    var opcDiasClan = _diasOpcionalesClanSemana_(clanNombre, ctx.temporada, ctx.sectionIndex, opcMemoAportes);
     var lista = Object.keys(grupos[clanNombre]).map(function (tag) {
       var r = grupos[clanNombre][tag];
       var total = r.dias[0].ataques + r.dias[1].ataques + r.dias[2].ataques + r.dias[3].ataques;
@@ -3760,7 +3781,7 @@ function _getAportesInactivosSemanaActual(ss, ctx) {
         j: r.dias[0].barcos, v: r.dias[1].barcos, s: r.dias[2].barcos, d: r.dias[3].barcos
       };
       barcos.total = barcos.j + barcos.v + barcos.s + barcos.d;
-      return {
+      var filaAporte = {
         tag:     tag,
         nombre:  r.nombre,
         j:       r.dias[0].ataques,
@@ -3771,6 +3792,16 @@ function _getAportesInactivosSemanaActual(ss, ctx) {
         puntaje: puntaje,
         barcos:  barcos
       };
+      var opcAporte = opcDiasClan.slice(), justAporte = [];
+      ['j', 'v', 's', 'd'].forEach(function (letra, dd) {
+        if (!_juEsJustificado_(tag, ctx.temporada, basePIdx + dd)) return;
+        justAporte.push(letra);
+        if (opcAporte.indexOf(letra) < 0) opcAporte.push(letra);
+      });
+      opcAporte.sort(function (x, y) { return 'jvsd'.indexOf(x) - 'jvsd'.indexOf(y); });
+      if (opcAporte.length) filaAporte.opc = opcAporte;   // §PF703: campo aditivo, igual que `opc` de Valores diarios
+      if (justAporte.length) filaAporte.just = justAporte;
+      return filaAporte;
     }).filter(function (r) { return r.total > 0; }); // Sin aportes reales de ataques esta semana, no se muestra
 
     if (lista.length > 0) {
