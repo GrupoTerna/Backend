@@ -6423,6 +6423,7 @@ function _webCRListaListar(token) {
     if (/^D_/.test(idFila)) idsDescenso[idFila] = true;
   });
 
+  var offsetRoyaleApi = _getTemporadaOffsetRoyaleApi(); // se lee una sola vez, no por fila (§PF242)
   var pares = [];
   datos.forEach(function (f) {
     var idAscenso = String(f[CR.ID - 1] || '').trim();
@@ -6434,8 +6435,16 @@ function _webCRListaListar(token) {
     var fechaObj = (fechaCelda instanceof Date) ? fechaCelda : _parseSpanishDate(fechaCelda);
     var fechaOk = fechaObj instanceof Date && !isNaN(fechaObj.getTime());
 
+    // Mes de Supercell («AAAA-MM») de cada temporada que nombra la etiqueta: la del id y las evaluadas. [→ Contexto_Base_Web.md §PF687]
+    var mesesSupercell = {};
+    var temporadas = (String(f[CR.SEMANAS - 1] || '').match(/T\d+(?=_S)/gi) || []).map(function (t) { return Number(t.slice(1)); });
+    var mId = idAscenso.match(/^A_(\d+)_/);
+    if (mId) temporadas.push(Number(mId[1]));
+    temporadas.forEach(function (t) { mesesSupercell[t] = _cgwTemporadaSupercellTexto_(t, offsetRoyaleApi); });
+
     pares.push({
       idAscenso:      idAscenso,
+      mesesSupercell: mesesSupercell,
       idDescenso:     idDescenso,
       existeDescenso: !!idsDescenso[idDescenso],
       fechaIso:       fechaOk ? fechaObj.toISOString() : '',
