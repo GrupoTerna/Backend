@@ -1469,7 +1469,7 @@ function _construirFila(tag, member, info, clanTag, existing, csvRow, tagMulticu
   // Jugador = Nom_Multi calculado, para TODOS (incluso cuentas únicas)
   var jugador = _calcJugador(tag, member.name, nomMulti, celular, multiData);
   var iEstado = (colIdxMap && colIdxMap.estado !== undefined) ? colIdxMap.estado : (DC.ESTADO - 1);
-  var alerta = _calcAlerta(estado, fila[DC.INACTIVIDAD - 1], celular || usuarioWsp, fila[DC.INICIALES - 1], existing, iEstado); // 3-dic-2026: con Usuario_Wsp ya no está «Pendiente» por falta de celular
+  var alerta = _calcAlerta(estado, fila[DC.INACTIVIDAD - 1], celular || usuarioWsp || _juNoPedirCelular_(tag), fila[DC.INICIALES - 1], existing, iEstado); // 3-dic-2026: con Usuario_Wsp ya no está «Pendiente» por falta de celular
 
   fila[DC.NOM_MULTI  - 1] = nomMulti;
   fila[DC.MULTICUENTA - 1] = esMulti;

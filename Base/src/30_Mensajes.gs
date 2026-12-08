@@ -599,6 +599,7 @@ function _obtenerDatosSinCelular(ss) {
     if (String(data[i][IC.ESTADO    - 1]) === 'Activo' &&
         String(data[i][IC.CELULAR   - 1] || '').trim() === '' &&
         !_limpiarUsuarioWsp_(data[i][IC.USUARIO_WSP - 1]) && // con usuario ya se le puede agregar al grupo [→ Contexto_Base_Web.md §PF648]
+        !_juNoPedirCelular_(data[i][IC.TAG - 1]) && // PF700: permiso interno de no dejar celular
         CFG.TERNA_TAGS.indexOf(String(data[i][IC.CLAN_TAG - 1])) >= 0) {
       filtrado.push({ tag: data[i][IC.TAG - 1], nombre: String(data[i][IC.NOMBRE - 1] === null || data[i][IC.NOMBRE - 1] === undefined ? '' : data[i][IC.NOMBRE - 1]), clan: data[i][IC.CLAN - 1], clanTag: data[i][IC.CLAN_TAG - 1] });
     }

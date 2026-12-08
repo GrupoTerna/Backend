@@ -860,7 +860,7 @@ function _getTrofeosYAtaquesSemanalesPorTag(semanas, ctxReal, denominadorFijo, i
       (acumFameOpc[tag] = acumFameOpc[tag] || []).push(totalFameOpc);
 
       // NUEVO (28-sep-2026, decision del usuario -- Cambio de Rango, Descenso): [→ Contexto_Base_Web.md §28B083]
-      if (incluirSemanasCompletas && semData.dia_0) {
+      if (incluirSemanasCompletas && semData.dia_0 && !semData.dia_0.sinFila) { // PF700: un jueves sin fila, aunque esté justificado, no completa la semana
         (semanasCompletasPorTag[tag] = semanasCompletasPorTag[tag] || []).push({
           temporada: s.temporada, semana: s.semana,
           trofeos: totalTrofeos, ataques: totalAtaques, barcos: totalBarcos, exentos: totalExentos,
@@ -981,10 +981,16 @@ function _desglosePorClanCR_(semanas, ctxReal, clanActualPorTag) {
             var barcos = 0;
             for (var d = 0; d < 4; d++) { if (semData['dia_' + d]) barcos += Number(semData['dia_' + d].barcos) || 0; }
             var exentos = 0, atqOpc = 0;
-            if (semData.dia_3) {
-              var kc = clanTag + '|' + sIdx;
-              if (!cruzo.hasOwnProperty(kc)) cruzo[kc] = _clanYaCruzoMetaEnPeriodo(clanTag, sIdx * 7 + 6, temp, esVigente);
-              if (cruzo[kc]) { exentos = 4; atqOpc = Math.min(4, Number(semData.dia_3.ataques) || 0); }
+            for (var dx = 0; dx < 4; dx++) {
+              var diaX = semData['dia_' + dx];
+              if (!diaX) continue;
+              var opc = diaX.justificado === true; // PF700
+              if (!opc && dx === 3) {
+                var kc = clanTag + '|' + sIdx;
+                if (!cruzo.hasOwnProperty(kc)) cruzo[kc] = _clanYaCruzoMetaEnPeriodo(clanTag, sIdx * 7 + 6, temp, esVigente);
+                opc = cruzo[kc];
+              }
+              if (opc) { exentos += 4; atqOpc += Math.min(4, Number(diaX.ataques) || 0); }
             }
             if (!acum[tag]) acum[tag] = {};
             var a = acum[tag][clanTag] || (acum[tag][clanTag] = { clanTag: clanTag, semanas: [], ataques: 0, ataquesEnOpcionales: 0, exentos: 0, fame: 0, barcos: 0 });
@@ -1034,8 +1040,8 @@ function _desglosePorClanCR_(semanas, ctxReal, clanActualPorTag) {
 function _textoDesglosePorClanCR_(d) {
   var sem = d.semanas.length > 1 ? d.semanas.slice(0, -1).join(', ') + ' y ' + d.semanas[d.semanas.length - 1] : (d.semanas[0] || '');
   var opc = d.ataquesEnOpcionales > 0
-    ? ' (' + d.ataquesEnOpcionales + ' del domingo opcional, que no cuenta' + (d.ataquesEnOpcionales > 1 ? 'n' : '') + ')'
-    : (d.exentos > 0 ? ' (domingo opcional: el clan ya había cruzado la meta)' : '');
+    ? ' (' + d.ataquesEnOpcionales + ' de días opcionales, que no cuenta' + (d.ataquesEnOpcionales > 1 ? 'n' : '') + ')'
+    : (d.exentos > 0 ? ' (día opcional: meta del clan ya cruzada o día justificado)' : '');
   return sem + ': ' + d.ataques + ' ataque' + (d.ataques === 1 ? '' : 's') + opc + ', ' + Math.round(d.fame) + ' medallas, ' +
     d.barcos + ' barco' + (d.barcos === 1 ? '' : 's') + '.';
 }
@@ -1084,7 +1090,7 @@ function _factorMedallasPorExentos_(p) {
 function _notaMedallasRebajadas_(qty, factor) {
   var f = (factor === undefined || factor === null) ? 1 : Number(factor);
   if (!(f < 1)) return '';
-  return ', rebajado a ' + _medallasExigidas_(qty, f) + ' por domingo opcional';
+  return ', rebajado a ' + _medallasExigidas_(qty, f) + ' por día opcional';
 }
 
 /**

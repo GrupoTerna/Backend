@@ -1,6 +1,6 @@
 # Hojas del spreadsheet de `Base`
 
-> **Generado, no se edita a mano.** Para regenerarlo, desde la raíz del repo: `node "Consolidados de cambios/generar_hojas.js"`. Última generación: 30-nov-2026 (Lima).
+> **Generado, no se edita a mano.** Para regenerarlo, desde la raíz del repo: `node "Consolidados de cambios/generar_hojas.js"`. Última generación: 8-dic-2026 (Lima).
 
 Las columnas salen de **ejecutar** las funciones `_setup…` de `Base/src/02_Setup_Hojas.gs` en Node con Sheets simulado, no de leer el texto del código: varias columnas se agregan en ejecución. Se contrastó con los respaldos `Datos descargados/CSV/Hojas/Backup_*.csv`: `Guerra` (25), `Guerra_Logs` (27), `Historial_A/D` (24) e `Historial_I/S` (12) coinciden nombre por nombre. Los respaldos de `Directorio` e `Inactivos` traen más columnas (44 y 45) que la hoja (29): son otro formato de respaldo, no la hoja.
 
@@ -12,7 +12,7 @@ Esto describe **la estructura** de cada hoja. Cómo funciona cada una y por qué
 |---|---|---|---|---|
 | `Extra` | 23 | 0 | `_setupExtra` | [`hojas/Extra/`](hojas/Extra/README.md) |
 | `Clan` | 24 | 0 | `_setupClan` | [`hojas/Clan/`](hojas/Clan/README.md) |
-| `Directorio` | 29 | 29 | `_setupDirectorio` | [`hojas/Directorio/`](hojas/Directorio/README.md) |
+| `Directorio` | 30 | 30 | `_setupDirectorio` | [`hojas/Directorio/`](hojas/Directorio/README.md) |
 | `Guerra` | 25 | 0 | `_setupGuerra` | [`hojas/Guerra/`](hojas/Guerra/README.md) |
 | `Guerra_Logs` | 27 | 9 | `_setupGuerraLogs` | [`hojas/Guerra_Logs/`](hojas/Guerra_Logs/README.md) |
 | `Control` | 123 | 123 | `_setupControl` | [`hojas/Control/`](hojas/Control/README.md) |
@@ -22,7 +22,7 @@ Esto describe **la estructura** de cada hoja. Cómo funciona cada una y por qué
 | `Calendario_2` | 6 | 0 | `_setupCalendario2` | [`hojas/Calendario_2/`](hojas/Calendario_2/README.md) |
 | `Comentarios` | 15 | 0 | `_setupComentarios` | [`hojas/Comentarios/`](hojas/Comentarios/README.md) |
 | `Administradores` | 24 | 0 | `_setupAdministradores` | [`hojas/Administradores/`](hojas/Administradores/README.md) |
-| `Inactivos` | 29 | 0 | `_setupInactivos` | [`hojas/Inactivos/`](hojas/Inactivos/README.md) |
+| `Inactivos` | 30 | 0 | `_setupInactivos` | [`hojas/Inactivos/`](hojas/Inactivos/README.md) |
 | `Vetados` | 14 | 0 | `_setupVetados` | [`hojas/Vetados/`](hojas/Vetados/README.md) |
 | `Multicuentas` | 15 | 0 | `_setupMulticuentas` | [`hojas/Multicuentas/`](hojas/Multicuentas/README.md) |
 | `Historial_A/D` | 24 | 24 | `_setupAscensosSheet` | [`hojas/Historial_A-D/`](hojas/Historial_A-D/README.md) |
@@ -43,6 +43,7 @@ Esto describe **la estructura** de cada hoja. Cómo funciona cada una y por qué
 | `Conflictos` | 3 | 2 | `_setupConflictos` | [`hojas/Conflictos/`](hojas/Conflictos/README.md) |
 | `CR_Lista` | 40 | 0 | `_setupCRLista` | [`hojas/CR_Lista/`](hojas/CR_Lista/README.md) |
 | `Grupo_Verificado` | 4 | 2 | `_setupGrupoVerificado` | [`hojas/Grupo_Verificado/`](hojas/Grupo_Verificado/README.md) |
+| `Justificaciones` | 14 | 14 | `_setupJustificaciones` | [`hojas/Justificaciones/`](hojas/Justificaciones/README.md) |
 
 «Con nota» cuenta las notas de columna de los encabezados que deja `setupAllSheets()` (en `Nuevos`, las definidas para esa hoja, porque `setupAllSheets()` no la crea). `Directorio`, `Pendientes`, `Historial_A/D`, `Mensajes`, `Nuevos` y `Control` las ponen por el mecanismo de `_definicionNotasColumnas_()` (que no pisa las que alguien escribió a mano); el resto de hojas con nota usa `setNote()` suelto en su `_setup…`.
 
@@ -55,7 +56,7 @@ Esto describe **la estructura** de cada hoja. Cómo funciona cada una y por qué
 - **La crea:** `_setupExtra()` (`02_Setup_Hojas.gs`).
 - **Encabezados** (fila 1, 23 columnas): `Temporada`, `Semana`, `Día`, `Ref`, `Primer lunes`, `# Sem`, `Mostrar_T`, `Mostrar_S`, `Mostrar_D`, `Trofeos`, `Liga`, `Rangos`, `Alerta`, `Categoría`, `Subcategoría`, `Vigente`, `Visibilidad`, `Tipo`, `Edición`, `Torneo_Vigente_ID`, `Sorteo_Vigente_ID`, `Ascenso_Vigente_ID`, `Descenso_Vigente_ID`.
 - **Notas de columna** (en los encabezados): ninguna.
-- **Archivos que la usan** (menciones de `CFG.SHEETS.EXTRA`; entre paréntesis, cuántas): `18_CorreccionGuerra.gs` (6), `26_Torneos_Core.gs` (4), `05_Backup_CSV.gs` (3), `02_Setup_Hojas.gs` (2), `22_ControlCalendario.gs` (2), `37_Web_API.gs` (2).
+- **Archivos que la usan** (menciones de `CFG.SHEETS.EXTRA`; entre paréntesis, cuántas): `18_CorreccionGuerra.gs` (6), `26_Torneos_Core.gs` (5), `05_Backup_CSV.gs` (3), `22_ControlCalendario.gs` (3), `02_Setup_Hojas.gs` (2), `37_Web_API.gs` (2).
 
 ### `Clan`
 
@@ -67,8 +68,8 @@ Esto describe **la estructura** de cada hoja. Cómo funciona cada una y por qué
 ### `Directorio`
 
 - **La crea:** `_setupDirectorio()` (`02_Setup_Hojas.gs`).
-- **Encabezados** (fila 1, 29 columnas): `N°`, `Tag`, `Nombre`, `Jugador`, `Nom_Multi`, `Préstamo`, `Multicuenta`, `Clan`, `ClanTag`, `Rango`, `Líder`, `Prefijo`, `Celular`, `WSP(G)`, `Etiqueta`, `Permiso`, `Iniciales`, `Estado`, `Admin`, `Vetado`, `Razón`, `Fecha_ing`, `Fecha_lim`, `Vigencia`, `Inactividad(d)`, `Alerta`, `Ranking`, `Ranking_p`, `Comentario`.
-- **Notas de columna** (en los encabezados): 29 de 29 columnas.
+- **Encabezados** (fila 1, 30 columnas): `N°`, `Tag`, `Nombre`, `Jugador`, `Nom_Multi`, `Préstamo`, `Multicuenta`, `Clan`, `ClanTag`, `Rango`, `Líder`, `Prefijo`, `Celular`, `WSP(G)`, `Etiqueta`, `Permiso`, `Iniciales`, `Estado`, `Admin`, `Vetado`, `Razón`, `Fecha_ing`, `Fecha_lim`, `Vigencia`, `Inactividad(d)`, `Alerta`, `Ranking`, `Ranking_p`, `Comentario`, `Usuario_Wsp`.
+- **Notas de columna** (en los encabezados): 30 de 30 columnas.
 - **Archivos que la usan** (menciones de `CFG.SHEETS.DIRECTORIO`; entre paréntesis, cuántas): `37_Web_API.gs` (13), `11_DirectorioSheet.gs` (9), `26_Torneos_Core.gs` (7), `38_Web_Endpoints.gs` (7), `44_BotWhatsApp.gs` (7), `05_Backup_CSV.gs` (6).
 
 ### `Guerra`
@@ -97,7 +98,7 @@ Esto describe **la estructura** de cada hoja. Cómo funciona cada una y por qué
 - **La crea:** `_setupHistorial()` (`02_Setup_Hojas.gs`).
 - **Encabezados** (fila 1, 12 columnas): `N°`, `Fecha`, `Tag`, `Nombre`, `Movimiento`, `Clan`, `ClanTag`, `Temporada`, `Temporada RoyaleAPI`, `Temporada Supercell`, `Semana`, `Día`.
 - **Notas de columna** (en los encabezados): ninguna.
-- **Archivos que la usan** (menciones de `CFG.SHEETS.HISTORIAL`; entre paréntesis, cuántas): `24_Historial_Ascensos.gs` (4), `04_Formato_Comun.gs` (3), `05_Backup_CSV.gs` (3), `02_Setup_Hojas.gs` (2), `15_DeteccionInfiltrados.gs` (2), `18_CorreccionGuerra.gs` (1).
+- **Archivos que la usan** (menciones de `CFG.SHEETS.HISTORIAL`; entre paréntesis, cuántas): `24_Historial_Ascensos.gs` (7), `04_Formato_Comun.gs` (3), `05_Backup_CSV.gs` (3), `02_Setup_Hojas.gs` (2), `15_DeteccionInfiltrados.gs` (2), `18_CorreccionGuerra.gs` (1).
 
 ### `Pendientes`
 
@@ -132,12 +133,12 @@ Esto describe **la estructura** de cada hoja. Cómo funciona cada una y por qué
 - **La crea:** `_setupAdministradores()` (`02_Setup_Hojas.gs`).
 - **Encabezados** (fila 1, 24 columnas): `N°`, `Tag`, `Nombre`, `Nom_Multi`, `Préstamo`, `Clan`, `ClanTag`, `Rango`, `Líder`, `Prefijo`, `Celular`, `WSP(G)`, `Estado`, `Admin`, `Vetado`, `Razón`, `Vigencia`, `Inactividad(d)`, `Alerta`, `Cat_disp`, `Funciones`, `Clanes_Admin`, `Clave`, `Clave_Hash`.
 - **Notas de columna** (en los encabezados): ninguna.
-- **Archivos que la usan** (menciones de `CFG.SHEETS.ADMINISTRADORES`; entre paréntesis, cuántas): `37_Web_API.gs` (5), `11_DirectorioSheet.gs` (3), `02_Setup_Hojas.gs` (2), `00_Main.gs` (1), `04_Formato_Comun.gs` (1), `05_Backup_CSV.gs` (1).
+- **Archivos que la usan** (menciones de `CFG.SHEETS.ADMINISTRADORES`; entre paréntesis, cuántas): `37_Web_API.gs` (6), `11_DirectorioSheet.gs` (3), `02_Setup_Hojas.gs` (2), `00_Main.gs` (1), `04_Formato_Comun.gs` (1), `05_Backup_CSV.gs` (1).
 
 ### `Inactivos`
 
 - **La crea:** `_setupInactivos()` (`02_Setup_Hojas.gs`).
-- **Encabezados** (fila 1, 29 columnas): `N°`, `Tag`, `Nombre`, `Jugador`, `Nom_Multi`, `Préstamo`, `Multicuenta`, `Clan`, `ClanTag`, `Rango`, `Líder`, `Prefijo`, `Celular`, `WSP(G)`, `Etiqueta`, `Permiso`, `Iniciales`, `Estado`, `Admin`, `Vetado`, `Razón`, `Fecha_ing`, `Fecha_lim`, `Vigencia`, `Inactividad(d)`, `Alerta`, `Ranking`, `Ranking_p`, `Comentario`.
+- **Encabezados** (fila 1, 30 columnas): `N°`, `Tag`, `Nombre`, `Jugador`, `Nom_Multi`, `Préstamo`, `Multicuenta`, `Clan`, `ClanTag`, `Rango`, `Líder`, `Prefijo`, `Celular`, `WSP(G)`, `Etiqueta`, `Permiso`, `Iniciales`, `Estado`, `Admin`, `Vetado`, `Razón`, `Fecha_ing`, `Fecha_lim`, `Vigencia`, `Inactividad(d)`, `Alerta`, `Ranking`, `Ranking_p`, `Comentario`, `Usuario_Wsp`.
 - **Notas de columna** (en los encabezados): ninguna.
 - **Archivos que la usan** (menciones de `CFG.SHEETS.INACTIVOS`; entre paréntesis, cuántas): `37_Web_API.gs` (10), `05_Backup_CSV.gs` (6), `13_Inactivos_Vetados.gs` (5), `15_DeteccionInfiltrados.gs` (5), `17_GuerraSheet.gs` (3), `02_Setup_Hojas.gs` (2).
 
@@ -266,7 +267,7 @@ Esto describe **la estructura** de cada hoja. Cómo funciona cada una y por qué
 - **La crea:** `_setupCRLista()` (`02_Setup_Hojas.gs`).
 - **Estructura:** encabezados en las filas 1 a 3 (40 columnas), con los grupos «Planificación, registro y modificación de cambio de rango» (11 columnas), «Min_CR» (12 columnas), «Ataques» (12 columnas), «Otros requisitos» (5 columnas). **Columnas** (fila 3): `N°`, `Temporada`, `Semanas`, `Fecha`, `Hora`, `ID`, `Organizador`, `Tag_org`, `Clan`, `ClanTag`, `Tipo`, `C1`, `C2`, `C3`, `C4`, `C1`, `C2`, `C3`, `C4`, `C1`, `C2`, `C3`, `C4`, `C1`, `C2`, `C3`, `C4`, `C1`, `C2`, `C3`, `C4`, `C1`, `C2`, `C3`, `C4`, `Barcos`, `Miembro activo`, `WhatsApp`, `Estado`, `Comentario`. Los grupos con subencabezados repiten `C1` a `C4` (una por cada categoría). En `Min_CR` y `Ataques`, la fila 2 separa por rango: «Miembro», «Veterano», «Colider».
 - **Notas de columna** (en los encabezados): ninguna.
-- **Archivos que la usan** (menciones de `CFG.SHEETS.CR_LISTA`; entre paréntesis, cuántas): `26_Torneos_Core.gs` (9), `02_Setup_Hojas.gs` (6), `05_Backup_CSV.gs` (4), `47_Migraciones.gs` (4), `37_Web_API.gs` (3), `24_Historial_Ascensos.gs` (1).
+- **Archivos que la usan** (menciones de `CFG.SHEETS.CR_LISTA`; entre paréntesis, cuántas): `26_Torneos_Core.gs` (12), `02_Setup_Hojas.gs` (6), `05_Backup_CSV.gs` (4), `47_Migraciones.gs` (4), `37_Web_API.gs` (3), `24_Historial_Ascensos.gs` (1).
 
 ### `Grupo_Verificado`
 
@@ -274,3 +275,10 @@ Esto describe **la estructura** de cada hoja. Cómo funciona cada una y por qué
 - **Encabezados** (fila 1, 4 columnas): `Tag`, `Nombre`, `Fecha_Registro`, `Registrado_Por`.
 - **Notas de columna** (en los encabezados): 2 de 4 columnas.
 - **Archivos que la usan** (menciones de `CFG.SHEETS.GRUPO_VERIFICADO`; entre paréntesis, cuántas): `02_Setup_Hojas.gs` (2), `26_Torneos_Core.gs` (2).
+
+### `Justificaciones`
+
+- **La crea:** `_setupJustificaciones()` (`62_Justificaciones.gs`).
+- **Encabezados** (fila 1, 14 columnas): `Tipo`, `Tag`, `Nombre`, `Clan`, `Clan_Tag`, `Temporada`, `Semana`, `Día`, `Fecha`, `Ataques`, `Decisión`, `Motivo`, `Decidido_Por`, `Fecha_Decisión`.
+- **Notas de columna** (en los encabezados): 14 de 14 columnas.
+- **Archivos que la usan** (menciones de `CFG.SHEETS.JUSTIFICACIONES`; entre paréntesis, cuántas): `62_Justificaciones.gs` (4), `00_Main.gs` (1), `05_Backup_CSV.gs` (1).

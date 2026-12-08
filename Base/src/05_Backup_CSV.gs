@@ -26,7 +26,7 @@
 var _BACKUP_OMITIR_CHECK_CLAVES_ = false;
 
 // PF146 (21-oct-2026): claves de los 8 respaldos de respaldarIndiceYProtegidasCSV(), en el orden en que se hacen.
-var PROTEGIDAS_CSV_CLAVES = ['INDICE', 'VETADOS', 'T_LISTA', 'S_LISTA', 'CR_LISTA', 'T_ASISTENCIA', 'S_ASISTENCIA', 'EXTRA'];
+var PROTEGIDAS_CSV_CLAVES = ['INDICE', 'VETADOS', 'T_LISTA', 'S_LISTA', 'CR_LISTA', 'T_ASISTENCIA', 'S_ASISTENCIA', 'EXTRA', 'JUSTIFICACIONES'];
 
 // CSV Sync Operations [→ Contexto_Base_Web.md §05B023]
 /**
@@ -601,6 +601,13 @@ function respaldarIndiceYProtegidasCSV(soloClave) {
   } catch (eExtra) {
     Logger.log('[Backup] ERROR respaldando Extra: ' + eExtra.message + ' -- se continúa con el resto de hojas protegidas.');
   }
+
+  // PF700: Justificaciones tiene su propia protección (no pisa el CSV si faltan filas ya decididas).
+  if (_tocaProtegida_(soloClave, 'JUSTIFICACIONES')) try {
+    respaldarJustificacionesCSV();
+  } catch (eJu) {
+    Logger.log('[Backup] ERROR respaldando Justificaciones: ' + eJu.message + ' -- se continúa con el resto de hojas protegidas.');
+  }
 }
 
 /**
@@ -622,7 +629,7 @@ function respaldarHojasDerivadasCSV(presupuestoMs) {
   CFG.SHEETS.COMENTARIOS, CFG.SHEETS.CALENDARIO2,
   CFG.SHEETS.GUERRA_LOGS, CFG.SHEETS.HISTORIAL, CFG.SHEETS.INACTIVOS, CFG.SHEETS.ASCENSOS,
   CFG.SHEETS.T_LISTA, CFG.SHEETS.T_ASISTENCIA, CFG.SHEETS.S_LISTA, CFG.SHEETS.S_ASISTENCIA,
-  CFG.SHEETS.CR_LISTA, CFG.SHEETS.EXTRA,
+  CFG.SHEETS.CR_LISTA, CFG.SHEETS.EXTRA, CFG.SHEETS.JUSTIFICACIONES,
   'Battlelogs'
 ];
 

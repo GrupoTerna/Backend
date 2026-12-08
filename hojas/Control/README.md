@@ -1,6 +1,6 @@
 # Hoja `Control`
 
-> **Generado, no se edita a mano.** Se regenera con `node "Consolidados de cambios/generar_hojas.js"` (desde la raíz de `Backend`). Última generación: 30-nov-2026 (Lima). Índice de todas las hojas: [`Hojas.md`](../../Hojas.md).
+> **Generado, no se edita a mano.** Se regenera con `node "Consolidados de cambios/generar_hojas.js"` (desde la raíz de `Backend`). Última generación: 8-dic-2026 (Lima). Índice de todas las hojas: [`Hojas.md`](../../Hojas.md).
 
 | Dato | Valor |
 |---|---|

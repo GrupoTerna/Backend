@@ -1779,7 +1779,7 @@ function _requisitosIncumplidosCR_(bloque, rolKey, glob, prom, miembroVigente, w
     out.push('Medallas ' + num(prom.fameProm) + ' (se pide ' + minCR.qty + _notaMedallasRebajadas_(minCR.qty, _factorMedallasPorExentos_(prom)) + ')'); // PF640
   }
   if (atq && atq.activo && !_ataquesCumplenRequisito(prom, atq.qty)) {
-    var exentos = Number(prom.ataquesExentos) > 0 ? ', ' + prom.ataquesExentos + ' exonerados por domingo opcional' : '';
+    var exentos = Number(prom.ataquesExentos) > 0 ? ', ' + prom.ataquesExentos + ' exonerados por día opcional' : '';
     out.push('Ataques ' + num(prom.ataquesProm) + ' (se pide ' + atq.qty + exentos + ')');
   }
   if (glob.barcos && glob.barcos.activo && !_barcosCumplenRequisito(prom, glob.barcos.qty)) {

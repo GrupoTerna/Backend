@@ -146,6 +146,8 @@ var CFG = {
     CR_LISTA:'CR_Lista',
     // NUEVO (14-sep-2026, pedido del usuario -- cierre del CONTRATO [→ Contexto_Base_Web.md §01B019]
     GRUPO_VERIFICADO:'Grupo_Verificado',
+    // PF700: faltas de guerra por día y permisos internos (62_Justificaciones.gs).
+    JUSTIFICACIONES:'Justificaciones',
   },
 
   // FASE 24 (02-sep-2026, pedido del usuario — descalificaciones y [→ Contexto_Base_Web.md §01B020]
@@ -234,6 +236,7 @@ var CFG = {
 
   // Configuración inicial recomendada por hoja para la tabla Índice (se usa [→ Contexto_Base_Web.md §01B028]
   INDICE_DEFAULTS: {
+    'Justificaciones': { visibilidad: 'Sí', tipo: 'Secundario', edicion: 'Editable'    },
     'Calendario':      { visibilidad: 'Sí', tipo: 'Raíz',       edicion: 'Editable'    },
     'Directorio':      { visibilidad: 'Sí', tipo: 'Raíz',       edicion: 'Editable'    },
     'Nuevos':          { visibilidad: 'Sí', tipo: 'Raíz',       edicion: 'Editable'    },
@@ -1406,7 +1409,7 @@ function _csvSubcarpetaDe_(filename) {
     'Backup_Pendientes.csv', 'Backup_Extra.csv', 'Backup_Mensajes.csv', 'Backup_Comentarios.csv',
     'Backup_Calendario_2.csv', 'Backup_T_Lista.csv', 'Backup_T_Asistencia.csv', 'Backup_T_Resoluciones.csv',
     'Backup_S_Lista.csv', 'Backup_S_Asistencia.csv', 'Backup_CR_Lista.csv', 'Backup_Historial_A-D.csv',
-    'Backup_Historial_I-S.csv', 'Backup_Grupo_Verificado.csv', 'Backup_Alertas_HistorialGuerra.csv',
+    'Backup_Historial_I-S.csv', 'Backup_Grupo_Verificado.csv', 'Backup_Alertas_HistorialGuerra.csv', 'Backup_Justificaciones.csv',
     'Alertas_HistorialGuerra.csv', 'Backup_Conflictos.csv', 'Backup_Índice.csv',
     'Backup_Control.csv', 'Backup_Control_2.csv', 'Backup_T_Control.csv', 'Backup_Calendario.csv', 'Backup_Links.csv',
     'Backup_Multicuentas.csv', 'Guerra_Desglose.csv'];   // §PF437 fase 2 (9-nov-2026): la hoja Guerra con el desglose por puntuación (desde el 10-nov-2026, formato ancho: una fila por jugador, semana y clan, §PF442); va con las hojas por ser su par derivado (deducción de Claude, a confirmar)

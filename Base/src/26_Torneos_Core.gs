@@ -3685,7 +3685,7 @@ function _detalleRequisitoCR(tipoPropuesta, rolKey, reqMinCR, reqAtaques, reqBar
   var partes = [];
   if (reqAtaques.activo) {
     var okAtaques = _ataquesCumplenRequisito(promedios, reqAtaques.qty); // sumatoria, 19-sep-2026
-    var exoneradosTxt = (Number(promedios.ataquesExentos) > 0) ? ', ' + promedios.ataquesExentos + ' exonerados por domingo opcional' : '';
+    var exoneradosTxt = (Number(promedios.ataquesExentos) > 0) ? ', ' + promedios.ataquesExentos + ' exonerados por día opcional' : '';
     partes.push((okAtaques ? 'cumple' : 'no cumple') + ' ataques (' + _round1(promedios.ataquesProm) + '/' + reqAtaques.qty + exoneradosTxt + ')');
   }
   if (reqMinCR.activo) {

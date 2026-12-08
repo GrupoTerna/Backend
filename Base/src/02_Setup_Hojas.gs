@@ -112,6 +112,8 @@ function setupAllSheets() {
   _setupConflictos(ss);
   // NUEVO (14-sep-2026, pedido del usuario): "Marcar visto en el grupo" [→ Contexto_Base_Web.md §02B010]
   _setupGrupoVerificado(ss);
+  // PF700: faltas de guerra por día y permisos internos (62_Justificaciones.gs).
+  _setupJustificaciones(ss);
 
   // 29-nov-2026 (PF591 A.2): notas de columna de todas las hojas que figuran en _definicionNotasColumnas_() (no pisa las puestas a mano).
   aplicarNotasColumnas();

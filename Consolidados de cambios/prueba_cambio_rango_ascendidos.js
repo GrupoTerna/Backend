@@ -77,8 +77,8 @@ assert.ok(/\(ascenso de clan, Colíder\)/.test(r.detalle), 'Ascenso de clan sin 
 const pa = (suma, exentos, opc, sem) => Object.assign(prom(2900, 14), { ataquesSuma: suma, ataquesExentos: exentos, ataquesEnOpcionales: opc, semanasEval: sem });
 assert.strictEqual(sandbox._ncMotivoAtaquesCompletos_(pa(64, 0, 0, 4), 4), 'ataques completos de toda la temporada (64 de 64)', '4 semanas: 64');
 assert.strictEqual(sandbox._ncMotivoAtaquesCompletos_(pa(80, 0, 0, 5), 5), 'ataques completos de toda la temporada (80 de 80)', '5 semanas: 80');
-assert.strictEqual(sandbox._ncMotivoAtaquesCompletos_(pa(60, 4, 0, 4), 4), 'ataques completos de toda la temporada (64 de 64, contando 4 exonerados por domingo opcional)', 'con un cruce: 60 + 4 exonerados');
-assert.strictEqual(sandbox._ncMotivoAtaquesCompletos_(pa(64, 4, 4, 4), 4), 'ataques completos de toda la temporada (64 de 64, contando 4 exonerados por domingo opcional)', 'lo jugado en el día opcional no suma');
+assert.strictEqual(sandbox._ncMotivoAtaquesCompletos_(pa(60, 4, 0, 4), 4), 'ataques completos de toda la temporada (64 de 64, contando 4 exonerados por día opcional)', 'con un cruce: 60 + 4 exonerados');
+assert.strictEqual(sandbox._ncMotivoAtaquesCompletos_(pa(64, 4, 4, 4), 4), 'ataques completos de toda la temporada (64 de 64, contando 4 exonerados por día opcional)', 'lo jugado en el día opcional no suma');
 assert.strictEqual(sandbox._ncMotivoAtaquesCompletos_(pa(63, 0, 0, 4), 4), '', 'le faltó un ataque: sin motivo');
 assert.strictEqual(sandbox._ncMotivoAtaquesCompletos_(pa(48, 0, 0, 3), 4), '', 'no estuvo todas las semanas: no es «toda la temporada»');
 assert.strictEqual(sandbox._ncMotivoAtaquesCompletos_(pa(64, 0, 0, 4), 0), '', 'la corrida no cubre la temporada entera');

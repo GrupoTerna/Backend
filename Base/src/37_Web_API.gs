@@ -4186,6 +4186,7 @@ function _webHistorialGuerraComparador(tag1, tag2, opciones) {
               !_esPeriodoDeColiseo_(r.temporada, r.pIdx) &&
               _cruceMetaDesdeGuerraLogs_(r.clan, r.pIdx, r.temporada) === true) o.opcional = true;
         } catch (eOpc) { /* sin marca: lado conservador */ }
+        if (isFinite(r.pIdx) && _juEsJustificado_(tagNorm, r.temporada, r.pIdx)) o.opcional = true; // PF700
         return o;
       })
       .sort(function (a, b) { return a.fecha.localeCompare(b.fecha); });

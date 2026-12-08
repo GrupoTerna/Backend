@@ -128,6 +128,7 @@ var PASOS_RUNALL = [
     importarTAsistenciaDesdeCSV();
     importarTResolucionesDesdeCSV();
     importarSAsistenciaDesdeCSV();
+    importarJustificacionesDesdeCSV(); // PF700
   },
   function () {
     // GUARD (05-ago-2026): se envuelve la restauración opcional con [→ Contexto_Base_Web.md §B012]
@@ -218,6 +219,11 @@ var PASOS_RUNALL = [
     catch (eCierreNuevos) { Logger.log('[PASOS_RUNALL] _cerrarSemanaActualNuevos() falló: ' + eCierreNuevos.message); }
   },
   // FIX (20-ago-2026, pedido usuario): se agrega actualizarControl2() aquí, [→ Contexto_Base_Web.md §B029]
+  // PF700: antes de Control, para que las faltas nuevas y los días justificados se vean en la misma corrida.
+  function () {
+    try { actualizarJustificaciones(); }
+    catch (eJu) { Logger.log('[PASOS_RUNALL] actualizarJustificaciones() falló: ' + eJu.message); }
+  },
   function () { updateControlSheet(); },
   function () { updateVistasDerivadas(); },
   function () {
@@ -318,6 +324,7 @@ var NOMBRES_PASOS_RUNALL = [
   // FASE 11 (punto 4 del Consolidado): entrada nueva, corresponde al paso [→ Contexto_Base_Web.md §B046]
   'Nuevos (cierre semanal): pasar la semana actual al histórico → histórico de Nuevos al día',
   // FIX (22-ago-2026): entradas separadas en 3 (antes una sola "Actualizar [→ Contexto_Base_Web.md §B047]
+  'Justificaciones: detectar faltas de guerra y respaldar la hoja → hoja Justificaciones al día',
   'Hoja Control: actualizar → hoja Control al día',
   'Vistas derivadas (Inactivos, Vetados, Multicuentas, Historial, Ascensos): actualizar → vistas al día',
   'Hoja Control_2: actualizar → hoja Control_2 al día',
@@ -413,6 +420,11 @@ var PASOS_RUNUPDATE = [
     catch (eCierreNuevos) { Logger.log('[PASOS_RUNUPDATE] _cerrarSemanaActualNuevos() falló: ' + eCierreNuevos.message); }
   },
   // FIX (20-ago-2026, pedido usuario): se agrega actualizarControl2() aquí — [→ Contexto_Base_Web.md §B063]
+  // PF700: antes de Control, para que las faltas nuevas y los días justificados se vean en la misma corrida.
+  function () {
+    try { actualizarJustificaciones(); }
+    catch (eJu) { Logger.log('[PASOS_RUNUPDATE] actualizarJustificaciones() falló: ' + eJu.message); }
+  },
   function () { updateControlSheet(); },
   function () {
     try { actualizarControl2(); }
@@ -485,6 +497,7 @@ var NOMBRES_PASOS_RUNUPDATE = [
   'Hoja Guerra: actualizar (antes restaura desde el CSV si está vacía) → hoja Guerra al día (puede necesitar varias tandas)',
   'Hoja Guerra_Logs: actualizar → hoja Guerra_Logs al día',
   'Nuevos (cierre semanal): pasar la semana actual al histórico → histórico de Nuevos al día',
+  'Justificaciones: detectar faltas de guerra y respaldar la hoja → hoja Justificaciones al día',
   'Hoja Control: actualizar → hoja Control al día',
   'Hoja Control_2: actualizar → hoja Control_2 al día',
   'Plantillas: sincronizar desde Drive → índice de plantillas al día',
@@ -540,6 +553,7 @@ var PASOS_RUNSYNCCSV = [
   function () { respaldarIndiceYProtegidasCSV('T_ASISTENCIA'); },
   function () { respaldarIndiceYProtegidasCSV('S_ASISTENCIA'); },
   function () { respaldarIndiceYProtegidasCSV('EXTRA'); },
+  function () { respaldarIndiceYProtegidasCSV('JUSTIFICACIONES'); },
   // PF282 (26-oct-2026): presupuesto de 15 s por ejecucion (antes 60 s; el 25-oct Links sola tardo ~299 s). Con 0 (una hoja por ejecucion) la prueba del 26-oct mostro ~2 min de espera entre continuaciones. [→ Contexto_Base_Web.md §PF282]
   function () { return respaldarHojasDerivadasCSV(CFG.RESPALDO_DERIVADAS_SYNC_BUDGET_MS); },
   // NUEVO (2-oct-2026, pregunta 51, hoja Battlelogs; decision de la usuaria): [→ Contexto_Base_Web.md §B074]
@@ -3079,5 +3093,10 @@ function onEditTrigger(e) {
     (shName === CFG.SHEETS.ADMINISTRADORES && (col === AC.ADMIN || col === AC.CAT_DISP));
   if (esEdicionAdminCatDisp) {
     sincronizarEdicionAdminCatDisp(sh, row);
+  }
+
+  // PF700: decisión escrita a mano en la hoja Justificaciones.
+  if (shName === CFG.SHEETS.JUSTIFICACIONES) {
+    _juAlEditarHoja_(sh, e.range);
   }
 }

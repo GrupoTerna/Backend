@@ -117,13 +117,16 @@ function _semanaCuentaParaCR_(sem, semData, ctx) {
  */
 function _semanaCR_(semData, cruzoSemana) {
   var tot = _totalesSemanaDesdeAcumulados(semData);
-  var dom = (cruzoSemana && semData) ? semData.dia_3 : null;
-  return {
-    ataques: tot.ataques, fame: tot.fame,
-    ataquesOpc: dom ? Math.min(4, Number(dom.ataques) || 0) : 0,
-    fameOpc: dom ? (Number(dom.puntaje) || 0) : 0,
-    exentos: dom ? 4 : 0
-  };
+  var res = { ataques: tot.ataques, fame: tot.fame, ataquesOpc: 0, fameOpc: 0, exentos: 0 };
+  for (var d = 0; d < 4; d++) {
+    var dia = semData ? semData['dia_' + d] : null;
+    // Opcional: el domingo de un clan que ya cruzó la meta o un día «Justificado» (PF700).
+    if (!dia || !((d === 3 && cruzoSemana) || dia.justificado)) continue;
+    res.ataquesOpc += Math.min(4, Number(dia.ataques) || 0);
+    res.fameOpc += Number(dia.puntaje) || 0;
+    res.exentos += 4;
+  }
+  return res;
 }
 
 /**
@@ -1670,7 +1673,8 @@ function _procesarFilasGuerraParaControl(data, ctx, aplicarCruceMeta, opciones) 
   }
 
   if (aplicarCruceMeta) Logger.log('[TorneosMed] procesar: ' + data.length + ' fila(s), ' + _medFilasOk + ' de día de guerra; bucle 1 = ' + _medBucle1 + 'ms (cruce de meta: ' + _medCrN + ' llamada(s), ' + _medCrMs + 'ms); bucle 2 = ' + (Date.now() - _medP0 - _medBucle1) + 'ms');
-  return map;
+  // PF700: cada día «Justificado» en la hoja Justificaciones queda opcional, solo ese día.
+  return _juAplicarJustificados_(map, ctx.temporada, opciones && opciones.clanTag);
 }
 
 /**
@@ -1789,7 +1793,7 @@ function _procesarFilasGuerraParaControlPorClan_(data, ctx, clanActualPorTag) {
   var resultado = {};
   var clanes = Object.keys(grupos);
   for (var c = 0; c < clanes.length; c++) {
-    var mapaClan = _procesarFilasGuerraParaControl(grupos[clanes[c]], ctx, false, { sinSumaEntreClanes: true });
+    var mapaClan = _procesarFilasGuerraParaControl(grupos[clanes[c]], ctx, false, { sinSumaEntreClanes: true, clanTag: clanes[c] });
     for (var tag in mapaClan) {
       if (!resultado[tag]) resultado[tag] = {};
       resultado[tag][clanes[c]] = mapaClan[tag];

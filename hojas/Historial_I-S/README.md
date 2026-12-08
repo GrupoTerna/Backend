@@ -1,6 +1,6 @@
 # Hoja `Historial_I/S`
 
-> **Generado, no se edita a mano.** Se regenera con `node "Consolidados de cambios/generar_hojas.js"` (desde la raíz de `Backend`). Última generación: 30-nov-2026 (Lima). Índice de todas las hojas: [`Hojas.md`](../../Hojas.md).
+> **Generado, no se edita a mano.** Se regenera con `node "Consolidados de cambios/generar_hojas.js"` (desde la raíz de `Backend`). Última generación: 8-dic-2026 (Lima). Índice de todas las hojas: [`Hojas.md`](../../Hojas.md).
 
 | Dato | Valor |
 |---|---|
@@ -16,7 +16,7 @@
 - **La crea:** `_setupHistorial()` (`02_Setup_Hojas.gs`).
 - **Encabezados** (fila 1, 12 columnas): `N°`, `Fecha`, `Tag`, `Nombre`, `Movimiento`, `Clan`, `ClanTag`, `Temporada`, `Temporada RoyaleAPI`, `Temporada Supercell`, `Semana`, `Día`.
 - **Notas de columna** (en los encabezados): ninguna.
-- **Archivos que la usan** (menciones de `CFG.SHEETS.HISTORIAL`; entre paréntesis, cuántas): `24_Historial_Ascensos.gs` (4), `04_Formato_Comun.gs` (3), `05_Backup_CSV.gs` (3), `02_Setup_Hojas.gs` (2), `15_DeteccionInfiltrados.gs` (2), `18_CorreccionGuerra.gs` (1).
+- **Archivos que la usan** (menciones de `CFG.SHEETS.HISTORIAL`; entre paréntesis, cuántas): `24_Historial_Ascensos.gs` (7), `04_Formato_Comun.gs` (3), `05_Backup_CSV.gs` (3), `02_Setup_Hojas.gs` (2), `15_DeteccionInfiltrados.gs` (2), `18_CorreccionGuerra.gs` (1).
 
 ## Dónde está el detalle
 

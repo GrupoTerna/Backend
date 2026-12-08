@@ -1,6 +1,6 @@
 # Hoja `Administradores`
 
-> **Generado, no se edita a mano.** Se regenera con `node "Consolidados de cambios/generar_hojas.js"` (desde la raíz de `Backend`). Última generación: 30-nov-2026 (Lima). Índice de todas las hojas: [`Hojas.md`](../../Hojas.md).
+> **Generado, no se edita a mano.** Se regenera con `node "Consolidados de cambios/generar_hojas.js"` (desde la raíz de `Backend`). Última generación: 8-dic-2026 (Lima). Índice de todas las hojas: [`Hojas.md`](../../Hojas.md).
 
 | Dato | Valor |
 |---|---|
@@ -16,7 +16,7 @@
 - **La crea:** `_setupAdministradores()` (`02_Setup_Hojas.gs`).
 - **Encabezados** (fila 1, 24 columnas): `N°`, `Tag`, `Nombre`, `Nom_Multi`, `Préstamo`, `Clan`, `ClanTag`, `Rango`, `Líder`, `Prefijo`, `Celular`, `WSP(G)`, `Estado`, `Admin`, `Vetado`, `Razón`, `Vigencia`, `Inactividad(d)`, `Alerta`, `Cat_disp`, `Funciones`, `Clanes_Admin`, `Clave`, `Clave_Hash`.
 - **Notas de columna** (en los encabezados): ninguna.
-- **Archivos que la usan** (menciones de `CFG.SHEETS.ADMINISTRADORES`; entre paréntesis, cuántas): `37_Web_API.gs` (5), `11_DirectorioSheet.gs` (3), `02_Setup_Hojas.gs` (2), `00_Main.gs` (1), `04_Formato_Comun.gs` (1), `05_Backup_CSV.gs` (1).
+- **Archivos que la usan** (menciones de `CFG.SHEETS.ADMINISTRADORES`; entre paréntesis, cuántas): `37_Web_API.gs` (6), `11_DirectorioSheet.gs` (3), `02_Setup_Hojas.gs` (2), `00_Main.gs` (1), `04_Formato_Comun.gs` (1), `05_Backup_CSV.gs` (1).
 
 ## Dónde está el detalle
 
