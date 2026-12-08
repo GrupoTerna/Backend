@@ -12,6 +12,7 @@
 //    - Detección de faltas
 //    - Efecto de un día justificado y permiso de «no dejar celular»
 //    - Decisiones (edición en la hoja y desde la web)
+//    - Panel web (lectura y escritura)
 
 // Columnas (1-based) de la hoja «Justificaciones».
 var JU = {
@@ -458,4 +459,125 @@ function _juAlEditarHoja_(sh, range) {
 
 function _juNombreClan_(clanTag) {
   try { return _mapaNombresClanTerna_(CFG.TERNA_TAGS.slice())[clanTag] || ''; } catch (e) { return ''; }
+}
+
+// ----- Panel web (lectura y escritura) -----
+
+/** { admin } si la sesión es válida y tiene la función; si no, { ok:false, error }. */
+function _juAdminAutorizado_(token) {
+  var sinSesion = { ok: false, error: 'Sesión inválida o vencida. Vuelve a iniciar sesión.' };
+  if (!_webAuthValidar(token)) return sinSesion;
+  var admin = _webAuthObtenerAdmin(token);
+  if (!admin) return sinSesion;
+  var fresco = _webBuscarAdminPorCelular(admin.celular);
+  if (!fresco || !_webAdminTieneFuncion(fresco.funciones, WEB_FUNCION_JUSTIFICACIONES)) {
+    return { ok: false, error: 'No tienes permiso para otorgar permisos o justificaciones.' };
+  }
+  return { admin: fresco };
+}
+
+/**
+ * _webAdminFaltas(token, params) — params.temporada (opcional; por defecto la más reciente con faltas).
+ * Devuelve { ok, temporada, temporadas, clanes: [{ tag, nombre }], faltas: [...], miembros: [{ tag, nombre, clanTag, sinCelular, motivo }] }.
+ * Solo cuentas activas en un clan Terna.
+ */
+function _webAdminFaltas(token, params) {
+  var aut = _juAdminAutorizado_(token);
+  if (!aut.admin) return aut;
+  var ss = _getSs();
+  var filas = _juLeerFilas_(ss.getSheetByName(CFG.SHEETS.JUSTIFICACIONES));
+  var activos = _juActivosTerna_(ss);
+  var temporadas = {};
+  filas.forEach(function (r) { if (String(r[JU.TIPO - 1]) === JU_TIPO_FALTA) temporadas[Number(r[JU.TEMPORADA - 1])] = true; });
+  var lista = Object.keys(temporadas).map(Number).sort(function (a, b) { return b - a; });
+  var temporada = Number(params && params.temporada) || lista[0] || 0;
+  var permisos = {};
+  var faltas = [];
+  filas.forEach(function (r) {
+    var tag = String(r[JU.TAG - 1]).trim();
+    if (String(r[JU.TIPO - 1]) === JU_TIPO_CELULAR) {
+      if (String(r[JU.DECISION - 1]) === JU_JUSTIFICADO) permisos[tag] = String(r[JU.MOTIVO - 1] || '');
+      return;
+    }
+    if (Number(r[JU.TEMPORADA - 1]) !== temporada || !activos[tag]) return;
+    var fecha = r[JU.FECHA - 1];
+    faltas.push({
+      tag: tag, nombre: String(r[JU.NOMBRE - 1]), clanTag: String(r[JU.CLAN_TAG - 1]), temporada: temporada,
+      semana: Number(r[JU.SEMANA - 1]), dia: String(r[JU.DIA - 1]),
+      fecha: (fecha instanceof Date) ? Utilities.formatDate(fecha, 'America/Lima', 'dd/MM/yyyy') : String(fecha || ''),
+      ataques: r[JU.ATAQUES - 1] === JU_SIN_REGISTRO ? null : Number(r[JU.ATAQUES - 1]),
+      decision: String(r[JU.DECISION - 1] || JU_SIN_REVISAR), motivo: String(r[JU.MOTIVO - 1] || ''),
+      decididoPor: String(r[JU.DECIDIDO_POR - 1] || '')
+    });
+  });
+  var nombresClan = {};
+  try { nombresClan = _mapaNombresClanTerna_(CFG.TERNA_TAGS.slice()); } catch (e) { nombresClan = {}; }
+  return {
+    ok: true, temporada: temporada, temporadas: lista,
+    clanes: CFG.TERNA_TAGS.map(function (t) { return { tag: t, nombre: nombresClan[t] || t }; }),
+    faltas: faltas,
+    miembros: Object.keys(activos).map(function (t) {
+      return { tag: t, nombre: activos[t].nombre, clanTag: activos[t].clanTag, sinCelular: permisos.hasOwnProperty(t), motivo: permisos[t] || '' };
+    })
+  };
+}
+
+/**
+ * _webAdminFaltasDecidir(token, datos)
+ * Faltas: datos = { items: [{ tag, temporada, semana, dia }], decision, motivo }.
+ * Celular: datos = { tag, sinCelular: true|false, motivo }.
+ */
+function _webAdminFaltasDecidir(token, datos) {
+  var aut = _juAdminAutorizado_(token);
+  if (!aut.admin) return aut;
+  var autor = String(aut.admin.nombre || aut.admin.id || 'Web');
+  var motivo = String((datos && datos.motivo) || '').trim().replace(/\s+/g, ' ');
+  if (motivo.length > 200) return { ok: false, error: 'El motivo es muy largo (máximo 200 caracteres).' };
+  if (/^[=+\-@]/.test(motivo)) motivo = "'" + motivo; // que Sheets no lo tome como fórmula
+  var esCelular = !!datos && typeof datos.sinCelular === 'boolean';
+  if (!esCelular && (!datos || !Array.isArray(datos.items) || !datos.items.length || datos.items.length > 100 || JU_DECISIONES.indexOf(datos.decision) < 0)) {
+    return { ok: false, error: 'Faltan datos de la decisión.' };
+  }
+
+  var ss = _getSs();
+  var lock = LockService.getDocumentLock();
+  if (!lock.tryLock(20000)) return { ok: false, error: 'La hoja está ocupada. Intenta de nuevo en unos segundos.' };
+  var cambiadas = 0;
+  try {
+    var sh = ss.getSheetByName(CFG.SHEETS.JUSTIFICACIONES) || _setupJustificaciones(ss);
+    var n = sh.getLastRow() - 1;
+    var filas = n > 0 ? sh.getRange(2, 1, n, JU_TOTAL_COLS).getValues() : [];
+    var porClave = {};
+    filas.forEach(function (r, i) { porClave[_juClave_(r)] = i + 2; });
+    var sellar = function (fila, decision) {
+      sh.getRange(fila, JU.DECISION, 1, 4).setValues([[decision, motivo, autor, new Date()]]);
+      cambiadas++;
+    };
+    if (esCelular) {
+      var tag = '#' + String(datos.tag || '').replace(/#/g, '').trim().toUpperCase();
+      var activos = _juActivosTerna_(ss);
+      var fila = porClave[JU_TIPO_CELULAR + '|' + tag];
+      if (!fila) {
+        if (!activos[tag]) return { ok: false, error: 'No encontré a ese miembro activo.' };
+        if (datos.sinCelular) {
+          sh.appendRow([JU_TIPO_CELULAR, tag, activos[tag].nombre, _juNombreClan_(activos[tag].clanTag), activos[tag].clanTag, '', '', '', '', '', JU_JUSTIFICADO, motivo, autor, new Date()]);
+          cambiadas++;
+        }
+      } else {
+        sellar(fila, datos.sinCelular ? JU_JUSTIFICADO : JU_SIN_REVISAR);
+      }
+    } else {
+      datos.items.forEach(function (it) {
+        var clave = JU_TIPO_FALTA + '|' + String(it.tag || '').trim().toUpperCase() + '|' + Number(it.temporada) + '|' + Number(it.semana) + '|' + String(it.dia || '').trim();
+        if (porClave[clave]) sellar(porClave[clave], datos.decision);
+      });
+      if (!cambiadas) return { ok: false, error: 'Esa falta ya no está en la hoja. Actualiza la lista.' };
+    }
+    SpreadsheetApp.flush();
+  } finally {
+    lock.releaseLock();
+  }
+  _JU_MEMO_ = null;
+  respaldarJustificacionesCSV();
+  return { ok: true, cambiadas: cambiadas };
 }

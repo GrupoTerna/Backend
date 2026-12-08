@@ -65,7 +65,7 @@ assert.strictEqual(corrio, false); assert.strictEqual(r.ok, false); miniOcupado 
 props[P] = '{no es json'; const t5 = sandbox._webTomarTurnoEscritura_('q'); assert.ok(t5); sandbox._webSoltarTurnoEscritura_(t5);
 
 // 10) Estático: las 18 acciones de escritura de doPost pasan por el turno y ninguna queda llamada directamente.
-const acciones = ['_webAdminVetarClan', '_webAdminVetar', '_webAdminEditarAutorAscenso', '_webPermisosGuardar', '_webAdminTorneoRegistrar', '_webAdminTorneoPlanificarGuardar',
+const acciones = ['_webAdminVetarClan', '_webAdminVetar', '_webAdminFaltasDecidir', '_webAdminEditarAutorAscenso', '_webPermisosGuardar', '_webAdminTorneoRegistrar', '_webAdminTorneoPlanificarGuardar',
   '_webAdminTorneoModificar', '_webAdminSorteoRegistrar', '_webAdminSorteoPlanificarGuardar', '_webAdminSorteoModificar', '_webAdminTorneoResolucionGuardar', '_webCRListaGuardar',
   '_webCRListaVerificarYMarcar', '_webCRListaGenerarPropuestas', '_webAdminVigenteGuardar', '_webAdminMarcarVistoEnGrupo', '_webAdminSorteoResolucionGuardar', '_webAdminSorteoActualizarDocGanadores'];
 acciones.forEach(f => {

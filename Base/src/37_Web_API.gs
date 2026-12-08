@@ -52,6 +52,9 @@ var WEB_FUNCION_ACTUALIZAR_ROSTER = 'Actualizar roster';
 // NUEVO 03-nov-2026 (§PF347): Función que permite que el botón «Actualizar» consulte además /players de los jugadores de «Ingresos recientes» (V. Guerra, Nivel y demás campos; §PF345). Sin ella el botón funciona igual pero sin /players. NO se da por defecto (ni en _aplicarFuncionesMultiSelect ni en una migración): Diana la da desde permisos.html. La usa _webActRosterExigirFuncion_() (41_Web_ActualizarRoster.gs), que además aplica el tope de consultas por hora y por día. [→ Contexto_Base_Web.md §PF347]
 var WEB_FUNCION_ACTUALIZAR_VGUERRA = 'Actualizar V. Guerra';
 
+// PF700: ver las faltas de guerra y decidirlas, y otorgar el permiso de no dejar celular (62_Justificaciones.gs).
+var WEB_FUNCION_JUSTIFICACIONES = 'Permisos y justificaciones';
+
 // Catálogo de Funciones del panel: `id` = texto exacto de la celda Funciones (y de _webAdminTieneFuncion()); etiqueta/descripcion solo para mostrar. Para sumar una: agregarla aquí y validarla en el endpoint. 'Corregir autor' no está en los valores por defecto de actualizarDropdownCatDisp() a propósito: Diana la da desde el panel. [→ Contexto_Base_Web.md §37B021]
 var WEB_FUNCIONES_ADMIN = [
   {
@@ -78,6 +81,11 @@ var WEB_FUNCIONES_ADMIN = [
     id: WEB_FUNCION_ACTUALIZAR_VGUERRA,
     etiqueta: 'Actualizar V. Guerra desde «Actualizar»',
     descripcion: 'Hace que el botón «Actualizar» de Ingresos recientes también consulte en la API de Clash Royale el perfil de esos jugadores (V. Guerra y demás datos del perfil). Es lo que más gasta de la cuota gratuita, por eso hay un tope de consultas por hora y por día compartido entre todos los admins. Es todo o nada: sin esta casilla, o con el tope alcanzado, el botón no consulta ningún perfil (ni V. Guerra ni otro dato de jugador) y solo actualiza lo que no sale de los perfiles (clanes, Directorio, Nuevos y Guerra).'
+  },
+  {
+    id: WEB_FUNCION_JUSTIFICACIONES,
+    etiqueta: 'Otorgar permisos o justificaciones',
+    descripcion: 'Ver las faltas de guerra de cada miembro, justificarlas o marcarlas como incumplimiento, y registrar a quién no se le debe pedir el celular. Es manejo interno: no se muestra a los miembros.'
   }
 ];
 
@@ -947,6 +955,19 @@ function _webManualSecciones() {
           'Sin este permiso, el botón sigue funcionando y actualiza todo lo demás, pero los datos del perfil (V. Guerra, etc.) quedan como estaban.'
         ] },
         { t: 'aviso', r: 'NOTA', x: 'Para ver el botón «🔄 Actualizar» necesitas también el permiso «Actualizar roster y datos de guerra».' }
+      ]
+    },
+    {
+      id: 'justificaciones', permiso: WEB_FUNCION_JUSTIFICACIONES, titulo: 'Otorgar permisos o justificaciones',
+      bloques: [
+        { t: 'p', x: 'En «Mi panel» (admin.html), la tarjeta «Faltas y permisos» muestra por clan los días de guerra en que cada miembro no hizo sus 4 ataques, con temporada, semana y fecha.' },
+        { t: 'l', x: [
+          '«Justificado» vuelve opcional SOLO ese día: no se le exigen sus ataques ni sus medallas. No cubre otros días de la semana. Úsalo en casos de fuerza mayor.',
+          '«Incumplimiento» deja constancia; cuenta igual que antes. «Sin revisar» es el estado inicial.',
+          'Que otra cuenta haya hecho sus ataques no lo justifica.',
+          '«No pedir celular»: el sistema deja de reclamarle ese dato.'
+        ] },
+        { t: 'aviso', r: 'NOTA', x: 'Es información interna: no la compartas con los miembros.' }
       ]
     },
     {

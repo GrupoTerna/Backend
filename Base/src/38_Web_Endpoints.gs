@@ -1127,6 +1127,19 @@ function doGet(e) {
         .setMimeType(ContentService.MimeType.JSON);
     }
   }
+  // PF700: faltas de guerra y permisos internos (GET; exige la función «Permisos y justificaciones»), ver 62_Justificaciones.gs.
+  if (e && e.parameter && e.parameter.accion === 'webAdminFaltas') {
+    try {
+      return ContentService
+        .createTextOutput(JSON.stringify(_webAdminFaltas(e.parameter.sessionToken, e.parameter)))
+        .setMimeType(ContentService.MimeType.JSON);
+    } catch (errFaltas) {
+      Logger.log('[Web] Error interno: ' + errFaltas.toString());
+      return ContentService
+        .createTextOutput(JSON.stringify({ ok: false, error: 'Ocurrió un error interno. Si el problema persiste, avisa al administrador.', code: 500 }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+  }
   if (e && e.parameter && e.parameter.accion === 'webPermisosListar') {
     try {
       return ContentService
@@ -1304,6 +1317,21 @@ function doPost(e) {
         .setMimeType(ContentService.MimeType.JSON);
     } catch (errRegNuevo) {
       Logger.log('[Web] Error interno: ' + errRegNuevo.toString());
+      return ContentService
+        .createTextOutput(JSON.stringify({ ok: false, error: 'Ocurrió un error interno. Si el problema persiste, avisa al administrador.' }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+  }
+  // PF700: webAdminFaltasDecidir; datos = { items, decision, motivo } o { tag, sinCelular, motivo }, ver _webAdminFaltasDecidir() en 62_Justificaciones.gs.
+  if (e && e.parameter && e.parameter.accion === 'webAdminFaltasDecidir') {
+    try {
+      var payloadFaltas = JSON.parse(e.postData.contents);
+      var resultadoFaltas = _webConTurnoEscritura_(payloadFaltas && payloadFaltas.sessionToken, 'webAdminFaltasDecidir', function () { return _webAdminFaltasDecidir(payloadFaltas && payloadFaltas.sessionToken, payloadFaltas && payloadFaltas.datos); });
+      return ContentService
+        .createTextOutput(JSON.stringify(resultadoFaltas))
+        .setMimeType(ContentService.MimeType.JSON);
+    } catch (errDecidir) {
+      Logger.log('[Web] Error interno: ' + errDecidir.toString());
       return ContentService
         .createTextOutput(JSON.stringify({ ok: false, error: 'Ocurrió un error interno. Si el problema persiste, avisa al administrador.' }))
         .setMimeType(ContentService.MimeType.JSON);

@@ -16,7 +16,7 @@
 - **La crea:** `_setupJustificaciones()` (`62_Justificaciones.gs`).
 - **Encabezados** (fila 1, 14 columnas): `Tipo`, `Tag`, `Nombre`, `Clan`, `Clan_Tag`, `Temporada`, `Semana`, `Día`, `Fecha`, `Ataques`, `Decisión`, `Motivo`, `Decidido_Por`, `Fecha_Decisión`.
 - **Notas de columna** (en los encabezados): 14 de 14 columnas.
-- **Archivos que la usan** (menciones de `CFG.SHEETS.JUSTIFICACIONES`; entre paréntesis, cuántas): `62_Justificaciones.gs` (4), `00_Main.gs` (1), `05_Backup_CSV.gs` (1).
+- **Archivos que la usan** (menciones de `CFG.SHEETS.JUSTIFICACIONES`; entre paréntesis, cuántas): `62_Justificaciones.gs` (6), `00_Main.gs` (1), `05_Backup_CSV.gs` (1).
 
 ## Dónde está el detalle
 
