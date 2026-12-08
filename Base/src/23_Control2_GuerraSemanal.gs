@@ -455,6 +455,8 @@ function _aplicarFmtCondicionalControl2(sh, numJugadores, temporada) {
   var colPunPct   = COL_INICIO_GRID2 + OFF2.PUN_PCT;
   var rangoPunPct = sh.getRange(4, colPunPct, numJugadores, 1);
   rules = rules.concat(_reglaCondFmtPuntajePct(rangoPunPct, colLetter(colPunPct)));
+  var colAtaPctFmt = COL_INICIO_GRID2 + OFF2.ATA_PCT; // §PF696: el «%» de ataques, igual que el de medallas
+  rules = rules.concat(_reglaCondFmtPuntajePct(sh.getRange(4, colAtaPctFmt, numJugadores, 1), colLetter(colAtaPctFmt)));
 
   _tryCondFmt(sh, rules);
 }

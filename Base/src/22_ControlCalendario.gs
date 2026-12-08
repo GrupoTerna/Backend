@@ -832,7 +832,7 @@ function _controlNecesitaRebuildFormato(ctx, numJugadores, sh, maxBarcos) {
   var claveFirma   = '_controlFormatoFirma';
   var claveUltimoMs = '_controlFormatoUltimoRebuildMs';
 
-  var firmaActual = numJugadores + '|' + ctx.temporada + '|' + ctx.sectionIndex + '|' + maxBarcos;
+  var firmaActual = numJugadores + '|' + ctx.temporada + '|' + ctx.sectionIndex + '|' + maxBarcos + '|pctAtaques';
   var firmaPrev   = props.getProperty(claveFirma);
   var ultimoMs    = Number(props.getProperty(claveUltimoMs)) || 0;
   var pasoElRespaldo = (Date.now() - ultimoMs) >= CONTROL_FORMATO_REBUILD_MAX_ELAPSED_MS;
@@ -2086,6 +2086,8 @@ function _aplicarFmtCondicionalControl(sh, numJugadores, temporada) {
   var rangoPuntPct = sh.getRange(4, colPuntPct, numJugadores, 1);
   var letrPuntPct  = colLetter(colPuntPct);
   rules = rules.concat(_reglaCondFmtPuntajePct(rangoPuntPct, letrPuntPct));
+  var colAtaPctFmt = COL_INICIO_GRID + CONTROL_OFF_.ATA_PCT; // §PF696: el «%» de ataques, igual que el de medallas
+  rules = rules.concat(_reglaCondFmtPuntajePct(sh.getRange(4, colAtaPctFmt, numJugadores, 1), colLetter(colAtaPctFmt)));
 
   _tryCondFmt(sh, rules);
 
