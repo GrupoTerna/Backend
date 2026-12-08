@@ -41,7 +41,8 @@ Ninguno abierto: se decidieron el 21-nov-2026 (`§PF550`). Lo que queda es de pr
 Ninguno abierto: decidido el 6-dic-2026 (`§PF584` punto 25). La opción B (`pointsEarned` como desempate) no se programa: la identidad cuadra en todo lo medido y el residuo contra la hoja sale de jugadores sin fila, que atiende el cambio del punto 22. Lo que queda es de prueba (B5).
 
 - [ ] `PF696` — Decidir si admin avisa cuando un domingo de coliseo solo se evaluó el Ascenso. (§PF696, punto 5)
-- [ ] `PF699` — Comprobar con un caso real cómo queda en `Backup_Guerra.csv` y en Historial_I/S el día que un Veterano pasa fuera del clan (expulsado para que otra cuenta repita sus ataques) y decidir si basta anotarlo en el Comentario de Historial_A/D o si Cambio de rango debe respetar un marcador de «día cubierto por otra cuenta». (§PF699, puntos 5 a 7)
+- [ ] `PF699` — Comprobar con un caso real cómo queda en `Backup_Guerra.csv` y en Historial_I/S el día que un Veterano pasa fuera del clan (expulsado para que otra cuenta repita sus ataques); lo necesita el panel de faltas. (§PF699, puntos 5 y 6)
+- [ ] `PF700` — Panel interno de faltas de guerra por clan, temporada, semana y fecha para justificar o marcar incumplimiento, categoría de permiso «Otorgar permisos o justificaciones» y permiso de «no dejar celular»: confirmar la propuesta y programar. (§PF700)
 
 
 
