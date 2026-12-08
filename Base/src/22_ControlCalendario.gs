@@ -1450,12 +1450,14 @@ function _cruceMetaDesdeJsonDrive_(clanOTag, pIdx, temporada) { // PF407: acepta
     // Falta la clave en un índice que viene de la caché: puede ser un archivo creado después de listar. Se relista, con piso de tiempo para no listar en cada consulta de una clave que de verdad no existe.
     if (!idArch && !ent.fresco && (Date.now() - ent.t) > CFG.CRUCE_META_IDX_REFRESCO_MIN_MS && !_cruceMetaAusenteConfirmada_(nombre, claveArch, temporada, pIdx)) {
       var _edadIdxMed = Math.round((Date.now() - ent.t) / 1000); // PF627: medidor del re-listado (≈8 s por clan cada hora en el registro del 3-dic-2026)
+      var _marcaAntesMed = _cruceMetaAusenteEstadoTexto_(nombre, claveArch, temporada, pIdx); // §PF704: estado de la marca de ausencia ANTES de listar
       ent = _cruceMetaListarIndiceDrive_(nombreClan, nombre);
       _CRUCE_META_JSON_IDX[nombre] = ent;
       idArch = ent.ids[claveArch];
       if (!idArch) _cruceMetaMarcarAusente_(nombre, claveArch, temporada, pIdx);
       Logger.log('[TorneosMed][medidor] re-listado de "' + nombre + '" porque la clave ' + claveArch + ' no estaba en el índice de la caché (edad ' + _edadIdxMed + ' s, mínimo ' +
-                 Math.round(CFG.CRUCE_META_IDX_REFRESCO_MIN_MS / 1000) + ' s): ' + (idArch ? 'ahora SÍ existe en Drive' : 'sigue sin existir (se volverá a listar cada vez que pase el mínimo)') + '.');
+                 Math.round(CFG.CRUCE_META_IDX_REFRESCO_MIN_MS / 1000) + ' s): ' + (idArch ? 'ahora SÍ existe en Drive' : 'sigue sin existir') +
+                 '. Marca de ausencia: antes de listar, ' + _marcaAntesMed + (idArch ? '' : '; después de listar, ' + _cruceMetaAusenteEstadoTexto_(nombre, claveArch, temporada, pIdx)) + '.');
     }
     var etiMedCr_ = 'Control: JSON de currentriverrace de "' + nombre + '", periodo ' + pIdx; // §PF630: el registro callaba entre «índice … tomado de la caché» y la lectura del JSON
     var tMedAb_ = idArch ? _medidorEmpieza_(etiMedCr_ + ': abrir el archivo en Drive') : 0;
@@ -1565,6 +1567,21 @@ function _cruceMetaMarcarAusente_(nombre, claveArch, temporada, pIdx) {
     if (!_cruceMetaAusenteEsAntigua_(temporada, pIdx)) return;
     CacheService.getScriptCache().put(_cruceMetaAusenteClave_(nombre, claveArch), '1', CFG.CRUCE_META_AUSENTE_TTL_SEG);
   } catch (e) { /* sin caché: se vuelve a listar como antes */ }
+}
+/**
+ * _cruceMetaAusenteEstadoTexto_(nombre, claveArch, temporada, pIdx) - §PF704 (8-dic-2026). SOLO LECTURA y solo para el registro: dice si la marca de «este archivo no existe en Drive»
+ * (§PF634) está en la caché, para que el aviso de re-listado explique por qué se listó otra vez. El 8-dic 7:06 a. m. el listado de «GQQPPJGR» tardó 70,9 s y el registro no decía
+ * si la marca había faltado. Nunca cambia lo que decide _cruceMetaAusenteConfirmada_(); un error devuelve un texto y no corta nada. [→ Contexto_Base_Web.md §PF704]
+ */
+function _cruceMetaAusenteEstadoTexto_(nombre, claveArch, temporada, pIdx) {
+  try {
+    if (!_cruceMetaAusenteEsAntigua_(temporada, pIdx)) return 'periodo reciente, su ausencia no se recuerda porque el archivo todavía puede aparecer';
+    return CacheService.getScriptCache().get(_cruceMetaAusenteClave_(nombre, claveArch))
+      ? 'marca guardada en la caché'
+      : 'sin marca en la caché (nunca se guardó, venció o la caché la desalojó)';
+  } catch (e) {
+    return 'no se pudo consultar la caché';
+  }
 }
 function _cruceMetaIndiceDesdeCache_(nombre) {
   try {

@@ -77,7 +77,9 @@ function actualizarControl2() {
 
   var lastRow = sh.getLastRow();
   if (lastRow >= 4) {
+    var tMedC2a_ = _medidorEmpieza_('Control_2: borrar el contenido anterior de la hoja'); // §PF704: este paso quedó 76 s sin una línea de registro el 8-dic
     sh.getRange(4, 1, lastRow - 3, sh.getLastColumn()).clearContent();
+    _medidorTermina_('Control_2: borrar el contenido anterior', tMedC2a_, (lastRow - 3) + ' fila(s)');
   }
 
   var shDir = ss.getSheetByName(CFG.SHEETS.DIRECTORIO);
@@ -88,11 +90,13 @@ function actualizarControl2() {
     return;
   }
 
+  var tMedC2b_ = _medidorEmpieza_('Control_2: leer el Directorio'); // §PF704
   var dirData = _leerDirectorioFisicoComoDC(ss);
   var jugadores = dirData.filter(function (r) {
     return String(r[DC.ESTADO - 1]) === 'Activo' &&
            CFG.TERNA_TAGS.indexOf(String(r[DC.CLAN_TAG - 1])) >= 0;
   });
+  _medidorTermina_('Control_2: leer el Directorio', tMedC2b_, dirData.length + ' fila(s), ' + jugadores.length + ' jugador(es) activo(s) de clanes Terna');
   if (jugadores.length === 0) {
     Logger.log('[Control_2] ABORT: Directorio tiene ' + shDir.getLastRow() + ' fila(s), pero ninguna es ' +
       'Activo + clan Terna — Control_2 queda con encabezados pero SIN datos hasta la próxima corrida.');
@@ -102,7 +106,10 @@ function actualizarControl2() {
   _C2_FILAS_GUERRA_ACTIVO_ = true; _C2_FILAS_GUERRA_ = null; // PF666: la hoja Guerra se lee una sola vez para las dos pasadas de más abajo
   var guerraData, guerraPorClan, overlayCrudo, overlayGuerra, clanActualPorTag = {}, ascensoPorTag, numSemanasTemporada, mapasMinG, minGPorTagClan, minGPorNombreClan;
   try {
+  var tMedC2c_ = _medidorEmpieza_('Control_2: datos de guerra por jugador'); // §PF704
   guerraData = _getDatosGuerraParaControl(ctx, ctxReal.temporada); // por jugador y SUMADO entre clanes: alimenta «Ataques pendientes» y la fila de quien tiene un solo clan
+  _medidorTermina_('Control_2: datos de guerra por jugador', tMedC2c_);
+  var tMedC2d_ = _medidorEmpieza_('Control_2: criterios de ascenso y mínimos de ataques por clan'); // §PF704
   var filasCR = _getFilasCRParaTemporada_(ctx.temporada); // §PF696: la corrida de la temporada que se muestra (o los criterios de la vigente si esa temporada no tiene)
   ascensoPorTag = _getAscensoPorTag_(jugadores, ctx, filasCR); // §PF694: reglas de Cambio de rango, sobre la temporada mostrada (§PF696)
   var filaAscCR = filasCR.filaAsc; // §PF695
@@ -110,11 +117,14 @@ function actualizarControl2() {
   mapasMinG = _getMinGClanMaps(ctx.temporada); // 6-nov-2026 (tanda 7b-1): el Min_G se busca por Tag del clan y, de respaldo, por nombre; §PF696: de la corrida de la temporada mostrada
   minGPorTagClan = mapasMinG.byTag;
   minGPorNombreClan = mapasMinG.byNombre;
+  _medidorTermina_('Control_2: criterios de ascenso y mínimos', tMedC2d_);
 
   // Overlay de correcciones desde RoyaleAPI (ver 18_CorreccionGuerra.gs). [→ Contexto_Base_Web.md §23B008]
   // 17-nov-2026 (tanda 13a): se lee UNA vez por clan (overlayCrudo, clave 'temporada|semana|clanTag|tag') y se agrupa por jugador (overlayGuerra, clave 'temporada|semana|tag', suma entre clanes, igual que antes).
+  var tMedC2e_ = _medidorEmpieza_('Control_2: correcciones de guerra de RoyaleAPI'); // §PF704
   overlayCrudo = _cargarOverlayCorreccionesGuerraPorClan();
   overlayGuerra = _agruparOverlayCorreccionesGuerra_(overlayCrudo);
+  _medidorTermina_('Control_2: correcciones de guerra de RoyaleAPI', tMedC2e_, Object.keys(overlayCrudo).length + ' registro(s)');
 
   // TANDA 13a (17-nov-2026; Consolidado_Clanes_por_Tag.md, tanda 13, P7): una fila por jugador Y por clan con registros esa temporada, cada una con el clan de sus
   // registros y la columna Estado («Activo» solo en el clan donde el jugador está presente según el Directorio; «Inactivo» en los demás). Ascenso, Días inactivo y Alerta
@@ -123,7 +133,9 @@ function actualizarControl2() {
   for (var ja = 0; ja < jugadores.length; ja++) {
     clanActualPorTag[String(jugadores[ja][DC.TAG - 1] || '').trim()] = _normalizarClanTagCorreccion(jugadores[ja][DC.CLAN_TAG - 1]);
   }
+  var tMedC2f_ = _medidorEmpieza_('Control_2: leer y procesar las filas de guerra de la temporada'); // §PF704
   guerraPorClan = _procesarFilasGuerraParaControlPorClan_(_getFilasGuerraTemporadaParaControl_(ctx, ctxReal.temporada), ctx, clanActualPorTag);
+  _medidorTermina_('Control_2: leer y procesar las filas de guerra', tMedC2f_);
   } finally { _C2_FILAS_GUERRA_ACTIVO_ = false; _C2_FILAS_GUERRA_ = null; } // PF666: apagada siempre al salir del tramo
   var clanesOverlayPorTag = {}; // tag del jugador -> { clanTag: true } con una corrección de RoyaleAPI de un clan Terna esa temporada
   var clavesOverlay = Object.keys(overlayCrudo);
@@ -141,7 +153,9 @@ function actualizarControl2() {
   var fixedRows = [];
   var gridRows = [];
   var estiloRows = []; // §PF696: colores de la cuadrícula
+  var tMedC2g_ = _medidorEmpieza_('Control_2: ver qué clanes cruzaron la meta en cada semana (puede listar carpetas de Drive)'); // §PF704
   var cruzoPorClan = _clanesCruzadosPorSemana_(ctx);
+  _medidorTermina_('Control_2: ver qué clanes cruzaron la meta', tMedC2g_);
   var tagClanRows = []; // 6-nov-2026 (tanda 7): Clan_Tag de cada fila, en la columna CC2.CLAN_TAG (al final)
   var estadoRows = [];  // 17-nov-2026 (tanda 13a): Estado de cada fila, en la columna CC2.ESTADO (al final, junto a Clan_Tag)
   var numFila = 0;
@@ -211,6 +225,8 @@ function actualizarControl2() {
     }
   }
 
+  _medidorMarca_('Control_2: filas armadas (' + fixedRows.length + ' fila(s))'); // §PF704
+  var tMedC2h_ = _medidorEmpieza_('Control_2: escribir las filas y darles formato'); // §PF704
   // FIX (15-ago-2026, pedido usuario: "Control_2 solo actualiza hasta la [→ Contexto_Base_Web.md §23B013]
   // 6-nov-2026 (tanda 7): la hoja ya existente puede no tener la columna Clan_Tag; se agrega (idempotente) antes de escribir.
   _asegurarColumnaClanTagControl2_(sh);
@@ -263,6 +279,7 @@ function actualizarControl2() {
 
   // FIX (16-ago-2026): Control_2 tiene el MISMO esquema de encabezado que [→ Contexto_Base_Web.md §23B015]
   _limpiarLinksAccidentalesEnHoja(sh, 3);
+  _medidorTermina_('Control_2: escribir las filas y darles formato', tMedC2h_);
 
   Logger.log('[Control_2] Actualizado — temporada ' + ctx.temporada +
     (String(ctx.temporada) === String(ctxReal.temporada) ? ' (real vigente).' : ' (vía Extra!Mostrar).') +
