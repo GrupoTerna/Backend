@@ -679,7 +679,7 @@ function _msgBienvenidaAdmin(telefono) {
       var rA = CFG.RANGO_ORDEN[a.rango.toLowerCase().replace('í', 'i')] || 4;
       var rB = CFG.RANGO_ORDEN[b.rango.toLowerCase().replace('í', 'i')] || 4;
       if (rA !== rB) return rA - rB;
-      return a.nombre.localeCompare(b.nombre, 'es');
+      return String(a.nombre).localeCompare(String(b.nombre), 'es');
     });
     var lineasCuentas = clanInfo.cuentas.map(function(cu) { return '• ' + cu.nombre + ' — ' + cu.rango; }).join('\n');
     bloques.push('🍀 ' + clanInfo.nombre + '\n\n' + lineasCuentas);

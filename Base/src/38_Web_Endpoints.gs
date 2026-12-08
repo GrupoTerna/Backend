@@ -3646,7 +3646,7 @@ function _getControlTemporadaPorClan(ss, ctx, dataDirParam, temporadaReal) {
   _dashAcum_('c2.bucleJugadores', _c2t);
   Object.keys(porClan).forEach(function (clanNombre) {
     // FIX 28-sep-2026 (Fase 3b): mismo orden que la cuadrícula diaria (rango, luego nombre).
-    porClan[clanNombre].sort(function (a, b) { return (b.activo ? 1 : 0) - (a.activo ? 1 : 0) || _ordenRango(a.rango) - _ordenRango(b.rango) || a.nombre.localeCompare(b.nombre); });
+    porClan[clanNombre].sort(function (a, b) { return (b.activo ? 1 : 0) - (a.activo ? 1 : 0) || _ordenRango(a.rango) - _ordenRango(b.rango) || String(a.nombre).localeCompare(String(b.nombre)); }); // clan-por-nombre-ok: ordena jugadores por nombre dentro de su clan, no compara clanes
   });
 
   var semanas = [];

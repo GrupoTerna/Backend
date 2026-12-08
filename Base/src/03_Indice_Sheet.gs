@@ -341,7 +341,7 @@ function _compararFilasIndice(a, b) {
   var rEdA = idxEdicion(a.edicion), rEdB = idxEdicion(b.edicion);
   if (rEdA !== rEdB) return rEdA - rEdB;
 
-  return a.nombre.localeCompare(b.nombre, 'es');
+  return String(a.nombre).localeCompare(String(b.nombre), 'es');
 }
 
 /**

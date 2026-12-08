@@ -1803,7 +1803,7 @@ function _webRosterCalcular() {
     var miembros = porClan[nombreClan].slice().sort(function (a, b) {
       var rA = _ordenRango(a.rango), rB = _ordenRango(b.rango);
       if (rA !== rB) return rA - rB;
-      return a.nombre.localeCompare(b.nombre);
+      return String(a.nombre).localeCompare(String(b.nombre));
     });
     return { nombre: nombreClan, clanTag: tagPorClanNombre[nombreClan] || '', miembros: miembros };
   });
@@ -2329,7 +2329,7 @@ function _ingresosBasicosDeCandidatos_(candidatosBase, tz) {
     var oA = CFG.TERNA_TAGS.indexOf(tagA); if (oA === -1) oA = 999;
     var oB = CFG.TERNA_TAGS.indexOf(tagB); if (oB === -1) oB = 999;
     if (oA !== oB) return oA - oB;
-    return a.nombre.localeCompare(b.nombre);
+    return String(a.nombre).localeCompare(String(b.nombre));
   });
   return lista;
 }
@@ -2781,7 +2781,7 @@ function _construirIngresosRecientesUnificado(dataDirPrefetch, ctxPrefetch, data
     var oA = CFG.TERNA_TAGS.indexOf(tagA); if (oA === -1) oA = 999;
     var oB = CFG.TERNA_TAGS.indexOf(tagB); if (oB === -1) oB = 999;
     if (oA !== oB) return oA - oB;
-    return a.nombre.localeCompare(b.nombre);
+    return String(a.nombre).localeCompare(String(b.nombre));
   });
 
   // FASE 10 (09-sep-2026): ver comentario junto a 'fechaMasRecientePorSemana' más arriba. Se ordena de más antigua a más reciente (mismo criterio de fecha real "dd/MM/yyyy" que ya usa historialSemanal cuando viene de "Nuevos") y se… [→ Contexto_Base_Web.md §37B275]
@@ -5203,7 +5203,7 @@ function _webMisCuentas(token) {
     var cuentasOrd = info.cuentas.slice().sort(function (a, b) {
       var rA = _ordenRango(a.rango), rB = _ordenRango(b.rango);
       if (rA !== rB) return rA - rB;
-      return a.nombre.localeCompare(b.nombre);
+      return String(a.nombre).localeCompare(String(b.nombre));
     });
     return { nombre: info.nombre, clanTag: info.clanTag || '', cuentas: cuentasOrd };
   });
@@ -5340,7 +5340,7 @@ function _webAdminCuentasInactivas(token) {
     cuentas[iLk].cwstats   = _webUrlPerfilExterno(tagLk, 'cwstats.com',   'player');
   }
 
-  cuentas.sort(function (a, b) { return a.nombre.localeCompare(b.nombre); });
+  cuentas.sort(function (a, b) { return String(a.nombre).localeCompare(String(b.nombre)); });
 
   return { ok: true, cuentas: cuentas };
 }
@@ -5436,7 +5436,7 @@ function _webAdminOtrasCuentas(token, tag) {
     cuentas.push(c.salida);
   });
 
-  cuentas.sort(function (a, b) { return a.nombre.localeCompare(b.nombre); });
+  cuentas.sort(function (a, b) { return String(a.nombre).localeCompare(String(b.nombre)); });
   return { ok: true, cuentas: cuentas };
 }
 
@@ -6220,7 +6220,7 @@ function _webSorteoCalificados(token, idSorteoElegido, soloInfo) {
   });
 
   var clanes = ordenClanes.map(function (c) {
-    var lista = porClan[c].slice().sort(function (a, b) { return a.nombre.localeCompare(b.nombre); });
+    var lista = porClan[c].slice().sort(function (a, b) { return String(a.nombre).localeCompare(String(b.nombre)); });
     return { nombre: c, clanTag: _getClanTagByName(c), calificados: lista }; // PF406: aditivo
   });
 

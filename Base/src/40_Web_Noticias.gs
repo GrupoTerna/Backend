@@ -271,7 +271,7 @@ function _noticiasBarcos_(semana) {
       j.excedeEn = limites.filter(function (l) { return j.ataques > l.qty; }).map(function (l) { return l.origen + (l.nombre ? ' ' + l.nombre : '') + (l.id ? ' (' + l.id + ')' : '') + ': ' + l.qty; });
       j.excede = j.excedeEn.length > 0;
       return j;
-    }).sort(function (a, b) { return b.ataques - a.ataques || a.nombre.localeCompare(b.nombre); });
+    }).sort(function (a, b) { return b.ataques - a.ataques || String(a.nombre).localeCompare(String(b.nombre)); });
     var total = 0; jugadores.forEach(function (j) { total += j.ataques; });
     return { clan: c.clan, clanTag: c.clanTag, totalAtaques: total, jugadores: jugadores };
   }).sort(function (a, b) {

@@ -1292,7 +1292,7 @@ function _reemplazarListaParticipantes(body, grupos) {
 
     // --- Una línea por persona: "●" + tab fingido (6 espacios en Times [→ Contexto_Base_Web.md §28B073]
     var personas = (grupo.personas || []).slice().sort(function (a, b) {
-      return a.nombre.localeCompare(b.nombre, 'es', { sensitivity: 'base' });
+      return String(a.nombre).localeCompare(String(b.nombre), 'es', { sensitivity: 'base' });
     });
     for (var p = 0; p < personas.length; p++) {
       insertAt = _insertarLineaParticipante(body, insertAt, personas[p].nombre, personas[p].puntaje);
