@@ -239,6 +239,7 @@ Las secciones `### PFxxx` están repartidas por el archivo (no van en orden de n
 | `PF220` | **Ruleta del sorteo: ruleta a la izquierda con los controles a su derecha y acta Word en la paleta oscura (24-oct-2026, pedido de la usuaria; probado en Chromium de escritorio, SIN PROBAR en Word real, Safari ni Firefox):** `.stage-body` en dos columnas que se apila con el panel de menos de 640 px; `exportDoc()` con fondo negro, títulos en oro y cabecera violeta. Cierra dos filas de «Abiertos» de `PF219`; el documento real de Drive (`28_Torneos_Docs.gs`) no se tocó. |
 | `PF221` | **Acta del sorteo fusionada con el documento «Ganadores (sorteo)» de Drive (24-oct-2026, pedido de la usuaria; SIN PROBAR en Apps Script real ni en Word real):** el doc de Drive suma la columna «Hora» y la línea «Resumen del sorteo:»; «Descargar acta» de `sorteo.html` baja ese mismo doc como `.docx`. Cambia `28_Torneos_Docs.gs`, `37_Web_API.gs`, `38_Web_Endpoints.gs` y `sorteo.html`. |
 | `PF222` | **`S_Asistencia` con columna «Ganó» y con todos los participantes del sorteo (24-oct-2026, pedido de la usuaria; SIN PROBAR en Apps Script real).** Corrige lo dicho en la sesión anterior (la hoja solo tenía ganadores). |
+| `PF223` | **Banner en el título de `sorteo.html` y semanas/premios en dos columnas** (24-oct-2026) |
 | `PF224` | **Buscador por nombre o Tag en las tablas de guerra** (`guerra.html`: Pendientes de Atacar, Participación de Hoy, Valores diarios y Valores semanales; `assets/js/ui/filters.js` `coincideBusqueda()` y `pintarBuscadorTabla()`; el Log no lleva) |
 | `PF225` | **Pastilla «⚔️ Ocultar sin pendientes» en «Ingresos recientes»** (`directorio.html`; tanda 9 de `Consolidado_Mini_Historial_y_Perfil.md`; 24-oct-2026; P17 a P20 respondidas; SIN PROBAR en navegador real). |
 | `PF226` | **`sorteo.html` carga `assets/styles.css` y usa sus reglas globales (24-oct-2026, pedido de la usuaria; comparado con capturas en Chromium, SIN PROBAR en navegador real, Safari ni Firefox):** deja de repetir tokens, fondo, selección, foco y barras; conserva lo propio de la ruleta y los nombres antiguos de variable. **Corrige a `PF219`** (que decidió no cargar la hoja) **y la nota de `PF199`** sobre `sorteo.html`. |
@@ -273,6 +274,7 @@ Las secciones `### PFxxx` están repartidas por el archivo (no van en orden de n
 | `PF255` | **Etapa C, tanda 2 (25-oct-2026): `Revision_Guerra.csv` y `Correcciones_RiverRace_Pendientes.csv` entran a `PASOS_REENUMERAR_TEMPORADAS`; sin probar en Apps Script real.** |
 | `PF256` | **Inventario C-0 de temporadas (25-oct-2026): qué se reenumera, qué no y qué falta; el histórico de guerra por jugador (`HistorialGuerra`) es lo que sigue sin cubrir y debe reenumerarse como una unidad.** |
 | `PF257` | **Etapa C, tanda 3 (25-oct-2026): `HistorialGuerra` (JSON individuales, CSV grupal, hoja y CSV de `Alertas_HistorialGuerra`) entra a la reenumeración como una unidad; decisión de la usuaria: los informes con fecha en el nombre también se reenumeran (la fecha no cambia, la temporada sí); sin probar en Apps Script real.** |
+| `PF258` | **Etapa C, tanda 4: informes y respaldos con fecha en `CSV/Informes` y `CSV/Tampermonkey`** (25-oct-2026) |
 | `PF259` | **Fecha Ref desde `Correcciones_Guerra.csv` y revisión de los nombres de los JSON (25-oct-2026):** `sugerirFechaRefDesdeCorreccionesGuerra()` (proyecto **Base**, `47_Migraciones.gs`) dice la fecha exacta para `iniciarReenumerarTemporadas()`; la fuente 3 de la detección ahora cuenta también el perfil con clan Terna; **la reenumeración NO renombra los JSON de Drive** (verificado en el código; renombrar sigue pendiente). | Programado, **sin probar en Apps Script real**. Ver `§PF259`. |
 | `PF260` | **Mientras se reenumera no corre nada que use numeración; los JSON de Drive (incluido el clan bloqueado NARANJA x) entran a la reenumeración** (pedido de la usuaria, 25-oct-2026). **Pendiente:** revisar todo el código de la web en busca de lo que quede con la numeración vieja. | Programado, **sin probar en Apps Script real**. Ver `§PF260`. |
 | `PF261` | **`iniciarReenumerarTemporadas()` incluye `sugerirFechaRefDesdeCorreccionesGuerra()`** (pedido de la usuaria, 25-oct-2026). | Programado, **sin probar en Apps Script real**. Ver `§PF261`. |
@@ -540,6 +542,14 @@ Las secciones `### PFxxx` están repartidas por el archivo (no van en orden de n
 | `PF518` | **Contraste de «Abiertos» contra el código y los datos** (18-nov-2026, Lima; a pedido de la usuaria; solo lectura; `Backend` `717e624`, `Web` `102fec0`). | `Contexto_Base_Web.md`, `Datos descargados/` | 
 | `PF519` | **Revisión de «vetado» frente a «rival» en toda la web** (18-nov-2026, Lima; pedido de la usuaria, en especial «Ingresos recientes»; `Web` `82629d9`, `sw.js` v289; **en navegador real solo se vio «Ingresos recientes» (19-nov-2026, `§PF520` punto 5); `admin.html` y `perfil.html` siguen sin verse**). | `admin.html`, `perfil.html` |
 | `PF520` | **«Ingresos recientes»: avisa también por el clan vetado fijo y muestra a la vez el clan vetado y el rival** (18-nov-2026, Lima; pedido de la usuaria, «haz ambos» tras `§PF519`; `Backend` `58dfd7bb`, `37_Web_API.gs`; `Web` `d9fa252`, `sw.js` v290; **comprobado el 19-nov-2026 en Apps Script y en navegador real, salvo dos casos que no se pueden forzar, `§PF520` punto 5**). | `Base/src/37_Web_API.gs`, `directorio.html` |
+| `PF521` | **Capturas del Directorio con sesión de admin** (19-nov-2026) |
+| `PF522` | **`perfil.html` en móvil: batallas desencajadas y «Camino de Trofeos» cortado** (19-nov-2026) |
+| `PF523` | **Gráficas de línea achatadas en móvil: lienzo estándar de celular** (19-nov-2026) |
+| `PF524` | **Páginas que se desplazan de lado en celular: `comunidad.html` e `index.html`** (19-nov-2026) |
+| `PF525` | **`perfil.html` se desplazaba de lado en celular: «Progreso de eventos y modos», mazos y cabecera** (19-nov-2026) |
+| `PF526` | **Revisión de ancho en celular: modales, enlaces y tablas; cuatro filas que se salían** (19-nov-2026) |
+| `PF527` | **Capturas de `perfil.html` en el celular: cabecera, requisitos, cuadritos, «Competitivo» y gráficas de FAZETE** (19-nov-2026) |
+| `PF528` | **Correcciones decididas tras las capturas del celular y aclaración sobre «Mejor temporada»** (19-nov-2026) |
 | `PF529` | **Capturas de `perfil.html` en el celular (Brave): `PF525` casi cerrada, `PF528` confirmada y observaciones sin decidir** (19-nov-2026, Lima; pedido de la usuaria: «guarda todas tus observaciones en el contexto»; solo lectura de 12 capturas, **ningún código tocado**). | `Web/perfil.html` |
 | `PF530` | **Correcciones tras las capturas del celular de `§PF529`: dona de «Cartas por nivel» centrada, cabecera fija casi opaca y detalles de «Mazo actual»** (19-nov-2026, Lima; pedido de la usuaria: «corrige los defectos»; `Web` `9d7d408`, `sw.js` v312, y `abd6847`, `sw.js` v313 con la cabecera sólida (punto 10); **cabecera sólida comprobada en celular real, punto 11**). | `Web/perfil.html`, `Web/assets/styles.css` |
 | `PF531` | **Revisión de móvil con un navegador emulado y pestañas Jue–Dom de `guerra.html` a 320 px** (19-nov-2026, Lima; `Web` `3c35049`, `sw.js` v314; método reutilizable en el punto 1; no cubre lo que depende de Apps Script, punto 4). | `Web/guerra.html` |
@@ -613,6 +623,13 @@ Las secciones `### PFxxx` están repartidas por el archivo (no van en orden de n
 | `PF600` | **La «Descripción» de `T_Lista` se borraba al refrescar un torneo terminado (la API ya no trae ese campo) y un jugador que vuelve al Directorio perdía el Celular aunque Inactivos lo tuviera** (30-nov-2026, Lima; pedido de la usuaria; commit `c728a3ba`; sin probar en Apps Script real) |
 | `PF601` | **El celular se pierde al salir un jugador del clan (la fila del Directorio no pasa completa a Inactivos), «Miembros nuevos» solo con quienes no se consultaron en 7 días, cuelgues de Tampermonkey y duda sobre «verificar semana»** (30-nov-2026, Lima; pedido y datos de la usuaria escritos antes de programar; en curso) |
 | `PF602` | **Registro de accesos de administradores: último ingreso, última actividad, ingresos, fallos, historial y estado «En línea»; sección «Accesos y actividad» de `permisos.html`** (30-nov-2026, Lima; pedido de la usuaria: saber qué miembros con usuario ingresan al sistema; programado, falta probar en Apps Script real) |
+| `PF603` | **La hoja `Control` recreada con Demoler + `runAll` quedaba sin color** (1-dic-2026) |
+| `PF604` | **Fallas de la cadena `runAll` tras Demoler (registro del 30-nov-2026; aviso de la usuaria con `Implementación.txt`; SIN probar en Apps Script real)** |
+| `PF605` | **Cortes de las cadenas de guerra y de `Nuevos` (log de 50 ejecuciones del 24 al 30-nov-2026; aviso de la usuaria con `log.txt`; SIN probar en Apps Script real)** |
+| `PF607` | **Manual de la web en PDF, uno por administrador según sus permisos** (2-dic-2026) |
+| `PF608` | **«Ingresos recientes»: las fechas sin dato de un jugador ya no bajan a 0, se une el último punto conocido con el siguiente** (2-dic-2026) |
+| `PF609` | **«Ingresos recientes»: el historial semanal de las gráficas sale ahora de Correcciones_Nuevos.csv, no solo de las 5 fechas de la hoja «Nuevos»** (2-dic-2026) |
+| `PF610` | **«Ingresos recientes»: el «Promedio general por día» suma también las semanas de RoyaleAPI** (2-dic-2026) |
 | `PF611` | **Historial de guerra (📈 del modal y tarjeta del perfil): las semanas anteriores que solo existen en RoyaleAPI salen con insignia y cuentan 4 días cada una** (2-dic-2026, Lima; `sa` en `webHistorialGuerraComparador`) |
 | `PF612` | **Historial de guerra: «Ver más» pide al backend los días anteriores; los totales cuentan lo cargado** (2-dic-2026, Lima; `antes`, `desde` y `hayMas` en `webHistorialGuerraComparador`) |
 | `PF613` | **Manual en PDF: activador diario a las 15, versión «web vNNN · edición» y regeneración solo con cambios** (2-dic-2026, Lima; `37_Web_API.gs`, `08_Activadores.gs`, `permisos.html`) |
@@ -630,6 +647,9 @@ Las secciones `### PFxxx` están repartidas por el archivo (no van en orden de n
 | `PF625` | **Manual de la web en PDF: pasos y mensajes exactos en cada sección** (2-dic-2026, Lima; `37_Web_API.gs`, `_webManualSecciones()`) |
 | `PF626` | **`Extra!Ascenso/Descenso_Vigente_ID` que no existe en `CR_Lista` se corrige solo con el par más reciente** (3-dic-2026, Lima; cierra el punto 5 de `§PF604`; `26_Torneos_Core.gs`, `_getIdVigenteExtraCR()` y `_repararVigenteCRSiNoCoincide_()`) |
 | `PF627` | **Registro del `runGuerra` del 3-dic-2026: lectura única de la hoja `Guerra` en el respaldo y medidores del Dashboard, de los CSV y del índice de Drive de Control** (3-dic-2026, Lima; `17_GuerraSheet.gs`, `05_Backup_CSV.gs`, `37_Web_API.gs`, `38_Web_Endpoints.gs`, `22_ControlCalendario.gs`) |
+| `PF628` | **`doPost` de corrección de guerra cortado a los 361 s: el cierre pesado pasa a una continuación** (3-dic-2026) |
+| `PF629` | **Índice de clanes externos: el presupuesto de 270 s se contaba desde el inicio de la pasada, no de la ejecución** (3-dic-2026) |
+| `PF630` | **Medidores de tiempo en todo lo involucrado en las ejecuciones «Excedió el tiempo máximo»** (3-dic-2026) |
 | `PF589` | **«Guerra en el juego»: un solo mensaje por clan, sin partirlo por límite de caracteres** (27-nov-2026, Lima; pedido de la usuaria; `30_Mensajes.gs`; corrige `§PF588` puntos 2 a 4; probado en Node, sin probar en Apps Script real) |
 | `PF631` | **Mensajes de «Celular» y «Etiqueta de miembro» pedían datos a cuentas que ya salieron del clan** (3-dic-2026, Lima; `30_Mensajes.gs`, `_filtrarPorRosterVigente_()`; commit `7f5313ad`; sin probar en Apps Script real) |
 | `PF632` | **Entrenamiento en semana de coliseo sin defensas de barcos, y documentos y bloque de administración sin quienes ya salieron** (3-dic-2026, Lima; `28_`, `29_`, `30_`, `44_`, `58_`; commit `90b4d9d5`; sin probar en Apps Script real) |
@@ -667,6 +687,35 @@ Las secciones `### PFxxx` están repartidas por el archivo (no van en orden de n
 | `PF664` | **`corregirGuerra` espera el candado de script hasta 100 s (antes 30) porque la propagación diferida lo retiene** (5-dic-2026; sin probar en Apps Script real) |
 | `PF665` | **Tampermonkey v3.48: el envío de correcciones reintenta solo si el backend está ocupado** (5-dic-2026; probado en Node con un backend simulado; sin probar en RoyaleAPI real) |
 | `PF666` | **Control_2 lee la hoja Guerra una sola vez en vez de dos** (5-dic-2026; probado en Node, sin probar en Apps Script real) |
+| `PF667` | **Índice de clanes externos: segunda pasada medida y desglose por archivo de clan** (5-dic-2026) |
+| `PF668` | **Índice de clanes externos: la pasada 11 completó el índice** (6-dic-2026) |
+| `PF669` | **Aviso «Sin guerra abierta» con nombre y Tag del clan** (6-dic-2026) |
+| `PF670` | **Índice de clanes externos: segunda corrida completa, con 0 archivos por fusionar** (6-dic-2026) |
+| `PF671` | **Las plantillas de guerra y de entrenamiento llevan arriba el día, según `periodIndex`** (6-dic-2026) |
+| `PF672` | **Cortes de ejecución del 29-nov al 6-dic-2026: dónde se cortan, por qué el paso 8 no cabe en frío y medidores nuevos** (6-dic-2026) |
+| `PF673` | **Plantillas: un Doc que no cambió no se vuelve a abrir** (6-dic-2026) |
+| `PF674` | **Dashboard: «ingresos» con solo los 7 campos que se usan, y etapas guardadas únicamente si no queda tiempo** (6-dic-2026) |
+| `PF675` | **Memoria por Tag del JSON individual de guerra** (6-dic-2026) |
+| `PF676` | **Scroll-reveal: una sección muy alta ya no queda invisible en celular** (6-dic-2026) |
+| `PF677` | **Ayuda `?depurar=saltos` para hallar por qué `directorio.html` salta en el celular** (6-dic-2026) |
+| `PF678` | **Corte de `runGuerra` del 7-dic-2026 00:07 tras `roster.json`, y aviso previo al flush** (7-dic-2026) |
+| `PF679` | **Presupuestos entre pasos y para el mismo paso en las cadenas por tandas** (7-dic-2026) |
+| `PF680` | **Medidores donde la falla no está diagnosticada: paso `roster.json`** (7-dic-2026) |
+| `PF681` | **Un nombre numérico rompía el orden de los mensajes** (7-dic-2026) |
+| `PF682` | **Medidores en Mensajes, en el arranque de Pendientes y en `home.json`** (7-dic-2026) |
+| `PF683` | **Historial de guerra: corte por tiempo, y orden del roster con nombres numéricos** (7-dic-2026) |
+| `PF684` | **Plantillas: tope de tiempo al abrir Docs** (7-dic-2026) |
+| `PF685` | **Un fallo pasajero de `ScriptApp` ya no tumba la tanda** (7-dic-2026) |
+| `PF686` | **Al desmarcar un miembro en «Ingresos recientes» la página saltaba a la primera fila de tarjetas** (7-dic-2026) |
+| `PF687` | **La etiqueta del par de cambio de rango muestra el mes de cada temporada** (7-dic-2026) |
+| `PF688` | **Editar `Extra!Mostrar_T` redibuja Control y Control_2** (7-dic-2026) |
+| `PF689` | **Control_2 distingue la semana de un clan que ya cruzó la meta** (7-dic-2026) |
+| `PF690` | **El «%» de Ataques de Control y Control_2 descuenta el domingo opcional** (7-dic-2026) |
+| `PF691` | **El «%» de Ataques no cuenta lo atacado en el domingo opcional** (8-dic-2026) |
+| `PF692` | **Desglose por clan en el cambio de rango para quien jugó en varios clanes Terna** (8-dic-2026) |
+| `PF693` | **Control_2: una corrección de RoyaleAPI en ceros no marca la semana como presente** (7-dic-2026) |
+| `PF694` | **La columna «Ascenso» de Control y Control_2 usa las reglas de Cambio de rango** (7-dic-2026) |
+| `PF695` | **Control y Control_2 calculan «%» de ataques y medallas como Cambio de rango; expulsión con rebaja por domingo opcional** (7-dic-2026) |
 | `PF696` | **Control y Control_2: «%», «Prom» y «Ascenso» sobre la temporada mostrada, solo con semanas terminadas (más el domingo de coliseo), con la corrida de esa temporada y el filtro de presencia de Cambio de rango en «Ascenso»; Cambio de rango adelanta el Ascenso el domingo de coliseo** (7 y 8-dic-2026; probado en Node, sin probar en Apps Script real) |
 
 
