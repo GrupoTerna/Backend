@@ -279,9 +279,9 @@ function _vjugFilaAObjeto_(f) {
   };
 }
 
-/** _webAdminVigilados(token): { ok, vigilados:[...], eventos:[...últimos 40, el más nuevo primero], avisosPendientes } */
+/** _webAdminVigilados(token): { ok, vigilados:[...], eventos:[...últimos 40, el más nuevo primero], avisosPendientes, puedeAdministrar }. Exige la Función «Vetar» (§PF715): a un admin solo se le muestra lo que tiene autorizado. */
 function _webAdminVigilados(token) {
-  var s = _vjugAdminSesion_(token, false);
+  var s = _vjugAdminSesion_(token, true);
   if (s.error) return { ok: false, error: s.error };
   var vig = _vjugLeer_().map(_vjugFilaAObjeto_);
   var hist = _vjugLeerHist_().slice(-40).reverse().map(function (h) {
@@ -298,10 +298,10 @@ function _webAdminVigiladoAgregar(token, datos) {
   return _vjugAgregar_(datos.tag, { motivo: datos.motivo, avisar: datos.avisar !== false, vetar: !!datos.vetar, razon: datos.razon }, s.admin.nomMulti || s.admin.nombre || '');
 }
 
-/** _webAdminVigiladoActualizar(token, datos): datos = { tag, accion: 'visto'|'opciones'|'retirar'|'revisar', avisar, vetar, razon }. 'visto' lo puede hacer cualquier admin; el resto exige «Vetar». */
+/** _webAdminVigiladoActualizar(token, datos): datos = { tag, accion: 'visto'|'opciones'|'retirar'|'revisar', avisar, vetar, razon }. Todas las acciones exigen «Vetar» (§PF715), igual que ver la lista. */
 function _webAdminVigiladoActualizar(token, datos) {
   var accion = String((datos && datos.accion) || '');
-  var s = _vjugAdminSesion_(token, accion !== 'visto');
+  var s = _vjugAdminSesion_(token, true);
   if (s.error) return { ok: false, error: s.error };
   var tagNorm = cleanTag(datos && datos.tag);
   if (accion === 'revisar') {

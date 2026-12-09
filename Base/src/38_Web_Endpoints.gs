@@ -1140,6 +1140,19 @@ function doGet(e) {
         .setMimeType(ContentService.MimeType.JSON);
     }
   }
+  // §PF715: jugadores vigilados (GET; exige la función «Vetar»), ver 63_Jugadores_Vigilados.gs. Estaba por error dentro de doPost(): webLeer vuelve a llamar a doGet(), no la encontraba y respondía «No autorizado» a todos. [→ Contexto_Base_Web.md §PF715]
+  if (e && e.parameter && e.parameter.accion === 'webAdminVigilados') {
+    try {
+      return ContentService
+        .createTextOutput(JSON.stringify(_webAdminVigilados(e.parameter.sessionToken)))
+        .setMimeType(ContentService.MimeType.JSON);
+    } catch (errVig) {
+      Logger.log('[Web] Error interno: ' + errVig.toString());
+      return ContentService
+        .createTextOutput(JSON.stringify({ ok: false, error: 'Ocurrió un error interno. Si el problema persiste, avisa al administrador.', code: 500 }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+  }
   if (e && e.parameter && e.parameter.accion === 'webPermisosListar') {
     try {
       return ContentService
@@ -1352,19 +1365,7 @@ function doPost(e) {
         .setMimeType(ContentService.MimeType.JSON);
     }
   }
-  // §PF711: jugadores vigilados (63_Jugadores_Vigilados.gs). webAdminVigilados es GET (lista y últimos eventos); webAdminVigiladoAgregar y webAdminVigiladoActualizar son POST con turno de escritura; datos = { tag, motivo, avisar, vetar, razon } y { tag, accion, avisar, vetar, razon }. [→ Contexto_Base_Web.md §PF711]
-  if (e && e.parameter && e.parameter.accion === 'webAdminVigilados') {
-    try {
-      return ContentService
-        .createTextOutput(JSON.stringify(_webAdminVigilados(e.parameter.sessionToken)))
-        .setMimeType(ContentService.MimeType.JSON);
-    } catch (errVig) {
-      Logger.log('[Web] Error interno: ' + errVig.toString());
-      return ContentService
-        .createTextOutput(JSON.stringify({ error: 'Ocurrió un error interno. Si el problema persiste, avisa al administrador.', code: 500 }))
-        .setMimeType(ContentService.MimeType.JSON);
-    }
-  }
+  // §PF711: jugadores vigilados (63_Jugadores_Vigilados.gs). Aquí solo van los POST (con turno de escritura): webAdminVigiladoAgregar y webAdminVigiladoActualizar; datos = { tag, motivo, avisar, vetar, razon } y { tag, accion, avisar, vetar, razon }. La lectura webAdminVigilados es GET y está en doGet() (§PF715). [→ Contexto_Base_Web.md §PF711]
   if (e && e.parameter && (e.parameter.accion === 'webAdminVigiladoAgregar' || e.parameter.accion === 'webAdminVigiladoActualizar')) {
     try {
       var payloadVig = JSON.parse(e.postData.contents);
