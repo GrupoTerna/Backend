@@ -3688,7 +3688,7 @@ function _getControlTemporadaPorClan(ss, ctx, dataDirParam, temporadaReal) {
       barcos:  { semanas: barcosSem, total: barcoTotal } // sin "pct" — Control_2 tampoco tiene Barcos %
     });
     if (colores) {
-      var filaWeb = porClan[clanNombre][porClan[clanNombre].length - 1];
+      var filaWeb = porClan[clanNombre][porClan[clanNombre].length - 1]; // clan-por-nombre-ok: porClan ya está indexado por nombre (estructura que recibe la web); no compara clanes
       filaWeb.ataques.col = colores.ataques;
       if (colores.puntaje) filaWeb.puntaje.col = colores.puntaje;
       filaWeb.barcos.col = colores.barcos;
