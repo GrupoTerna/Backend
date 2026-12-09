@@ -36,7 +36,7 @@ AVISO PARA CUALQUIER IA O PERSONA QUE EDITE ESTE PROYECTO:
    y es más difícil de manejar en archivos largos.
 */
 
-/* CÓDIGO CONSOLIDADO GENERADO EL 08/12/2026 22:07:16 */
+/* CÓDIGO CONSOLIDADO GENERADO EL 08/12/2026 22:32:40 */
 
 
 
@@ -76702,6 +76702,11 @@ function _getControlTemporadaPorClan(ss, ctx, dataDirParam, temporadaReal) {
   });
   if (universo.length === 0) return { semanas: [], porClan: {} };
 
+  // Colores de Valores semanales: mismos criterios de Control y Control_2, con la corrida de la temporada que se muestra. [→ Contexto_Base_Web.md §PF714]
+  var filasCRWeb = null;
+  try { filasCRWeb = _getFilasCRParaTemporada_(ctx.temporada); }
+  catch (eCR) { Logger.log('[Valores semanales] Sin corrida de CR_Lista para los colores: ' + eCR.message); }
+
   var porClan = {};
   // NUEVO 05-oct-2026 (umbral del verde semanal): días opcionales (meta ya cruzada) por clan y semana, vía _diasOpcionalesClanSemana_(), un memo por semana. [→ Contexto_Base_Web.md §38B171]
   var opcMemoPorSemana = {};
@@ -76722,6 +76727,7 @@ function _getControlTemporadaPorClan(ss, ctx, dataDirParam, temporadaReal) {
     var ataqSemTotales = [], puntSemTotales = [], barcoSemTotales = [];
     var opcPresentes = 0; // NUEVO (05-oct-2026): dias opcionales sumados de las semanas presentes.
     var opcSem = []; // NUEVO (05-oct-2026): cantidad de dias opcionales de cada semana (paralelo a ataquesSem).
+    var semColor = []; // §PF714
 
     for (var sem = 0; sem < numSemanasTemporada; sem++) {
       var semData = gd ? gd[sem] : null;
@@ -76753,6 +76759,10 @@ function _getControlTemporadaPorClan(ss, ctx, dataDirParam, temporadaReal) {
       var tsxAta   = ataquesArr.length ? ataquesArr.reduce(function (a, b) { return a + b; }, 0) : 0;
       var tsxPunt  = puntajeArr.length ? puntajeArr.reduce(function (a, b) { return a + b; }, 0) : 0;
       var tsxBarco = barcosArr.length  ? barcosArr.reduce(function (a, b) { return a + b; }, 0)  : 0;
+
+      var cruzoSem = _diasOpcionalesClanSemana_(clanNombre, ctx.temporada, sem, opcMemoPorSemana[sem] || (opcMemoPorSemana[sem] = {})).indexOf('d') >= 0;
+      semColor[sem] = _semanaParaColorCR_(sem, gd, { temporadaHistorica: !esVigenteC2, sectionIndex: ctx.sectionIndex, periodIndex: ctx.periodIndex, temporada: ctx.temporada },
+        _mapaCruceSemana_(sem, cruzoSem), { ata: tsxAta, pun: tsxPunt, bar: tsxBarco }, []);
 
       ataquesSem.push(tsxAta);
       puntajeSem.push(tsxPunt);
@@ -76795,6 +76805,10 @@ function _getControlTemporadaPorClan(ss, ctx, dataDirParam, temporadaReal) {
     if (!puntSemTotales.length)  { puntProm = null; puntPct = null; }
     if (!barcoSemTotales.length) { barcoTotal = null; }
 
+    var colores = filasCRWeb
+      ? _coloresSemanalesWeb_(semColor, numSemanasTemporada, filasCRWeb, tagClanJug, String(jug[DC.RANGO - 1] || ''), minGJugador)
+      : null;
+
     if (!porClan[clanNombre]) porClan[clanNombre] = [];
     porClan[clanNombre].push({
       tag:    tagJug,
@@ -76805,6 +76819,13 @@ function _getControlTemporadaPorClan(ss, ctx, dataDirParam, temporadaReal) {
       puntaje: { semanas: puntajeSem, prom: puntProm === null ? null : Math.round(puntProm), pct: puntPct },
       barcos:  { semanas: barcosSem, total: barcoTotal } // sin "pct" — Control_2 tampoco tiene Barcos %
     });
+    if (colores) {
+      var filaWeb = porClan[clanNombre][porClan[clanNombre].length - 1]; // clan-por-nombre-ok: porClan ya está indexado por nombre (estructura que recibe la web); no compara clanes
+      filaWeb.ataques.col = colores.ataques;
+      if (colores.puntaje) filaWeb.puntaje.col = colores.puntaje;
+      filaWeb.barcos.col = colores.barcos;
+      filaWeb.barcos.colTotal = colores.barcosTotal;
+    }
   }
 
   _dashAcum_('c2.bucleJugadores', _c2t);
@@ -76817,6 +76838,41 @@ function _getControlTemporadaPorClan(ss, ctx, dataDirParam, temporadaReal) {
   for (var s = 1; s <= numSemanasTemporada; s++) semanas.push('Sem ' + s);
 
   return { semanas: semanas, porClan: porClan };
+}
+
+/** _mapaCruceSemana_(sem, cruzo) — forma { sectionIndex: true } que lee _semanaParaColorCR_(). */
+function _mapaCruceSemana_(sem, cruzo) {
+  var mapa = {};
+  mapa[sem] = cruzo;
+  return mapa;
+}
+
+/**
+ * _coloresSemanalesWeb_(semColor, nSemanas, filasCR, clanTag, rango, minG) — §PF714. Códigos de color por semana para la web:
+ * 'a' azul, 'm' ámbar, 'r' rojo, '' sin color. Reutiliza _estilosFilaGuerraCR_(). Sin rango (inactivos) no se colorean las medallas.
+ */
+function _coloresSemanalesWeb_(semColor, nSemanas, filasCR, clanTag, rango, minG) {
+  var estilos = _estilosFilaGuerraCR_(semColor, {
+    minAsc: _minimosCRDeFila_(filasCR.filaAsc, clanTag, rango, minG).medallas,
+    minDesc: _minimoDescensoCR_(filasCR.filaDesc, clanTag, rango),
+    maxBarcos: _maxBarcosHojas_(filasCR.filaAsc)
+  });
+  var codigo = function (e) {
+    if (!e) return '';
+    if (e.bg === CFG.COLORES.CUMPLE_MING_BG) return 'a';
+    return e.bg === CFG.COLORES.ATAQUE_1_3 ? 'm' : 'r';
+  };
+  var porSemana = function (bloque) {
+    var res = [];
+    for (var s = 0; s < nSemanas; s++) res.push(codigo(bloque[s * 5 + 4]));
+    return res;
+  };
+  return {
+    ataques: porSemana(estilos.ata),
+    puntaje: rango ? porSemana(estilos.pun) : null,
+    barcos: porSemana(estilos.bar),
+    barcosTotal: codigo(estilos.bar[25])
+  };
 }
 
 // _getAportesInactivosSemanaActual(ss, ctx): FIX 05-sep-2026; aportes de inactivos de la semana vigente agrupados por Tag+Clan (un inactivo puede aportar a 2+ clanes el mismo día) con ataques, puntaje y barcos (delta diario por Tag+Clan, propio, no _procesarFilasGuerraParaControl()); solo tags de Inactivos con ataques > 0. Detalle en el .md. [→ Contexto_Base_Web.md §38B183]
