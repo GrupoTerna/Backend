@@ -42,7 +42,6 @@ Ninguno abierto: decidido el 6-dic-2026 (`§PF584` punto 25). La opción B (`poi
 
 - [ ] `PF696` — Decidir si admin avisa cuando un domingo de coliseo solo se evaluó el Ascenso. (§PF696, punto 5) Además: confirmar las decisiones de Claude sobre los colores (§PF696, punto 21; la web ya trata el día justificado como opcional, `§PF703`).
 - [ ] `PF699` — Comprobar con un caso real cómo queda en `Backup_Guerra.csv` y en Historial_I/S el día que un Veterano pasa fuera del clan (expulsado para que otra cuenta repita sus ataques); lo necesita el panel de faltas. (§PF699, puntos 5 y 6)
-- [ ] `PF701` — Añadir un mensaje a la categoría «Celular» con la lista por clan de miembros con usuario de WhatsApp. (§PF701)
 - [ ] `PF702` — Verificar cómo se evalúa a quien no ataca un domingo opcional, a quien ataca en ese clan y a quien ataca en otro clan Terna donde no se haya cruzado la meta. (§PF702)
 
 
@@ -100,6 +99,7 @@ Ninguno abierto: decidido el 6-dic-2026 (`§PF584` punto 25). La opción B (`poi
 
 ### B3. Mensajes, menús y hoja Extra
 
+- [ ] `PF701` — Generar los mensajes (`generarTodosMensajes()`, proyecto **Base**, archivo `30_Mensajes.gs`): en la categoría «Celular» debe salir, además de los de «Particular» y «Chat General», un mensaje con subcategoría «Terna» y la lista por clan de miembros con usuario de WhatsApp (solo nombres); comprobar que el bot de WhatsApp lo muestra como opción aparte. (`§PF701`)
 - [ ] `PF532` — Probar el puesto en medallas del día en el Mensaje de Guerra. Publicado `Backend` (`d3d727e`, `Base/src/30_Mensajes.gs`). Regenerar el mensaje en un día de guerra y comprobar (el punto (a), que las medallas de cada clan coincidan con «Ver pronóstico», lo dio por probado la usuaria el 5-dic-2026, `§PF532`); solo falta que, si falta el dato de un rival, el mensaje salga sin la línea y el registro lo avise.
 - [ ] `PF671` — Encabezado con el día en las plantillas de guerra y de entrenamiento (`§PF671`; proyecto **Base**, `30_Mensajes.gs`): tras `subirBaseDesdeGithub()`, correr `generarTodosMensajes()` en un día de guerra y en uno de entrenamiento y mirar que la fila «Día de guerra» empiece con «⚔️ DÍA DE GUERRA - DOMINGO» (según el `periodIndex`, **en la misma línea del título de la plantilla y sin repetirlo**) y la de «Defensas de barcos» con su «Hoy es <día> de ENTRENAMIENTO», sin línea nueva arriba (corregido el 6-dic-2026, `§PF671` punto 8).
 - [ ] `PF669` — Probar el aviso «Sin guerra abierta» con nombre y Tag. Publicado `Backend` (`Base/src/17_GuerraSheet.gs`, `updatePendientesSheet`). En un día de guerra con algún clan sin guerra abierta, correr `runPendientesYMensajes()` y comprobar en el registro que el aviso diga «Nombre (#TAG)» y no solo el Tag.
