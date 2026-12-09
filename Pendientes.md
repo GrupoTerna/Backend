@@ -278,7 +278,7 @@ Ninguno abierto: decidido el 6-dic-2026 (`§PF584` punto 25). La opción B (`poi
 
 ### admin.html
 
-- [ ] `PF711` — En `admin.html` (`sw.js` v396 o posterior), tarjeta «Jugadores vigilados»: «Cargar lista» muestra a #UQ2RJYLVQ con su clan y rol; con la función «Vetar» se ve «Vigilar a otro jugador» y se puede guardar opciones o dejar de vigilar; sin ella solo se lee y se marca «visto». Probado solo con DOM simulado. Ver en el celular que la tarjeta no desborde (`§PF711` punto 7).
+- [ ] `PF711` — En `admin.html` (`sw.js` v396 o posterior), tarjeta «Jugadores vigilados»: «Cargar lista» muestra a #UQ2RJYLVQ con su clan y rol; con la función «Vetar» se ve la tarjeta, «Vigilar a otro jugador» y se puede guardar opciones o dejar de vigilar; sin ella la tarjeta no aparece (`§PF715`). Tras subir `Base`, «Cargar lista» ya no debe dar «No autorizado». Probado solo con DOM simulado. Ver en el celular que la tarjeta no desborde (`§PF711` punto 7).
 - [ ] `PF707` — En `admin.html`, «Faltas y permisos»: marcar las faltas de un miembro con varias y ver que la pantalla no salta y que solo baja al marcar la última. (§PF707)
 - [ ] `PF706` — En `admin.html`, «Faltas y permisos»: ver en el sitio publicado que los desplegables y cuadros de texto salen oscuros, también al desplegar la lista de temporadas. (§PF706)
 - [ ] `PF700` — En `admin.html`, con un admin al que se le dio «Otorgar permisos o justificaciones» en `permisos.html` (volver a iniciar sesión): abrir «Faltas y permisos», cargar, cambiar de temporada y de clan, justificar un día y marcar otro como incumplimiento, y agregar y quitar a alguien de «No pedir celular»; mirar también en el celular. (§PF700, punto 14)

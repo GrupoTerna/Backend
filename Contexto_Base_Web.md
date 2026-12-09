@@ -734,6 +734,7 @@ Las secciones `### PFxxx` están repartidas por el archivo (no van en orden de n
 | `PF712` | **Informe del día inflado sin cortarse por Drive, ex-miembros de currentriverrace a Inactivos y veto de vigilados sin «pendiente»** (9-dic-2026, Lima) |
 | `PF713` | **Columna «Ascenso» pedía ascenso a quien ya lo recibió: propuesta antigua confirmada (caso matichu) y celdas en blanco de Control** (8-dic-2026, Lima) |
 | `PF714` | **Colores de Valores semanales de la web y su PDF, como Control y Control_2** (8-dic-2026, Lima) |
+| `PF715` | **«Jugadores vigilados» daba «No autorizado» a todos; cada tarjeta de admin solo se ve con la función que el backend exige** (8-dic-2026, Lima) |
 
 
 ## Equivalencias de nombres de archivo `.gs`
@@ -13216,3 +13217,12 @@ Pedido textual: «verificar cómo se evalúa alguien que no ataca un domingo opc
 2. **Cómo funciona.** Las reglas no se repiten en la web: el backend las calcula con `_estilosFilaGuerraCR_()` y manda códigos aditivos `col` ('a', 'm', 'r', '') en `ataques`, `puntaje` y `barcos`, y `barcos.colTotal`. Sin esos campos la web pinta como antes.
 3. **Decisiones de Claude, por confirmar.** Sin rango (inactivos) las medallas no se colorean. El total de ataques de la temporada y las columnas «%» no cambiaron. El ámbar en pantalla es el dorado `--gold`. El PDF colorea la columna Rango con los tonos de las hojas y quita el fondo oscuro que salía bajo la tabla.
 4. **Verificación.** `prueba_colores_semanales_web.js`, `validar_proyecto_gs.js Base` y las pruebas de `Web` en OK; PDF revisado en Chromium con datos inventados. El cálculo completo no se ejecutó en Apps Script real.
+
+### PF715 — «Jugadores vigilados» daba «No autorizado» a todos; cada tarjeta de admin solo se ve con la función que el backend exige (8-dic-2026, Lima; pedido de la usuaria con captura; `Base`: `38_Web_Endpoints.gs`, `63_Jugadores_Vigilados.gs`, `24_Historial_Ascensos.gs`; `Web`: `admin.html`, `sw.js` v398; commits `114aad25` y `46ca2cd4` (Base) y `22f2251` (Web))
+
+1. **Pedido.** «Si no está autorizado, no debería aparecer; a un admin solo se le debe mostrar lo que tiene autorizado», y revisar las demás tarjetas.
+2. **Causa del «No autorizado».** El bloque `webAdminVigilados` (GET, `§PF711`) quedó dentro de `doPost()`. La web lee con `apiGetAuth()`, que va por POST `webLeer`, y `_webLeerUna_()` vuelve a llamar a `doGet()`; ahí la acción no existía y caía en la comprobación del token de contactos («No autorizado», 401) para cualquier admin. **No se debe volver a poner una lectura GET en `doPost()`:** las lecturas viven en `doGet()`.
+3. **Corrección.** El bloque pasó a `doGet()`, junto a `webAdminFaltas`. `_webAdminVigilados()` y todas las acciones de `_webAdminVigiladoActualizar()` (también `visto`) exigen la función «Vetar»; esto reemplaza lo dicho en `§PF711` punto 7 («cualquier admin con sesión» y «salvo `visto`»).
+4. **Mapa de permisos de `admin.html` (revisado).** «Vetar»: tarjeta «Jugadores vigilados», pastillas de vetar jugador y clan. «Registrar miembro nuevo»: modo de registro de «Buscar miembro». «Permisos y justificaciones»: «Faltas y permisos». «Corregir autor»: «Editar autor de ascenso» (subsección de «Cambio de rango»; antes la veía cualquiera y solo guardar exigía el permiso; ahora `_webAdminAscensosEditables()` también lo exige y `aplicarVisibilidadPorFunciones()` oculta `#ascEditRotulo` y `#ascEditDetalle`). «Actualizar roster» y «Actualizar V. Guerra» se gobiernan en `guerra.html` y `directorio.html` con `webAdminMisPermisos`. Sin función alguna: Tus cuentas, Buscar miembro (búsqueda), Buscar clan, Clanes externos, Torneos, Sorteos y Cambio de rango.
+5. **Decisión de Claude, por confirmar.** Para ver la lista de vigilados se usó «Vetar» (el permiso de administrarla), no un permiso nuevo.
+6. **Verificación.** Prueba nueva `test/admin-visibilidad-tarjetas-dom.test.js` (falla con el `admin.html` anterior); 1495 pruebas de `Web` y `validar_proyecto_gs.js Base` en OK; CI de `Backend` en `success`. Sin probar en Apps Script real ni en el navegador.
