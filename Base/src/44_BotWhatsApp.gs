@@ -750,6 +750,7 @@ function _leerCategoriasDeExtra() {
 var _catDispCacheTelefono = {};
 function _catDispDeTelefono(telefono) {
   var celularNorm = soloDigitos(telefono);
+  if (_webPermisosEsPanel_(celularNorm)) return []; // §PF719: el dueño del panel de permisos ve todas las categorías (lista vacía = sin restricción)
   if (Object.prototype.hasOwnProperty.call(_catDispCacheTelefono, celularNorm)) {
     return _catDispCacheTelefono[celularNorm];
   }
