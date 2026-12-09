@@ -1777,6 +1777,8 @@ function _procesarFilasGuerraParaControl(data, ctx, aplicarCruceMeta, opciones) 
     if (!claveClan) porClan[tag][sIdx].sinClan = true;
     var pcs = porClan[tag][sIdx].claves;
     if (!pcs[claveClan]) pcs[claveClan] = {};
+    if (!porClan[tag][sIdx].nombres) porClan[tag][sIdx].nombres = {}; // PF729: nombre del clan tal como viene en la fila, para consultar su cruce de meta
+    porClan[tag][sIdx].nombres[claveClan] = String(data[i][GC.CLAN - 1] || '');
     if (_medCruzo) { // PF729: este clan ya había cruzado la meta ese domingo
       if (!porClan[tag][sIdx].cruzo) porClan[tag][sIdx].cruzo = {};
       porClan[tag][sIdx].cruzo[claveClan + '|' + pIdx] = true;
@@ -1793,6 +1795,29 @@ function _procesarFilasGuerraParaControl(data, ctx, aplicarCruceMeta, opciones) 
     }
   }
 
+  // PF729 (9-dic-2026, dictado por la usuaria): el domingo es opcional para un jugador solo si SU clan ya había cruzado la meta. Su clan es el de su último día con filas antes del domingo
+  // (jueves a sábado). Quien cambió de clan antes de que el suyo cruzara y está en uno que no cruzó, juega un domingo obligatorio, como todos ahí. Sin filas antes del domingo no hay clan de referencia
+  // y se conserva la regla anterior (basta una fila del domingo en un clan que cruzó). Si el último día tiene filas en varios clanes, el domingo es opcional solo si todos cruzaron.
+  if (aplicarCruceMeta) {
+    for (var tagR in porClan) {
+      for (var sR in porClan[tagR]) {
+        var infoR = porClan[tagR][sR];
+        var diaDomR = map[tagR] && map[tagR][sR] && map[tagR][sR].dia_3;
+        if (!diaDomR || !diaDomR.opcional || !infoR.nombres) continue;
+        var pDomR = Number(sR) * 7 + 6, refClanes = null;
+        for (var prR = pDomR - 1; prR >= Number(sR) * 7 + 3 && !refClanes; prR--) {
+          var clR = [];
+          for (var ckR in infoR.claves) { if (infoR.claves[ckR][prR]) clR.push(ckR); }
+          if (clR.length) refClanes = clR;
+        }
+        if (!refClanes) continue;
+        var todosCruzaron = refClanes.every(function (ckR) {
+          return _clanYaCruzoMetaEnPeriodo(infoR.nombres[ckR], pDomR, String(ctx.temporada), aplicarCruceMeta === true);
+        });
+        if (!todosCruzaron) { delete diaDomR.opcional; infoR.cruzo = {}; } // su clan no cruzó: domingo obligatorio, cuenta todo lo hecho
+      }
+    }
+  }
   var _medBucle1 = Date.now() - _medP0;
   for (var tag in map) {
     for (var sIdx in map[tag]) {
