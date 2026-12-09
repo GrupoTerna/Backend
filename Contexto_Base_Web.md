@@ -736,6 +736,7 @@ Las secciones `### PFxxx` están repartidas por el archivo (no van en orden de n
 | `PF714` | **Colores de Valores semanales de la web y su PDF, como Control y Control_2** (8-dic-2026, Lima) |
 | `PF715` | **«Jugadores vigilados» daba «No autorizado» a todos; cada tarjeta de admin solo se ve con la función que el backend exige** (8-dic-2026, Lima) |
 | `PF716` | **PDF de guerra: color del rango de N.º a Clan, columnas al contenido, Clan centrado y sin el rectángulo negro del final** (8-dic-2026, Lima) |
+| `PF717` | **PDF de guerra: encabezado en banner, bloque centrado en la hoja y celdas centradas en vertical** (9-dic-2026, Lima) |
 
 
 ## Equivalencias de nombres de archivo `.gs`
@@ -13235,3 +13236,10 @@ Pedido textual: «verificar cómo se evalúa alguien que no ataca un domingo opc
 3. **Corrección.** En `@media print`, con `body.imprimiendo-pdf-temporada`: `::before` y `::after` en `display:none !important; content:none !important`, y el `body` con `min-height:0`, `height:auto` y `overflow:visible`.
 4. **Rango, ancho y Clan.** `htmlPdfTemporada()` pone la clase del rango (`pdf-t-lider`, `pdf-t-colider`, `pdf-t-veterano`, `pdf-t-miembro`) en las cinco primeras celdas de la fila. `.pdf-t` pasa de `width:100%` a `width:auto`, así que la tabla ocupa solo lo que miden sus columnas y deja de estirarse a todo el ancho de la hoja. `td.pdf-t-clan` pasa de `text-align:left` a `center`; el nombre sigue a la izquierda.
 5. **Verificación.** Chromium (`@sparticuz/chromium` con `puppeteer-core`) imprimió el PDF con la hoja de estilos real y datos de 45 jugadores: sin rectángulo negro, 2 hojas, relleno del rango de N.º a Clan, columnas al contenido y Clan centrado. Prueba nueva en `test/pdf-temporada-dom.test.js` (rango en las cinco celdas y reglas de `styles.css`); 1497 pruebas de `Web`, `eslint` y `verificar-changelog.js` en OK. Probado en Chromium de escritorio; el visor de la usuaria no se pudo reproducir.
+
+### PF717 — PDF de guerra: encabezado en banner, bloque centrado en la hoja y celdas centradas en vertical (9-dic-2026, Lima; pedido de la usuaria; `Web`: `assets/js/features/pdf-temporada.js`, `assets/styles.css`, `sw.js` v400, `test/pdf-temporada-dom.test.js`; commit `dbe9386` (Web))
+
+1. **Pedido.** Centrar el contenido en vertical y horizontal, y un encabezado más vistoso sin llegar a lo cargado de las dos capturas de referencia (banner de la web con escudo, tarjetas y gráficos).
+2. **Qué se hizo.** `htmlPdfTemporada()` envuelve el encabezado y la tabla en `.pdf-t-wrap` (`display:table; margin:0 auto`, toma el ancho de la tabla y queda centrado en la hoja). El encabezado va en `.pdf-t-banner`: degradado violeta oscuro, filete dorado arriba y abajo, título en dorado y mayúsculas, y la leyenda en píldoras. El banner usa `width:0; min-width:100%` para ajustarse al ancho de la tabla sin ensancharla con sus párrafos. Las celdas llevan `vertical-align:middle` y un poco más de relleno; el nombre del jugador sigue a la izquierda.
+3. **Decisiones.** (a) No se puso el escudo: una imagen cargada al imprimir puede no estar lista cuando se llama a `window.print()`, y saldría un hueco. Si se quiere, hay que esperar su carga o incrustarla. (b) No se centró la página en vertical: el PDF puede tener varias hojas y la tabla empieza arriba. (c) El `h1` conserva su texto (las pruebas lo leen), solo cambió su estilo.
+4. **Verificación.** Chromium imprimió el PDF con la hoja de estilos real: banner y tabla del mismo ancho y centrados, celdas centradas. Prueba nueva; 1498 pruebas de `Web`, `eslint` y `verificar-changelog.js` en OK.
