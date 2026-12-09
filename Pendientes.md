@@ -42,7 +42,7 @@ Ninguno abierto: decidido el 6-dic-2026 (`§PF584` punto 25). La opción B (`poi
 
 - [ ] `PF696` — Decidir si admin avisa cuando un domingo de coliseo solo se evaluó el Ascenso. (§PF696, punto 5) Además: confirmar las decisiones de Claude sobre los colores (§PF696, punto 21; la web ya trata el día justificado como opcional, `§PF703`).
 - [ ] `PF699` — Comprobar con un caso real cómo queda en `Backup_Guerra.csv` y en Historial_I/S el día que un Veterano pasa fuera del clan (expulsado para que otra cuenta repita sus ataques); lo necesita el panel de faltas. (§PF699, puntos 5 y 6)
-- [ ] `PF702` — Verificar cómo se evalúa a quien no ataca un domingo opcional, a quien ataca en ese clan y a quien ataca en otro clan Terna donde no se haya cruzado la meta. (§PF702)
+- [ ] `PF729` — **Decidir el domingo opcional cuando el jugador atiende dos clanes Terna (`§PF729`).** Hoy las hojas Control y Control_2 lo deciden por el clan de cada fila y Cambio de rango y la web lo deciden por día (opcional si cualquier fila cruzó), así que los 4 ataques y las medallas hechos en el clan que no cruzó se descuentan. Caso real: T39 semana 3, `#C0PGPR90U` (0 en `#GCRG8L00`, que cruzó; 4 en `#GYCU9YRG`, que no). Propuesta de Claude: decidir por clan de cada fila (§PF729, punto 6); falta tu sí o no para programarla.
 
 
 
