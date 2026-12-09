@@ -745,6 +745,7 @@ Las secciones `### PFxxx` están repartidas por el archivo (no van en orden de n
 | `PF723` | **PDF de guerra: encabezados de la tabla en negro con letras blancas** (9-dic-2026, Lima) |
 | `PF724` | **PDF de guerra: Barcos y Clan ocultables y fila de resumen** (9-dic-2026, Lima) |
 | `PF725` | **PDF de guerra: hoja vertical si no se muestra Barcos** (9-dic-2026, Lima) |
+| `PF726` | **PDF de guerra: centrado vertical si todo cabe en una hoja** (9-dic-2026, Lima) |
 
 
 ## Equivalencias de nombres de archivo `.gs`
@@ -13310,3 +13311,10 @@ Pedido textual: «verificar cómo se evalúa alguien que no ataca un domingo opc
 1. **Pedido.** Si las columnas de Barcos no se muestran (§PF724), poner la hoja en orientación vertical.
 2. **Cómo queda.** `_pdfOrientacion(opc)` devuelve `portrait` cuando `_pdfBarcosTodoCero(opc)` es verdadero (mismo criterio de §PF724 punto 2, ahora en una función propia que también usa `htmlPdfTemporada()`) y `landscape` en caso contrario. `imprimirPdfTemporada()` la usa en el `@page` que inyecta (`A4 portrait` o `A4 landscape`, margen 8 mm). Vale igual para el PDF diario. Se decide con los jugadores visibles del PDF que se imprime, así que el PDF de activos y el de inactivos de un mismo clan pueden salir con orientaciones distintas.
 3. **Verificación.** 1507 pruebas de `Web` y CI de GitHub en `success`. Renderizado en Chromium en A4 vertical con 45 jugadores, un clan y barcos en cero: banner, leyenda y tabla caben en el ancho, el encabezado se repite en la segunda página y el resumen queda al final. No se probó impreso desde el navegador real ni desde un celular (el diálogo de impresión puede ofrecer su propia orientación, pero el `@page` es lo que propone).
+
+### PF726 — PDF de guerra: centrado vertical si todo cabe en una hoja (9-dic-2026, Lima; pedido de la usuaria; `Web`: `assets/js/features/pdf-temporada.js`, `assets/styles.css`, `test/pdf-temporada-dom.test.js`, `sw.js` v410)
+
+1. **Pedido.** Si el PDF tiene una sola hoja, centrar el bloque también en vertical (ya estaba centrado en horizontal, §PF717).
+2. **Cómo se hace, solo con CSS.** En JavaScript no se puede saber si cabe en una hoja: el contenedor `#pdfTemporadaImpresion` está oculto en pantalla y solo se muestra al imprimir. Por eso el contenedor pasa a ser una columna flex con `justify-content:center` y un `min-height` casi igual al alto útil de la hoja: **280 mm en vertical y 193 mm en horizontal** (A4 menos los 8 mm de margen arriba y abajo del `@page`, y 1 mm menos de margen de seguridad). Si el contenido es más bajo que eso, queda centrado; si es más alto, el contenedor crece, empieza arriba y se reparte en varias hojas como antes. `imprimirPdfTemporada()` pone `data-orientacion` (`portrait` o `landscape`, §PF725) en el contenedor y el CSS elige el alto mínimo con ese atributo.
+3. **No subir esos mínimos hasta el alto exacto de la hoja** (297 − 16 = 281 mm y 210 − 16 = 194 mm): un redondeo puede generar una segunda página en blanco. Si se cambia el margen del `@page` (hoy 8 mm), hay que recalcular los dos mínimos.
+4. **Verificación.** 1508 pruebas de `Web` y CI de GitHub (ver cierre de la tanda). PDF real en Chromium (A4): con 12 jugadores en vertical y en horizontal y con 30 en horizontal, queda una hoja con el margen de arriba y de abajo casi igual; con 45 jugadores en horizontal salen 2 hojas, las dos empiezan arriba y no hay hoja en blanco; con 45 jugadores en vertical caben en una hoja y quedan centrados. No se probó desde el diálogo de impresión de Firefox ni de Safari ni de un celular: la fragmentación de una caja flex entre páginas depende del navegador.
