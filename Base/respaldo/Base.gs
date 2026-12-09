@@ -36,7 +36,7 @@ AVISO PARA CUALQUIER IA O PERSONA QUE EDITE ESTE PROYECTO:
    y es más difícil de manejar en archivos largos.
 */
 
-/* CÓDIGO CONSOLIDADO GENERADO EL 08/12/2026 20:01:14 */
+/* CÓDIGO CONSOLIDADO GENERADO EL 08/12/2026 20:15:45 */
 
 
 
@@ -19426,6 +19426,66 @@ function _updateInactivos(ss, dirData) {
   _aplicarDropdownsInactivos(sh, filas.length);   // 👈 NUEVO
 }
 
+/**
+ * _registrarExMiembrosEnInactivos_(lista) [→ Contexto_Base_Web.md §PF712]
+ * lista: [{ tag, nombre, clan, clanTag, fame, ataques, comentario? }], participantes de currentriverrace que no estan en el memberList de ningun clan Terna (los arma updateGuerraSheet).
+ * Entraron y salieron entre dos actualizaciones del Directorio, asi que ahi nunca existieron. Los que no estan ni en Directorio ni en Inactivos ni en el clan Vetado se agregan al final de la
+ * hoja Inactivos (Estado «Inactivo»); _updateInactivos() conserva esas filas porque su Tag no esta en Directorio. Nunca pisa una fila existente. Devuelve cuantos agrego.
+ */
+function _registrarExMiembrosEnInactivos_(lista) {
+  if (!lista || lista.length === 0) return 0;
+  var ss = _getSs();
+  var sh = ss.getSheetByName(CFG.SHEETS.INACTIVOS);
+  if (!sh) return 0;
+  _asegurarColumnaUsuarioWsp_(sh);
+
+  var conocidos = {};
+  var shDir = ss.getSheetByName(CFG.SHEETS.DIRECTORIO);
+  if (shDir && shDir.getLastRow() >= 2) {
+    var tagsDir = shDir.getRange(2, DC.TAG, shDir.getLastRow() - 1, 1).getValues();
+    for (var i = 0; i < tagsDir.length; i++) { var td = cleanTag(tagsDir[i][0]); if (td) conocidos[td] = true; }
+  }
+  if (sh.getLastRow() >= 2) {
+    var tagsIna = sh.getRange(2, IC.TAG, sh.getLastRow() - 1, 1).getValues();
+    for (var j = 0; j < tagsIna.length; j++) { var ti = cleanTag(tagsIna[j][0]); if (ti) conocidos[ti] = true; }
+  }
+  // El clan Vetado no se procesa en guerra, pero sus miembros son jugadores activos del Directorio; si el Directorio aun no los trae, se evita tratarlos como salidos.
+  var cdVet = _getClanCache(CFG.VETADO_TAG);
+  var miembrosVet = (cdVet && cdVet.members) || [];
+  for (var v = 0; v < miembrosVet.length; v++) { var tv = cleanTag(miembrosVet[v].tag); if (tv) conocidos[tv] = true; }
+
+  var hoy = Utilities.formatDate(new Date(), 'America/Lima', 'dd/MM/yyyy');
+  var filas = [], tagsNuevos = [];
+  for (var k = 0; k < lista.length; k++) {
+    var it = lista[k] || {};
+    var tn = cleanTag(it.tag);
+    if (!tn || conocidos[tn]) continue;
+    conocidos[tn] = true;
+    var fila = new Array(INACTIVOS_TOTAL_COLS).fill('');
+    fila[IC.TAG - 1]       = '#' + tn;
+    fila[IC.NOMBRE - 1]    = String(it.nombre || '');
+    fila[IC.JUGADOR - 1]   = String(it.nombre || '');
+    fila[IC.CLAN - 1]      = String(it.clan || '');
+    fila[IC.CLAN_TAG - 1]  = String(it.clanTag || '').trim().toUpperCase();
+    fila[IC.ESTADO - 1]    = 'Inactivo';
+    fila[IC.ALERTA - 1]    = 'Pendiente'; // sin celular ni Usuario_Wsp, igual que _calcAlerta()
+    fila[IC.COMENTARIO - 1] = it.comentario ? String(it.comentario) : ('Registrado el ' + hoy + ' desde currentriverrace: participó en ' + (it.clan || it.clanTag || 'un clan Terna') +
+      ' (' + (Number(it.ataques) || 0) + ' ataques, ' + (Number(it.fame) || 0) + ' fame) y no figuraba en ningún clan Terna ni en el Directorio.');
+    filas.push(fila);
+    tagsNuevos.push('#' + tn);
+  }
+  if (filas.length === 0) return 0;
+
+  var inicio = Math.max(sh.getLastRow(), 1) + 1;
+  for (var n = 0; n < filas.length; n++) filas[n][IC.NUM - 1] = inicio - 1 + n;
+  sh.getRange(inicio, IC.USUARIO_WSP, filas.length, 1).setNumberFormat('@');
+  sh.getRange(inicio, 1, filas.length, INACTIVOS_TOTAL_COLS).setValues(filas);
+  applyBorderCenter(sh.getRange(inicio, 1, filas.length, INACTIVOS_TOTAL_COLS));
+  _aplicarDropdownsInactivos(sh, inicio - 2 + filas.length);
+  Logger.log('[Inactivos][Ex-miembros] §PF712: ' + filas.length + ' jugador(es) de currentriverrace sin clan Terna ni Directorio se registraron en Inactivos: ' + tagsNuevos.slice(0, 30).join(', ') + (tagsNuevos.length > 30 ? ' ...' : ''));
+  return filas.length;
+}
+
 // PF601: columnas escritas a mano (o por la web) que una fila nueva de Inactivos nunca debe borrar: si la candidata llega vacia y la hoja ya tenia valor, se conserva.
 // Celular y Prefijo se tratan aparte en _updateInactivos().
 function _conservarDatosPreviosInactivo_(filaNueva, filaPrevia) {
@@ -26794,9 +26854,14 @@ function updateGuerraSheet() {
   // §PF584 parte 5 (6-dic-2026): en qué clan(es) Terna figura hoy cada tag en el memberList. Sirve para decir, al registrar a alguien que NO es miembro del clan que se procesa,
   // si hoy juega en otro de nuestros clanes (cuentas del líder que cubren ataques, jugadores mandados a otro clan): currentriverrace los muestra en cada clan en que atacaron. [→ Contexto_Base_Web.md §PF584]
   var miembroEnClanesTerna = {};
+  // §PF712 parte 2 (9-dic-2026): participantes de currentriverrace que no figuran en el memberList de NINGUN clan Terna. Se registran en Inactivos al terminar el bucle (_registrarExMiembrosEnInactivos_).
+  // Solo vale si los 4 memberList llegaron completos: si la API fallo en uno, todos sus miembros parecerian «ex-miembros».
+  var exMiembrosSinClan = {};
+  var memberListsTernaCompletos = true;
   for (var iPre = 0; iPre < CFG.TERNA_TAGS.length; iPre++) {
     var cdPre = _getClanCache(CFG.TERNA_TAGS[iPre]);
     var memPre = (cdPre && cdPre.members) || [];
+    if (memPre.length === 0) memberListsTernaCompletos = false;
     var nomPre = (cdPre && cdPre.info && cdPre.info.name) || CFG.TERNA_TAGS[iPre];
     for (var kPre = 0; kPre < memPre.length; kPre++) {
       var tgPre = String(memPre[kPre].tag || '').trim();
@@ -26908,6 +26973,11 @@ function updateGuerraSheet() {
       // Ojo: «no está en el memberList de este clan» NO significa «inactivo»: puede estar en OTRO clan Terna (cuentas del líder que cubren ataques, jugadores mandados a otro clan) y aparecer
       // en varios currentriverrace a la vez; cada clan trae solo lo que el jugador hizo en ese clan, por eso la clave de la fila ya incluye el clan.
       var esMiembroClan = !!memberMap[tag];
+      // §PF712 parte 2 (9-dic-2026, pedido de la usuaria): «se estan perdiendo muchos inactivos». Si currentriverrace trae a alguien que no esta en el memberList de ninguno de los 4 clanes Terna
+      // (ni en este ni en otro: puede haberse movido entre ellos), entro y salio entre dos actualizaciones del Directorio y nunca llego a existir ahi. Se anota aqui, con o sin ataques, y se registra al terminar.
+      if (!esMiembroClan && memberListsTernaCompletos && !(miembroEnClanesTerna[tag] && miembroEnClanesTerna[tag].length) && !exMiembrosSinClan[tag]) {
+        exMiembrosSinClan[tag] = { tag: tag, nombre: String(part.name || ''), clan: info.name || '', clanTag: clanTag, fame: fame, ataques: ataqSem };
+      }
       if (!esMiembroClan && ataqHoy === 0 && ataqSem === 0 && fame === 0 && barcos === 0 && existingIds[idGuerra] === undefined) continue;
       var otrosClanesTerna = [];
       if (!esMiembroClan) {
@@ -27060,6 +27130,9 @@ function updateGuerraSheet() {
   }
 
   Logger.log('[Guerra][t] tras loop de participantes: ' + (Date.now() - _tGS0) + ' ms');
+
+  // §PF712 parte 2: ex-miembros sin clan Terna -> hoja Inactivos (13_Inactivos_Vetados.gs). Un fallo aqui nunca debe frenar la guerra.
+  try { _registrarExMiembrosEnInactivos_(Object.keys(exMiembrosSinClan).map(function (k) { return exMiembrosSinClan[k]; })); } catch (eExm) { Logger.log('[Inactivos][Ex-miembros] AVISO: no se pudo registrar (' + (eExm.message || eExm) + ').'); }
 
   // §PF584 parte 2 (24-nov-2026): control de medallas por clan y día contra periodLogs de la API. Solo guarda y avisa; un fallo aquí nunca debe frenar la guerra.
   try { _cmaGuardarControlDeCorrida_(controlMedallasItems); } catch (eCma) { Logger.log('[Control medallas API] AVISO: no se pudo guardar el control (' + (eCma.message || eCma) + ').'); }
@@ -61664,6 +61737,7 @@ function generarTodosMensajes() {
   var tMedMsjLect_ = _medidorEmpieza_('[Mensajes] generarTodosMensajes: lecturas (pendientes, sin celular, sin etiqueta, celular y préstamo por Tag)'); // §PF682: el 7-dic 3:31 a. m. pasaron 4 min sin una línea tras «Etiqueta de miembro»
   var pendientes  = _obtenerDatosPendientes(ss);
   var sinCelular  = _obtenerDatosSinCelular(ss);
+  var conUsuarioWsp = _obtenerDatosConUsuarioWsp_(ss); // §PF701
   var sinEtiqueta = _obtenerDatosSinEtiqueta(ss);
   var celularPorTag   = _obtenerCelularPorTag(ss);
   var prestamoPorTag  = _obtenerPrestamoPorTag(ss);
@@ -61852,6 +61926,21 @@ function generarTodosMensajes() {
         .forEach(function(p) { msjCelGral += '- ' + p.nombre + '\n'; });
     }
     bloques.push({ categoria: 'Celular', subcategoria: 'Chat General', clan: CLAN_CHAT_GENERAL, contenido: msjCelGral.trim() });
+  }
+
+  // 3b. CELULAR, lista de quienes tienen usuario de WhatsApp (§PF701, 9-dic-2026, pedido de la usuaria): un solo mensaje con todos los clanes Terna, agrupado por clan. Va con la subcategoría
+  // «Terna» y no con «Chat General» porque el bot de WhatsApp muestra una sola opción por categoría y subcategoría, y «Chat General» ya la usa el aviso de quienes no han dejado número.
+  // Solo nombres: ni el número ni el usuario salen en el mensaje.
+  if (conUsuarioWsp.length > 0) {
+    var clanesUsu = _agruparPorClanOrdenado(conUsuarioWsp, clanOrden);
+    var msjUsu = '✅ MIEMBROS CON USUARIO DE WHATSAPP (' + conUsuarioWsp.length + ')\n' +
+                 'Estos miembros ya dejaron su usuario de WhatsApp; se les puede agregar al grupo oficial.\n';
+    for (var cu = 0; cu < clanesUsu.length; cu++) {
+      var listaUsu = clanesUsu[cu].lista.slice().sort(function(a, b) { return String(a.nombre).localeCompare(String(b.nombre)); });
+      msjUsu += '=== ' + clanesUsu[cu].clan + ' (' + listaUsu.length + ') ===\n';
+      listaUsu.forEach(function(p) { msjUsu += '- ' + p.nombre + '\n'; });
+    }
+    bloques.push({ categoria: 'Celular', subcategoria: 'Terna', clan: CLAN_CHAT_GENERAL, contenido: msjUsu.trim() });
   }
 
   // 4. ETIQUETA DE MIEMBRO (activos con iniciales que no han puesto etiqueta)
@@ -62165,6 +62254,25 @@ function _obtenerDatosSinCelular(ss) {
         String(data[i][IC.CELULAR   - 1] || '').trim() === '' &&
         !_limpiarUsuarioWsp_(data[i][IC.USUARIO_WSP - 1]) && // con usuario ya se le puede agregar al grupo [→ Contexto_Base_Web.md §PF648]
         !_juNoPedirCelular_(data[i][IC.TAG - 1]) && // PF700: permiso interno de no dejar celular
+        CFG.TERNA_TAGS.indexOf(String(data[i][IC.CLAN_TAG - 1])) >= 0) {
+      filtrado.push({ tag: data[i][IC.TAG - 1], nombre: String(data[i][IC.NOMBRE - 1] === null || data[i][IC.NOMBRE - 1] === undefined ? '' : data[i][IC.NOMBRE - 1]), clan: data[i][IC.CLAN - 1], clanTag: data[i][IC.CLAN_TAG - 1] });
+    }
+  }
+  return _filtrarPorRosterVigente_(filtrado, 'Celular');
+}
+
+/**
+ * _obtenerDatosConUsuarioWsp_(ss) [→ Contexto_Base_Web.md §PF701]
+ * Activos de los clanes Terna que tienen Usuario_Wsp (tengan o no celular), con { tag, nombre, clan, clanTag }. Mismo filtro de roster vigente que «Celular».
+ */
+function _obtenerDatosConUsuarioWsp_(ss) {
+  var sh = ss.getSheetByName(CFG.SHEETS.DIRECTORIO);
+  if (!sh || sh.getLastRow() < 2) return [];
+  var data = sh.getRange(2, 1, sh.getLastRow() - 1, DIR_SHEET_COLS).getValues();
+  var filtrado = [];
+  for (var i = 0; i < data.length; i++) {
+    if (String(data[i][IC.ESTADO - 1]) === 'Activo' &&
+        _limpiarUsuarioWsp_(data[i][IC.USUARIO_WSP - 1]) &&
         CFG.TERNA_TAGS.indexOf(String(data[i][IC.CLAN_TAG - 1])) >= 0) {
       filtrado.push({ tag: data[i][IC.TAG - 1], nombre: String(data[i][IC.NOMBRE - 1] === null || data[i][IC.NOMBRE - 1] === undefined ? '' : data[i][IC.NOMBRE - 1]), clan: data[i][IC.CLAN - 1], clanTag: data[i][IC.CLAN_TAG - 1] });
     }
@@ -95271,13 +95379,25 @@ function _vjugRevisarTodos_() {
 /**
  * _vjugAplicarVeto_(tagNorm, razon, autor, motivo)
  * Aplica el veto de siempre (mismos pasos 3, 6, 7, 8 y 9 de _webAdminVetar(), 37_Web_API.gs) sin pasar por la sesión web.
- * Solo funciona si el jugador ya está en Directorio o Inactivos; si no, devuelve { ok:false, error } y la vigilancia lo reintenta en la próxima revisión.
+ * Si el jugador no está en Directorio ni en Inactivos, se crea su fila en Inactivos desde la API (§PF712 parte 3) y se veta; solo si eso falla devuelve { ok:false, error } y se reintenta en la próxima revisión.
  */
 function _vjugAplicarVeto_(tagNorm, razon, autor, motivo) {
   if (!esRazonValida(razon)) return { ok: false, error: 'la Razón de veto guardada no es válida' };
   var ubic;
   try { ubic = _webBuscarFilaVetoPorTag(tagNorm); } catch (e) { return { ok: false, error: 'no se pudo leer Directorio/Inactivos' }; }
-  if (!ubic) return { ok: false, error: 'todavía no aparece en Directorio ni en Inactivos; se aplicará solo cuando aparezca' };
+  if (!ubic) {
+    // §PF712 parte 3 (9-dic-2026, pedido de la usuaria): vetar en Sheets bastaba con escribir el Tag y el sistema completaba lo demás; aquí igual. Si el jugador aún no existe en Directorio
+    // ni en Inactivos (entró y salió entre dos actualizaciones), se crea su fila en Inactivos con lo que dice la API y se veta enseguida, sin dejarlo «pendiente».
+    try {
+      var perf = _vjugConsultarPerfil_(tagNorm);
+      if (perf.ok) {
+        _registrarExMiembrosEnInactivos_([{ tag: tagNorm, nombre: perf.nombre, clan: perf.clan, clanTag: perf.clanTag,
+          comentario: 'Registrado el ' + Utilities.formatDate(new Date(), 'America/Lima', 'dd/MM/yyyy') + ' por la vigilancia de jugadores: aún no existía en Directorio ni en Inactivos.' }]);
+        ubic = _webBuscarFilaVetoPorTag(tagNorm);
+      }
+    } catch (e2) { Logger.log('[Vigilados] no se pudo crear la fila para vetar #' + tagNorm + ': ' + e2); }
+  }
+  if (!ubic) return { ok: false, error: 'no se pudo crear su fila en Inactivos para vetarlo; se reintenta en la próxima revisión' };
   var tagConHash = String(ubic.sh.getRange(ubic.row, IC.TAG).getValue() || '').trim();
   ubic.sh.getRange(ubic.row, IC.VETADO).setValue('Sí');
   ubic.sh.getRange(ubic.row, IC.RAZON).setValue(razon);
