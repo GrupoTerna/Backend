@@ -29,7 +29,7 @@
  */
 
 // ORDEN DE ESTE ARCHIVO (regla 0.9 de la skill; 28-oct-2026): primero las constantes y variables globales; luego, por partes:
-//  Parte 1 — Funciones que se corren a mano: repararDiasConExcesoInforme(), repararDiasConExcesoAplicarUnicas(), repararDiasConExcesoAplicar(), informeFameCurrentRiverRace52(), aplicarFameCurrentRiverRace52()
+//  Parte 1 — Funciones que se corren a mano: repararDiasConExcesoInforme(), repararDiasConExcesoAplicarUnicas(), repararDiasConExcesoAplicar(), informeFameCurrentRiverRace52(), aplicarFameCurrentRiverRace52(), repararDiaInfladoColiseoInforme(), repararDiaInfladoColiseoAplicar()
 //  Parte 2 — Funciones que no se corren a mano
 //    - Reparar días con exceso: función principal, clasificación, plan de escritura, aplicación y verificación
 //    - Fame por día real de los 52 casos con CurrentRiverRace
@@ -134,6 +134,12 @@ function repararDiasConExcesoAplicar() { _repararDiasConExceso_(true, EXC_DIAS_C
 function informeFameCurrentRiverRace52() { _fameCrr52_(false); }
 
 function aplicarFameCurrentRiverRace52() { _fameCrr52_(true); }
+
+/** §PF709 (9-dic-2026): SOLO INFORMA los días de coliseo inflados por el reinicio del contador diario (caso jk el rey, T39 S5). No escribe nada. */
+function repararDiaInfladoColiseoInforme() { _repararDiaInfladoColiseo_(false); }
+
+/** §PF709: aplica lo que muestra repararDiaInfladoColiseoInforme() en Backup_Guerra.csv y, si la hoja Guerra tiene esas filas, también en ella. */
+function repararDiaInfladoColiseoAplicar() { _repararDiaInfladoColiseo_(true); }
 
 // ----- Parte 2: funciones que no se corren a mano -----
 // --- Tema: reparar días con exceso ---
@@ -973,4 +979,154 @@ function _fameCrr52Verificar_(filasAntes, filasDespues, plan) {
     if (pf !== c.totalFame) problemas.push(c.etq + ': el total de fame de la semana cambio (' + pf + ' contra ' + c.totalFame + ')');
   });
   return problemas;
+}
+
+// --- Tema: día de coliseo inflado por el reinicio del contador diario (§PF709) ---
+
+/**
+ * _repararDiaInfladoColiseo_(aplicar) [→ Contexto_Base_Web.md §PF709]
+ * Caso: jk el rey (#UV08GGVJ8), T39 S5 (coliseo). El 07-dic-2026 a las 04:52 la API ya traía decksUsedToday=0 pero seguía en el domingo (P.I 34, decksUsed 8), y el cierre
+ * del día anterior le puso al sábado 4 ataques y la fame del domingo (8/1300). Quedó J 0, V 4/500, S 4/1300 y D 4/1300: el domingo con 4 ataques y 0 medallas, imposible en
+ * coliseo (en coliseo no se cruza la meta: todo ataque da medallas). Lo real (capturas de CurrentRiverRace): J 0, V 4/500, S 0/500 y D 4/1300.
+ * Detecta, solo en semanas de coliseo, un día k (jueves a sábado) y el siguiente k+1 del mismo jugador y clan con el MISMO AtaquesSemana y la MISMA Fame, y AtaquesHoy de k+1
+ * mayor que 0 (incoherente: el acumulado no subió lo que dice AtaquesHoy). Si al quitarle a k los ataques de k+1 el día k queda en 0 ataques, el día k se conoce del todo:
+ * AtaquesHoy 0 y AtaquesSemana, Fame y Barcos iguales a los del día anterior (0 si k es el jueves). Si no queda en 0, no se toca y va al informe como SIN RESOLVER.
+ * Recalcula la merma, deja vacía «Comprobada» de las filas que cambian y pone Origen «Corregido» (si era vacío u «Original»). Guarda un respaldo previo y verifica releyendo.
+ */
+function _repararDiaInfladoColiseo_(aplicar) {
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(30000)) { Logger.log('[DiaInfladoColiseo] Hay otra ejecucion en curso; se cancela para no pisar datos. Reintentar en unos minutos.'); return; }
+  try {
+    var marca = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd HH.mm.ss');
+    var csvText = _loadCSVFromDrive('Backup_Guerra.csv');
+    if (!csvText) { Logger.log('[DiaInfladoColiseo] No se encontro Backup_Guerra.csv; no se hace nada.'); return; }
+    var parsed = _parseCSV(csvText);
+    if (!parsed || parsed.length < 2) { Logger.log('[DiaInfladoColiseo] Backup_Guerra.csv esta vacio; no se hace nada.'); return; }
+    var encabezado = parsed[0];
+    var filas = parsed.slice(1);
+    for (var a = 0; a < filas.length; a++) { while (filas[a].length < GUERRA_TOTAL_COLS) filas[a].push(''); }
+
+    var plan = _diaInfladoColiseoPlanificar_(filas);
+    var informe = [['Temporada', 'Semana', 'Tag', 'Nombre', 'Clan', 'Dia', 'PeriodIndex', 'Resultado', 'AtaquesHoy', 'AtaquesSemana', 'Fame', 'Barcos', 'Origen', 'Detalle']];
+    plan.casos.forEach(function (c) {
+      informe.push([c.temporada, c.semana, c.tag, c.nombre, c.clan, EXC_DIAS_LETRAS.charAt(c.dia), c.pIdx, aplicar ? 'CORREGIDO' : 'SE CORREGIRIA',
+        c.antes.hoy + ' -> ' + c.nuevo.hoy, c.antes.sem + ' -> ' + c.nuevo.sem, c.antes.fame + ' -> ' + c.nuevo.fame, c.antes.barcos + ' -> ' + c.nuevo.barcos,
+        c.antes.origen + ' -> ' + c.nuevo.origen, c.detalle]);
+    });
+    plan.sinResolver.forEach(function (o) {
+      informe.push([o.temporada, o.semana, o.tag, o.nombre, o.clan, EXC_DIAS_LETRAS.charAt(o.dia), o.pIdx, 'SIN RESOLVER', '', '', '', '', '', o.motivo]);
+    });
+    var nomInforme = 'Reparacion_DiaInfladoColiseo ' + marca + ' (' + (aplicar ? 'aplicado' : 'informe') + ').csv';
+    if (informe.length > 1) _saveCSVToDrive(nomInforme, _encodeCSVInforme(informe));
+
+    var resumenHoja = '', verificacion = '';
+    if (aplicar && plan.casos.length) {
+      _saveCSVToDrive('Backup_Guerra ANTES de reparar DiaInfladoColiseo ' + marca + '.csv', csvText);
+      plan.casos.forEach(function (c) { _diaInfladoColiseoEscribir_(c.fila, c.nuevo); });
+      // Merma solo de las series tocadas (jugador, clan, temporada y semana), para no reescribir filas ajenas al caso.
+      var series = {};
+      plan.casos.forEach(function (c) { series[_diaInfladoColiseoClaveFila_(c.fila).split('|').slice(0, 4).join('|')] = true; });
+      _recalcularMermaGuerra_(filas.filter(function (f) { return series[_diaInfladoColiseoClaveFila_(f).split('|').slice(0, 4).join('|')]; }));
+      var claves = {};
+      plan.casos.forEach(function (c) { claves[_diaInfladoColiseoClaveFila_(c.fila)] = true; if (c.filaSig) claves[_diaInfladoColiseoClaveFila_(c.filaSig)] = true; });
+      var valoresPorClave = {};
+      filas.forEach(function (f) { var k = _diaInfladoColiseoClaveFila_(f); if (claves[k]) valoresPorClave[k] = f; });
+      _saveCSVToDrive('Backup_Guerra.csv', _encodeCSV([encabezado].concat(filas)));
+
+      // Hoja Guerra: suele tener solo la temporada vigente; si trae esas filas, se escriben igual para que el respaldo de la hoja no vuelva a poner los valores viejos en el CSV.
+      var sh = _getSs().getSheetByName(CFG.SHEETS.GUERRA);
+      var nHoja = 0;
+      if (sh && sh.getLastRow() > 1) {
+        var rango = sh.getRange(2, 1, sh.getLastRow() - 1, GUERRA_TOTAL_COLS);
+        var datos = rango.getValues();
+        var cambioHoja = false;
+        for (var i = 0; i < datos.length; i++) {
+          var src = valoresPorClave[_diaInfladoColiseoClaveFila_(datos[i])];
+          if (!src) continue;
+          [GC.ATAQUES_HOY, GC.ATAQUES_SEM, GC.FAME, GC.BARCOS, GC.ORIGEN, GC.MERMA_HOY, GC.MERMA_SEM, GC.COMPROBADA].forEach(function (col) {
+            var v = src[col - 1];
+            datos[i][col - 1] = (col === GC.ORIGEN || col === GC.COMPROBADA || v === '') ? v : Number(v);
+          });
+          cambioHoja = true; nHoja++;
+        }
+        if (cambioHoja) rango.setValues(datos);
+      }
+      resumenHoja = ' Hoja Guerra: ' + nHoja + ' fila(s) escritas' + (nHoja ? '' : ' (no tiene esas filas; normal si son de una temporada anterior)') + '.';
+
+      var despues = _loadCSVFromDrive('Backup_Guerra.csv');
+      var parsedDespues = despues ? _parseCSV(despues) : null;
+      var problemas = [];
+      if (!parsedDespues || parsedDespues.length !== parsed.length) {
+        problemas.push('no se pudo releer Backup_Guerra.csv o cambio el numero de filas');
+      } else {
+        var filasDespues = parsedDespues.slice(1);
+        for (var b = 0; b < filasDespues.length; b++) { while (filasDespues[b].length < GUERRA_TOTAL_COLS) filasDespues[b].push(''); }
+        var replan = _diaInfladoColiseoPlanificar_(filasDespues);
+        if (replan.casos.length) problemas.push('despues de escribir todavia quedan ' + replan.casos.length + ' caso(s)');
+      }
+      verificacion = problemas.length
+        ? ' VERIFICACION FALLO: ' + problemas.join('; ') + '. Restaurar con "Backup_Guerra ANTES de reparar DiaInfladoColiseo ' + marca + '.csv".'
+        : ' Verificacion OK.';
+    }
+
+    Logger.log('[DiaInfladoColiseo] ' + (aplicar ? 'APLICAR' : 'SOLO INFORMAR') + '. Casos: ' + plan.casos.length + ' | sin resolver: ' + plan.sinResolver.length +
+      (plan.casos.length ? ' (' + plan.casos.slice(0, 5).map(function (c) { return 'T' + c.temporada + ' S' + c.semana + ' ' + c.nombre + ' ' + EXC_DIAS_LETRAS.charAt(c.dia); }).join('; ') + ')' : '') + '.' +
+      resumenHoja + verificacion + (informe.length > 1 ? ' Detalle en Drive: ' + nomInforme + '.' : ' No hay nada que reparar.') +
+      (aplicar ? '' : ' No se escribio nada; correr repararDiaInfladoColiseoAplicar() (proyecto Base, 55_Reparar_DiasConExceso.gs) para aplicar.'));
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/** Arma el plan sobre filas (arreglo de arreglos sin encabezado). No modifica filas. */
+function _diaInfladoColiseoPlanificar_(filas) {
+  var grupos = _excDiasAgrupar(filas);
+  var casos = [], sinResolver = [];
+  Object.keys(grupos).forEach(function (k) {
+    var g = grupos[k];
+    var base = g.dias[3] || g.dias[2] || g.dias[1] || g.dias[0];
+    if (!_esPeriodoDeColiseo_(g.temporada, _excDiasNum(base[GC.PERIOD_IDX - 1]))) return;
+    for (var d = 0; d < 3; d++) {
+      var f = g.dias[d], fs = g.dias[d + 1];
+      if (!f || !fs) continue;
+      var sem = _excDiasNum(f[GC.ATAQUES_SEM - 1]), semSig = _excDiasNum(fs[GC.ATAQUES_SEM - 1]);
+      var fame = _excDiasNum(f[GC.FAME - 1]), fameSig = _excDiasNum(fs[GC.FAME - 1]);
+      var hoySig = _excDiasNum(fs[GC.ATAQUES_HOY - 1]);
+      if (!(sem === semSig && fame === fameSig && hoySig > 0)) continue;
+      var prev = d > 0 ? g.dias[d - 1] : null;
+      var etq = { temporada: g.temporada, semana: g.semana, tag: g.tag, nombre: g.nombre, clan: g.clan, dia: d, pIdx: _excDiasNum(f[GC.PERIOD_IDX - 1]) };
+      if (d > 0 && !prev) { etq.motivo = 'falta la fila del dia anterior; no se sabe el acumulado de partida'; sinResolver.push(etq); continue; }
+      var semPrev = prev ? _excDiasNum(prev[GC.ATAQUES_SEM - 1]) : 0;
+      var famePrev = prev ? _excDiasNum(prev[GC.FAME - 1]) : 0;
+      var barcosPrev = prev ? _excDiasNum(prev[GC.BARCOS - 1]) : 0;
+      var hoyNuevo = semSig - hoySig - semPrev;
+      if (hoyNuevo !== 0) { etq.motivo = 'al quitarle los ' + hoySig + ' ataque(s) del dia siguiente quedan ' + hoyNuevo + ' (no 0): la fame del dia no se puede saber; revisar a mano'; sinResolver.push(etq); continue; }
+      var medSig = fameSig - famePrev;
+      if (_fameTablaDia_(hoySig, _excDiasNum(fs[GC.BARCOS - 1]) - barcosPrev).indexOf(medSig) < 0) {
+        etq.motivo = 'los ' + medSig + ' de fame que quedarian al dia siguiente no estan en la tabla para ' + hoySig + ' ataque(s); revisar a mano'; sinResolver.push(etq); continue;
+      }
+      var og = String(f[GC.ORIGEN - 1] || '').trim();
+      etq.fila = f; etq.filaSig = fs;
+      etq.antes = { hoy: _excDiasNum(f[GC.ATAQUES_HOY - 1]), sem: sem, fame: fame, barcos: _excDiasNum(f[GC.BARCOS - 1]), origen: og };
+      etq.nuevo = { hoy: 0, sem: semPrev, fame: famePrev, barcos: barcosPrev, origen: (og === '' || og === 'Original') ? 'Corregido' : og };
+      etq.detalle = 'mismo AtaquesSemana (' + sem + ') y Fame (' + fame + ') que el dia siguiente, que trae ' + hoySig + ' ataque(s): en coliseo todo ataque da medallas; el dia siguiente queda con ' + medSig + ' de fame';
+      casos.push(etq);
+    }
+  });
+  return { casos: casos, sinResolver: sinResolver };
+}
+
+function _diaInfladoColiseoEscribir_(fila, nuevo) {
+  fila[GC.ATAQUES_HOY - 1] = String(nuevo.hoy);
+  fila[GC.ATAQUES_SEM - 1] = String(nuevo.sem);
+  fila[GC.FAME - 1] = String(nuevo.fame);
+  fila[GC.BARCOS - 1] = String(nuevo.barcos);
+  fila[GC.ORIGEN - 1] = nuevo.origen;
+  fila[GC.COMPROBADA - 1] = '';
+}
+
+/** Clave de una fila de Guerra para encontrarla en la hoja: Tag del jugador | Tag del clan (o nombre) | Temporada | Semana | PeriodIndex. */
+function _diaInfladoColiseoClaveFila_(f) {
+  var clan = String(f[GC.CLAN_TAG - 1] || '').trim().toUpperCase() || String(f[GC.CLAN - 1] || '').trim(); // clan-por-nombre-ok: respaldo de filas antiguas sin Clan_Tag, igual que _excDiasAgrupar()
+  return [String(f[GC.TAG - 1] || '').trim().toUpperCase(), clan, String(f[GC.TEMPORADA - 1] || '').trim(), String(f[GC.SEMANA - 1] || '').trim(), String(Number(f[GC.PERIOD_IDX - 1]) || 0)].join('|');
 }
