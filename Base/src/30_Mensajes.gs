@@ -99,6 +99,7 @@ function generarTodosMensajes() {
   var tMedMsjLect_ = _medidorEmpieza_('[Mensajes] generarTodosMensajes: lecturas (pendientes, sin celular, sin etiqueta, celular y préstamo por Tag)'); // §PF682: el 7-dic 3:31 a. m. pasaron 4 min sin una línea tras «Etiqueta de miembro»
   var pendientes  = _obtenerDatosPendientes(ss);
   var sinCelular  = _obtenerDatosSinCelular(ss);
+  var conUsuarioWsp = _obtenerDatosConUsuarioWsp_(ss); // §PF701
   var sinEtiqueta = _obtenerDatosSinEtiqueta(ss);
   var celularPorTag   = _obtenerCelularPorTag(ss);
   var prestamoPorTag  = _obtenerPrestamoPorTag(ss);
@@ -287,6 +288,21 @@ function generarTodosMensajes() {
         .forEach(function(p) { msjCelGral += '- ' + p.nombre + '\n'; });
     }
     bloques.push({ categoria: 'Celular', subcategoria: 'Chat General', clan: CLAN_CHAT_GENERAL, contenido: msjCelGral.trim() });
+  }
+
+  // 3b. CELULAR, lista de quienes tienen usuario de WhatsApp (§PF701, 9-dic-2026, pedido de la usuaria): un solo mensaje con todos los clanes Terna, agrupado por clan. Va con la subcategoría
+  // «Terna» y no con «Chat General» porque el bot de WhatsApp muestra una sola opción por categoría y subcategoría, y «Chat General» ya la usa el aviso de quienes no han dejado número.
+  // Solo nombres: ni el número ni el usuario salen en el mensaje.
+  if (conUsuarioWsp.length > 0) {
+    var clanesUsu = _agruparPorClanOrdenado(conUsuarioWsp, clanOrden);
+    var msjUsu = '✅ MIEMBROS CON USUARIO DE WHATSAPP (' + conUsuarioWsp.length + ')\n' +
+                 'Estos miembros ya dejaron su usuario de WhatsApp; se les puede agregar al grupo oficial.\n';
+    for (var cu = 0; cu < clanesUsu.length; cu++) {
+      var listaUsu = clanesUsu[cu].lista.slice().sort(function(a, b) { return String(a.nombre).localeCompare(String(b.nombre)); });
+      msjUsu += '=== ' + clanesUsu[cu].clan + ' (' + listaUsu.length + ') ===\n';
+      listaUsu.forEach(function(p) { msjUsu += '- ' + p.nombre + '\n'; });
+    }
+    bloques.push({ categoria: 'Celular', subcategoria: 'Terna', clan: CLAN_CHAT_GENERAL, contenido: msjUsu.trim() });
   }
 
   // 4. ETIQUETA DE MIEMBRO (activos con iniciales que no han puesto etiqueta)
@@ -600,6 +616,25 @@ function _obtenerDatosSinCelular(ss) {
         String(data[i][IC.CELULAR   - 1] || '').trim() === '' &&
         !_limpiarUsuarioWsp_(data[i][IC.USUARIO_WSP - 1]) && // con usuario ya se le puede agregar al grupo [→ Contexto_Base_Web.md §PF648]
         !_juNoPedirCelular_(data[i][IC.TAG - 1]) && // PF700: permiso interno de no dejar celular
+        CFG.TERNA_TAGS.indexOf(String(data[i][IC.CLAN_TAG - 1])) >= 0) {
+      filtrado.push({ tag: data[i][IC.TAG - 1], nombre: String(data[i][IC.NOMBRE - 1] === null || data[i][IC.NOMBRE - 1] === undefined ? '' : data[i][IC.NOMBRE - 1]), clan: data[i][IC.CLAN - 1], clanTag: data[i][IC.CLAN_TAG - 1] });
+    }
+  }
+  return _filtrarPorRosterVigente_(filtrado, 'Celular');
+}
+
+/**
+ * _obtenerDatosConUsuarioWsp_(ss) [→ Contexto_Base_Web.md §PF701]
+ * Activos de los clanes Terna que tienen Usuario_Wsp (tengan o no celular), con { tag, nombre, clan, clanTag }. Mismo filtro de roster vigente que «Celular».
+ */
+function _obtenerDatosConUsuarioWsp_(ss) {
+  var sh = ss.getSheetByName(CFG.SHEETS.DIRECTORIO);
+  if (!sh || sh.getLastRow() < 2) return [];
+  var data = sh.getRange(2, 1, sh.getLastRow() - 1, DIR_SHEET_COLS).getValues();
+  var filtrado = [];
+  for (var i = 0; i < data.length; i++) {
+    if (String(data[i][IC.ESTADO - 1]) === 'Activo' &&
+        _limpiarUsuarioWsp_(data[i][IC.USUARIO_WSP - 1]) &&
         CFG.TERNA_TAGS.indexOf(String(data[i][IC.CLAN_TAG - 1])) >= 0) {
       filtrado.push({ tag: data[i][IC.TAG - 1], nombre: String(data[i][IC.NOMBRE - 1] === null || data[i][IC.NOMBRE - 1] === undefined ? '' : data[i][IC.NOMBRE - 1]), clan: data[i][IC.CLAN - 1], clanTag: data[i][IC.CLAN_TAG - 1] });
     }
