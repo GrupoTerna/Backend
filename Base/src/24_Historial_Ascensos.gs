@@ -30,7 +30,7 @@ var HISTORIAL_TSD_COL = 8;     // primera columna de TSD en Historial_I/S
 var ASC_PAR_ENCABEZADO = 'Par_CR'; // encabezado de la columna ASC.PAR_ID de Historial_A/D (PF286)
 var ASC_SNAPSHOT_PROP = 'ASCENSOS_RANGOS_SNAPSHOT'; // PF404: propiedad del script con el último rango visto por Tag (texto «tag=0;tag=2»; 0 Miembro, 1 Veterano, 2 Colíder, 3 Líder). Solo la escribe updateAscensosSheet()
 var ASC_RANGO_SALIDA_PROP = 'ASCENSOS_RANGO_AL_SALIR'; // PF729: propiedad del script con el rango que tenía quien salió de los clanes Terna (texto «tag=2:20261209;…»; índice de RANGO_ORDEN y fecha aaaammdd de Lima). Sirve para no anotar como Ascenso la restitución del rango al volver.
-var ASC_RANGO_SALIDA_DIAS = 30; // PF729: días que se recuerda el rango de quien salió (decisión de Claude, reversible; la usuaria no fijó plazo)
+var ASC_RANGO_SALIDA_DIAS = 7; // PF729: días que se recuerda el rango de quien salió (la usuaria lo fijó en 7 el 9-dic-2026). Pasado el plazo, el cambio se anota como Ascenso y ella puede cambiar el Tipo a «Restitución» a mano
 var HIST_IS_SNAPSHOT_PROP = 'HISTORIAL_IS_SNAPSHOT'; // §PF698: propiedad del script con los jugadores activos de clanes Terna y su clan (texto «tag=clanTag;tag=clanTag»: el Tag del jugador y el Tag de su clan Terna). Solo la escribe _historialISRegistrar_()
 
 // Tipos de Historial_A/D que son un cambio real de la cuenta (los que la rama «verificar» busca cuando no hay propuesta). «Elegible Admin» no lo es: solo se propone, no cambia el rango.
@@ -297,13 +297,15 @@ function updateAscensosSheet(ss, dirData) {
       continue;
     }
 
-    // PF729: si vuelve a un rango que ya tenía antes de salir (hasta ASC_RANGO_SALIDA_DIAS días atrás), es una restitución, no un Ascenso: no se anota en Historial_A/D.
-    // En Cambio de rango se lo evalúa entonces como a cualquier jugador de ese rango (sin «ascenso por excepción»). La Salida y el Reingreso quedan en Historial_I/S.
+    // PF729: si vuelve a un rango que ya tenía antes de salir (hasta ASC_RANGO_SALIDA_DIAS días atrás), es una restitución, no un Ascenso: se anota con Tipo «Restitución».
+    // Cambio de rango y los documentos la ignoran (CR_TIPOS_CAMBIO_REAL_ no la incluye), así que se evalúa al jugador como a cualquiera de ese rango, sin «ascenso por excepción».
+    // Salida y Reingreso siguen en Historial_I/S. Pasado el plazo se anota como Ascenso y la usuaria puede cambiar el Tipo a mano.
     var salRest = rangosAlSalir[tag];
     if (idxNuevo > idxAnterior && salRest && idxNuevo <= salRest.idx) {
-      Logger.log('[Ascensos] Restitución (no se anota como Ascenso): ' + tag + ' ' + rangoPrevio + ' → ' + rangoActual + ' (rango que tenía al salir: ' + RANGO_ORDEN[salRest.idx] + ').');
+      Logger.log('[Ascensos] Restitución: ' + tag + ' ' + rangoPrevio + ' → ' + rangoActual + ' (rango que tenía al salir: ' + RANGO_ORDEN[salRest.idx] + ').');
       restituciones++;
       if (idxNuevo >= salRest.idx) delete rangosAlSalir[tag];
+      nuevosRegistros.push(_crearRegistroAscenso(dir, rangoPrevio, idxAnterior, idxNuevo, 'Restitución'));
       continue;
     }
 
@@ -1058,7 +1060,7 @@ function _reordenarHistorialAscensosGlobal(ss, sh, registrosNuevos) {
 /**
  * _crearRegistroAscenso(filaDirectorio, rangoAnterior, idxAnterior, idxNuevo) [→ Contexto_Base_Web.md §24B028]
  */
-function _crearRegistroAscenso(filaDirectorio, rangoAnterior, idxAnterior, idxNuevo) {
+function _crearRegistroAscenso(filaDirectorio, rangoAnterior, idxAnterior, idxNuevo, tipoForzado) { // PF729: tipoForzado = 'Restitución' cuando el rango vuelve a uno que ya tenía
   var registro = new Array(ASCENSOS_TOTAL_COLS).fill('');
 
   var rangoNuevo = String(filaDirectorio[DC.RANGO - 1] || '').trim();
@@ -1077,7 +1079,7 @@ function _crearRegistroAscenso(filaDirectorio, rangoAnterior, idxAnterior, idxNu
   registro[ASC.AUTOR - 1]       = 'Diana';
   registro[ASC.RANGO - 1]       = rangoAnterior;
   registro[ASC.RANGO_2 - 1]     = rangoNuevo;
-  registro[ASC.TIPO - 1]        = (idxNuevo > idxAnterior) ? 'Ascenso' : 'Degradación';
+  registro[ASC.TIPO - 1]        = tipoForzado || ((idxNuevo > idxAnterior) ? 'Ascenso' : 'Degradación');
   registro[ASC.ESTADO - 1]      = String(filaDirectorio[DC.ESTADO - 1] || '').trim();
   registro[ASC.COMENTARIO - 1]  = _generarComentarioAscensoDefault(registro[ASC.TIPO - 1], rangoAnterior, rangoNuevo, clan);
 

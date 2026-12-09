@@ -1214,7 +1214,7 @@ function _definicionNotasColumnas_() {
     { col: ASC.RANGO_2, enc: 'Rango_2',
       texto: 'Rango que tiene la cuenta después del cambio, o al que se propone pasarla. Queda vacío en las expulsiones, en «Elegible Admin» y en «Ascenso de clan». La lista desplegable solo advierte: no bloquea otros valores.' },
     { col: ASC.TIPO, enc: 'Tipo',
-      texto: 'Ascenso o Degradación en los cambios que el sistema detecta; en las propuestas de Cambio de rango también Expulsión, Elegible Admin y Ascenso de clan. Lo escribe el sistema; no lo edites.' },
+      texto: 'Ascenso o Degradación en los cambios que el sistema detecta; Restitución cuando alguien que salió vuelve (en 7 días) al rango que tenía; en las propuestas de Cambio de rango también Expulsión, Elegible Admin y Ascenso de clan. Lo escribe el sistema; solo puedes cambiar a mano un Ascenso a «Restitución» (por ejemplo, si volvió pasados los 7 días) y se deja de contar como ascenso.' },
     { col: ASC.ESTADO, enc: 'Estado',
       texto: 'Estado de la cuenta en el Directorio al crear la fila. Cuando una propuesta se marca como Realizado, el sistema lo actualiza con el estado de ese momento. La fila se pinta de otro color si es Inactivo.' },
     { col: ASC.COMENTARIO, enc: 'Comentario',

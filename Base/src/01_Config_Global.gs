@@ -460,6 +460,7 @@ var CFG = {
     'Elegible Admin': '#fff9c4', // amarillo pastel (requiere revisión humana)
     // 4-oct-2026 (Fase 14, aviso d de 26_Torneos_Core.gs): tipo nuevo 'Ascenso de clan' que [→ Contexto_Base_Web.md §01B061]
     'Ascenso de clan': '#b3e5fc', // azul pastel
+    'Restitución':    '#e1bee7', // lila pastel (PF729: el jugador vuelve al rango que tenía antes de salir; no es un ascenso)
   },
 
   // Mínimo de puntaje de guerra por defecto (usado en sorteo)
