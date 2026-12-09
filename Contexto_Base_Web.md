@@ -733,6 +733,7 @@ Las secciones `### PFxxx` están repartidas por el archivo (no van en orden de n
 | `PF711` | **Jugadores vigilados: lista, seguimiento de clan y rol, aviso al entrar a un clan Terna y veto automático (caso #UQ2RJYLVQ)** (8-dic-2026, Lima) |
 | `PF712` | **Informe del día inflado sin cortarse por Drive, ex-miembros de currentriverrace a Inactivos y veto de vigilados sin «pendiente»** (9-dic-2026, Lima) |
 | `PF713` | **Columna «Ascenso» pedía ascenso a quien ya lo recibió: propuesta antigua confirmada (caso matichu) y celdas en blanco de Control** (8-dic-2026, Lima) |
+| `PF714` | **Colores de Valores semanales de la web y su PDF, como Control y Control_2** (8-dic-2026, Lima) |
 
 
 ## Equivalencias de nombres de archivo `.gs`
@@ -13208,3 +13209,10 @@ Pedido textual: «verificar cómo se evalúa alguien que no ataca un domingo opc
 4. **Corrección (escritura; la usuaria lo aprobó).** `_indexarPropuestasPendientesAscensos()` solo ofrece las propuestas «Planificado» de la corrida vigente (por `Par_CR`; sin él, por fecha dentro de la ventana). Si no hay ninguna, se crea una fila nueva, con la fecha de **detección** del cambio. Sin poder leer `CR_Lista` no se confirma ninguna y también se crea fila nueva. Las propuestas antiguas quedan «Planificado». La fila de matichu no se reescribió. «Verificar» no se revisó para este caso.
 5. **Celdas en blanco de las capturas: son el comportamiento actual.** (a) Segunda fila de 27R.C.Lazarinos: es la fila por clan (`GrupoXTerna™2`), donde solo tiene registro el domingo de T39 S3. (b) †【King Draco】† no tiene registros de T39 en `Backup_Guerra.csv`.
 6. **Verificación.** `prueba_cambio_rango_ascendidos.js` y `validar_proyecto_gs.js Base` OK. Sin probar en Apps Script real.
+
+### PF714 — Colores de Valores semanales de la web y su PDF (8-dic-2026, Lima; pedido de la usuaria tras revisar su PDF; `Base`: `38_Web_Endpoints.gs` (`_getControlTemporadaPorClan()`, `_coloresSemanalesWeb_()`, `_mapaCruceSemana_()`); `Web`: `grid-guerra.js` (`celdasSemanas()`), `pdf-temporada.js`, `styles.css`, `guerra.html`, `clan.html`, `sw.js` v397)
+
+1. **Antes.** `§PF696` punto 21 (b) dejó sin tocar Valores semanales de la web.
+2. **Cómo funciona.** Las reglas no se repiten en la web: el backend las calcula con `_estilosFilaGuerraCR_()` y manda códigos aditivos `col` ('a', 'm', 'r', '') en `ataques`, `puntaje` y `barcos`, y `barcos.colTotal`. Sin esos campos la web pinta como antes.
+3. **Decisiones de Claude, por confirmar.** Sin rango (inactivos) las medallas no se colorean. El total de ataques de la temporada y las columnas «%» no cambiaron. El ámbar en pantalla es el dorado `--gold`. El PDF colorea la columna Rango con los tonos de las hojas y quita el fondo oscuro que salía bajo la tabla.
+4. **Verificación.** `prueba_colores_semanales_web.js`, `validar_proyecto_gs.js Base` y las pruebas de `Web` en OK; PDF revisado en Chromium con datos inventados. El cálculo completo no se ejecutó en Apps Script real.
