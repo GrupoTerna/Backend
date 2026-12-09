@@ -744,6 +744,7 @@ Las secciones `### PFxxx` están repartidas por el archivo (no van en orden de n
 | `PF722` | **PDF de guerra: encabezado en 4 filas** (9-dic-2026, Lima) |
 | `PF723` | **PDF de guerra: encabezados de la tabla en negro con letras blancas** (9-dic-2026, Lima) |
 | `PF724` | **PDF de guerra: Barcos y Clan ocultables y fila de resumen** (9-dic-2026, Lima) |
+| `PF725` | **PDF de guerra: hoja vertical si no se muestra Barcos** (9-dic-2026, Lima) |
 
 
 ## Equivalencias de nombres de archivo `.gs`
@@ -13303,3 +13304,9 @@ Pedido textual: «verificar cómo se evalúa alguien que no ataca un domingo opc
 4. **Fila de resumen.** Última fila del `tbody` (clase `pdf-t-fila-resumen`; etiqueta «Resumen» con `colspan` de 4 o 5 columnas, según haya Clan), con fondo gris, negrita y filete negro arriba. **Va en el `tbody` y no en un `tfoot` porque el navegador repite el `tfoot` en cada página impresa.** Cada columna se junta con el mismo criterio de la última columna de su grupo: **Ataques y Barcos, suma** (por semana y en el Total); **Medallas semanales, promedio por jugador** (por semana y en «Prom», redondeado al entero); **Medallas del diario, suma** (su última columna es «Total»). Las celdas vacías (el jugador no estuvo) no cuentan ni en la suma ni en el promedio; si ninguno tiene dato, la celda del resumen queda vacía. Sin jugadores visibles no sale la fila. Se agregó una frase a la nota del banner que explica la fila.
 5. **Ojo.** El total de la fila para el Total de Ataques es la suma de los totales de los jugadores, no la suma de las semanas de la fila (coinciden si el backend es coherente).
 6. **Verificación.** 1506 pruebas de `Web`, `eslint assets`, `verificar-changelog.js` en OK; CI de GitHub en `success`. Pruebas nuevas en `test/pdf-temporada-dom.test.js`; las de numeración, un PDF por clan, diario y color del rango se adaptaron (ya no hay columna Clan con un clan, y la fila de resumen cuenta como fila del `tbody`). Renderizado en Chromium con 45 jugadores de un solo clan y barcos en cero: salen 2 páginas A4 horizontal, el encabezado se repite en la segunda y el resumen queda al final, sin Barcos ni Clan. No se probó con datos reales del backend ni en impresión desde un celular.
+
+### PF725 — PDF de guerra: hoja vertical si no se muestra Barcos (9-dic-2026, Lima; pedido de la usuaria; `Web`: `assets/js/features/pdf-temporada.js`, `test/pdf-temporada-dom.test.js`, `sw.js` v409)
+
+1. **Pedido.** Si las columnas de Barcos no se muestran (§PF724), poner la hoja en orientación vertical.
+2. **Cómo queda.** `_pdfOrientacion(opc)` devuelve `portrait` cuando `_pdfBarcosTodoCero(opc)` es verdadero (mismo criterio de §PF724 punto 2, ahora en una función propia que también usa `htmlPdfTemporada()`) y `landscape` en caso contrario. `imprimirPdfTemporada()` la usa en el `@page` que inyecta (`A4 portrait` o `A4 landscape`, margen 8 mm). Vale igual para el PDF diario. Se decide con los jugadores visibles del PDF que se imprime, así que el PDF de activos y el de inactivos de un mismo clan pueden salir con orientaciones distintas.
+3. **Verificación.** 1507 pruebas de `Web` y CI de GitHub en `success`. Renderizado en Chromium en A4 vertical con 45 jugadores, un clan y barcos en cero: banner, leyenda y tabla caben en el ancho, el encabezado se repite en la segunda página y el resumen queda al final. No se probó impreso desde el navegador real ni desde un celular (el diálogo de impresión puede ofrecer su propia orientación, pero el `@page` es lo que propone).
