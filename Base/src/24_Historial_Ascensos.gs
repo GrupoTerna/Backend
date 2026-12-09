@@ -1205,9 +1205,15 @@ function _aplicarFormatoCondicionalAscensos(sh) {
 
 /**
  * _webAdminAscensosEditables(token) [→ Contexto_Base_Web.md §24B043]
+ * §PF715: exige la Función 'Corregir autor', como _webAdminEditarAutorAscenso(); la web oculta esa subsección a quien no la tiene.
  */
 function _webAdminAscensosEditables(token) {
   if (!_webAuthValidar(token)) return { ok: false, error: 'Sesión inválida o vencida. Vuelve a iniciar sesión.' };
+  var adminListaAsc = _webAuthObtenerAdmin(token);
+  var adminListaAscFresco = adminListaAsc ? _webBuscarAdminPorCelular(adminListaAsc.celular) : null;
+  if (!adminListaAscFresco || !_webAdminTieneFuncion(adminListaAscFresco.funciones, WEB_FUNCION_CORREGIR_AUTOR)) {
+    return { ok: false, error: 'No tienes permiso para corregir el autor de ascensos y descensos.' };
+  }
 
   var ss = _getSs();
   // FIX (24-sep-2026, pedido del usuario -- auditoría Sheet->CSV->JSON, [→ Contexto_Base_Web.md §24B044]
