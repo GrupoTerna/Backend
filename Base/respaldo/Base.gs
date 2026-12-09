@@ -36,7 +36,7 @@ AVISO PARA CUALQUIER IA O PERSONA QUE EDITE ESTE PROYECTO:
    y es más difícil de manejar en archivos largos.
 */
 
-/* CÓDIGO CONSOLIDADO GENERADO EL 09/12/2026 03:16:18 */
+/* CÓDIGO CONSOLIDADO GENERADO EL 09/12/2026 17:25:14 */
 
 
 
@@ -68368,7 +68368,8 @@ function _webIngresosRecientes(opciones) {
 
 function _webIngresosRecientesCalcular() {
   var lista = _construirIngresosRecientesUnificado();
-  _adjuntarHistorialGuerraAIngresos_(lista); // §PF590 (28-nov-2026): historial diario de Guerra de cada ingreso, para el promedio general de directorio.html
+  _adjuntarHistorialGuerraAIngresos_(lista); // §PF590 (28-nov-2026): historial diario de Guerra de cada ingreso, para el promedio general de directorio.html; desde el 9-dic-2026 también marca ing.reingreso.guerra
+  _adjuntarSalidasHistorialISAIngresos_(lista); // 9-dic-2026: ing.reingreso.historial (salidas y reingresos de Historial_I/S) para el aviso de reingreso de las tarjetas
   return { ingresos: lista, semanasGuerra: lista.semanasGuerra || [], guerraCongelada: !!lista.guerraCongelada };
 }
 
@@ -70286,9 +70287,73 @@ function _adjuntarHistorialGuerraAIngresos_(lista) {
       if (!t || !filasPorTag[t]) return;
       var h = _historialGuerraDeFilas_(filasPorTag[t], t, tz);
       if (h.length) ing.historialGuerra = h;
+      // 9-dic-2026 (pedido de la usuaria): con las mismas filas, si ya estuvo en Guerra antes de este ingreso, se marca como reingreso (ver _reingresoDeFilasGuerra_()).
+      var rg = _reingresoDeFilasGuerra_(filasPorTag[t], ing.fechaIngresoISO, tz);
+      if (rg) (ing.reingreso || (ing.reingreso = {})).guerra = rg;
     });
   } catch (eHG) {
     Logger.log('[HistorialGuerraIngresos] no se pudo armar el historial de los ingresos: ' + eHG);
+  }
+}
+
+// _reingresoDeFilasGuerra_(filas, fechaIngIso, tz) — 9-dic-2026 (pedido de la usuaria: que las tarjetas de «Ingresos recientes» avisen si el jugador reingresó, como Kildrak y SegBer, para tenerlo de precedente). Mira las filas de Guerra (hoja y Backup_Guerra.csv, todas las temporadas y todos los clanes Terna) de UN Tag y cuenta los días con fila ANTERIORES al día de Fecha_ing (hora de Lima). Fecha_ing marca el inicio de la permanencia actual: el sistema la corrige hacia atrás hasta la primera fila de Guerra y solo la adelanta si detecta que la cuenta salió y volvió (02_Setup_Hojas.gs, nota de Fecha_ing), así que una fila anterior a ella es de una estadía previa. Devuelve { dias, desde, hasta, clanes } (fechas dd/MM/yyyy; clanes = nombres, solo para mostrar) o null si no hay ninguna fila anterior o falta la fecha de ingreso. Función pura salvo Utilities.formatDate.
+function _reingresoDeFilasGuerra_(filas, fechaIngIso, tz) {
+  if (!fechaIngIso || !filas || !filas.length) return null;
+  var fIng = new Date(fechaIngIso);
+  if (isNaN(fIng.getTime())) return null;
+  var zona = tz || 'America/Lima';
+  var claveIng = Utilities.formatDate(fIng, zona, 'yyyy-MM-dd');
+  var dias = {}, clanes = [], minK = '', maxK = '';
+  for (var i = 0; i < filas.length; i++) {
+    var f = filas[i];
+    var d = f[GC.FECHA - 1];
+    if (!(d instanceof Date) || isNaN(d.getTime())) continue;
+    var k = Utilities.formatDate(d, zona, 'yyyy-MM-dd');
+    if (k >= claveIng) continue;
+    dias[k] = true;
+    if (!minK || k < minK) minK = k;
+    if (!maxK || k > maxK) maxK = k;
+    var clan = String(f[GC.CLAN - 1] || '').trim();
+    if (clan && clanes.indexOf(clan) < 0) clanes.push(clan); // clan-por-nombre-ok: solo arma la lista de nombres que se muestra; no identifica clanes
+  }
+  var n = Object.keys(dias).length;
+  if (!n) return null;
+  var aTxt = function (k) { var p = k.split('-'); return p[2] + '/' + p[1] + '/' + p[0]; };
+  return { dias: n, desde: aTxt(minK), hasta: aTxt(maxK), clanes: clanes };
+}
+
+// _adjuntarSalidasHistorialISAIngresos_(lista) — 9-dic-2026 (pedido de la usuaria, mismo aviso de reingreso). Busca en Historial_I/S los movimientos de cada ingreso: como hoy figura activo, una «Salida» registrada (o un «Reingreso») prueba que ya estuvo antes y volvió. Agrega ing.reingreso.historial = { salidas, ultimaSalida (dd/MM/yyyy), reingresos }. Historial_I/S solo tiene lo que detectó runHistoriales() (§PF698): si no corrió entre la salida y la vuelta no queda fila, por eso se combina con las filas de Guerra (_reingresoDeFilasGuerra_()). Si algo falla se anota en el registro y la lista sigue sin esto.
+function _adjuntarSalidasHistorialISAIngresos_(lista) {
+  try {
+    if (!lista || !lista.length) return;
+    var porTag = {};
+    lista.forEach(function (ing) { var t = cleanTag(ing.tag); if (t) porTag[t] = ing; });
+    var sh = _getSs().getSheetByName(CFG.SHEETS.HISTORIAL);
+    if (!sh || sh.getLastRow() < 2) return;
+    var tz = Session.getScriptTimeZone() || 'America/Lima';
+    var datos = sh.getRange(2, 1, sh.getLastRow() - 1, 5).getValues(); // N°, Fecha, Tag, Nombre, Movimiento
+    var acum = {};
+    for (var i = 0; i < datos.length; i++) {
+      var t = cleanTag(datos[i][2]);
+      if (!t || !porTag[t]) continue;
+      var mov = String(datos[i][4] || '').trim();
+      if (mov !== 'Salida' && mov !== 'Reingreso') continue;
+      var a = acum[t] || (acum[t] = { salidas: 0, reingresos: 0, ultimaMs: 0 });
+      if (mov === 'Reingreso') { a.reingresos++; continue; }
+      a.salidas++;
+      var f = datos[i][1] instanceof Date ? datos[i][1] : _parseSpanishDate(datos[i][1]);
+      if (f instanceof Date && !isNaN(f.getTime()) && f.getTime() > a.ultimaMs) a.ultimaMs = f.getTime();
+    }
+    Object.keys(acum).forEach(function (t) {
+      var a = acum[t];
+      (porTag[t].reingreso || (porTag[t].reingreso = {})).historial = {
+        salidas: a.salidas,
+        ultimaSalida: a.ultimaMs ? Utilities.formatDate(new Date(a.ultimaMs), tz, 'dd/MM/yyyy') : '',
+        reingresos: a.reingresos
+      };
+    });
+  } catch (eRI) {
+    Logger.log('[ReingresoIngresos] no se pudo leer Historial_I/S: ' + eRI);
   }
 }
 
