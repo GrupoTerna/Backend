@@ -36,7 +36,7 @@ AVISO PARA CUALQUIER IA O PERSONA QUE EDITE ESTE PROYECTO:
    y es más difícil de manejar en archivos largos.
 */
 
-/* CÓDIGO CONSOLIDADO GENERADO EL 09/12/2026 17:25:14 */
+/* CÓDIGO CONSOLIDADO GENERADO EL 09/12/2026 18:49:51 */
 
 
 
@@ -3615,6 +3615,7 @@ var CFG = {
     'Elegible Admin': '#fff9c4', // amarillo pastel (requiere revisión humana)
     // 4-oct-2026 (Fase 14, aviso d de 26_Torneos_Core.gs): tipo nuevo 'Ascenso de clan' que [→ Contexto_Base_Web.md §01B061]
     'Ascenso de clan': '#b3e5fc', // azul pastel
+    'Restitución':    '#e1bee7', // lila pastel (PF729: el jugador vuelve al rango que tenía antes de salir; no es un ascenso)
   },
 
   // Mínimo de puntaje de guerra por defecto (usado en sorteo)
@@ -5997,7 +5998,7 @@ function _definicionNotasColumnas_() {
     { col: ASC.RANGO_2, enc: 'Rango_2',
       texto: 'Rango que tiene la cuenta después del cambio, o al que se propone pasarla. Queda vacío en las expulsiones, en «Elegible Admin» y en «Ascenso de clan». La lista desplegable solo advierte: no bloquea otros valores.' },
     { col: ASC.TIPO, enc: 'Tipo',
-      texto: 'Ascenso o Degradación en los cambios que el sistema detecta; en las propuestas de Cambio de rango también Expulsión, Elegible Admin y Ascenso de clan. Lo escribe el sistema; no lo edites.' },
+      texto: 'Ascenso o Degradación en los cambios que el sistema detecta; Restitución cuando alguien que salió vuelve (en 7 días) al rango que tenía; en las propuestas de Cambio de rango también Expulsión, Elegible Admin y Ascenso de clan. Lo escribe el sistema; solo puedes cambiar a mano un Ascenso a «Restitución» (por ejemplo, si volvió pasados los 7 días) y se deja de contar como ascenso.' },
     { col: ASC.ESTADO, enc: 'Estado',
       texto: 'Estado de la cuenta en el Directorio al crear la fila. Cuando una propuesta se marca como Realizado, el sistema lo actualiza con el estado de ese momento. La fila se pinta de otro color si es Inactivo.' },
     { col: ASC.COMENTARIO, enc: 'Comentario',
@@ -47682,7 +47683,8 @@ function _procesarFilasGuerraParaControl(data, ctx, aplicarCruceMeta, opciones) 
       if (fame    > map[tag][sIdx][clave].fameAcum) map[tag][sIdx][clave].fameAcum = fame;
     }
     var _medCruzo = false;
-    if (aplicarCruceMeta && !map[tag][sIdx][clave].opcional) {
+    // PF729: se consulta el cruce de CADA fila del domingo (antes se dejaba de consultar al marcar la primera), para saber qué parte del día se jugó en un clan que ya cruzó y cuál en uno que no. Memorizado por clan y periodo. [→ Contexto_Base_Web.md §PF729]
+    if (aplicarCruceMeta && _pIdxPuedeSerDiaOpcional_(pIdx)) {
       var _medTc = Date.now();
       _medCruzo = _clanYaCruzoMetaEnPeriodo(String(data[i][GC.CLAN - 1] || ''), pIdx, tempStr, aplicarCruceMeta === true);
       _medCrMs += Date.now() - _medTc;
@@ -47704,6 +47706,12 @@ function _procesarFilasGuerraParaControl(data, ctx, aplicarCruceMeta, opciones) 
     if (!claveClan) porClan[tag][sIdx].sinClan = true;
     var pcs = porClan[tag][sIdx].claves;
     if (!pcs[claveClan]) pcs[claveClan] = {};
+    if (!porClan[tag][sIdx].nombres) porClan[tag][sIdx].nombres = {}; // PF729: nombre del clan tal como viene en la fila, para consultar su cruce de meta
+    porClan[tag][sIdx].nombres[claveClan] = String(data[i][GC.CLAN - 1] || '');
+    if (_medCruzo) { // PF729: este clan ya había cruzado la meta ese domingo
+      if (!porClan[tag][sIdx].cruzo) porClan[tag][sIdx].cruzo = {};
+      porClan[tag][sIdx].cruzo[claveClan + '|' + pIdx] = true;
+    }
     var pce = pcs[claveClan][pIdx];
     if (!pce) {
       pcs[claveClan][pIdx] = { fameUlt: fame, fameMax: fame, barcos: barcos, ataques: ataques, acum: ataquesAcum };
@@ -47716,6 +47724,29 @@ function _procesarFilasGuerraParaControl(data, ctx, aplicarCruceMeta, opciones) 
     }
   }
 
+  // PF729 (9-dic-2026, dictado por la usuaria): el domingo es opcional para un jugador solo si SU clan ya había cruzado la meta. Su clan es el de su último día con filas antes del domingo
+  // (jueves a sábado). Quien cambió de clan antes de que el suyo cruzara y está en uno que no cruzó, juega un domingo obligatorio, como todos ahí. Sin filas antes del domingo no hay clan de referencia
+  // y se conserva la regla anterior (basta una fila del domingo en un clan que cruzó). Si el último día tiene filas en varios clanes, el domingo es opcional solo si todos cruzaron.
+  if (aplicarCruceMeta) {
+    for (var tagR in porClan) {
+      for (var sR in porClan[tagR]) {
+        var infoR = porClan[tagR][sR];
+        var diaDomR = map[tagR] && map[tagR][sR] && map[tagR][sR].dia_3;
+        if (!diaDomR || !diaDomR.opcional || !infoR.nombres) continue;
+        var pDomR = Number(sR) * 7 + 6, refClanes = null;
+        for (var prR = pDomR - 1; prR >= Number(sR) * 7 + 3 && !refClanes; prR--) {
+          var clR = [];
+          for (var ckR in infoR.claves) { if (infoR.claves[ckR][prR]) clR.push(ckR); }
+          if (clR.length) refClanes = clR;
+        }
+        if (!refClanes) continue;
+        var todosCruzaron = refClanes.every(function (ckR) {
+          return _clanYaCruzoMetaEnPeriodo(infoR.nombres[ckR], pDomR, String(ctx.temporada), aplicarCruceMeta === true);
+        });
+        if (!todosCruzaron) { delete diaDomR.opcional; infoR.cruzo = {}; } // su clan no cruzó: domingo obligatorio, cuenta todo lo hecho
+      }
+    }
+  }
   var _medBucle1 = Date.now() - _medP0;
   for (var tag in map) {
     for (var sIdx in map[tag]) {
@@ -47759,7 +47790,7 @@ function _sumarEntreClanesSemanaControl_(semMap, info, sIdx) {
   for (var d = 0; d < 4; d++) {
     var pHoy = sIdx * 7 + 3 + d;
     var pAyer = pHoy - 1;
-    var ataq = 0, acumTot = 0, fameTot = 0, punt = 0, barc = 0;
+    var ataq = 0, acumTot = 0, fameTot = 0, punt = 0, barc = 0, ataqOpc = 0, puntOpc = 0; // PF729: ataqOpc y puntOpc = la parte jugada en clanes que ya cruzaron
     for (var k = 0; k < claves.length; k++) {
       var c = claves[k];
       var hoy = info.claves[c][pHoy];
@@ -47768,7 +47799,9 @@ function _sumarEntreClanesSemanaControl_(semMap, info, sIdx) {
         ultFame[c] = hoy.fameMax;
         ultAcum[c] = hoy.acum;
         ataq += hoy.ataques;
-        punt += Math.max(hoy.fameUlt - (ayer ? ayer.fameUlt : 0), 0);
+        var puntClan = Math.max(hoy.fameUlt - (ayer ? ayer.fameUlt : 0), 0);
+        punt += puntClan;
+        if (info.cruzo && info.cruzo[c + '|' + pHoy]) { ataqOpc += hoy.ataques; puntOpc += puntClan; } // PF729
         barc += Math.max(hoy.barcos - (ayer ? ayer.barcos : 0), 0);
       }
       fameTot += ultFame[c];
@@ -47781,8 +47814,26 @@ function _sumarEntreClanesSemanaControl_(semMap, info, sIdx) {
     dd.fameAcum    = fameTot;
     dd.puntaje     = Math.min(punt, 900);
     dd.barcos      = barc;
+    // PF729: en un día opcional, solo lo hecho en un clan que ya cruzó queda fuera de la cuenta; lo hecho en uno que no cruzó (ayuda a otro clan Terna) cuenta. Sin estos campos se usa el día entero.
+    if (dd.opcional) { dd.ataquesOpc = Math.min(ataqOpc, 4); dd.puntajeOpc = Math.min(puntOpc, 900); }
   }
   return true;
+}
+
+/**
+ * _opcAtaquesDia_(dd) y _opcPuntajeDia_(dd) -- §PF729.
+ * Ataques y medallas de un día opcional que NO cuentan para los requisitos. Si el jugador jugó ese domingo en dos clanes, solo es lo hecho en el clan que ya había cruzado la meta (ahí el juego
+ * ya no da medallas); lo hecho ayudando en un clan que aún no cruzaba cuenta. Un día «Justificado» (PF700) o sin el desglose por clan se descuenta entero, como antes.
+ */
+function _opcAtaquesDia_(dd) {
+  if (!dd) return 0;
+  var v = (dd.ataquesOpc !== undefined && dd.justificado !== true) ? dd.ataquesOpc : dd.ataques;
+  return Math.min(4, Number(v) || 0);
+}
+function _opcPuntajeDia_(dd) {
+  if (!dd) return 0;
+  var v = (dd.puntajeOpc !== undefined && dd.justificado !== true) ? dd.puntajeOpc : dd.puntaje;
+  return Number(v) || 0;
 }
 
 /**
@@ -49013,6 +49064,8 @@ var HISTORIAL_TOTAL_COLS = 12; // Historial_I/S: 7 columnas propias + 5 de TSD
 var HISTORIAL_TSD_COL = 8;     // primera columna de TSD en Historial_I/S
 var ASC_PAR_ENCABEZADO = 'Par_CR'; // encabezado de la columna ASC.PAR_ID de Historial_A/D (PF286)
 var ASC_SNAPSHOT_PROP = 'ASCENSOS_RANGOS_SNAPSHOT'; // PF404: propiedad del script con el último rango visto por Tag (texto «tag=0;tag=2»; 0 Miembro, 1 Veterano, 2 Colíder, 3 Líder). Solo la escribe updateAscensosSheet()
+var ASC_RANGO_SALIDA_PROP = 'ASCENSOS_RANGO_AL_SALIR'; // PF729: propiedad del script con el rango que tenía quien salió de los clanes Terna (texto «tag=2:20261209;…»; índice de RANGO_ORDEN y fecha aaaammdd de Lima). Sirve para no anotar como Ascenso la restitución del rango al volver.
+var ASC_RANGO_SALIDA_DIAS = 7; // PF729: días que se recuerda el rango de quien salió (la usuaria lo fijó en 7 el 9-dic-2026). Pasado el plazo, el cambio se anota como Ascenso y ella puede cambiar el Tipo a «Restitución» a mano
 var HIST_IS_SNAPSHOT_PROP = 'HISTORIAL_IS_SNAPSHOT'; // §PF698: propiedad del script con los jugadores activos de clanes Terna y su clan (texto «tag=clanTag;tag=clanTag»: el Tag del jugador y el Tag de su clan Terna). Solo la escribe _historialISRegistrar_()
 
 // Tipos de Historial_A/D que son un cambio real de la cuenta (los que la rama «verificar» busca cuando no hay propuesta). «Elegible Admin» no lo es: solo se propone, no cambia el rango.
@@ -49220,6 +49273,26 @@ function updateAscensosSheet(ss, dirData) {
   // FASE 6 (13-sep-2026, pedido del usuario, plan de Cambio de Rango): antes [→ Contexto_Base_Web.md §24B004]
   var propuestasPendientes = _indexarPropuestasPendientesAscensos(sh);
 
+  // PF729: rango que tenía quien salió de los clanes Terna desde la comparación anterior. Un Directorio sin activos Terna no se toma como «todos salieron».
+  var rangosAlSalir = _leerRangosAlSalirAscensos_();
+  var activosTernaAhora = {}, hayActivosTernaAsc = false;
+  for (var q = 0; q < dirData.length; q++) {
+    if (String(dirData[q][DC.ESTADO - 1] || '').trim() !== 'Activo') continue;
+    var tgQ = String(dirData[q][DC.TAG - 1] || '').trim();
+    if (!tgQ || CFG.TERNA_TAGS.indexOf(String(dirData[q][DC.CLAN_TAG - 1] || '').trim()) < 0) continue;
+    activosTernaAhora[tgQ] = true; hayActivosTernaAsc = true;
+  }
+  var hoyAsc = _fechaLimaAAAAMMDD_(new Date());
+  if (hayActivosTernaAsc) {
+    for (var tgPrev in rangoPrevioPorTag) {
+      if (activosTernaAhora[tgPrev]) continue;
+      var idxSal = RANGO_ORDEN.indexOf(rangoPrevioPorTag[tgPrev]);
+      if (idxSal < 0) continue;
+      var yaSal = rangosAlSalir[tgPrev];
+      if (!yaSal || idxSal > yaSal.idx) rangosAlSalir[tgPrev] = { idx: idxSal, fecha: hoyAsc }; // si salió dos veces dentro del plazo se queda el rango más alto
+    }
+  }
+  var restituciones = 0;
   var nuevosRegistros = [];
   var propuestasResueltas = 0;
   for (var d = 0; d < dirData.length; d++) {
@@ -49235,7 +49308,12 @@ function updateAscensosSheet(ss, dirData) {
     if (CFG.TERNA_TAGS.indexOf(clanTagAscenso) < 0) continue;
 
     var rangoPrevio = rangoPrevioPorTag[tag];
-    if (rangoPrevio === undefined) continue; // no había snapshot previo para este tag
+    if (rangoPrevio === undefined) { // no había snapshot previo para este tag
+      // PF729: volvió y ya tiene el rango que tenía al salir: queda restituido, no hay nada más que recordar.
+      var salReg = rangosAlSalir[tag], idxReg = RANGO_ORDEN.indexOf(String(dir[DC.RANGO - 1] || '').trim());
+      if (salReg && idxReg >= salReg.idx) delete rangosAlSalir[tag];
+      continue;
+    }
 
     var rangoActual = String(dir[DC.RANGO - 1] || '').trim();
     if (!rangoPrevio || !rangoActual || rangoPrevio === rangoActual) continue;
@@ -49254,8 +49332,21 @@ function updateAscensosSheet(ss, dirData) {
       continue;
     }
 
+    // PF729: si vuelve a un rango que ya tenía antes de salir (hasta ASC_RANGO_SALIDA_DIAS días atrás), es una restitución, no un Ascenso: se anota con Tipo «Restitución».
+    // Cambio de rango y los documentos la ignoran (CR_TIPOS_CAMBIO_REAL_ no la incluye), así que se evalúa al jugador como a cualquiera de ese rango, sin «ascenso por excepción».
+    // Salida y Reingreso siguen en Historial_I/S. Pasado el plazo se anota como Ascenso y la usuaria puede cambiar el Tipo a mano.
+    var salRest = rangosAlSalir[tag];
+    if (idxNuevo > idxAnterior && salRest && idxNuevo <= salRest.idx) {
+      Logger.log('[Ascensos] Restitución: ' + tag + ' ' + rangoPrevio + ' → ' + rangoActual + ' (rango que tenía al salir: ' + RANGO_ORDEN[salRest.idx] + ').');
+      restituciones++;
+      if (idxNuevo >= salRest.idx) delete rangosAlSalir[tag];
+      nuevosRegistros.push(_crearRegistroAscenso(dir, rangoPrevio, idxAnterior, idxNuevo, 'Restitución'));
+      continue;
+    }
+
     nuevosRegistros.push(_crearRegistroAscenso(dir, rangoPrevio, idxAnterior, idxNuevo));
   }
+  _guardarRangosAlSalirAscensos_(rangosAlSalir, hoyAsc); // PF729
 
   if (nuevosRegistros.length === 0 && propuestasResueltas === 0) {
     Logger.log('[Ascensos] Sin cambios de rango detectados en esta corrida.');
@@ -49341,6 +49432,46 @@ function _guardarSnapshotRangosAscensos_(dirData) {
     PropertiesService.getScriptProperties().setProperty(ASC_SNAPSHOT_PROP, txt);
   } catch (e) {
     Logger.log('[Ascensos] No se pudo guardar el registro propio de rangos: ' + e.message);
+  }
+}
+
+/**
+ * _fechaLimaAAAAMMDD_(fecha) / _leerRangosAlSalirAscensos_() / _guardarRangosAlSalirAscensos_(mapa, hoy) -- §PF729.
+ * Recuerdan el rango que tenía quien salió de los clanes Terna, para que, si vuelve y se le restituye ese rango, updateAscensosSheet() no lo anote como Ascenso.
+ * Propiedad ASC_RANGO_SALIDA_PROP: «tag=idx:aaaammdd;…» (fecha de Lima). Se descarta lo de más de ASC_RANGO_SALIDA_DIAS días. Si falla la lectura o no cabe, se sigue sin esa protección (como antes).
+ */
+function _fechaLimaAAAAMMDD_(fecha) {
+  return Utilities.formatDate(fecha, 'America/Lima', 'yyyyMMdd');
+}
+function _leerRangosAlSalirAscensos_() {
+  var mapa = {};
+  try {
+    var txt = PropertiesService.getScriptProperties().getProperty(ASC_RANGO_SALIDA_PROP);
+    if (!txt) return mapa;
+    var hoyMs = Date.parse(_fechaLimaAAAAMMDD_(new Date()).replace(/^(\d{4})(\d{2})(\d{2})$/, '$1-$2-$3') + 'T00:00:00Z');
+    var partes = String(txt).split(';');
+    for (var i = 0; i < partes.length; i++) {
+      var m = /^(#?[0-9A-Z]+)=([0-3]):(\d{8})$/.exec(partes[i]);
+      if (!m) continue;
+      var fMs = Date.parse(m[3].replace(/^(\d{4})(\d{2})(\d{2})$/, '$1-$2-$3') + 'T00:00:00Z');
+      if (isNaN(fMs) || (hoyMs - fMs) / 86400000 > ASC_RANGO_SALIDA_DIAS) continue;
+      mapa[m[1]] = { idx: parseInt(m[2], 10), fecha: m[3] };
+    }
+  } catch (e) {
+    Logger.log('[Ascensos] No se pudo leer el rango al salir (' + e.message + '); se sigue sin la protección de restituciones.');
+  }
+  return mapa;
+}
+function _guardarRangosAlSalirAscensos_(mapa, hoy) {
+  try {
+    var partes = [];
+    for (var tag in mapa) partes.push(tag + '=' + mapa[tag].idx + ':' + (mapa[tag].fecha || hoy));
+    var txt = partes.join(';');
+    if (txt.length > 8500) { Logger.log('[Ascensos] AVISO: el rango al salir (' + txt.length + ' caracteres) no cabe en la propiedad; no se guarda.'); return; }
+    if (txt) PropertiesService.getScriptProperties().setProperty(ASC_RANGO_SALIDA_PROP, txt);
+    else PropertiesService.getScriptProperties().deleteProperty(ASC_RANGO_SALIDA_PROP);
+  } catch (e) {
+    Logger.log('[Ascensos] No se pudo guardar el rango al salir: ' + e.message);
   }
 }
 
@@ -49964,7 +50095,7 @@ function _reordenarHistorialAscensosGlobal(ss, sh, registrosNuevos) {
 /**
  * _crearRegistroAscenso(filaDirectorio, rangoAnterior, idxAnterior, idxNuevo) [→ Contexto_Base_Web.md §24B028]
  */
-function _crearRegistroAscenso(filaDirectorio, rangoAnterior, idxAnterior, idxNuevo) {
+function _crearRegistroAscenso(filaDirectorio, rangoAnterior, idxAnterior, idxNuevo, tipoForzado) { // PF729: tipoForzado = 'Restitución' cuando el rango vuelve a uno que ya tenía
   var registro = new Array(ASCENSOS_TOTAL_COLS).fill('');
 
   var rangoNuevo = String(filaDirectorio[DC.RANGO - 1] || '').trim();
@@ -49983,7 +50114,7 @@ function _crearRegistroAscenso(filaDirectorio, rangoAnterior, idxAnterior, idxNu
   registro[ASC.AUTOR - 1]       = 'Diana';
   registro[ASC.RANGO - 1]       = rangoAnterior;
   registro[ASC.RANGO_2 - 1]     = rangoNuevo;
-  registro[ASC.TIPO - 1]        = (idxNuevo > idxAnterior) ? 'Ascenso' : 'Degradación';
+  registro[ASC.TIPO - 1]        = tipoForzado || ((idxNuevo > idxAnterior) ? 'Ascenso' : 'Degradación');
   registro[ASC.ESTADO - 1]      = String(filaDirectorio[DC.ESTADO - 1] || '').trim();
   registro[ASC.COMENTARIO - 1]  = _generarComentarioAscensoDefault(registro[ASC.TIPO - 1], rangoAnterior, rangoNuevo, clan);
 
@@ -58922,7 +59053,7 @@ function _getAtaquesYExentosSemanaActualPorTag(ctx, temporadaReal, guerraDataPre
       if (!dData) continue;
       total += Number(dData.ataques) || 0;
       // PF641 (3-dic-2026, pedido de la usuaria): la exoneración es solo de ESE día opcional; lo que se ataque en él no tapa lo que falte en los demás días. [→ Contexto_Base_Web.md §PF641]
-      if (dData.opcional) { exentos += 4; enOpc += Math.min(4, Number(dData.ataques) || 0); }
+      if (dData.opcional) { exentos += 4; enOpc += _opcAtaquesDia_(dData); } // PF729: solo lo hecho en el clan que ya cruzó
     }
     mapa[tag] = { ataques: total, exentos: exentos, ataquesEnOpcionales: enOpc };
   }
@@ -58994,8 +59125,8 @@ function _getTrofeosYAtaquesSemanalesPorTag(semanas, ctxReal, denominadorFijo, i
         // 19-sep-2026: se suman los ataques REALES. Si el día es opcional por [→ Contexto_Base_Web.md §28B081]
         if (dData.opcional) {
           totalExentos += 4;
-          totalAtqOpc  += Math.min(4, Number(dData.ataques) || 0); // PF641
-          totalFameOpc += Number(dData.puntaje) || 0;              // PF641 (puntaje de la hoja Guerra ya es el del día)
+          totalAtqOpc  += _opcAtaquesDia_(dData); // PF641; PF729: solo lo hecho en el clan que ya cruzó la meta
+          totalFameOpc += _opcPuntajeDia_(dData); // PF641 (puntaje de la hoja Guerra ya es el del día); PF729: idem
         }
         // FIX (12-sep-2026, pedido del usuario -- requisito "Barcos"): mismo [→ Contexto_Base_Web.md §28B082]
         totalBarcos += Number(dData.barcos) || 0;
@@ -59311,7 +59442,7 @@ function _getTrofeosGuerraAcumuladosPorTagParaTemporada(temporadaObjetivo, ctxRe
           var medOpc = 0;
           for (var dOpc2 = 0; dOpc2 < 4; dOpc2++) {
             var ddOpc2 = semData ? semData['dia_' + dOpc2] : null;
-            if (ddOpc2 && ddOpc2.opcional) medOpc += Number(ddOpc2.puntaje) || 0;
+            if (ddOpc2 && ddOpc2.opcional) medOpc += _opcPuntajeDia_(ddOpc2); // PF729
           }
           medallasEnOpcionalesSalida[tag] = medOpc;
         }
