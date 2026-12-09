@@ -2093,13 +2093,13 @@ function _aplicarFmtCondicionalControl(sh, numJugadores, temporada) {
 
   var rules     = [];
 
-  rules = rules.concat(_reglasCondFmtRango(sh.getRange(4, 1, numJugadores, 3), colRango)); // §PF696: solo N°, Tag y Nombre
-
   // Columna fija "Ascenso" (16, después de "Ataques pendientes"): resalta en
-  // verde cuando el jugador ya cumple los requisitos ("Sí").
+  // verde cuando el jugador ya cumple los requisitos ("Sí"). §PF709: va ANTES que los colores de rango para que el verde siga ganando en su celda.
   var colAscenso = sh.getRange(4, 16, numJugadores, 1);
   var colAscL = colLetter(16);
   rules = rules.concat(_reglaCondFmtAscenso(colAscenso, colAscL));
+
+  rules = rules.concat(_reglasCondFmtRango(sh.getRange(4, 1, numJugadores, NUM_COLS_FIJAS), colRango)); // §PF709 (9-dic-2026, pedido de la usuaria): color de rango de A a P (todas las columnas fijas); antes, §PF696, solo N°, Tag y Nombre
 
   // --- PUNTAJE ACUMULADO (se mantienen las reglas, aunque las columnas estén ocultas) --- [→ Contexto_Base_Web.md §22B080]
   for (var sem = 0; sem < 5; sem++) {

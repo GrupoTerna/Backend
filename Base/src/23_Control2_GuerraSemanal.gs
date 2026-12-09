@@ -444,11 +444,11 @@ function _aplicarFmtCondicionalControl2(sh, numJugadores, temporada) {
   var colRango  = colLetter(CC2.RANGO);
   var rules     = [];
 
-  rules = rules.concat(_reglasCondFmtRango(sh.getRange(4, 1, numJugadores, 3), colRango)); // §PF696: solo N°, Tag y Nombre
-
   var rangoAscenso = sh.getRange(4, CC2.ASCENSO, numJugadores, 1);
   var colAscL = colLetter(CC2.ASCENSO);
-  rules = rules.concat(_reglaCondFmtAscenso(rangoAscenso, colAscL));
+  rules = rules.concat(_reglaCondFmtAscenso(rangoAscenso, colAscL)); // §PF709: antes que los colores de rango, para que el verde de «Sí» siga ganando en su celda
+
+  rules = rules.concat(_reglasCondFmtRango(sh.getRange(4, 1, numJugadores, CC2_TOTAL_FIJAS), colRango)); // §PF709 (9-dic-2026, pedido de la usuaria): color de rango de A a M (todas las columnas fijas); antes, §PF696, solo N°, Tag y Nombre
 
   // "%" de Puntaje (Prom / Min_G) — equivalente al mismo agregado en Control.
   var colPunPct   = COL_INICIO_GRID2 + OFF2.PUN_PCT;
