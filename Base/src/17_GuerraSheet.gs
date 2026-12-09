@@ -515,8 +515,22 @@ function updateGuerraSheet() {
                    ' │ Total semana:' + barcos);
       }
 
+      // §PF709 (9-dic-2026): CONTADOR DIARIO REINICIADO ANTES QUE EL PERIODO. decksUsedToday no baja dentro de un mismo periodIndex; si la API lo trae en 0 y la fila de
+      // hoy ya tiene ataques, es el reinicio de la API (07-dic-2026 04:52, P.I 34 de coliseo: decksUsed 8, decksUsedToday 0) y no un dato. Sin esto, el cierre del día
+      // anterior calculaba (8 - 0) - 4 = 4 ataques para el sábado de jk el rey (#UV08GGVJ8, T39 S5), que hizo 0, y le ponía la fame del domingo. La misma protección
+      // de la fila de hoy (más abajo, «contador diario reiniciado») corría DESPUÉS de esta corrección; ahora la corrección del día anterior usa los ataques de la fila de hoy.
+      var ataqHoyParaCierre = ataqHoy;
+      if (ataqHoy === 0 && existingIds[idGuerra] !== undefined) {
+        var ataqHoyFilaHoy = Number(datosGuerra[existingIds[idGuerra]][GC.ATAQUES_HOY - 1]) || 0;
+        if (ataqHoyFilaHoy > 0) {
+          ataqHoyParaCierre = ataqHoyFilaHoy;
+          Logger.log('[Guerra][PROTECCION] contador diario reiniciado antes del periodo: ' + tag + ' en ' + clanNombre + ', periodIndex ' + ctxClan.periodIndex +
+            '. API: decksUsedToday=0, decksUsed=' + ataqSem + '; el cierre del dia anterior usa AtaquesHoy=' + ataqHoyFilaHoy + ' de la fila de hoy.');
+        }
+      }
+
       // PUNTO 1.7 (Consolidado_Cambios_Pendientes_Guerra.md) — corrección [→ Contexto_Base_Web.md §17B044]
-      if (_autocorregirAtaqueDiaAnteriorDecksUsed(tag, clanTag, ctxClan, datosGuerra, ataqHoy, ataqSem, fame, barcos)) {
+      if (_autocorregirAtaqueDiaAnteriorDecksUsed(tag, clanTag, ctxClan, datosGuerra, ataqHoyParaCierre, ataqSem, fame, barcos)) {
         huboCambiosExistentes = true;
       }
 
