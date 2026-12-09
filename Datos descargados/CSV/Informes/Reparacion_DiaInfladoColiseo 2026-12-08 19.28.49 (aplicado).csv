@@ -1,0 +1,4 @@
+ID,Temporada,Semana,Tag,Nombre,Clan,Dia,PeriodIndex,Resultado,AtaquesHoy,AtaquesSemana,Fame,Barcos,Origen,Detalle
+T_39_S_05_#UV08GGVJ8,39,5,#UV08GGVJ8,jk el rey,Grupo乂Terna™,S,33,CORREGIDO,4 -> 0,8 -> 4,1300 -> 500,0 -> 0,Corregido -> Corregido,"mismo AtaquesSemana (8) y Fame (1300) que el dia siguiente, que trae 4 ataque(s): en coliseo todo ataque da medallas; el dia siguiente queda con 800 de fame"
+T_35_S_04_#VCGGRQY8Q,35,4,#VCGGRQY8Q,RODRÍGUEZ 666,Mini乂Ternas™,S,26,SIN RESOLVER,,,,,,al quitarle los 3 ataque(s) del dia siguiente quedan -3 (no 0): la fame del dia no se puede saber; revisar a mano
+T_35_S_04_#202LLCYPRC,35,4,#202LLCYPRC,lufty,Mini乂Ternas™,S,26,SIN RESOLVER,,,,,,al quitarle los 2 ataque(s) del dia siguiente quedan -2 (no 0): la fame del dia no se puede saber; revisar a mano
