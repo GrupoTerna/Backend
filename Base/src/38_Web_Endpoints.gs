@@ -1352,6 +1352,38 @@ function doPost(e) {
         .setMimeType(ContentService.MimeType.JSON);
     }
   }
+  // §PF711: jugadores vigilados (63_Jugadores_Vigilados.gs). webAdminVigilados es GET (lista y últimos eventos); webAdminVigiladoAgregar y webAdminVigiladoActualizar son POST con turno de escritura; datos = { tag, motivo, avisar, vetar, razon } y { tag, accion, avisar, vetar, razon }. [→ Contexto_Base_Web.md §PF711]
+  if (e && e.parameter && e.parameter.accion === 'webAdminVigilados') {
+    try {
+      return ContentService
+        .createTextOutput(JSON.stringify(_webAdminVigilados(e.parameter.sessionToken)))
+        .setMimeType(ContentService.MimeType.JSON);
+    } catch (errVig) {
+      Logger.log('[Web] Error interno: ' + errVig.toString());
+      return ContentService
+        .createTextOutput(JSON.stringify({ error: 'Ocurrió un error interno. Si el problema persiste, avisa al administrador.', code: 500 }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+  }
+  if (e && e.parameter && (e.parameter.accion === 'webAdminVigiladoAgregar' || e.parameter.accion === 'webAdminVigiladoActualizar')) {
+    try {
+      var payloadVig = JSON.parse(e.postData.contents);
+      var accionVig = e.parameter.accion;
+      var resultadoVig = _webConTurnoEscritura_(payloadVig && payloadVig.sessionToken, accionVig, function () {
+        return accionVig === 'webAdminVigiladoAgregar'
+          ? _webAdminVigiladoAgregar(payloadVig && payloadVig.sessionToken, payloadVig && payloadVig.datos)
+          : _webAdminVigiladoActualizar(payloadVig && payloadVig.sessionToken, payloadVig && payloadVig.datos);
+      });
+      return ContentService
+        .createTextOutput(JSON.stringify(resultadoVig))
+        .setMimeType(ContentService.MimeType.JSON);
+    } catch (errVigPost) {
+      Logger.log('[Web] Error interno: ' + errVigPost.toString());
+      return ContentService
+        .createTextOutput(JSON.stringify({ ok: false, error: 'Ocurrió un error interno. Si el problema persiste, avisa al administrador.' }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+  }
   // FASE 4: webAdminVetar; datos = { tag, razon, comentario }; ver _webAdminVetar() en 37_Web_API.gs. [→ Contexto_Base_Web.md §38B077]
   if (e && e.parameter && e.parameter.accion === 'webAdminVetar') {
     try {
