@@ -386,9 +386,14 @@ function updateGuerraSheet() {
   // §PF584 parte 5 (6-dic-2026): en qué clan(es) Terna figura hoy cada tag en el memberList. Sirve para decir, al registrar a alguien que NO es miembro del clan que se procesa,
   // si hoy juega en otro de nuestros clanes (cuentas del líder que cubren ataques, jugadores mandados a otro clan): currentriverrace los muestra en cada clan en que atacaron. [→ Contexto_Base_Web.md §PF584]
   var miembroEnClanesTerna = {};
+  // §PF712 parte 2 (9-dic-2026): participantes de currentriverrace que no figuran en el memberList de NINGUN clan Terna. Se registran en Inactivos al terminar el bucle (_registrarExMiembrosEnInactivos_).
+  // Solo vale si los 4 memberList llegaron completos: si la API fallo en uno, todos sus miembros parecerian «ex-miembros».
+  var exMiembrosSinClan = {};
+  var memberListsTernaCompletos = true;
   for (var iPre = 0; iPre < CFG.TERNA_TAGS.length; iPre++) {
     var cdPre = _getClanCache(CFG.TERNA_TAGS[iPre]);
     var memPre = (cdPre && cdPre.members) || [];
+    if (memPre.length === 0) memberListsTernaCompletos = false;
     var nomPre = (cdPre && cdPre.info && cdPre.info.name) || CFG.TERNA_TAGS[iPre];
     for (var kPre = 0; kPre < memPre.length; kPre++) {
       var tgPre = String(memPre[kPre].tag || '').trim();
@@ -500,6 +505,11 @@ function updateGuerraSheet() {
       // Ojo: «no está en el memberList de este clan» NO significa «inactivo»: puede estar en OTRO clan Terna (cuentas del líder que cubren ataques, jugadores mandados a otro clan) y aparecer
       // en varios currentriverrace a la vez; cada clan trae solo lo que el jugador hizo en ese clan, por eso la clave de la fila ya incluye el clan.
       var esMiembroClan = !!memberMap[tag];
+      // §PF712 parte 2 (9-dic-2026, pedido de la usuaria): «se estan perdiendo muchos inactivos». Si currentriverrace trae a alguien que no esta en el memberList de ninguno de los 4 clanes Terna
+      // (ni en este ni en otro: puede haberse movido entre ellos), entro y salio entre dos actualizaciones del Directorio y nunca llego a existir ahi. Se anota aqui, con o sin ataques, y se registra al terminar.
+      if (!esMiembroClan && memberListsTernaCompletos && !(miembroEnClanesTerna[tag] && miembroEnClanesTerna[tag].length) && !exMiembrosSinClan[tag]) {
+        exMiembrosSinClan[tag] = { tag: tag, nombre: String(part.name || ''), clan: info.name || '', clanTag: clanTag, fame: fame, ataques: ataqSem };
+      }
       if (!esMiembroClan && ataqHoy === 0 && ataqSem === 0 && fame === 0 && barcos === 0 && existingIds[idGuerra] === undefined) continue;
       var otrosClanesTerna = [];
       if (!esMiembroClan) {
@@ -652,6 +662,9 @@ function updateGuerraSheet() {
   }
 
   Logger.log('[Guerra][t] tras loop de participantes: ' + (Date.now() - _tGS0) + ' ms');
+
+  // §PF712 parte 2: ex-miembros sin clan Terna -> hoja Inactivos (13_Inactivos_Vetados.gs). Un fallo aqui nunca debe frenar la guerra.
+  try { _registrarExMiembrosEnInactivos_(Object.keys(exMiembrosSinClan).map(function (k) { return exMiembrosSinClan[k]; })); } catch (eExm) { Logger.log('[Inactivos][Ex-miembros] AVISO: no se pudo registrar (' + (eExm.message || eExm) + ').'); }
 
   // §PF584 parte 2 (24-nov-2026): control de medallas por clan y día contra periodLogs de la API. Solo guarda y avisa; un fallo aquí nunca debe frenar la guerra.
   try { _cmaGuardarControlDeCorrida_(controlMedallasItems); } catch (eCma) { Logger.log('[Control medallas API] AVISO: no se pudo guardar el control (' + (eCma.message || eCma) + ').'); }

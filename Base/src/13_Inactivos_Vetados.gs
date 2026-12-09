@@ -168,6 +168,66 @@ function _updateInactivos(ss, dirData) {
   _aplicarDropdownsInactivos(sh, filas.length);   // 👈 NUEVO
 }
 
+/**
+ * _registrarExMiembrosEnInactivos_(lista) [→ Contexto_Base_Web.md §PF712]
+ * lista: [{ tag, nombre, clan, clanTag, fame, ataques }], participantes de currentriverrace que no estan en el memberList de ningun clan Terna (los arma updateGuerraSheet).
+ * Entraron y salieron entre dos actualizaciones del Directorio, asi que ahi nunca existieron. Los que no estan ni en Directorio ni en Inactivos ni en el clan Vetado se agregan al final de la
+ * hoja Inactivos (Estado «Inactivo»); _updateInactivos() conserva esas filas porque su Tag no esta en Directorio. Nunca pisa una fila existente. Devuelve cuantos agrego.
+ */
+function _registrarExMiembrosEnInactivos_(lista) {
+  if (!lista || lista.length === 0) return 0;
+  var ss = _getSs();
+  var sh = ss.getSheetByName(CFG.SHEETS.INACTIVOS);
+  if (!sh) return 0;
+  _asegurarColumnaUsuarioWsp_(sh);
+
+  var conocidos = {};
+  var shDir = ss.getSheetByName(CFG.SHEETS.DIRECTORIO);
+  if (shDir && shDir.getLastRow() >= 2) {
+    var tagsDir = shDir.getRange(2, DC.TAG, shDir.getLastRow() - 1, 1).getValues();
+    for (var i = 0; i < tagsDir.length; i++) { var td = cleanTag(tagsDir[i][0]); if (td) conocidos[td] = true; }
+  }
+  if (sh.getLastRow() >= 2) {
+    var tagsIna = sh.getRange(2, IC.TAG, sh.getLastRow() - 1, 1).getValues();
+    for (var j = 0; j < tagsIna.length; j++) { var ti = cleanTag(tagsIna[j][0]); if (ti) conocidos[ti] = true; }
+  }
+  // El clan Vetado no se procesa en guerra, pero sus miembros son jugadores activos del Directorio; si el Directorio aun no los trae, se evita tratarlos como salidos.
+  var cdVet = _getClanCache(CFG.VETADO_TAG);
+  var miembrosVet = (cdVet && cdVet.members) || [];
+  for (var v = 0; v < miembrosVet.length; v++) { var tv = cleanTag(miembrosVet[v].tag); if (tv) conocidos[tv] = true; }
+
+  var hoy = Utilities.formatDate(new Date(), 'America/Lima', 'dd/MM/yyyy');
+  var filas = [], tagsNuevos = [];
+  for (var k = 0; k < lista.length; k++) {
+    var it = lista[k] || {};
+    var tn = cleanTag(it.tag);
+    if (!tn || conocidos[tn]) continue;
+    conocidos[tn] = true;
+    var fila = new Array(INACTIVOS_TOTAL_COLS).fill('');
+    fila[IC.TAG - 1]       = '#' + tn;
+    fila[IC.NOMBRE - 1]    = String(it.nombre || '');
+    fila[IC.JUGADOR - 1]   = String(it.nombre || '');
+    fila[IC.CLAN - 1]      = String(it.clan || '');
+    fila[IC.CLAN_TAG - 1]  = String(it.clanTag || '').trim().toUpperCase();
+    fila[IC.ESTADO - 1]    = 'Inactivo';
+    fila[IC.ALERTA - 1]    = 'Pendiente'; // sin celular ni Usuario_Wsp, igual que _calcAlerta()
+    fila[IC.COMENTARIO - 1] = 'Registrado el ' + hoy + ' desde currentriverrace: participó en ' + (it.clan || it.clanTag || 'un clan Terna') +
+      ' (' + (Number(it.ataques) || 0) + ' ataques, ' + (Number(it.fame) || 0) + ' fame) y no figuraba en ningún clan Terna ni en el Directorio.';
+    filas.push(fila);
+    tagsNuevos.push('#' + tn);
+  }
+  if (filas.length === 0) return 0;
+
+  var inicio = Math.max(sh.getLastRow(), 1) + 1;
+  for (var n = 0; n < filas.length; n++) filas[n][IC.NUM - 1] = inicio - 1 + n;
+  sh.getRange(inicio, IC.USUARIO_WSP, filas.length, 1).setNumberFormat('@');
+  sh.getRange(inicio, 1, filas.length, INACTIVOS_TOTAL_COLS).setValues(filas);
+  applyBorderCenter(sh.getRange(inicio, 1, filas.length, INACTIVOS_TOTAL_COLS));
+  _aplicarDropdownsInactivos(sh, inicio - 2 + filas.length);
+  Logger.log('[Inactivos][Ex-miembros] §PF712: ' + filas.length + ' jugador(es) de currentriverrace sin clan Terna ni Directorio se registraron en Inactivos: ' + tagsNuevos.slice(0, 30).join(', ') + (tagsNuevos.length > 30 ? ' ...' : ''));
+  return filas.length;
+}
+
 // PF601: columnas escritas a mano (o por la web) que una fila nueva de Inactivos nunca debe borrar: si la candidata llega vacia y la hoja ya tenia valor, se conserva.
 // Celular y Prefijo se tratan aparte en _updateInactivos().
 function _conservarDatosPreviosInactivo_(filaNueva, filaPrevia) {
