@@ -29,6 +29,8 @@ var HISTORIAL_TOTAL_COLS = 12; // Historial_I/S: 7 columnas propias + 5 de TSD
 var HISTORIAL_TSD_COL = 8;     // primera columna de TSD en Historial_I/S
 var ASC_PAR_ENCABEZADO = 'Par_CR'; // encabezado de la columna ASC.PAR_ID de Historial_A/D (PF286)
 var ASC_SNAPSHOT_PROP = 'ASCENSOS_RANGOS_SNAPSHOT'; // PF404: propiedad del script con el último rango visto por Tag (texto «tag=0;tag=2»; 0 Miembro, 1 Veterano, 2 Colíder, 3 Líder). Solo la escribe updateAscensosSheet()
+var ASC_RANGO_SALIDA_PROP = 'ASCENSOS_RANGO_AL_SALIR'; // PF729: propiedad del script con el rango que tenía quien salió de los clanes Terna (texto «tag=2:20261209;…»; índice de RANGO_ORDEN y fecha aaaammdd de Lima). Sirve para no anotar como Ascenso la restitución del rango al volver.
+var ASC_RANGO_SALIDA_DIAS = 30; // PF729: días que se recuerda el rango de quien salió (decisión de Claude, reversible; la usuaria no fijó plazo)
 var HIST_IS_SNAPSHOT_PROP = 'HISTORIAL_IS_SNAPSHOT'; // §PF698: propiedad del script con los jugadores activos de clanes Terna y su clan (texto «tag=clanTag;tag=clanTag»: el Tag del jugador y el Tag de su clan Terna). Solo la escribe _historialISRegistrar_()
 
 // Tipos de Historial_A/D que son un cambio real de la cuenta (los que la rama «verificar» busca cuando no hay propuesta). «Elegible Admin» no lo es: solo se propone, no cambia el rango.
@@ -236,6 +238,26 @@ function updateAscensosSheet(ss, dirData) {
   // FASE 6 (13-sep-2026, pedido del usuario, plan de Cambio de Rango): antes [→ Contexto_Base_Web.md §24B004]
   var propuestasPendientes = _indexarPropuestasPendientesAscensos(sh);
 
+  // PF729: rango que tenía quien salió de los clanes Terna desde la comparación anterior. Un Directorio sin activos Terna no se toma como «todos salieron».
+  var rangosAlSalir = _leerRangosAlSalirAscensos_();
+  var activosTernaAhora = {}, hayActivosTernaAsc = false;
+  for (var q = 0; q < dirData.length; q++) {
+    if (String(dirData[q][DC.ESTADO - 1] || '').trim() !== 'Activo') continue;
+    var tgQ = String(dirData[q][DC.TAG - 1] || '').trim();
+    if (!tgQ || CFG.TERNA_TAGS.indexOf(String(dirData[q][DC.CLAN_TAG - 1] || '').trim()) < 0) continue;
+    activosTernaAhora[tgQ] = true; hayActivosTernaAsc = true;
+  }
+  var hoyAsc = _fechaLimaAAAAMMDD_(new Date());
+  if (hayActivosTernaAsc) {
+    for (var tgPrev in rangoPrevioPorTag) {
+      if (activosTernaAhora[tgPrev]) continue;
+      var idxSal = RANGO_ORDEN.indexOf(rangoPrevioPorTag[tgPrev]);
+      if (idxSal < 0) continue;
+      var yaSal = rangosAlSalir[tgPrev];
+      if (!yaSal || idxSal > yaSal.idx) rangosAlSalir[tgPrev] = { idx: idxSal, fecha: hoyAsc }; // si salió dos veces dentro del plazo se queda el rango más alto
+    }
+  }
+  var restituciones = 0;
   var nuevosRegistros = [];
   var propuestasResueltas = 0;
   for (var d = 0; d < dirData.length; d++) {
@@ -251,7 +273,12 @@ function updateAscensosSheet(ss, dirData) {
     if (CFG.TERNA_TAGS.indexOf(clanTagAscenso) < 0) continue;
 
     var rangoPrevio = rangoPrevioPorTag[tag];
-    if (rangoPrevio === undefined) continue; // no había snapshot previo para este tag
+    if (rangoPrevio === undefined) { // no había snapshot previo para este tag
+      // PF729: volvió y ya tiene el rango que tenía al salir: queda restituido, no hay nada más que recordar.
+      var salReg = rangosAlSalir[tag], idxReg = RANGO_ORDEN.indexOf(String(dir[DC.RANGO - 1] || '').trim());
+      if (salReg && idxReg >= salReg.idx) delete rangosAlSalir[tag];
+      continue;
+    }
 
     var rangoActual = String(dir[DC.RANGO - 1] || '').trim();
     if (!rangoPrevio || !rangoActual || rangoPrevio === rangoActual) continue;
@@ -270,8 +297,19 @@ function updateAscensosSheet(ss, dirData) {
       continue;
     }
 
+    // PF729: si vuelve a un rango que ya tenía antes de salir (hasta ASC_RANGO_SALIDA_DIAS días atrás), es una restitución, no un Ascenso: no se anota en Historial_A/D.
+    // En Cambio de rango se lo evalúa entonces como a cualquier jugador de ese rango (sin «ascenso por excepción»). La Salida y el Reingreso quedan en Historial_I/S.
+    var salRest = rangosAlSalir[tag];
+    if (idxNuevo > idxAnterior && salRest && idxNuevo <= salRest.idx) {
+      Logger.log('[Ascensos] Restitución (no se anota como Ascenso): ' + tag + ' ' + rangoPrevio + ' → ' + rangoActual + ' (rango que tenía al salir: ' + RANGO_ORDEN[salRest.idx] + ').');
+      restituciones++;
+      if (idxNuevo >= salRest.idx) delete rangosAlSalir[tag];
+      continue;
+    }
+
     nuevosRegistros.push(_crearRegistroAscenso(dir, rangoPrevio, idxAnterior, idxNuevo));
   }
+  _guardarRangosAlSalirAscensos_(rangosAlSalir, hoyAsc); // PF729
 
   if (nuevosRegistros.length === 0 && propuestasResueltas === 0) {
     Logger.log('[Ascensos] Sin cambios de rango detectados en esta corrida.');
@@ -357,6 +395,46 @@ function _guardarSnapshotRangosAscensos_(dirData) {
     PropertiesService.getScriptProperties().setProperty(ASC_SNAPSHOT_PROP, txt);
   } catch (e) {
     Logger.log('[Ascensos] No se pudo guardar el registro propio de rangos: ' + e.message);
+  }
+}
+
+/**
+ * _fechaLimaAAAAMMDD_(fecha) / _leerRangosAlSalirAscensos_() / _guardarRangosAlSalirAscensos_(mapa, hoy) -- §PF729.
+ * Recuerdan el rango que tenía quien salió de los clanes Terna, para que, si vuelve y se le restituye ese rango, updateAscensosSheet() no lo anote como Ascenso.
+ * Propiedad ASC_RANGO_SALIDA_PROP: «tag=idx:aaaammdd;…» (fecha de Lima). Se descarta lo de más de ASC_RANGO_SALIDA_DIAS días. Si falla la lectura o no cabe, se sigue sin esa protección (como antes).
+ */
+function _fechaLimaAAAAMMDD_(fecha) {
+  return Utilities.formatDate(fecha, 'America/Lima', 'yyyyMMdd');
+}
+function _leerRangosAlSalirAscensos_() {
+  var mapa = {};
+  try {
+    var txt = PropertiesService.getScriptProperties().getProperty(ASC_RANGO_SALIDA_PROP);
+    if (!txt) return mapa;
+    var hoyMs = Date.parse(_fechaLimaAAAAMMDD_(new Date()).replace(/^(\d{4})(\d{2})(\d{2})$/, '$1-$2-$3') + 'T00:00:00Z');
+    var partes = String(txt).split(';');
+    for (var i = 0; i < partes.length; i++) {
+      var m = /^(#?[0-9A-Z]+)=([0-3]):(\d{8})$/.exec(partes[i]);
+      if (!m) continue;
+      var fMs = Date.parse(m[3].replace(/^(\d{4})(\d{2})(\d{2})$/, '$1-$2-$3') + 'T00:00:00Z');
+      if (isNaN(fMs) || (hoyMs - fMs) / 86400000 > ASC_RANGO_SALIDA_DIAS) continue;
+      mapa[m[1]] = { idx: parseInt(m[2], 10), fecha: m[3] };
+    }
+  } catch (e) {
+    Logger.log('[Ascensos] No se pudo leer el rango al salir (' + e.message + '); se sigue sin la protección de restituciones.');
+  }
+  return mapa;
+}
+function _guardarRangosAlSalirAscensos_(mapa, hoy) {
+  try {
+    var partes = [];
+    for (var tag in mapa) partes.push(tag + '=' + mapa[tag].idx + ':' + (mapa[tag].fecha || hoy));
+    var txt = partes.join(';');
+    if (txt.length > 8500) { Logger.log('[Ascensos] AVISO: el rango al salir (' + txt.length + ' caracteres) no cabe en la propiedad; no se guarda.'); return; }
+    if (txt) PropertiesService.getScriptProperties().setProperty(ASC_RANGO_SALIDA_PROP, txt);
+    else PropertiesService.getScriptProperties().deleteProperty(ASC_RANGO_SALIDA_PROP);
+  } catch (e) {
+    Logger.log('[Ascensos] No se pudo guardar el rango al salir: ' + e.message);
   }
 }
 
