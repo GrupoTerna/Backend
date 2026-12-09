@@ -742,6 +742,7 @@ Las secciones `### PFxxx` están repartidas por el archivo (no van en orden de n
 | `PF720` | **PDF de guerra semanal: textos de la leyenda más cortos y los tres grupos en una sola línea** (9-dic-2026, Lima) |
 | `PF721` | **«Jugadores vigilados» con los estilos de la web** (9-dic-2026, Lima) |
 | `PF722` | **PDF de guerra: encabezado en 4 filas** (9-dic-2026, Lima) |
+| `PF723` | **PDF de guerra: encabezados de la tabla en negro con letras blancas** (9-dic-2026, Lima) |
 
 
 ## Equivalencias de nombres de archivo `.gs`
@@ -13286,3 +13287,9 @@ Pedido textual: «verificar cómo se evalúa alguien que no ataca un domingo opc
 3. **El año y el mes salen de la temporada elegida, no de la fecha de hoy** (corregido el mismo 9-dic-2026 a pedido de la usuaria: la primera versión usaba el mes en que se genera el PDF). `guerra.html` los toma de los selectores que ya manda el backend: `data.controlTemporadaSelectores.temporadasPorAnio` (semanal) y `data.valoresDiariosSelectores.temporadasPorAnio` (diario), donde cada temporada trae su `mes` (0 a 11) bajo la clave del año (`_getInfoTemporada()`, `38_Web_Endpoints.gs`: el mes del primer lunes de la temporada). `_anioMesTemporada()` los busca y los pasa como `opc.anio` y `opc.mes` a `registrarPdfTemporada()`; `_pdfMesAnio(anio, mes)` arma «2026 - dic». **Sin esos datos no se inventa nada**: el encabezado dice solo «Temporada 39». No se tocó el backend. Ese mes coincide con el id de Supercell (`AAAA-MM`, `_cgwTemporadaSupercellTexto_()`, §PF242) porque ambos salen del mismo ancla (T1 = 2026-05); no se comparó contra datos de Supercell.
 4. **Etiquetas de semanas.** `_pdfRangoSemanas()` convierte «Sem 1»… en «Semanas 1-5» (o «Semana 3», o «Semanas 1, 2, 4» si no son seguidas); con etiquetas de otro formato las deja tal cual.
 5. **Verificación.** 1499 pruebas de `Web`, `eslint` y `verificar-changelog.js` en OK. Impreso a PDF en Chrome (A4 horizontal) con datos de ejemplo: las cuatro filas caben en el banner sin recortes. No se probó con la tabla de 45 jugadores ni en varias páginas.
+
+### PF723 — PDF de guerra: encabezados de la tabla en negro con letras blancas (9-dic-2026, Lima; pedido de la usuaria con dos capturas; `Web`: `assets/styles.css`, `sw.js` v407)
+
+1. **Pedido.** Poner los encabezados de la tabla (N.º, Tag, Nombre, Rango, Clan, los grupos Ataques, Barcos y Medallas, y sus columnas «Sem 1»… «Total» o «Prom») con relleno negro y letras blancas.
+2. **Cómo queda.** En el bloque `@media print` de `#pdfTemporadaImpresion`, la regla `.pdf-t th` pasa a `background:#000`, `color:#fff` y `border-color:#666` (el borde se aclara para que se vea la rejilla sobre el negro). Se quitaron `th.pdf-g-atq`, `th.pdf-g-brc` y `th.pdf-g-pje` (verde, azul y amarillo claros por grupo): **los tres grupos ya no se distinguen por el color del encabezado**, solo por su rótulo. Las clases `pdf-g-*` siguen puestas en el HTML de `htmlPdfTemporada()` por si se quiere volver a diferenciarlos. No se tocó el JavaScript.
+3. **Verificación.** 28 pruebas de `test/pdf-temporada-dom.test.js`, `eslint assets` y `verificar-changelog.js` en OK; CI de GitHub en `success`. Renderizado en Chromium con la hoja real y medio de impresión: los encabezados salen negros con letras blancas y legibles, con el banner (§PF717) sin cambios. No se probó impreso a PDF con los 45 jugadores ni en varias páginas.
