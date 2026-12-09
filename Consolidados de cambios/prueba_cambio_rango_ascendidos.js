@@ -55,6 +55,12 @@ assert.strictEqual(rd.sentido, 'descenso'); assert.strictEqual(rd.rango, 'Miembr
 assert.strictEqual(rd.texto, '07/12/2026 Ascenso (Miembro → Veterano); 09/12/2026 Degradación (Veterano → Miembro)');
 assert.strictEqual(sandbox._resumenCambiosCR_([reg('#I', '2026-12-07T10:00:00', 'Ascenso de clan', 'Colíder', ''), reg('#I', '2026-12-08T10:00:00', 'Degradación', 'Colíder', 'Miembro')].map((c) => Object.assign(c, { fechaTxt: '' }))).sentido, 'ascenso');
 
+// §PF713: propuesta de una corrida anterior confirmada dentro de esta (caso matichu)
+const vieja = (tag, fechaConf) => Object.assign(reg(tag, '2026-09-16T18:36:00', 'Ascenso', 'Miembro', 'Veterano', 'Realizado', 'A_39'), { comentario: 'Propuesta | [' + fechaConf + '] Confirmado: Supercell reporta el cambio' });
+const mv = sandbox._cambiosDeCorridaDesdeRegistros_([vieja('#MAT', '08/12/2026 02:27'), vieja('#OLD', '20/11/2026 10:00')], claveDia, 'A_40', ventana);
+assert.strictEqual(Object.keys(mv).join(','), 'MAT');
+assert.strictEqual(mv.MAT[0].fechaTxt, '08/12/2026');
+
 // ===== 2) Veredicto de quien ya fue ascendido =====
 const req = (qty) => ({ activo: true, qty });
 const bloque = { minCR: { miembro: req(3000) }, ataques: { miembro: req(16) } };

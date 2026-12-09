@@ -1586,15 +1586,23 @@ function _cambiosDeCorridaDesdeRegistros_(registros, claveDia, parId, ventana) {
   (registros || []).forEach(function (r) {
     if (!r.tag || !isFinite(r.fechaMs)) return;
     if (r.tipo !== 'Ascenso' && r.tipo !== 'Degradación' && r.tipo !== 'Ascenso de clan') return;
-    var dia = claveDia(r.fechaMs);
+    var dia = claveDia(r.fechaMs), fechaMs = r.fechaMs;
+    var enVentana = function (d) { return !!ventana && d >= ventana.desdeDia && !(ventana.hastaDia && d >= ventana.hastaDia); };
     if (r.estadoProp === 'Realizado') {
-      if (r.parId !== parId) return;
+      if (r.parId !== parId) {
+        // Propuesta de una corrida anterior que se confirmó ahora: cuenta por el día de la confirmación. [→ Contexto_Base_Web.md §PF713]
+        var conf = /\[(\d{2})\/(\d{2})\/(\d{4}) (\d{2}:\d{2})\] Confirmado:/.exec(r.comentario || '');
+        if (!conf) return;
+        dia = conf[3] + '-' + conf[2] + '-' + conf[1];
+        if (!enVentana(dia)) return;
+        fechaMs = Date.parse(dia + 'T' + conf[4] + ':00-05:00');
+      }
     } else {
-      if (r.estadoProp || !ventana || dia < ventana.desdeDia || (ventana.hastaDia && dia >= ventana.hastaDia)) return;
+      if (r.estadoProp || !enVentana(dia)) return;
     }
     var clave = cleanTag(r.tag);
     (mapa[clave] = mapa[clave] || []).push({ tipo: r.tipo, rango: r.rango || '', rango2: r.rango2 || '', clan: r.clan || '', clanTag: r.clanTag || '',
-      fechaMs: r.fechaMs, fechaTxt: dia.split('-').reverse().join('/'), comentario: r.comentario || '' });
+      fechaMs: fechaMs, fechaTxt: dia.split('-').reverse().join('/'), comentario: r.comentario || '' });
   });
   Object.keys(mapa).forEach(function (k) { mapa[k].sort(function (a, b) { return a.fechaMs - b.fechaMs; }); });
   return mapa;
