@@ -740,6 +740,7 @@ Las secciones `### PFxxx` están repartidas por el archivo (no van en orden de n
 | `PF718` | **PDF de guerra: en la leyenda, la pastilla del color pasa a ser un punto y las descripciones se conservan** (9-dic-2026, Lima) |
 | `PF719` | **El dueño del panel de permisos siempre tiene todas las Funciones y todas las categorías** (9-dic-2026, Lima) |
 | `PF720` | **PDF de guerra semanal: textos de la leyenda más cortos y los tres grupos en una sola línea** (9-dic-2026, Lima) |
+| `PF721` | **«Jugadores vigilados» con los estilos de la web** (9-dic-2026, Lima) |
 
 
 ## Equivalencias de nombres de archivo `.gs`
@@ -13269,3 +13270,10 @@ Pedido textual: «verificar cómo se evalúa alguien que no ataca un domingo opc
 2. **Cómo queda** (corrige el punto 3 de §PF718 solo para este semanal). Ataques: completos, parciales, no atacó, opcionales. Medallas: ascenso, mantiene, bajo el mínimo. Barcos: en el límite, excedido. Se eligió **una sola línea**: `.pdf-t-leyendas` y `.pdf-t-lgrupo` pasan a `flex-wrap:nowrap` (el grupo con `white-space:nowrap`). El diario y el semanal sin colores del backend no cambian.
 3. **Se pierde** el motivo de «opcionales» (meta cruzada o día justificado). Las leyendas en pantalla de `guerra.html` y `clan.html` conservan la redacción larga.
 4. **Verificación.** 1498 pruebas de `Web`, `eslint` y `verificar-changelog.js` en OK. **No se miró impreso en un navegador:** con una tabla muy angosta la línea podría desbordar. Cierra el «pendiente menor» de §PF718 (línea separadora suelta cuando Barcos bajaba de línea).
+
+### PF721 — «Jugadores vigilados» con los estilos de la web (9-dic-2026, Lima; pedido de la usuaria con una captura; `Web`: `admin.html`, `sw.js` v404, `CHANGELOG.md`; commit `2cd0c76` (Web))
+
+1. **Pedido.** En la tarjeta «Jugadores vigilados» (§PF711) los campos Tag y Motivo salían blancos, el selector de la razón y las casillas con el aspecto nativo del navegador, y los botones y la tarjeta de cada jugador no seguían el resto de la web.
+2. **Cómo queda.** Estilos `.vig-*` en el `<style>` de `admin.html`, copiados de los de «Faltas y permisos» (`.ju-controles`, §PF706) y de `.ce-check`: campos y selector con fondo `--bg-2`, borde `--line` y foco morado; casillas con `accent-color`; cada jugador en una tarjeta `.vig-card` con el estado en pastilla (`Vigilando` dorada, `Vetado` roja); «Últimos movimientos» en filas con filete (`.vig-ev`). Los botones «Guardar opciones» y «Dejar de vigilar» siguen siendo `.btn-ghost`.
+3. **Ojo al tocar esto.** `accionVigilado()` ya no busca la tarjeta con `closest('.card')`, sino con `closest('.vig-card')`: la tarjeta de cada jugador dejó de ser `.card`, y con `.card` el botón habría encontrado la tarjeta grande `#cardVigilados` y leído las casillas equivocadas.
+4. **Verificación.** 1499 pruebas de `Web`, `eslint`, `html-validate admin.html` y `verificar-changelog.js` en OK. Captura en Chrome con la tarjeta pintada con datos de ejemplo, a 1685 px y a 390 px (navegador emulado, no celular real), sin desborde lateral. No se pudo confirmar el CI de GitHub Actions del commit (la API no respondió con el token).
