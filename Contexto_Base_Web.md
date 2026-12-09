@@ -732,6 +732,7 @@ Las secciones `### PFxxx` están repartidas por el archivo (no van en orden de n
 | `PF709` | **Cierre del día anterior con el contador diario ya reiniciado (caso jk el rey, T39 S5 de coliseo), reparación de días de coliseo inflados y color de rango de A a P en Control y de A a M en Control_2** (9-dic-2026, Lima) |
 | `PF711` | **Jugadores vigilados: lista, seguimiento de clan y rol, aviso al entrar a un clan Terna y veto automático (caso #UQ2RJYLVQ)** (8-dic-2026, Lima) |
 | `PF712` | **Informe del día inflado sin cortarse por Drive, ex-miembros de currentriverrace a Inactivos y veto de vigilados sin «pendiente»** (9-dic-2026, Lima) |
+| `PF713` | **Columna «Ascenso» pedía ascenso a quien ya lo recibió: propuesta antigua confirmada (caso matichu) y celdas en blanco de Control** (8-dic-2026, Lima) |
 
 
 ## Equivalencias de nombres de archivo `.gs`
@@ -13198,3 +13199,12 @@ Pedido textual: «verificar cómo se evalúa alguien que no ataca un domingo opc
 6. **Parte 3 (`efb078c4`).** `_vjugAplicarVeto_()` (`63_Jugadores_Vigilados.gs`): si el vigilado no está en Directorio ni en Inactivos, consulta su perfil en la API, crea su fila en Inactivos con `_registrarExMiembrosEnInactivos_()` (comentario «aún no existía en Directorio ni en Inactivos») y aplica el veto de siempre en la misma corrida. Solo si crear la fila falla queda la nota «no se pudo crear su fila…» y se reintenta en la siguiente revisión.
 7. **Qué NO se hizo y por qué.** No se escribe en la hoja Directorio ni se usa `_guardarRegistroNuevoMiembro()` (toma el candado del script y esta ruta corre dentro de la cadena de guerra). No se agregó un menú ni una columna nueva para «vetar escribiendo el Tag» en Sheets: el mecanismo existente (Razón en Directorio o Vetados, `onEditTrigger`) no cambia.
 8. **Por probar.** Tras la próxima actualización de guerra, el registro debe traer «[Inactivos][Ex-miembros] §PF712: N jugador(es)…» y las filas en Inactivos; y con #UQ2RJYLVQ dentro de un clan Terna sin estar en Directorio, `vigilarJugadoresRevisar()` debe vetarlo creando su fila.
+
+### PF713 — «Ascenso» ignoraba un cambio de rango anotado sobre una propuesta antigua; celdas en blanco de Control (8-dic-2026, Lima; reporte de la usuaria con capturas; `Base`: `24_Historial_Ascensos.gs` (`_cambiosDeCorridaDesdeRegistros_()`); commit `78fc52a`)
+
+1. **Caso matichu (#QCGGPYCYJ).** Ascendida la noche del 7 al 8-dic, Control seguía en «Sí». Contrastado con `Backup_Historial_A-D.csv` (copia del 8-dic 18:34): no tiene fila nueva; su propuesta del 16-set (par `A_005_1_01`, «Planificado») pasó a «Realizado» con «[08/12/2026 02:27] Confirmado». Los otros 11 detectados a esa hora sí tienen fila nueva.
+2. **Causa.** `_indexarPropuestasPendientesAscensos()` empareja por Tag y rangos cualquier propuesta «Planificado», sin importar su corrida, y la lectura solo contaba las «Realizado» del par vigente.
+3. **Corrección (lectura).** Una «Realizado» de otro par cuenta si la fecha de su «Confirmado» cae en la ventana de la corrida. Sirve para las filas ya escritas. Afecta a Control, Control_2, propuestas y documentos que usan `_leerCambiosDeCorridaCR_()`.
+4. **No se cambió (por decidir con la usuaria).** La escritura sigue absorbiendo propuestas antiguas: no se crea fila nueva con la fecha del cambio real. «Verificar» no se revisó para este caso.
+5. **Celdas en blanco de las capturas: son el comportamiento actual.** (a) Segunda fila de 27R.C.Lazarinos: es la fila por clan (`GrupoXTerna™2`), donde solo tiene registro el domingo de T39 S3. (b) †【King Draco】† no tiene registros de T39 en `Backup_Guerra.csv`.
+6. **Verificación.** `prueba_cambio_rango_ascendidos.js` y `validar_proyecto_gs.js Base` OK. Sin probar en Apps Script real.
