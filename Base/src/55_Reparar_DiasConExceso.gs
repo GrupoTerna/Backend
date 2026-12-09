@@ -1100,6 +1100,18 @@ function _diaInfladoColiseoPlanificar_(filas) {
       var famePrev = prev ? _excDiasNum(prev[GC.FAME - 1]) : 0;
       var barcosPrev = prev ? _excDiasNum(prev[GC.BARCOS - 1]) : 0;
       var hoyNuevo = semSig - hoySig - semPrev;
+      if (hoyNuevo < 0 && sem === semSig && fame === fameSig) {
+        // PF710: el dia siguiente repite AtaquesHoy > 0 sin que el acumulado semanal ni la fame avancen: el dato dudoso es el del dia siguiente (copia del dia en que si atacaron;
+        // el acumulado de decksUsed y la fame no se pueden deshacer). Se deja ese dia en 0 y no se toca el acumulado ni la fame. Casos T35 S4 RODRIGUEZ 666 y lufty.
+        var ogS = String(fs[GC.ORIGEN - 1] || '').trim();
+        var etqS = { temporada: g.temporada, semana: g.semana, tag: g.tag, nombre: g.nombre, clan: g.clan, dia: d + 1, pIdx: _excDiasNum(fs[GC.PERIOD_IDX - 1]) };
+        etqS.fila = fs; etqS.filaSig = null;
+        etqS.antes = { hoy: hoySig, sem: semSig, fame: fameSig, barcos: _excDiasNum(fs[GC.BARCOS - 1]), origen: ogS };
+        etqS.nuevo = { hoy: 0, sem: semSig, fame: fameSig, barcos: _excDiasNum(fs[GC.BARCOS - 1]), origen: (ogS === '' || ogS === 'Original') ? 'Corregido' : ogS };
+        etqS.detalle = 'el dia trae ' + hoySig + ' ataque(s) pero el acumulado semanal (' + semSig + ') y la fame (' + fameSig + ') son los mismos que el dia anterior: en coliseo todo ataque da medallas, asi que son una copia del dia anterior; queda en 0';
+        casos.push(etqS);
+        continue;
+      }
       if (hoyNuevo !== 0) { etq.motivo = 'al quitarle los ' + hoySig + ' ataque(s) del dia siguiente quedan ' + hoyNuevo + ' (no 0): la fame del dia no se puede saber; revisar a mano'; sinResolver.push(etq); continue; }
       var medSig = fameSig - famePrev;
       if (_fameTablaDia_(hoySig, _excDiasNum(fs[GC.BARCOS - 1]) - barcosPrev).indexOf(medSig) < 0) {
