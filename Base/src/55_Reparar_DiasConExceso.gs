@@ -1017,7 +1017,16 @@ function _repararDiaInfladoColiseo_(aplicar) {
       informe.push([o.temporada, o.semana, o.tag, o.nombre, o.clan, EXC_DIAS_LETRAS.charAt(o.dia), o.pIdx, 'SIN RESOLVER', '', '', '', '', '', o.motivo]);
     });
     var nomInforme = 'Reparacion_DiaInfladoColiseo ' + marca + ' (' + (aplicar ? 'aplicado' : 'informe') + ').csv';
-    if (informe.length > 1) _saveCSVToDrive(nomInforme, _encodeCSVInforme(informe));
+    var informeGuardado = true;
+    if (informe.length > 1) {
+      try { _saveCSVToDrive(nomInforme, _encodeCSVInforme(informe)); }
+      catch (eInf) {
+        // §PF712: en solo informar no se escribe nada importante; si Drive falla al guardar el informe, se muestra el resumen igual y se avisa. Al aplicar sí se corta, porque el informe es la constancia.
+        if (aplicar) throw eInf;
+        informeGuardado = false;
+        Logger.log('[DiaInfladoColiseo] No se pudo guardar el informe en Drive (' + (eInf && eInf.message ? eInf.message : eInf) + '); se muestra el resumen igual.');
+      }
+    }
 
     var resumenHoja = '', verificacion = '';
     if (aplicar && plan.casos.length) {
@@ -1071,7 +1080,7 @@ function _repararDiaInfladoColiseo_(aplicar) {
 
     Logger.log('[DiaInfladoColiseo] ' + (aplicar ? 'APLICAR' : 'SOLO INFORMAR') + '. Casos: ' + plan.casos.length + ' | sin resolver: ' + plan.sinResolver.length +
       (plan.casos.length ? ' (' + plan.casos.slice(0, 5).map(function (c) { return 'T' + c.temporada + ' S' + c.semana + ' ' + c.nombre + ' ' + EXC_DIAS_LETRAS.charAt(c.dia); }).join('; ') + ')' : '') + '.' +
-      resumenHoja + verificacion + (informe.length > 1 ? ' Detalle en Drive: ' + nomInforme + '.' : ' No hay nada que reparar.') +
+      resumenHoja + verificacion + (informe.length > 1 ? (informeGuardado ? ' Detalle en Drive: ' + nomInforme + '.' : ' El informe NO se pudo guardar en Drive; volver a correr.') : ' No hay nada que reparar.') +
       (aplicar ? '' : ' No se escribio nada; correr repararDiaInfladoColiseoAplicar() (proyecto Base, 55_Reparar_DiasConExceso.gs) para aplicar.'));
   } finally {
     lock.releaseLock();

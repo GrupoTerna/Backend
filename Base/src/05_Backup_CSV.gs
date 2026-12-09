@@ -1570,7 +1570,20 @@ function _saveCSVToDrive(filename, content) {
   var grandeMedCsv_ = (typeof content === 'string' && content.length >= 300000);
   if (grandeMedCsv_) _medidorEmpieza_('_saveCSVToDrive(' + filename + ', ' + content.length + ' caracteres)');
   content = _agregarIdAInformeCSV_(filename, content); // PF238 (29-oct-2026): los informes llevan una columna ID al final; no toca respaldos ni hojas
-  var hit = _csvBuscarArchivo_(filename); // nunca crea una copia si el archivo ya existe en alguna subcarpeta [→ Contexto_Base_Web.md §01B158]
+  // §PF712 (8-dic-2026): como en la lectura (§PF605), buscar el archivo se reintenta hasta 3 veces; el 8-dic a las 7:36 p. m. «Error de servicio: Drive» aquí cortó repararDiaInfladoColiseoInforme(). Buscar no escribe nada, así que repetirlo no puede duplicar archivos.
+  var hit = null, errBuscar = null;
+  for (var intentoBuscar = 1; intentoBuscar <= 3; intentoBuscar++) {
+    try {
+      hit = _csvBuscarArchivo_(filename); // nunca crea una copia si el archivo ya existe en alguna subcarpeta [→ Contexto_Base_Web.md §01B158]
+      errBuscar = null;
+      break;
+    } catch (eBuscar) {
+      errBuscar = eBuscar;
+      Logger.log('[CSV] ' + filename + ': la búsqueda en Drive para guardar falló en el intento ' + intentoBuscar + ' de 3 (' + (eBuscar && eBuscar.message ? eBuscar.message : eBuscar) + ')' + (intentoBuscar < 3 ? '; se reintenta.' : '; se rinde.'));
+      if (intentoBuscar < 3) Utilities.sleep(1500 * intentoBuscar);
+    }
+  }
+  if (errBuscar) throw errBuscar;
   var destino = _csvDestinoDe_(filename); // PF185: incluye la subcarpeta de Informes ('Informes/Cruce_Meta')
   if (hit) {
     _setContentConConteo_(hit.file, content);
