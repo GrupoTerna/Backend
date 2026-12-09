@@ -849,8 +849,8 @@ Ninguno.
 | `_diagnosticoGuerraDia` | función | 49_Diagnostico_Domingo.gs | 32 |  |
 | `_diagnosticoRangosPorDia_` | función | 18_CorreccionGuerra.gs | 4516 | Contexto_Base_Web.md §PF488 punto 10 |
 | `_diaGuerraGuardadoRiverRace_` | función | 19_CorreccionRiverRace.gs | 758 |  |
-| `_diaInfladoColiseoClaveFila_` | función | 55_Reparar_DiasConExceso.gs | 1129 |  |
-| `_diaInfladoColiseoEscribir_` | función | 55_Reparar_DiasConExceso.gs | 1119 |  |
+| `_diaInfladoColiseoClaveFila_` | función | 55_Reparar_DiasConExceso.gs | 1141 |  |
+| `_diaInfladoColiseoEscribir_` | función | 55_Reparar_DiasConExceso.gs | 1131 |  |
 | `_diaInfladoColiseoPlanificar_` | función | 55_Reparar_DiasConExceso.gs | 1082 |  |
 | `_diaLimaDe_` | función | 17_GuerraSheet.gs | 4076 |  |
 | `_diarioDesdeAcumuladoGuerra_` | función | 37_Web_API.gs | 4063 | Contexto_Base_Web.md §37B262C |
