@@ -36,7 +36,7 @@ AVISO PARA CUALQUIER IA O PERSONA QUE EDITE ESTE PROYECTO:
    y es más difícil de manejar en archivos largos.
 */
 
-/* CÓDIGO CONSOLIDADO GENERADO EL 08/12/2026 22:32:40 */
+/* CÓDIGO CONSOLIDADO GENERADO EL 08/12/2026 22:49:51 */
 
 
 
@@ -50189,9 +50189,15 @@ function _aplicarFormatoCondicionalAscensos(sh) {
 
 /**
  * _webAdminAscensosEditables(token) [→ Contexto_Base_Web.md §24B043]
+ * §PF715: exige la Función 'Corregir autor', como _webAdminEditarAutorAscenso(); la web oculta esa subsección a quien no la tiene.
  */
 function _webAdminAscensosEditables(token) {
   if (!_webAuthValidar(token)) return { ok: false, error: 'Sesión inválida o vencida. Vuelve a iniciar sesión.' };
+  var adminListaAsc = _webAuthObtenerAdmin(token);
+  var adminListaAscFresco = adminListaAsc ? _webBuscarAdminPorCelular(adminListaAsc.celular) : null;
+  if (!adminListaAscFresco || !_webAdminTieneFuncion(adminListaAscFresco.funciones, WEB_FUNCION_CORREGIR_AUTOR)) {
+    return { ok: false, error: 'No tienes permiso para corregir el autor de ascensos y descensos.' };
+  }
 
   var ss = _getSs();
   // FIX (24-sep-2026, pedido del usuario -- auditoría Sheet->CSV->JSON, [→ Contexto_Base_Web.md §24B044]
@@ -74272,6 +74278,19 @@ function doGet(e) {
         .setMimeType(ContentService.MimeType.JSON);
     }
   }
+  // §PF715: jugadores vigilados (GET; exige la función «Vetar»), ver 63_Jugadores_Vigilados.gs. Estaba por error dentro de doPost(): webLeer vuelve a llamar a doGet(), no la encontraba y respondía «No autorizado» a todos. [→ Contexto_Base_Web.md §PF715]
+  if (e && e.parameter && e.parameter.accion === 'webAdminVigilados') {
+    try {
+      return ContentService
+        .createTextOutput(JSON.stringify(_webAdminVigilados(e.parameter.sessionToken)))
+        .setMimeType(ContentService.MimeType.JSON);
+    } catch (errVig) {
+      Logger.log('[Web] Error interno: ' + errVig.toString());
+      return ContentService
+        .createTextOutput(JSON.stringify({ ok: false, error: 'Ocurrió un error interno. Si el problema persiste, avisa al administrador.', code: 500 }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+  }
   if (e && e.parameter && e.parameter.accion === 'webPermisosListar') {
     try {
       return ContentService
@@ -74484,19 +74503,7 @@ function doPost(e) {
         .setMimeType(ContentService.MimeType.JSON);
     }
   }
-  // §PF711: jugadores vigilados (63_Jugadores_Vigilados.gs). webAdminVigilados es GET (lista y últimos eventos); webAdminVigiladoAgregar y webAdminVigiladoActualizar son POST con turno de escritura; datos = { tag, motivo, avisar, vetar, razon } y { tag, accion, avisar, vetar, razon }. [→ Contexto_Base_Web.md §PF711]
-  if (e && e.parameter && e.parameter.accion === 'webAdminVigilados') {
-    try {
-      return ContentService
-        .createTextOutput(JSON.stringify(_webAdminVigilados(e.parameter.sessionToken)))
-        .setMimeType(ContentService.MimeType.JSON);
-    } catch (errVig) {
-      Logger.log('[Web] Error interno: ' + errVig.toString());
-      return ContentService
-        .createTextOutput(JSON.stringify({ error: 'Ocurrió un error interno. Si el problema persiste, avisa al administrador.', code: 500 }))
-        .setMimeType(ContentService.MimeType.JSON);
-    }
-  }
+  // §PF711: jugadores vigilados (63_Jugadores_Vigilados.gs). Aquí solo van los POST (con turno de escritura): webAdminVigiladoAgregar y webAdminVigiladoActualizar; datos = { tag, motivo, avisar, vetar, razon } y { tag, accion, avisar, vetar, razon }. La lectura webAdminVigilados es GET y está en doGet() (§PF715). [→ Contexto_Base_Web.md §PF711]
   if (e && e.parameter && (e.parameter.accion === 'webAdminVigiladoAgregar' || e.parameter.accion === 'webAdminVigiladoActualizar')) {
     try {
       var payloadVig = JSON.parse(e.postData.contents);
@@ -95525,9 +95532,9 @@ function _vjugFilaAObjeto_(f) {
   };
 }
 
-/** _webAdminVigilados(token): { ok, vigilados:[...], eventos:[...últimos 40, el más nuevo primero], avisosPendientes } */
+/** _webAdminVigilados(token): { ok, vigilados:[...], eventos:[...últimos 40, el más nuevo primero], avisosPendientes, puedeAdministrar }. Exige la Función «Vetar» (§PF715): a un admin solo se le muestra lo que tiene autorizado. */
 function _webAdminVigilados(token) {
-  var s = _vjugAdminSesion_(token, false);
+  var s = _vjugAdminSesion_(token, true);
   if (s.error) return { ok: false, error: s.error };
   var vig = _vjugLeer_().map(_vjugFilaAObjeto_);
   var hist = _vjugLeerHist_().slice(-40).reverse().map(function (h) {
@@ -95544,10 +95551,10 @@ function _webAdminVigiladoAgregar(token, datos) {
   return _vjugAgregar_(datos.tag, { motivo: datos.motivo, avisar: datos.avisar !== false, vetar: !!datos.vetar, razon: datos.razon }, s.admin.nomMulti || s.admin.nombre || '');
 }
 
-/** _webAdminVigiladoActualizar(token, datos): datos = { tag, accion: 'visto'|'opciones'|'retirar'|'revisar', avisar, vetar, razon }. 'visto' lo puede hacer cualquier admin; el resto exige «Vetar». */
+/** _webAdminVigiladoActualizar(token, datos): datos = { tag, accion: 'visto'|'opciones'|'retirar'|'revisar', avisar, vetar, razon }. Todas las acciones exigen «Vetar» (§PF715), igual que ver la lista. */
 function _webAdminVigiladoActualizar(token, datos) {
   var accion = String((datos && datos.accion) || '');
-  var s = _vjugAdminSesion_(token, accion !== 'visto');
+  var s = _vjugAdminSesion_(token, true);
   if (s.error) return { ok: false, error: s.error };
   var tagNorm = cleanTag(datos && datos.tag);
   if (accion === 'revisar') {
