@@ -1318,6 +1318,27 @@ function _webAdminEditarAutorAscenso(token, datos) {
 // CR_Lista — detección automática de "Realizado" (FASE 6, 13-sep-2026, pedido [→ Contexto_Base_Web.md §24B048]
 
 /**
+ * _corridaVigenteParaPropuestas_(pares, hoy) — función pura. Último par de CR_Lista cuya ventana ya empezó: { parId, desdeDia }, o null. [→ Contexto_Base_Web.md §PF713]
+ */
+function _corridaVigenteParaPropuestas_(pares, hoy) {
+  var vigente = null;
+  (pares || []).forEach(function (p) {
+    var desde = _inicioVentanaCR_(p.dia);
+    if (desde && desde <= hoy) vigente = { parId: p.idAscenso, desdeDia: desde };
+  });
+  return vigente;
+}
+
+/**
+ * _propuestaEsDeCorridaVigente_(parId, diaPropuesta, vigente) — función pura. Con Par_CR manda ese dato; sin él, la fecha de la propuesta. [→ Contexto_Base_Web.md §PF713]
+ */
+function _propuestaEsDeCorridaVigente_(parId, diaPropuesta, vigente) {
+  if (!vigente) return false;
+  if (parId) return parId === vigente.parId;
+  return !!diaPropuesta && diaPropuesta >= vigente.desdeDia;
+}
+
+/**
  * _indexarPropuestasPendientesAscensos(sh) [→ Contexto_Base_Web.md §24B049]
  */
 function _indexarPropuestasPendientesAscensos(sh) {
@@ -1326,9 +1347,20 @@ function _indexarPropuestasPendientesAscensos(sh) {
   if (lastRow < 2) return mapa;
 
   var datos = _leerFilasAscensosHoja_(sh);
+  // Solo las propuestas de la corrida vigente: un cambio real no se anota sobre una propuesta de una corrida anterior. [→ Contexto_Base_Web.md §PF713]
+  var vigente = null;
+  try {
+    vigente = _corridaVigenteParaPropuestas_(_leerParesCRListaParaHistorial_(), _claveDiaLimaCR_(Date.now()));
+  } catch (e) {
+    Logger.log('[CR_Lista->Historial] No se pudo leer CR_Lista; no se confirma ninguna propuesta en esta corrida: ' + e.message);
+    return mapa;
+  }
   for (var i = 0; i < datos.length; i++) {
     var f = datos[i];
     if (String(f[ASC.ESTADO_PROPUESTA - 1] || '').trim() !== 'Planificado') continue;
+    var fecha = f[ASC.FECHA - 1];
+    var diaProp = (fecha instanceof Date && !isNaN(fecha.getTime())) ? _claveDiaLimaCR_(fecha.getTime()) : '';
+    if (!_propuestaEsDeCorridaVigente_(String(f[ASC.PAR_ID - 1] || '').trim(), diaProp, vigente)) continue;
 
     var tag    = String(f[ASC.TAG - 1] || '').trim();
     var rango  = String(f[ASC.RANGO - 1] || '').trim();

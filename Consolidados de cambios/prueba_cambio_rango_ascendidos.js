@@ -61,6 +61,15 @@ const mv = sandbox._cambiosDeCorridaDesdeRegistros_([vieja('#MAT', '08/12/2026 0
 assert.strictEqual(Object.keys(mv).join(','), 'MAT');
 assert.strictEqual(mv.MAT[0].fechaTxt, '08/12/2026');
 
+// §PF713: solo se confirman propuestas de la corrida vigente
+cargar(SRC.c24, ['_corridaVigenteParaPropuestas_', '_propuestaEsDeCorridaVigente_']);
+const vig = sandbox._corridaVigenteParaPropuestas_(pares, '2026-12-08');
+assert.strictEqual(vig.parId, 'A_40');
+assert.strictEqual(sandbox._propuestaEsDeCorridaVigente_('A_40', '2026-12-08', vig), true);
+assert.strictEqual(sandbox._propuestaEsDeCorridaVigente_('A_39', '2026-12-08', vig), false);
+assert.strictEqual(sandbox._propuestaEsDeCorridaVigente_('', '2026-09-16', vig), false);
+assert.strictEqual(sandbox._propuestaEsDeCorridaVigente_('', '2026-12-06', vig), true);
+
 // ===== 2) Veredicto de quien ya fue ascendido =====
 const req = (qty) => ({ activo: true, qty });
 const bloque = { minCR: { miembro: req(3000) }, ataques: { miembro: req(16) } };
