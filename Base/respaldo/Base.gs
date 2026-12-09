@@ -36,7 +36,7 @@ AVISO PARA CUALQUIER IA O PERSONA QUE EDITE ESTE PROYECTO:
    y es más difícil de manejar en archivos largos.
 */
 
-/* CÓDIGO CONSOLIDADO GENERADO EL 08/12/2026 22:49:51 */
+/* CÓDIGO CONSOLIDADO GENERADO EL 09/12/2026 03:16:18 */
 
 
 
@@ -66434,7 +66434,7 @@ function _webBuscarAdminPorCelular(celularNorm) {
         tag:         String(data[i][AC.TAG - 1] || ''),
         nombre:      String(data[i][AC.NOMBRE - 1] || ''),
         nomMulti:    String(data[i][AC.NOM_MULTI - 1] || ''),
-        funciones:   String(data[i][AC.FUNCIONES - 1] || ''),
+        funciones:   _webPermisosFuncionesDe_(celularNorm, data[i][AC.FUNCIONES - 1]),
         clanesAdmin: String(data[i][AC.CLANES_ADMIN - 1] || ''),
         clave:       String(data[i][AC.CLAVE - 1] || ''),
         // NUEVO 15-sep-2026 (B-31): '' mientras la hoja no tenga la columna 24 (Clave_Hash) o el Celular no haya migrado; _webAuthLogin() cae entonces a `clave`. [→ Contexto_Base_Web.md §37B010]
@@ -66460,7 +66460,7 @@ function _webBuscarAdminPorCelularEnCSV(celularNorm) {
         tag:         String(fila[AC.TAG - 1] || ''),
         nombre:      String(fila[AC.NOMBRE - 1] || ''),
         nomMulti:    String(fila[AC.NOM_MULTI - 1] || ''),
-        funciones:   String(fila[AC.FUNCIONES - 1] || ''),
+        funciones:   _webPermisosFuncionesDe_(celularNorm, fila[AC.FUNCIONES - 1]),
         clanesAdmin: String(fila[AC.CLANES_ADMIN - 1] || ''),
         clave:       String(fila[AC.CLAVE - 1] || ''),
         claveHash:   String(fila[AC.CLAVE_HASH - 1] || '')
@@ -66699,6 +66699,18 @@ function _webPermisosCelularAutorizado() {
   }
 }
 
+// _webPermisosEsPanel_(celular): true si el Celular es el de PANEL_PERMISOS_CELULAR (quien usa permisos.html). Esa persona SIEMPRE tiene todas las Funciones y todas las categorías, sin depender de lo que diga la hoja (§PF719).
+function _webPermisosEsPanel_(celular) {
+  var autorizado = _webPermisosCelularAutorizado();
+  return !!autorizado && soloDigitos(celular) === autorizado;
+}
+
+// _webPermisosFuncionesDe_(celular, textoHoja): texto de la celda Funciones que vale para ese Celular; el dueño del panel recibe todas las del catálogo (también las doradas), cualquier otro su celda tal cual. [→ Contexto_Base_Web.md §PF719]
+function _webPermisosFuncionesDe_(celular, textoHoja) {
+  if (_webPermisosEsPanel_(celular)) return _webPermisosIdsFunciones().join(', ');
+  return String(textoHoja || '');
+}
+
 // _webPermisosExigirAcceso(token): puerta de webPermisos*; {ok:true, admin} si hay sesión válida, el Celular coincide con PANEL_PERMISOS_CELULAR y sigue existiendo en Administradores; si no, {ok:false, error} sin dar pistas. [→ Contexto_Base_Web.md §37B026]
 function _webPermisosExigirAcceso(token) {
   var msgSesion = 'Sesión inválida o vencida. Vuelve a iniciar sesión.';
@@ -66817,7 +66829,8 @@ function _webPermisosListadoCompleto(celularPropio) {
     var g = porClave[clave];
     if (!g) {
       // Los permisos del grupo son los de su PRIMERA fila (la que lee el login). [→ Contexto_Base_Web.md §37B032]
-      var funcionesFila = _webPermisosParsearLista(fila[AC.FUNCIONES - 1]);
+      var esPanel = !!cel && _webPermisosEsPanel_(cel); // §PF719: permisos siempre completos
+      var funcionesFila = esPanel ? idsFunciones.slice() : _webPermisosParsearLista(fila[AC.FUNCIONES - 1]);
       var funcionesOk = [];
       for (var k = 0; k < idsFunciones.length; k++) {
         if (funcionesFila.indexOf(idsFunciones[k]) !== -1) funcionesOk.push(idsFunciones[k]);
@@ -66828,13 +66841,14 @@ function _webPermisosListadoCompleto(celularPropio) {
         celularFin:  cel ? cel.slice(-3) : '',
         esTu:        !!cel && cel === celularPropio,
         funciones:   funcionesOk,
-        categorias:  _webPermisosParsearLista(fila[AC.CAT_DISP - 1]),
+        categorias:  esPanel ? null : _webPermisosParsearLista(fila[AC.CAT_DISP - 1]), // null = todas; se completa abajo con el catálogo
         clanesAdmin: _webPermisosParsearLista(fila[AC.CLANES_ADMIN - 1]).join(', '),
+        permisosFijos: esPanel,
         cuentas:     [],
         permisosDistintos: false // §PF622: true si otra cuenta del mismo celular tiene Funciones distintas a las de la primera fila
       };
       grupos.push(g);
-    } else if (!g.permisosDistintos) {
+    } else if (!g.permisosDistintos && !g.permisosFijos) {
       var funcionesOtra = _webPermisosParsearLista(fila[AC.FUNCIONES - 1]).filter(function (x) { return idsFunciones.indexOf(x) !== -1; });
       if (funcionesOtra.slice().sort().join('|') !== g.funciones.slice().sort().join('|')) g.permisosDistintos = true;
     }
@@ -66852,6 +66866,11 @@ function _webPermisosListadoCompleto(celularPropio) {
     if (!grupos[n].nombre) grupos[n].nombre = grupos[n].cuentas[0].nombre || grupos[n].id;
   }
 
+  var catalogoCategorias = _webPermisosCategoriasCatalogo(data);
+  for (var q = 0; q < grupos.length; q++) {
+    if (grupos[q].categorias === null) grupos[q].categorias = catalogoCategorias.slice();
+  }
+
   var catalogoFunciones = [];
   for (var c = 0; c < WEB_FUNCIONES_ADMIN.length; c++) {
     catalogoFunciones.push({
@@ -66864,7 +66883,7 @@ function _webPermisosListadoCompleto(celularPropio) {
   return {
     ok: true,
     funciones: catalogoFunciones,
-    categorias: _webPermisosCategoriasCatalogo(data),
+    categorias: catalogoCategorias,
     clanes: _webPermisosClanesCatalogo(),
     admins: grupos
   };
@@ -66943,6 +66962,11 @@ function _webPermisosGuardar(token, datos) {
   var filas = [];
   for (var j = 0; j < data.length; j++) {
     if (j === base || (cel && soloDigitos(data[j][AC.CELULAR - 1]) === cel)) filas.push(j);
+  }
+
+  if (cel && _webPermisosEsPanel_(cel)) { // §PF719: el dueño del panel conserva siempre todas las Funciones y categorías
+    selFunciones.lista  = _webPermisosIdsFunciones();
+    selCategorias.lista = _webPermisosCategoriasCatalogo(data);
   }
 
   var textoFunciones  = selFunciones.lista.length  ? selFunciones.lista.join(', ')  : WEB_PERMISOS_SIN_NADA;
@@ -80063,6 +80087,7 @@ function _leerCategoriasDeExtra() {
 var _catDispCacheTelefono = {};
 function _catDispDeTelefono(telefono) {
   var celularNorm = soloDigitos(telefono);
+  if (_webPermisosEsPanel_(celularNorm)) return []; // §PF719: el dueño del panel de permisos ve todas las categorías (lista vacía = sin restricción)
   if (Object.prototype.hasOwnProperty.call(_catDispCacheTelefono, celularNorm)) {
     return _catDispCacheTelefono[celularNorm];
   }
