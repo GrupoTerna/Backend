@@ -170,7 +170,7 @@ function _updateInactivos(ss, dirData) {
 
 /**
  * _registrarExMiembrosEnInactivos_(lista) [→ Contexto_Base_Web.md §PF712]
- * lista: [{ tag, nombre, clan, clanTag, fame, ataques }], participantes de currentriverrace que no estan en el memberList de ningun clan Terna (los arma updateGuerraSheet).
+ * lista: [{ tag, nombre, clan, clanTag, fame, ataques, comentario? }], participantes de currentriverrace que no estan en el memberList de ningun clan Terna (los arma updateGuerraSheet).
  * Entraron y salieron entre dos actualizaciones del Directorio, asi que ahi nunca existieron. Los que no estan ni en Directorio ni en Inactivos ni en el clan Vetado se agregan al final de la
  * hoja Inactivos (Estado «Inactivo»); _updateInactivos() conserva esas filas porque su Tag no esta en Directorio. Nunca pisa una fila existente. Devuelve cuantos agrego.
  */
@@ -211,8 +211,8 @@ function _registrarExMiembrosEnInactivos_(lista) {
     fila[IC.CLAN_TAG - 1]  = String(it.clanTag || '').trim().toUpperCase();
     fila[IC.ESTADO - 1]    = 'Inactivo';
     fila[IC.ALERTA - 1]    = 'Pendiente'; // sin celular ni Usuario_Wsp, igual que _calcAlerta()
-    fila[IC.COMENTARIO - 1] = 'Registrado el ' + hoy + ' desde currentriverrace: participó en ' + (it.clan || it.clanTag || 'un clan Terna') +
-      ' (' + (Number(it.ataques) || 0) + ' ataques, ' + (Number(it.fame) || 0) + ' fame) y no figuraba en ningún clan Terna ni en el Directorio.';
+    fila[IC.COMENTARIO - 1] = it.comentario ? String(it.comentario) : ('Registrado el ' + hoy + ' desde currentriverrace: participó en ' + (it.clan || it.clanTag || 'un clan Terna') +
+      ' (' + (Number(it.ataques) || 0) + ' ataques, ' + (Number(it.fame) || 0) + ' fame) y no figuraba en ningún clan Terna ni en el Directorio.');
     filas.push(fila);
     tagsNuevos.push('#' + tn);
   }

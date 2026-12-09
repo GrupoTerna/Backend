@@ -229,13 +229,25 @@ function _vjugRevisarTodos_() {
 /**
  * _vjugAplicarVeto_(tagNorm, razon, autor, motivo)
  * Aplica el veto de siempre (mismos pasos 3, 6, 7, 8 y 9 de _webAdminVetar(), 37_Web_API.gs) sin pasar por la sesión web.
- * Solo funciona si el jugador ya está en Directorio o Inactivos; si no, devuelve { ok:false, error } y la vigilancia lo reintenta en la próxima revisión.
+ * Si el jugador no está en Directorio ni en Inactivos, se crea su fila en Inactivos desde la API (§PF712 parte 3) y se veta; solo si eso falla devuelve { ok:false, error } y se reintenta en la próxima revisión.
  */
 function _vjugAplicarVeto_(tagNorm, razon, autor, motivo) {
   if (!esRazonValida(razon)) return { ok: false, error: 'la Razón de veto guardada no es válida' };
   var ubic;
   try { ubic = _webBuscarFilaVetoPorTag(tagNorm); } catch (e) { return { ok: false, error: 'no se pudo leer Directorio/Inactivos' }; }
-  if (!ubic) return { ok: false, error: 'todavía no aparece en Directorio ni en Inactivos; se aplicará solo cuando aparezca' };
+  if (!ubic) {
+    // §PF712 parte 3 (9-dic-2026, pedido de la usuaria): vetar en Sheets bastaba con escribir el Tag y el sistema completaba lo demás; aquí igual. Si el jugador aún no existe en Directorio
+    // ni en Inactivos (entró y salió entre dos actualizaciones), se crea su fila en Inactivos con lo que dice la API y se veta enseguida, sin dejarlo «pendiente».
+    try {
+      var perf = _vjugConsultarPerfil_(tagNorm);
+      if (perf.ok) {
+        _registrarExMiembrosEnInactivos_([{ tag: tagNorm, nombre: perf.nombre, clan: perf.clan, clanTag: perf.clanTag,
+          comentario: 'Registrado el ' + Utilities.formatDate(new Date(), 'America/Lima', 'dd/MM/yyyy') + ' por la vigilancia de jugadores: aún no existía en Directorio ni en Inactivos.' }]);
+        ubic = _webBuscarFilaVetoPorTag(tagNorm);
+      }
+    } catch (e2) { Logger.log('[Vigilados] no se pudo crear la fila para vetar #' + tagNorm + ': ' + e2); }
+  }
+  if (!ubic) return { ok: false, error: 'no se pudo crear su fila en Inactivos para vetarlo; se reintenta en la próxima revisión' };
   var tagConHash = String(ubic.sh.getRange(ubic.row, IC.TAG).getValue() || '').trim();
   ubic.sh.getRange(ubic.row, IC.VETADO).setValue('Sí');
   ubic.sh.getRange(ubic.row, IC.RAZON).setValue(razon);
