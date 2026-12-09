@@ -1754,7 +1754,8 @@ function _procesarFilasGuerraParaControl(data, ctx, aplicarCruceMeta, opciones) 
       if (fame    > map[tag][sIdx][clave].fameAcum) map[tag][sIdx][clave].fameAcum = fame;
     }
     var _medCruzo = false;
-    if (aplicarCruceMeta && !map[tag][sIdx][clave].opcional) {
+    // PF729: se consulta el cruce de CADA fila del domingo (antes se dejaba de consultar al marcar la primera), para saber qué parte del día se jugó en un clan que ya cruzó y cuál en uno que no. Memorizado por clan y periodo. [→ Contexto_Base_Web.md §PF729]
+    if (aplicarCruceMeta && _pIdxPuedeSerDiaOpcional_(pIdx)) {
       var _medTc = Date.now();
       _medCruzo = _clanYaCruzoMetaEnPeriodo(String(data[i][GC.CLAN - 1] || ''), pIdx, tempStr, aplicarCruceMeta === true);
       _medCrMs += Date.now() - _medTc;
@@ -1776,6 +1777,10 @@ function _procesarFilasGuerraParaControl(data, ctx, aplicarCruceMeta, opciones) 
     if (!claveClan) porClan[tag][sIdx].sinClan = true;
     var pcs = porClan[tag][sIdx].claves;
     if (!pcs[claveClan]) pcs[claveClan] = {};
+    if (_medCruzo) { // PF729: este clan ya había cruzado la meta ese domingo
+      if (!porClan[tag][sIdx].cruzo) porClan[tag][sIdx].cruzo = {};
+      porClan[tag][sIdx].cruzo[claveClan + '|' + pIdx] = true;
+    }
     var pce = pcs[claveClan][pIdx];
     if (!pce) {
       pcs[claveClan][pIdx] = { fameUlt: fame, fameMax: fame, barcos: barcos, ataques: ataques, acum: ataquesAcum };
@@ -1831,7 +1836,7 @@ function _sumarEntreClanesSemanaControl_(semMap, info, sIdx) {
   for (var d = 0; d < 4; d++) {
     var pHoy = sIdx * 7 + 3 + d;
     var pAyer = pHoy - 1;
-    var ataq = 0, acumTot = 0, fameTot = 0, punt = 0, barc = 0;
+    var ataq = 0, acumTot = 0, fameTot = 0, punt = 0, barc = 0, ataqOpc = 0, puntOpc = 0; // PF729: ataqOpc y puntOpc = la parte jugada en clanes que ya cruzaron
     for (var k = 0; k < claves.length; k++) {
       var c = claves[k];
       var hoy = info.claves[c][pHoy];
@@ -1840,7 +1845,9 @@ function _sumarEntreClanesSemanaControl_(semMap, info, sIdx) {
         ultFame[c] = hoy.fameMax;
         ultAcum[c] = hoy.acum;
         ataq += hoy.ataques;
-        punt += Math.max(hoy.fameUlt - (ayer ? ayer.fameUlt : 0), 0);
+        var puntClan = Math.max(hoy.fameUlt - (ayer ? ayer.fameUlt : 0), 0);
+        punt += puntClan;
+        if (info.cruzo && info.cruzo[c + '|' + pHoy]) { ataqOpc += hoy.ataques; puntOpc += puntClan; } // PF729
         barc += Math.max(hoy.barcos - (ayer ? ayer.barcos : 0), 0);
       }
       fameTot += ultFame[c];
@@ -1853,8 +1860,26 @@ function _sumarEntreClanesSemanaControl_(semMap, info, sIdx) {
     dd.fameAcum    = fameTot;
     dd.puntaje     = Math.min(punt, 900);
     dd.barcos      = barc;
+    // PF729: en un día opcional, solo lo hecho en un clan que ya cruzó queda fuera de la cuenta; lo hecho en uno que no cruzó (ayuda a otro clan Terna) cuenta. Sin estos campos se usa el día entero.
+    if (dd.opcional) { dd.ataquesOpc = Math.min(ataqOpc, 4); dd.puntajeOpc = Math.min(puntOpc, 900); }
   }
   return true;
+}
+
+/**
+ * _opcAtaquesDia_(dd) y _opcPuntajeDia_(dd) -- §PF729.
+ * Ataques y medallas de un día opcional que NO cuentan para los requisitos. Si el jugador jugó ese domingo en dos clanes, solo es lo hecho en el clan que ya había cruzado la meta (ahí el juego
+ * ya no da medallas); lo hecho ayudando en un clan que aún no cruzaba cuenta. Un día «Justificado» (PF700) o sin el desglose por clan se descuenta entero, como antes.
+ */
+function _opcAtaquesDia_(dd) {
+  if (!dd) return 0;
+  var v = (dd.ataquesOpc !== undefined && dd.justificado !== true) ? dd.ataquesOpc : dd.ataques;
+  return Math.min(4, Number(v) || 0);
+}
+function _opcPuntajeDia_(dd) {
+  if (!dd) return 0;
+  var v = (dd.puntajeOpc !== undefined && dd.justificado !== true) ? dd.puntajeOpc : dd.puntaje;
+  return Number(v) || 0;
 }
 
 /**

@@ -773,7 +773,7 @@ function _getAtaquesYExentosSemanaActualPorTag(ctx, temporadaReal, guerraDataPre
       if (!dData) continue;
       total += Number(dData.ataques) || 0;
       // PF641 (3-dic-2026, pedido de la usuaria): la exoneración es solo de ESE día opcional; lo que se ataque en él no tapa lo que falte en los demás días. [→ Contexto_Base_Web.md §PF641]
-      if (dData.opcional) { exentos += 4; enOpc += Math.min(4, Number(dData.ataques) || 0); }
+      if (dData.opcional) { exentos += 4; enOpc += _opcAtaquesDia_(dData); } // PF729: solo lo hecho en el clan que ya cruzó
     }
     mapa[tag] = { ataques: total, exentos: exentos, ataquesEnOpcionales: enOpc };
   }
@@ -845,8 +845,8 @@ function _getTrofeosYAtaquesSemanalesPorTag(semanas, ctxReal, denominadorFijo, i
         // 19-sep-2026: se suman los ataques REALES. Si el día es opcional por [→ Contexto_Base_Web.md §28B081]
         if (dData.opcional) {
           totalExentos += 4;
-          totalAtqOpc  += Math.min(4, Number(dData.ataques) || 0); // PF641
-          totalFameOpc += Number(dData.puntaje) || 0;              // PF641 (puntaje de la hoja Guerra ya es el del día)
+          totalAtqOpc  += _opcAtaquesDia_(dData); // PF641; PF729: solo lo hecho en el clan que ya cruzó la meta
+          totalFameOpc += _opcPuntajeDia_(dData); // PF641 (puntaje de la hoja Guerra ya es el del día); PF729: idem
         }
         // FIX (12-sep-2026, pedido del usuario -- requisito "Barcos"): mismo [→ Contexto_Base_Web.md §28B082]
         totalBarcos += Number(dData.barcos) || 0;
@@ -1162,7 +1162,7 @@ function _getTrofeosGuerraAcumuladosPorTagParaTemporada(temporadaObjetivo, ctxRe
           var medOpc = 0;
           for (var dOpc2 = 0; dOpc2 < 4; dOpc2++) {
             var ddOpc2 = semData ? semData['dia_' + dOpc2] : null;
-            if (ddOpc2 && ddOpc2.opcional) medOpc += Number(ddOpc2.puntaje) || 0;
+            if (ddOpc2 && ddOpc2.opcional) medOpc += _opcPuntajeDia_(ddOpc2); // PF729
           }
           medallasEnOpcionalesSalida[tag] = medOpc;
         }
