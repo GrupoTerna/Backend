@@ -741,6 +741,7 @@ Las secciones `### PFxxx` están repartidas por el archivo (no van en orden de n
 | `PF719` | **El dueño del panel de permisos siempre tiene todas las Funciones y todas las categorías** (9-dic-2026, Lima) |
 | `PF720` | **PDF de guerra semanal: textos de la leyenda más cortos y los tres grupos en una sola línea** (9-dic-2026, Lima) |
 | `PF721` | **«Jugadores vigilados» con los estilos de la web** (9-dic-2026, Lima) |
+| `PF722` | **PDF de guerra: encabezado en 4 filas** (9-dic-2026, Lima) |
 
 
 ## Equivalencias de nombres de archivo `.gs`
@@ -13277,3 +13278,11 @@ Pedido textual: «verificar cómo se evalúa alguien que no ataca un domingo opc
 2. **Cómo queda.** Estilos `.vig-*` en el `<style>` de `admin.html`, copiados de los de «Faltas y permisos» (`.ju-controles`, §PF706) y de `.ce-check`: campos y selector con fondo `--bg-2`, borde `--line` y foco morado; casillas con `accent-color`; cada jugador en una tarjeta `.vig-card` con el estado en pastilla (`Vigilando` dorada, `Vetado` roja); «Últimos movimientos» en filas con filete (`.vig-ev`). Los botones «Guardar opciones» y «Dejar de vigilar» siguen siendo `.btn-ghost`.
 3. **Ojo al tocar esto.** `accionVigilado()` ya no busca la tarjeta con `closest('.card')`, sino con `closest('.vig-card')`: la tarjeta de cada jugador dejó de ser `.card`, y con `.card` el botón habría encontrado la tarjeta grande `#cardVigilados` y leído las casillas equivocadas.
 4. **Verificación.** 1499 pruebas de `Web`, `eslint`, `html-validate admin.html` y `verificar-changelog.js` en OK. Captura en Chrome con la tarjeta pintada con datos de ejemplo, a 1685 px y a 390 px (navegador emulado, no celular real), sin desborde lateral. No se pudo confirmar el CI de GitHub Actions del commit (la API no respondió con el token).
+
+### PF722 — PDF de guerra: encabezado en 4 filas (9-dic-2026, Lima; pedido de la usuaria con una captura de referencia; `Web`: `assets/js/features/pdf-temporada.js`, `assets/styles.css`, `test/pdf-temporada-dom.test.js`, `sw.js` v405)
+
+1. **Pedido.** Un banner arriba, luego información más fácil de leer y debajo la tabla, sin copiar la referencia. Las filas: «Control de guerra - GRUPO乂TERNA™»; «Temporada 39 (2026 - dic) Semanas 1-5»; los grupos Ataques, Medallas y Barcos; y el texto sobre la celda vacía.
+2. **Cómo queda.** El banner (§PF717) lleva cuatro filas en este orden: `h1` «Control de guerra - <clan>» (solo el nombre si el PDF es de un clan; sin él si son varios); `.pdf-t-temp` «Temporada N (año - mes) · Semanas 1-5 · Activos» (en el diario: «… · Valores diarios · Semana 2 · Activos»); `.pdf-t-leyendas` (§PF718, §PF720, sin cambios); `.pdf-t-nota` con «N jugador(es) · generado el … (hora de Lima)» y la nota de la celda vacía (en el diario, antes, «Días de guerra: J, V, S, D»). Ya no dice «Valores semanales» en el semanal: «Semanas 1-5» lo indica.
+3. **El año y el mes salen de la fecha de hoy en Lima**, no de la temporada: la temporada no trae sus fechas en los datos que recibe el PDF. Si una temporada cruza de mes, el PDF mostrará el mes en que se generó. Si hace falta el mes real de la temporada, hay que pasar la fecha de inicio en `registrarPdfTemporada()` (`guerra.html`).
+4. **Etiquetas de semanas.** `_pdfRangoSemanas()` convierte «Sem 1»… en «Semanas 1-5» (o «Semana 3», o «Semanas 1, 2, 4» si no son seguidas); con etiquetas de otro formato las deja tal cual.
+5. **Verificación.** 1499 pruebas de `Web`, `eslint` y `verificar-changelog.js` en OK. Impreso a PDF en Chrome (A4 horizontal) con datos de ejemplo: las cuatro filas caben en el banner sin recortes. No se probó con la tabla de 45 jugadores ni en varias páginas.
