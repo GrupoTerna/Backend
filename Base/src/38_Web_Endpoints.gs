@@ -3305,6 +3305,8 @@ function _getControlActivosGridPorTemporada(dataDir, temporada, temporadaReal, s
     return sinRegistro;
   }
 
+  var filasClanVd = _filasClanGuerraWeb_(temporada, temporadaReal); // PF729
+
   semanas.forEach(function (semana) {
     var sIdx = semana.sectionIndex;
     var diasSinRegistro = _diasSinRegistroReal(sIdx);
@@ -3360,7 +3362,7 @@ function _getControlActivosGridPorTemporada(dataDir, temporada, temporadaReal, s
       var opcDias = _diasOpcionalesClanSemana_(a.clan, temporada, sIdx, opcMemoSemana);
       // §PF703: `opc` es por jugador = días en que el clan ya cruzó la meta + los días que un administrador justificó (hoja Justificaciones, PF700); `just` = solo los justificados, para el aviso de la celda.
       // Un día justificado vale aunque el jugador no atacara o atacara incompleto (queda opcional solo ese día).
-      var opcFila = opcDias.slice(), justFila = [];
+      var opcFila = _opcClanParaJugador_(opcDias, filasClanVd, tag, sIdx, a.clan, temporada), justFila = [];
       for (var dj = 0; dj < 4; dj++) {
         var djData = (gdSemana && !diasSinRegistro[dj]) ? gdSemana['dia_' + dj] : null;
         if (!djData) continue;
@@ -3450,6 +3452,40 @@ function _diasOpcionalesClanSemana_(clan, temporada, sIdx, memo) {
     res = [];
   }
   memo[k] = res;
+  return res;
+}
+
+// _filasClanGuerraWeb_(temporada, temporadaReal) — §PF729: { TAG: { sIdx: [{ pIdx, clan }] } } con el clan de cada día de guerra; si la lectura falla devuelve {} (queda la marca por clan).
+function _filasClanGuerraWeb_(temporada, temporadaReal) {
+  var res = {};
+  try {
+    _getFilasGuerraTemporadaParaControl_({ temporada: temporada }, temporadaReal).forEach(function (f) {
+      if (String(f[GC.TEMPORADA - 1] || '') !== String(temporada)) return;
+      var tag = String(f[GC.TAG - 1] || '').trim().toUpperCase();
+      var pIdx = Number(f[GC.PERIOD_IDX - 1]);
+      if (!tag || !esDiaGuerraIdx(pIdx)) return;
+      var porSem = res[tag] || (res[tag] = {});
+      var sIdx = Number(f[GC.SEMANA - 1] || 1) - 1;
+      (porSem[sIdx] || (porSem[sIdx] = [])).push({ pIdx: pIdx, clan: String(f[GC.CLAN - 1] || '') });
+    });
+  } catch (e) {
+    Logger.log('[Domingo opcional] No se pudo leer el clan por día (T' + temporada + '): ' + e.message);
+  }
+  return res;
+}
+
+// _opcClanParaJugador_(opcClan, filas, tag, sIdx, clanActual, temporada) — §PF729: copia de los días opcionales del clan, sin el domingo si para ESTE jugador es obligatorio. Sin fila del domingo se evalúa con `clanActual`.
+function _opcClanParaJugador_(opcClan, filas, tag, sIdx, clanActual, temporada) {
+  var res = (opcClan || []).slice();
+  var delJugador = filas[String(tag || '').trim().toUpperCase()];
+  var semana = delJugador && delJugador[sIdx];
+  if (res.indexOf('d') < 0 || !semana) return res;
+  var pDom = sIdx * 7 + 6;
+  var conDomingo = semana.some(function (f) { return f.pIdx === pDom; }) ? semana : semana.concat([{ pIdx: pDom, clan: clanActual }]);
+  var cruzados = _domingoOpcionalJugador_(conDomingo, pDom, function (c) {
+    return !!c && _cruceMetaDesdeGuerraLogs_(c, pDom, temporada) === true;
+  });
+  if (!cruzados) res.splice(res.indexOf('d'), 1);
   return res;
 }
 
@@ -3579,6 +3615,7 @@ function _getControlTemporadaPorClan(ss, ctx, dataDirParam, temporadaReal) {
   var porClan = {};
   // NUEVO 05-oct-2026 (umbral del verde semanal): días opcionales (meta ya cruzada) por clan y semana, vía _diasOpcionalesClanSemana_(), un memo por semana. [→ Contexto_Base_Web.md §38B171]
   var opcMemoPorSemana = {};
+  var filasClanC2 = _filasClanGuerraWeb_(ctx.temporada, temporadaReal); // PF729
 
   for (var i = 0; i < universo.length; i++) {
     var jug = universo[i].fila;
@@ -3629,7 +3666,9 @@ function _getControlTemporadaPorClan(ss, ctx, dataDirParam, temporadaReal) {
       var tsxPunt  = puntajeArr.length ? puntajeArr.reduce(function (a, b) { return a + b; }, 0) : 0;
       var tsxBarco = barcosArr.length  ? barcosArr.reduce(function (a, b) { return a + b; }, 0)  : 0;
 
-      var cruzoSem = _diasOpcionalesClanSemana_(clanNombre, ctx.temporada, sem, opcMemoPorSemana[sem] || (opcMemoPorSemana[sem] = {})).indexOf('d') >= 0;
+      var opcJugSem = _opcClanParaJugador_(_diasOpcionalesClanSemana_(clanNombre, ctx.temporada, sem, opcMemoPorSemana[sem] || (opcMemoPorSemana[sem] = {})),
+        filasClanC2, tagJug, sem, clanNombre, ctx.temporada); // PF729
+      var cruzoSem = opcJugSem.indexOf('d') >= 0;
       semColor[sem] = _semanaParaColorCR_(sem, gd, { temporadaHistorica: !esVigenteC2, sectionIndex: ctx.sectionIndex, periodIndex: ctx.periodIndex, temporada: ctx.temporada },
         _mapaCruceSemana_(sem, cruzoSem), { ata: tsxAta, pun: tsxPunt, bar: tsxBarco }, []);
 
@@ -3638,7 +3677,7 @@ function _getControlTemporadaPorClan(ss, ctx, dataDirParam, temporadaReal) {
       barcosSem.push(tsxBarco);
       if (!opcMemoPorSemana[sem]) opcMemoPorSemana[sem] = {};
       // §PF703: días opcionales de ESTA semana para ESTE jugador = los del clan por cruce de meta + los días justificados por un administrador (o marcados opcionales en el mapa de guerra).
-      var opcLetrasSem = _diasOpcionalesClanSemana_(clanNombre, ctx.temporada, sem, opcMemoPorSemana[sem]).slice();
+      var opcLetrasSem = opcJugSem.slice();
       for (var dOpc = 0; dOpc < 4; dOpc++) {
         var dOpcData = semData ? semData['dia_' + dOpc] : null;
         var letraOpc = ['j', 'v', 's', 'd'][dOpc];
@@ -3790,6 +3829,7 @@ function _getAportesInactivosSemanaActual(ss, ctx) {
   // Acumulado de Fame/Barcos por periodo indexado por Tag+Clan; se resuelve a delta diario en la segunda pasada. [→ Contexto_Base_Web.md §38B187]
   var fameByKeyPeriod   = {}; // 'TAG|Clan' -> { periodIndex: fameAcumulado }
   var barcosByKeyPeriod = {}; // 'TAG|Clan' -> { periodIndex: barcosAcumulado }
+  var filasClanAp = {}; // PF729: TAG -> sIdx -> [{ pIdx, clan }]
 
   for (var g = 0; g < dataGuerra.length; g++) {
     var fila = dataGuerra[g];
@@ -3809,6 +3849,9 @@ function _getAportesInactivosSemanaActual(ss, ctx) {
     var ataquesDia = Number(fila[GC.ATAQUES_HOY - 1]) || 0;
     var fameFila   = Number(fila[GC.FAME   - 1]) || 0;
     var barcosFila = Number(fila[GC.BARCOS - 1]) || 0;
+
+    var porSemAp = filasClanAp[tagFila] || (filasClanAp[tagFila] = {});
+    (porSemAp[semanaFila] || (porSemAp[semanaFila] = [])).push({ pIdx: pIdxFila, clan: clanFila });
 
     if (!grupos[clanFila]) grupos[clanFila] = {};
     if (!grupos[clanFila][tagFila]) {
@@ -3881,7 +3924,7 @@ function _getAportesInactivosSemanaActual(ss, ctx) {
         puntaje: puntaje,
         barcos:  barcos
       };
-      var opcAporte = opcDiasClan.slice(), justAporte = [];
+      var opcAporte = _opcClanParaJugador_(opcDiasClan, filasClanAp, tag, ctx.sectionIndex, clanNombre, ctx.temporada), justAporte = [];
       ['j', 'v', 's', 'd'].forEach(function (letra, dd) {
         if (!_juEsJustificado_(tag, ctx.temporada, basePIdx + dd)) return;
         justAporte.push(letra);
