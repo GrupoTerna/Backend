@@ -1128,7 +1128,9 @@ function _registrarPropuestasCRListaEnHistorial(idAscenso, idDescenso) {
     return { ok: false, error: resultado.error, agregadas: 0, saltadas: 0 };
   }
   if (resultado.propuestas.length === 0) {
-    return { ok: true, agregadas: 0, saltadas: 0 };
+    var sinPropuestas = { ok: true, agregadas: 0, saltadas: 0 };
+    if (resultado.avisos) sinPropuestas.avisos = resultado.avisos; // §PF731: el aviso de jugadores sin ubicar también cuenta cuando no hay propuestas
+    return sinPropuestas;
   }
 
   var ss = _getSs();
@@ -1148,17 +1150,25 @@ function _registrarPropuestasCRListaEnHistorial(idAscenso, idDescenso) {
   // sola vez antes del loop (no una vez por propuesta).
   var lastRow = sh.getLastRow();
   var existentes = (lastRow >= 2) ? sh.getRange(2, 1, lastRow - 1, ASCENSOS_TOTAL_COLS).getValues() : [];
-  function yaExistePendiente(tag, tipo, rango2) {
+  // §PF731 (10-dic-2026): la deduplicación mira también la corrida (columna Par_CR, ASC.PAR_ID). Una propuesta «Planificado» igual (Tag, tipo y rango) de OTRA corrida, o de una fila vieja sin Par_CR, sigue sin duplicarse
+  // (dos cambios iguales pendientes de la misma persona podrían aplicarse dos veces), pero ya no se cuenta como «ya existente» sin más: se devuelve aparte (`saltadasOtraCorrida`, `avisos`) para que el admin revise la vieja.
+  var idParActual = String(idAscenso || '').trim();
+  // Devuelve null si no hay una propuesta Planificado igual; si la hay, { mismaCorrida: bool, parId: 'A_…' | '' }.
+  function buscarPendiente(tag, tipo, rango2) {
+    var hallada = null;
     for (var i = 0; i < existentes.length; i++) {
       var f = existentes[i];
       if (String(f[ASC.TAG - 1] || '').trim() !== tag) continue;
       if (String(f[ASC.TIPO - 1] || '').trim() !== tipo) continue;
       if (String(f[ASC.RANGO_2 - 1] || '').trim() !== rango2) continue;
       if (String(f[ASC.ESTADO_PROPUESTA - 1] || '').trim() !== 'Planificado') continue;
-      return true;
+      var parIdFila = String(f[ASC.PAR_ID - 1] || '').trim();
+      if (parIdFila === idParActual) return { mismaCorrida: true, parId: parIdFila }; // la de esta corrida manda sobre cualquier otra
+      if (!hallada) hallada = { mismaCorrida: false, parId: parIdFila };
     }
-    return false;
+    return hallada;
   }
+  var saltadasOtraCorrida = []; // { tag, tipo, parId } de las saltadas por una Planificado de otra corrida o sin Par_CR
 
   var MAPA_TIPO_RANGO2 = {
     'Ascenso_miembro':       { tipo: 'Ascenso',        rango2: 'Veterano' },
@@ -1188,8 +1198,10 @@ function _registrarPropuestasCRListaEnHistorial(idAscenso, idDescenso) {
       return;
     }
 
-    if (yaExistePendiente(p.tag, mapeo.tipo, mapeo.rango2)) {
+    var pendiente = buscarPendiente(p.tag, mapeo.tipo, mapeo.rango2);
+    if (pendiente) {
       saltadas++;
+      if (!pendiente.mismaCorrida) saltadasOtraCorrida.push({ tag: p.tag, tipo: mapeo.tipo, parId: pendiente.parId }); // §PF731
       return;
     }
 
@@ -1227,9 +1239,20 @@ function _registrarPropuestasCRListaEnHistorial(idAscenso, idDescenso) {
   }
 
   Logger.log('[CR_Lista->Historial] ' + nuevosRegistros.length + ' propuesta(s) nueva(s) agregada(s) como Planificado, ' +
-    saltadas + ' ya existente(s) sin duplicar.');
+    saltadas + ' ya existente(s) sin duplicar' + (saltadasOtraCorrida.length ? ' (' + saltadasOtraCorrida.length + ' de otra corrida o sin Par_CR)' : '') + '.');
 
-  return { ok: true, agregadas: nuevosRegistros.length, saltadas: saltadas, agregadasPorTipo: agregadasPorTipo };
+  var salida = { ok: true, agregadas: nuevosRegistros.length, saltadas: saltadas, agregadasPorTipo: agregadasPorTipo };
+  // §PF731 (campos aditivos): lo que ya traía el cálculo (`avisos`) y las propuestas que no se agregaron porque ya había una igual pendiente de otra corrida.
+  var avisosSalida = (resultado.avisos || []).slice();
+  if (saltadasOtraCorrida.length) {
+    salida.saltadasOtraCorrida = saltadasOtraCorrida.length;
+    var ejemplos = saltadasOtraCorrida.slice(0, 10).map(function (x) { return x.tag + ' (' + x.tipo + ', ' + (x.parId || 'sin Par_CR') + ')'; }).join(', ');
+    avisosSalida.push(saltadasOtraCorrida.length + ' propuesta(s) no se agregaron porque ya había una igual en «Planificado» de otra corrida (o sin Par_CR): ' + ejemplos + (saltadasOtraCorrida.length > 10 ? ', …' : '') +
+      '. Revisa esas filas de Historial_A/D: pueden estar evaluadas con requisitos de la corrida anterior.');
+    Logger.log('[CR_Lista->Historial] AVISO: ' + avisosSalida[avisosSalida.length - 1]);
+  }
+  if (avisosSalida.length) salida.avisos = avisosSalida;
+  return salida;
 }
 
 /**
