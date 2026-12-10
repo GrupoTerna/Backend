@@ -36,7 +36,7 @@ AVISO PARA CUALQUIER IA O PERSONA QUE EDITE ESTE PROYECTO:
    y es más difícil de manejar en archivos largos.
 */
 
-/* CÓDIGO CONSOLIDADO GENERADO EL 09/12/2026 18:49:51 */
+/* CÓDIGO CONSOLIDADO GENERADO EL 09/12/2026 20:43:20 */
 
 
 
@@ -48260,7 +48260,22 @@ function _maxBarcosHojas_(filaAsc) {
   return filaAsc.barcos && filaAsc.barcos.activo ? Number(filaAsc.barcos.qty) || 0 : null;
 }
 
-
+/**
+ * _domingoOpcionalJugador_(filas, pDom, cruzo) -- §PF729: la misma regla de _procesarFilasGuerraParaControl() para las rutas que no arman ese mapa.
+ * `filas`: [{ pIdx, clan }] de UN jugador en una semana; `pDom`: periodIndex del domingo; `cruzo(clan)`: true si ese clan ya había cruzado la meta ese domingo.
+ * El domingo es opcional si jugó ese día en un clan que ya cruzó y los clanes de su último día con filas antes del domingo también cruzaron (sin filas antes, basta lo primero).
+ * Devuelve null si es obligatorio, o { clan: true } con los clanes del domingo que ya habían cruzado (solo lo hecho en ellos se descuenta).
+ */
+function _domingoOpcionalJugador_(filas, pDom, cruzo) {
+  var cruzados = null, pRef = -1;
+  (filas || []).forEach(function (f) {
+    if (f.pIdx === pDom && cruzo(f.clan)) (cruzados = cruzados || {})[f.clan] = true; // clan-por-nombre-ok: solo agrupa las filas del domingo; el cruce lo decide cruzo()
+    if (f.pIdx >= pDom - 3 && f.pIdx < pDom && f.pIdx > pRef) pRef = f.pIdx;
+  });
+  if (!cruzados) return null;
+  var todos = (filas || []).every(function (f) { return f.pIdx !== pRef || cruzo(f.clan); });
+  return todos ? cruzados : null;
+}
 
 
 // --- ARCHIVO: 23_Control2_GuerraSemanal.gs ---
@@ -59261,14 +59276,24 @@ function _desglosePorClanCR_(semanas, ctxReal, clanActualPorTag) {
             var barcos = 0;
             for (var d = 0; d < 4; d++) { if (semData['dia_' + d]) barcos += Number(semData['dia_' + d].barcos) || 0; }
             var exentos = 0, atqOpc = 0;
+            var filasOpc = []; // PF729: días con fila del jugador esa semana, en todos sus clanes
+            for (var ct in porClan[tag]) {
+              for (var df = 0; df < 4; df++) {
+                var diaF = porClan[tag][ct] && porClan[tag][ct][sIdx] && porClan[tag][ct][sIdx]['dia_' + df];
+                if (diaF && !diaF.sinFila) filasOpc.push({ pIdx: sIdx * 7 + 3 + df, clan: ct });
+              }
+            }
             for (var dx = 0; dx < 4; dx++) {
               var diaX = semData['dia_' + dx];
               if (!diaX) continue;
               var opc = diaX.justificado === true; // PF700
               if (!opc && dx === 3) {
-                var kc = clanTag + '|' + sIdx;
-                if (!cruzo.hasOwnProperty(kc)) cruzo[kc] = _clanYaCruzoMetaEnPeriodo(clanTag, sIdx * 7 + 6, temp, esVigente);
-                opc = cruzo[kc];
+                var cruzados = _domingoOpcionalJugador_(filasOpc, sIdx * 7 + 6, function (c) { // PF729
+                  var kc = c + '|' + sIdx;
+                  if (!cruzo.hasOwnProperty(kc)) cruzo[kc] = _clanYaCruzoMetaEnPeriodo(c, sIdx * 7 + 6, temp, esVigente);
+                  return cruzo[kc];
+                });
+                opc = !!(cruzados && cruzados[clanTag]);
               }
               if (opc) { exentos += 4; atqOpc += Math.min(4, Number(diaX.ataques) || 0); }
             }
@@ -69360,9 +69385,13 @@ function _webPerfilJugador(tagBuscado, opciones) {
   // PF641 (3-dic-2026, pedido de la usuaria): la exoneración es solo de ese domingo opcional; lo que el jugador haga en él no cubre lo que falte de jueves a sábado. Se copia guerraSemanaDiasVals porque aquí todavía trae Fame y barcos acumulados (más abajo se convierte a diario en el original).
   var guerraDiasCopiaOpc = JSON.parse(JSON.stringify(guerraSemanaDiasVals));
   _diarioDesdeAcumuladoGuerra_(guerraDiasCopiaOpc);
+  // PF729: el domingo es opcional solo si el clan del jugador (el de su último día antes del domingo) ya había cruzado.
+  var filasSemOpc = Object.keys(diasGuerraSemana).map(function (k) { return diasGuerraSemana[k]; });
   for (var offDiaGuerra in diasGuerraSemana) {
     var diaGuerraSem = diasGuerraSemana[offDiaGuerra];
-    if (_clanYaCruzoMetaEnPeriodo(diaGuerraSem.clan, diaGuerraSem.pIdx, String(ctx.temporada), true)) {
+    if (_pIdxPuedeSerDiaOpcional_(diaGuerraSem.pIdx) && _domingoOpcionalJugador_(filasSemOpc, diaGuerraSem.pIdx, function (c) {
+      return _clanYaCruzoMetaEnPeriodo(c, diaGuerraSem.pIdx, String(ctx.temporada), true);
+    })) {
       ataquesExentos += 4;
       var vDiaOpc = guerraDiasCopiaOpc[offDiaGuerra];
       if (vDiaOpc) {
@@ -70612,6 +70641,13 @@ function _webHistorialGuerraComparador(tag1, tag2, opciones) {
   }
   var limiteClave = _inicioBloqueHistorialGuerra_(finBloque, tz);
 
+  // PF729: filas { pIdx, clan } de la misma temporada y semana que `r`, para la regla del domingo opcional.
+  function _filasSemanaHistorial_(porFecha, r) {
+    return Object.keys(porFecha).map(function (k) { return porFecha[k]; }).filter(function (x) {
+      return String(x.temporada) === String(r.temporada) && x.pIdx <= r.pIdx && x.pIdx >= r.pIdx - 3;
+    });
+  }
+
   function _aArregloOrdenado(tagNorm) {
     if (!tagNorm || !porTag[tagNorm]) return [];
     return Object.keys(porTag[tagNorm])
@@ -70634,7 +70670,9 @@ function _webHistorialGuerraComparador(tag1, tag2, opciones) {
           // PF599 (30-nov-2026): solo el domingo puede ser opcional; viernes y sábado nunca (la meta no se cruza antes de cerrar el sábado). [→ Contexto_Base_Web.md §PF599]
           if (r.clan && isFinite(r.pIdx) && _pIdxPuedeSerDiaOpcional_(r.pIdx) &&
               !_esPeriodoDeColiseo_(r.temporada, r.pIdx) &&
-              _cruceMetaDesdeGuerraLogs_(r.clan, r.pIdx, r.temporada) === true) o.opcional = true;
+              _domingoOpcionalJugador_(_filasSemanaHistorial_(porTag[tagNorm], r), r.pIdx, function (c) {
+                return !!c && _cruceMetaDesdeGuerraLogs_(c, r.pIdx, r.temporada) === true;
+              })) o.opcional = true; // PF729
         } catch (eOpc) { /* sin marca: lado conservador */ }
         if (isFinite(r.pIdx) && _juEsJustificado_(tagNorm, r.temporada, r.pIdx)) o.opcional = true; // PF700
         return o;
@@ -77950,11 +77988,20 @@ function _noticiasGuerra_(semana) {
     return (opcPorClan[clan] = r);
   }
 
+  var filasPorTag = {};
+  Object.keys(jug).forEach(function (k) {
+    var jj = jug[k];
+    for (var d = 0; d < 4; d++) if (jj.presente[d]) (filasPorTag[jj.tag] = filasPorTag[jj.tag] || []).push({ pIdx: baseP + d, clan: jj.clan });
+  });
   var clanes = {};
   var todos = [];
   Object.keys(jug).forEach(function (k) {
     var j = jug[k];
     var opc = opcionales(j.clan);
+    // PF729: el domingo es opcional para el jugador solo si su clan (el de su último día antes del domingo) ya había cruzado.
+    if (opc[3] && !_domingoOpcionalJugador_(filasPorTag[j.tag], baseP + 3, function (c) { return opcionales(c)[3]; })) {
+      opc = [opc[0], opc[1], opc[2], false];
+    }
     // Fame acumulada: null hasta el primer día con fila; después, si un día no tiene fila, se arrastra la anterior.
     var acum = [], ult = null;
     for (var d = 0; d < 4; d++) { if (j.fame[d] !== null) ult = Math.max(ult === null ? 0 : ult, j.fame[d]); acum.push(ult); }
