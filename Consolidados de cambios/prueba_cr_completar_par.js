@@ -29,7 +29,7 @@ function fila(tipo, o) {   // o: { min: [mie, vet, col], atq: [mie, vet, col], b
 const asc = (o) => fila('Ascenso', o), desc = (o) => fila('Descenso', o);
 
 // 1) Falta el Descenso, sin corrida anterior: se copia lo del Ascenso (que cumple las reglas por ser igual) y pasa la validación.
-let A = asc({ min: [0, 2800, 3000], atq: [0, 16, 16], barcos: 4, miembro: true, wsp: false });
+let A = asc({ min: [1500, 2800, 3000], atq: [0, 16, 16], barcos: 4, miembro: true, wsp: false });
 let r = sandbox._completarMitadFaltanteDePar_({ ascenso: A, descenso: null });
 assert.strictEqual(r.derivada, 'Descenso');
 assert.strictEqual(ok(A, r.descenso).ok, true);
@@ -37,7 +37,7 @@ assert.strictEqual(r.descenso.barcos.qty, 4); assert.strictEqual(r.descenso.miem
 assert.strictEqual(sandbox._clavesSemanasCR_(r.descenso.semanas), 'T5_S1,T5_S2', 'mismas semanas');
 
 // 2) Falta el Descenso, con una corrida anterior cuyo Descenso era más flojo (2000, 12, barcos 6): se usa lo del mes anterior donde cabe (mínimos ≤ Ascenso; barcos ≥ el de Ascenso).
-anterior = { ascenso: asc({ min: [0, 2800, 3000], atq: [0, 16, 16], barcos: 4 }), descenso: desc({ min: [0, 2000, 2500], atq: [0, 12, 12], barcos: 6 }) };
+anterior = { ascenso: asc({ min: [1500, 2800, 3000], atq: [0, 16, 16], barcos: 4 }), descenso: desc({ min: [1500, 2000, 2500], atq: [0, 12, 12], barcos: 6 }) };
 r = sandbox._completarMitadFaltanteDePar_({ ascenso: A, descenso: null });
 assert.strictEqual(r.descenso.porClan[0].minCR.veterano.qty, 2000);
 assert.strictEqual(r.descenso.porClan[0].ataques.veterano.qty, 12);
@@ -46,7 +46,7 @@ assert.strictEqual(r.descenso.barcos.qty, 6);
 assert.strictEqual(ok(A, r.descenso).ok, true);
 
 // 3) Falta el Ascenso: con el Descenso de 2000 / 12 / barcos 6 y un Ascenso anterior de 2800 / 16 / barcos 4, sale ese Ascenso (≥ en medallas y ataques, ≤ en barcos).
-const D = desc({ min: [0, 2000, 2500], atq: [0, 12, 12], barcos: 6, miembro: true, wsp: true });
+const D = desc({ min: [1500, 2000, 2500], atq: [0, 12, 12], barcos: 6, miembro: true, wsp: true });
 r = sandbox._completarMitadFaltanteDePar_({ ascenso: null, descenso: D });
 assert.strictEqual(r.derivada, 'Ascenso');
 assert.strictEqual(r.ascenso.porClan[0].minCR.veterano.qty, 2800);
@@ -54,8 +54,8 @@ assert.strictEqual(r.ascenso.barcos.qty, 4);
 assert.strictEqual(ok(r.ascenso, D).ok, true);
 
 // 4) El valor del mes anterior que no cabe se reemplaza por el de la mitad que hay. Descenso que hay con 3500 medallas y un Ascenso anterior de 2800 (menor): sale 3500. Barcos: Descenso que hay con 2 y Ascenso anterior de 4 (mayor): sale 2.
-anterior = { ascenso: asc({ min: [0, 2800, 3000], atq: [0, 16, 16], barcos: 4 }), descenso: desc({ min: [0, 2000, 2500], atq: [0, 12, 12], barcos: 6 }) };
-const D2 = desc({ min: [0, 3500, 3500], atq: [0, 12, 12], barcos: 2 });
+anterior = { ascenso: asc({ min: [1500, 2800, 3000], atq: [0, 16, 16], barcos: 4 }), descenso: desc({ min: [1500, 2000, 2500], atq: [0, 12, 12], barcos: 6 }) };
+const D2 = desc({ min: [1500, 3500, 3500], atq: [0, 12, 12], barcos: 2 });
 r = sandbox._completarMitadFaltanteDePar_({ ascenso: null, descenso: D2 });
 assert.strictEqual(r.ascenso.porClan[0].minCR.veterano.qty, 3500);
 assert.strictEqual(r.ascenso.barcos.qty, 2);
@@ -63,7 +63,8 @@ assert.strictEqual(ok(r.ascenso, D2).ok, true);
 
 // 5) Requisitos apagados en la mitad que hay quedan apagados en la que se genera (siempre se evalúan los dos): sin barcos, sin medallas de Miembro.
 anterior = { ascenso: asc({ min: [500, 2800, 3000], atq: [4, 16, 16], barcos: 4, miembro: true, wsp: true }), descenso: desc({ min: [300, 2000, 2500], atq: [3, 12, 12], barcos: 6, miembro: true, wsp: true }) };
-A = asc({ min: [0, 2800, 3000], atq: [0, 16, 16], barcos: null, miembro: false, wsp: false });
+// §PF731 8c: el Miembro sin medallas lleva Ataques activo (Min_CR y Ataques apagados a la vez ya no se aceptan).
+A = asc({ min: [0, 2800, 3000], atq: [4, 16, 16], barcos: null, miembro: false, wsp: false });
 r = sandbox._completarMitadFaltanteDePar_({ ascenso: A, descenso: null });
 assert.strictEqual(r.descenso.barcos.activo, false);
 assert.strictEqual(r.descenso.porClan[0].minCR.miembro.activo, false);
@@ -80,7 +81,10 @@ let sem = 12345; const azar = () => (sem = (sem * 1103515245 + 12345) & 0x7fffff
 const pick = (n) => Math.floor(azar() * (n + 1));
 function azarOpc() {
   const act = azar() < 0.7;
-  return { min: [0, 1, 2].map(() => (act && azar() < 0.8) ? 100 * (1 + pick(40)) : 0), atq: [0, 1, 2].map(() => (act && azar() < 0.8) ? 1 + pick(16) : 0), barcos: azar() < 0.6 ? pick(8) : null, miembro: azar() < 0.5, wsp: azar() < 0.5 };
+  const min = [1500, 1, 2].map(() => (act && azar() < 0.8) ? 100 * (1 + pick(40)) : 0), atq = [0, 1, 2].map(() => (act && azar() < 0.8) ? 1 + pick(16) : 0);
+  // §PF731 8c: ningún rol queda con Min_CR y Ataques apagados a la vez (la validación lo rechaza); si salió así, se activa Ataques.
+  for (let i = 0; i < 3; i++) if (min[i] === 0 && atq[i] === 0) atq[i] = 1 + pick(16);
+  return { min, atq, barcos: azar() < 0.6 ? pick(8) : null, miembro: azar() < 0.5, wsp: azar() < 0.5 };
 }
 for (let k = 0; k < 5000; k++) {
   anterior = azar() < 0.2 ? null : { ascenso: asc(azarOpc()), descenso: desc(azarOpc()) };

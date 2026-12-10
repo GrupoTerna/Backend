@@ -3914,6 +3914,13 @@ function _validarCoherenciaCRLista(filaAscenso, filaDescenso) {
           ') es MENOR que el de Descenso (' + atqDesc.qty + ') -- Ascenso debe ser \u2265 Descenso.'
         );
       }
+      // §PF731 punto 8c (10-dic-2026, decisión de la usuaria: «que se rechace»): un clan y rango con Min_CR y Ataques apagados en las dos filas no se puede guardar. Sin esos dos criterios todos los
+      // de ese clan y rango cumplirían el Ascenso y nadie podría descender (Barcos, Miembro activo y WhatsApp solo filtran).
+      if (!minAsc.activo && !atqAsc.activo && !minDesc.activo && !atqDesc.activo) {
+        errores.push(
+          bloqueAsc.clan + ' / ' + ETIQUETAS_ROL[rol] + ': Min_CR y Ataques están apagados en Ascenso y en Descenso -- activa al menos uno de los dos; sin ellos todos cumplirían el Ascenso y nadie podría descender.'
+        );
+      }
     });
   });
 

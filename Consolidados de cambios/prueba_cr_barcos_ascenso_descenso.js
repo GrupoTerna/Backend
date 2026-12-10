@@ -15,10 +15,10 @@ vm.createContext(sandbox);
 
 const SEM = [{ temporada: 5, semana: 2 }];
 const rol = (q) => ({ activo: q > 0, qty: q });
-function fila(barcos, minVet, atqVet) {   // un clan; solo el Veterano tiene mínimos (el ejemplo de la usuaria)
+function fila(barcos, minVet, atqVet) {   // un clan; los tres roles llevan los mismos mínimos (desde §PF731 8c no puede haber un rol con Min_CR y Ataques apagados)
   return {
     semanas: SEM, barcos: barcos === null ? { activo: false, qty: null } : { activo: true, qty: barcos },
-    porClan: [{ clan: 'C1', minCR: { miembro: rol(0), veterano: rol(minVet), colider: rol(0) }, ataques: { miembro: rol(0), veterano: rol(atqVet), colider: rol(0) } }]
+    porClan: [{ clan: 'C1', minCR: { miembro: rol(minVet), veterano: rol(minVet), colider: rol(minVet) }, ataques: { miembro: rol(atqVet), veterano: rol(atqVet), colider: rol(atqVet) } }]
   };
 }
 const asc = (b) => fila(b, 2800, 16), desc = (b) => fila(b, 2000, 12);
@@ -84,8 +84,20 @@ assert.strictEqual(ok(fila(4, 2800, 10), desc(4)).ok, false, 'ataques de Ascenso
   A2.porClan[0][campo][r] = rol(r === 'veterano' ? (campo === 'minCR' ? 2800 : 16) : 9); D2.porClan[0][campo][r] = rol(0);
   assert.strictEqual(ok(A2, D2).ok, false, campo + ' / ' + r + ': activo en Ascenso y apagado en Descenso debe rechazarse');
 }));
-// Los dos apagados en un rol que no se usa (Miembro y Colíder sin mínimos en las dos filas) sigue siendo válido.
-assert.strictEqual(ok(asc(4), desc(4)).ok, true);
-// Sin los campos (filas viejas o simuladas) se toman como apagados en las dos: no rompe.
+// 8) §PF731 8c (decisión de la usuaria, 10-dic-2026: «que se rechace»): un clan y rango con Min_CR y Ataques apagados en las dos filas se rechaza.
+['miembro', 'veterano', 'colider'].forEach(r => {
+  const A = asc(4), D = desc(4);
+  [A, D].forEach(f => { f.porClan[0].minCR[r] = rol(0); f.porClan[0].ataques[r] = rol(0); });
+  const res = ok(A, D);
+  assert.strictEqual(res.ok, false, r + ': Min_CR y Ataques apagados en las dos filas debe rechazarse');
+  assert.ok(res.errores.some(e => /Min_CR y Ataques están apagados/.test(e)), r + ': el error debe decirlo');
+  // Con solo uno de los dos apagado en las dos filas (Min_CR sin Ataques, o al revés) sigue siendo válido.
+  const A1 = asc(4), D1 = desc(4);
+  [A1, D1].forEach(f => { f.porClan[0].minCR[r] = rol(0); });
+  assert.strictEqual(ok(A1, D1).ok, true, r + ': solo Min_CR apagado en las dos filas es válido');
+  const A2 = asc(4), D2 = desc(4);
+  [A2, D2].forEach(f => { f.porClan[0].ataques[r] = rol(0); });
+  assert.strictEqual(ok(A2, D2).ok, true, r + ': solo Ataques apagado en las dos filas es válido');
+});
 assert.strictEqual(ok(asc(4), desc(4)).ok, true);
 console.log('OK: reglas de CR_Lista (barcos Ascenso ≤ Descenso; Miembro activo y WhatsApp iguales) y ejemplo de la usuaria');
