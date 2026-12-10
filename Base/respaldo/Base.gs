@@ -36,7 +36,7 @@ AVISO PARA CUALQUIER IA O PERSONA QUE EDITE ESTE PROYECTO:
    y es más difícil de manejar en archivos largos.
 */
 
-/* CÓDIGO CONSOLIDADO GENERADO EL 09/12/2026 20:43:20 */
+/* CÓDIGO CONSOLIDADO GENERADO EL 09/12/2026 21:51:13 */
 
 
 
@@ -46060,8 +46060,10 @@ function _semanaCR_(semData, cruzoSemana) {
     var dia = semData ? semData['dia_' + d] : null;
     // Opcional: el domingo de un clan que ya cruzó la meta o un día «Justificado» (PF700).
     if (!dia || !((d === 3 && cruzoSemana) || dia.justificado)) continue;
-    res.ataquesOpc += Math.min(4, Number(dia.ataques) || 0);
-    res.fameOpc += Number(dia.puntaje) || 0;
+    // §PF696: un domingo «Justificado» sigue la regla del domingo opcional: solo se descuenta lo hecho en un clan que ya había cruzado la meta.
+    var soloCruzado = d === 3 && dia.justificado && !cruzoSemana;
+    res.ataquesOpc += Math.min(4, Number(soloCruzado ? dia.ataquesOpc : dia.ataques) || 0);
+    res.fameOpc += Number(soloCruzado ? dia.puntajeOpc : dia.puntaje) || 0;
     res.exentos += 4;
   }
   return res;
@@ -47775,7 +47777,7 @@ function _procesarFilasGuerraParaControl(data, ctx, aplicarCruceMeta, opciones) 
 
   if (aplicarCruceMeta) Logger.log('[TorneosMed] procesar: ' + data.length + ' fila(s), ' + _medFilasOk + ' de día de guerra; bucle 1 = ' + _medBucle1 + 'ms (cruce de meta: ' + _medCrN + ' llamada(s), ' + _medCrMs + 'ms); bucle 2 = ' + (Date.now() - _medP0 - _medBucle1) + 'ms');
   // PF700: cada día «Justificado» en la hoja Justificaciones queda opcional, solo ese día.
-  return _juAplicarJustificados_(map, ctx.temporada, opciones && opciones.clanTag);
+  return _juAplicarJustificados_(map, ctx.temporada, opciones && opciones.clanTag, !!aplicarCruceMeta);
 }
 
 /**
@@ -47827,12 +47829,12 @@ function _sumarEntreClanesSemanaControl_(semMap, info, sIdx) {
  */
 function _opcAtaquesDia_(dd) {
   if (!dd) return 0;
-  var v = (dd.ataquesOpc !== undefined && dd.justificado !== true) ? dd.ataquesOpc : dd.ataques;
+  var v = (dd.ataquesOpc !== undefined && (dd.justificado !== true || dd.justificadoCuenta === true)) ? dd.ataquesOpc : dd.ataques;
   return Math.min(4, Number(v) || 0);
 }
 function _opcPuntajeDia_(dd) {
   if (!dd) return 0;
-  var v = (dd.puntajeOpc !== undefined && dd.justificado !== true) ? dd.puntajeOpc : dd.puntaje;
+  var v = (dd.puntajeOpc !== undefined && (dd.justificado !== true || dd.justificadoCuenta === true)) ? dd.puntajeOpc : dd.puntaje;
   return Number(v) || 0;
 }
 
@@ -55565,12 +55567,13 @@ function _calcularPropuestasCambioRango(idAscenso, idDescenso) {
   // CAMBIO (29-sep-2026, pedido de la usuaria, opcion B): la corrida se evalua con TODAS sus [→ Contexto_Base_Web.md §26B065]
   var pendientesAsc  = _semanasPendientesCR(filaAscenso.semanas, ctxReal);
   var pendientesDesc = _semanasPendientesCR(filaDescenso.semanas, ctxReal);
-  // §PF696 (indicación de la usuaria, 7-dic-2026): excepción del domingo de coliseo, la misma de la columna «Ascenso» de Control y Control_2 (_ascensoPuedeAdelantarse_()). Si lo único que falta
-  // terminar de la corrida de Ascenso es la semana de coliseo en curso y hoy es su domingo, se evalúa el Ascenso de quien ya hizo sus 4 ataques de ese domingo (ya no puede cambiar su resultado).
-  // Ese día el Descenso NO se calcula: quien aún no atacó puede cambiar su resultado.
-  var adelantoAsc = pendientesAsc.length > 0 && _ascensoPuedeAdelantarse_(pendientesAsc, ctxReal);
-  var omitirDescenso = adelantoAsc && pendientesDesc.length > 0;
-  if ((pendientesAsc.length && !adelantoAsc) || (pendientesDesc.length && !adelantoAsc)) {
+  // §PF696, punto 5 (la usuaria): excepción del domingo de coliseo. Si lo único que falta terminar es la semana de coliseo en curso y hoy es su domingo, la corrida se calcula entera (ascender, descender o
+  // mantener) pero SOLO para quien ya hizo sus 4 ataques de ese domingo (ya no puede cambiar su resultado). Los demás no se evalúan hasta el cierre.
+  var hayPendientes = pendientesAsc.length > 0 || pendientesDesc.length > 0;
+  var adelanto = hayPendientes &&
+    (!pendientesAsc.length  || _ascensoPuedeAdelantarse_(pendientesAsc, ctxReal)) &&
+    (!pendientesDesc.length || _ascensoPuedeAdelantarse_(pendientesDesc, ctxReal));
+  if (hayPendientes && !adelanto) {
     return {
       ok: false,
       error: 'Esta corrida evalúa semanas que todavía no terminan: ' +
@@ -55611,8 +55614,8 @@ function _calcularPropuestasCambioRango(idAscenso, idDescenso) {
   // §PF696 (8-dic-2026, indicación de la usuaria): a quien ya tuvo un cambio de rango en esta corrida (ascenso o descenso) no se le propone otro, y se lista aparte.
   var cambiosCR = _leerCambiosDeCorridaCR_(filaAscenso.idFila || idAscenso);
   var cambiosEnCorrida = [];
-  // §PF696: con el adelanto del domingo de coliseo, solo entra al Ascenso quien ya hizo sus 4 ataques de ese domingo (mismo dato que usa _getAscensoPorTag_()).
-  var guerraHoyCR = adelantoAsc ? _getDatosGuerraParaControl(ctxReal, ctxReal.temporada) : null;
+  // §PF696, punto 5: con el adelanto del domingo de coliseo, solo se evalúa a quien ya hizo sus 4 ataques de ese domingo (mismo dato que usa _getAscensoPorTag_()).
+  var guerraHoyCR = adelanto ? _getDatosGuerraParaControl(ctxReal, ctxReal.temporada) : null;
   function yaHizoLos4DelDomingoCR(tag) {
     var semHoy = (guerraHoyCR && guerraHoyCR[tag]) ? guerraHoyCR[tag][ctxReal.sectionIndex] : null;
     return _domingoYaResueltoCR_(semHoy);
@@ -55645,6 +55648,60 @@ function _calcularPropuestasCambioRango(idAscenso, idDescenso) {
     });
   }
   var propuestas = [];
+  // §PF696, punto 5: quien tiene el domingo «Justificado» se evalúa ya, pero con los ataques que le quedan todavía puede cambiar su resultado; se avisa con las mismas reglas.
+  // Se prueba cada estado de día válido de §PF438 (_cgwVectoresDia_: 4 ataques y 900 medallas como máximo, un duelo de 2 o 3 mazos, barcos de 125 o 75) que contenga lo ya hecho, incluidos los que no usan todos los ataques que quedan.
+  var puedenCambiar = [];
+  function avisarSiPuedeCambiarCR(fila, tag, rolKey, bloqueAsc, bloqueDesc) {
+    var sem = (guerraHoyCR[tag] || {})[ctxReal.sectionIndex] || {};
+    var dom = sem.dia_3;
+    if (!dom || dom.justificado !== true || !sem.dia_0 || sem.dia_0.sinFila) return; // sin jueves, la semana no cuenta
+    var hechos = Number(dom.ataques) || 0;
+    var quedan = 4 - hechos;
+    if (quedan <= 0) return;
+    var medHoy = Number(dom.puntaje) || 0, barHoy = Number(dom.barcos) || 0;
+    var vecs = _cgwVectoresDia_(), letras = ['a', 'b', 'c', 'd', 'e', 'f'];
+    var actuales = vecs.filter(function (v) { return v.h === hechos && v.k === medHoy && v.j === barHoy; });
+    var vistosX = {}, extras = [];
+    vecs.forEach(function (v) {
+      if (v.h <= hechos || v.k < medHoy || v.j < barHoy || v.j - barHoy > v.h - hechos) return;
+      // El estado final debe contener lo ya hecho, letra por letra; si lo hecho no calza con ningún estado (dato raro), basta con los totales.
+      if (actuales.length && !actuales.some(function (c) { return letras.every(function (l) { return v[l] >= c[l]; }); })) return;
+      var x = { ataques: v.h - hechos, medallas: v.k - medHoy, barcos: v.j - barHoy }, kx = x.ataques + '|' + x.medallas + '|' + x.barcos;
+      if (!vistosX[kx]) { vistosX[kx] = true; extras.push(x); }
+    });
+    if (!extras.length) return;
+    var medallas = Math.max.apply(null, extras.map(function (x) { return x.medallas; }));
+    var fechaIng = fila[DC.FECHA_ING - 1];
+    var ingreso = (fechaIng instanceof Date && !isNaN(fechaIng.getTime())) ? fechaIng : null;
+    var wsp = String(fila[DC.WSP_G - 1] || '').trim();
+    var esAdminPrincipal = rolKey === 'colider' && String(fila[DC.CLAN - 1] || '').trim() === ordenClanesCR[0] && _esAdminEnDirectorioCR(fila[DC.ADMIN - 1]); // clan-por-nombre-ok: mismo orden y nombres que porClan de CR_Lista, como el resto de esta función
+    function promedios(fila_, porTag) {
+      var blq = _bloqueDescensoDesdeSemanasCompletas((porTag[tag] || {}).semanasCompletas, ingreso, tag, ventanasHist);
+      return blq ? _getPromediosCRParaJugador(tag, fila_.semanas, ctxReal, porTag, blq) : null;
+    }
+    var pDesc = bloqueDesc ? promedios(filaDescenso, porTagDescenso) : null;
+    var pAsc = bloqueAsc ? promedios(filaAscenso, porTagAscenso) : null;
+    function cumple(fila_, bloque, p, extra) {
+      var q = {};
+      for (var k in p) q[k] = p[k];
+      q.ataquesSuma += extra.ataques;
+      q.fameSuma += extra.medallas;
+      q.barcosSuma += extra.barcos;
+      var vigente = fila_.miembroActivo.activo ? miembroVigenteCache(tag) : false;
+      return _cumpleRequisitoCR(bloque.minCR[rolKey], bloque.ataques[rolKey], fila_.barcos, fila_.miembroActivo, fila_.whatsapp, q, vigente, wsp);
+    }
+    function resultadoCon(extra) {
+      if (pDesc && !cumple(filaDescenso, bloqueDesc, pDesc, extra)) return 'Descender';
+      if (pAsc && !esAdminPrincipal && cumple(filaAscenso, bloqueAsc, pAsc, extra)) return 'Ascender';
+      return 'Mantener';
+    }
+    var ahora = resultadoCon({ ataques: 0, medallas: 0, barcos: 0 });
+    var puede = [];
+    extras.forEach(function (x) { var r = resultadoCon(x); if (r !== ahora && puede.indexOf(r) < 0) puede.push(r); });
+    if (!puede.length) return;
+    puedenCambiar.push({ tag: tag, nombre: String(fila[DC.NOMBRE - 1] || '').trim(), clan: String(fila[DC.CLAN - 1] || '').trim(), clanTag: String(fila[DC.CLAN_TAG - 1] || '').trim(),
+      ataquesHechos: hechos, ataquesRestantes: quedan, medallasRestantes: medallas, ahora: ahora, puede: puede });
+  }
   // 28-sep-2026: orden de los clanes = orden de CFG.TERNA_TAGS (indice 0 = principal, 3 = Mini);
   // _getFilaCRListaPorId() ya arma porClan en ese orden, asi que no hace falta otra consulta.
   var ordenClanesCR = filaAscenso.porClan.map(function (b) { return b.clan; });
@@ -55681,13 +55738,16 @@ function _calcularPropuestasCambioRango(idAscenso, idDescenso) {
     // dato que ya usa el Directorio para la columna WSP(G) -- 'Sí'/'No'.
     var wspG = String(fila[DC.WSP_G - 1] || '').trim();
 
+    if (adelanto && !yaHizoLos4DelDomingoCR(tag)) continue; // §PF696, punto 5: todavía puede cambiar su resultado
+    if (adelanto) avisarSiPuedeCambiarCR(fila, tag, rolKey, bloqueAsc, bloqueDesc);
+
     // FIX (16-sep-2026, pedido del usuario -- ver docblock de [→ Contexto_Base_Web.md §26B071]
     var fechaIngCelda = fila[DC.FECHA_ING - 1];
     var fechaIngreso = (fechaIngCelda instanceof Date && !isNaN(fechaIngCelda.getTime())) ? fechaIngCelda : null;
     // 28-sep-2026: el Descenso ya NO se bloquea entero por Fecha_ing posterior al inicio de la [→ Contexto_Base_Web.md §26B072]
 
     // --- Descenso: mismo patrón para los 3 rangos (Miembro/Veterano/Colíder) ---
-    if (bloqueDesc && !omitirDescenso) {
+    if (bloqueDesc) {
       var reqMinCRDesc  = bloqueDesc.minCR[rolKey];
       var reqAtaquesDesc = bloqueDesc.ataques[rolKey];
       // 28-sep-2026 (decision del usuario): solo cuentan las semanas completas de ESTE jugador;
@@ -55726,7 +55786,7 @@ function _calcularPropuestasCambioRango(idAscenso, idDescenso) {
 
     // --- Ascenso: Miembro/Veterano generan propuesta real; Colíder solo
     // "elegible para administración" (sin generar ascenso de rango) ---
-    if (bloqueAsc && (!adelantoAsc || yaHizoLos4DelDomingoCR(tag))) {
+    if (bloqueAsc) {
       var reqMinCRAsc  = bloqueAsc.minCR[rolKey];
       var reqAtaquesAsc = bloqueAsc.ataques[rolKey];
       // §PF696 (indicación de la usuaria, 8-dic-2026): el Ascenso lleva el mismo filtro de presencia que el Descenso y que la columna «Ascenso» de Control y Control_2 (_getAscensoPorTag_()):
@@ -55789,7 +55849,8 @@ function _calcularPropuestasCambioRango(idAscenso, idDescenso) {
 
   // FIX (16-sep-2026, pedido del usuario -- "Sin propuestas" sin ningún [→ Contexto_Base_Web.md §26B079]
   var resultado = { ok: true, propuestas: propuestas, cambiosEnCorrida: cambiosEnCorrida };
-  if (adelantoAsc) resultado.adelantoColiseo = true; // §PF696, campo aditivo: hoy se evaluó solo el Ascenso de quien ya hizo sus 4 ataques del domingo; el Descenso espera al cierre de la corrida
+  if (adelanto) resultado.puedenCambiar = puedenCambiar; // §PF696, punto 5 (aditivo)
+  if (adelanto) resultado.adelantoColiseo = true; // §PF696, punto 5, campo aditivo: hoy solo se evaluó a quien ya hizo sus 4 ataques del domingo
   if (_ULTIMO_DIAGNOSTICO_GUERRA_CSV) {
     resultado.diagnostico = _ULTIMO_DIAGNOSTICO_GUERRA_CSV;
   }
@@ -59287,15 +59348,17 @@ function _desglosePorClanCR_(semanas, ctxReal, clanActualPorTag) {
               var diaX = semData['dia_' + dx];
               if (!diaX) continue;
               var opc = diaX.justificado === true; // PF700
-              if (!opc && dx === 3) {
+              var cruzoDom = false;
+              if (dx === 3) {
                 var cruzados = _domingoOpcionalJugador_(filasOpc, sIdx * 7 + 6, function (c) { // PF729
                   var kc = c + '|' + sIdx;
                   if (!cruzo.hasOwnProperty(kc)) cruzo[kc] = _clanYaCruzoMetaEnPeriodo(c, sIdx * 7 + 6, temp, esVigente);
                   return cruzo[kc];
                 });
-                opc = !!(cruzados && cruzados[clanTag]);
+                cruzoDom = !!(cruzados && cruzados[clanTag]);
+                opc = opc || cruzoDom;
               }
-              if (opc) { exentos += 4; atqOpc += Math.min(4, Number(diaX.ataques) || 0); }
+              if (opc) { exentos += 4; if (dx !== 3 || cruzoDom) atqOpc += Math.min(4, Number(diaX.ataques) || 0); } // §PF696: domingo justificado sin cruce, lo hecho cuenta
             }
             if (!acum[tag]) acum[tag] = {};
             var a = acum[tag][clanTag] || (acum[tag][clanTag] = { clanTag: clanTag, semanas: [], ataques: 0, ataquesEnOpcionales: 0, exentos: 0, fame: 0, barcos: 0 });
@@ -76701,6 +76764,8 @@ function _getControlActivosGridPorTemporada(dataDir, temporada, temporadaReal, s
     return sinRegistro;
   }
 
+  var filasClanVd = _filasClanGuerraWeb_(temporada, temporadaReal); // PF729
+
   semanas.forEach(function (semana) {
     var sIdx = semana.sectionIndex;
     var diasSinRegistro = _diasSinRegistroReal(sIdx);
@@ -76756,7 +76821,7 @@ function _getControlActivosGridPorTemporada(dataDir, temporada, temporadaReal, s
       var opcDias = _diasOpcionalesClanSemana_(a.clan, temporada, sIdx, opcMemoSemana);
       // §PF703: `opc` es por jugador = días en que el clan ya cruzó la meta + los días que un administrador justificó (hoja Justificaciones, PF700); `just` = solo los justificados, para el aviso de la celda.
       // Un día justificado vale aunque el jugador no atacara o atacara incompleto (queda opcional solo ese día).
-      var opcFila = opcDias.slice(), justFila = [];
+      var opcFila = _opcClanParaJugador_(opcDias, filasClanVd, tag, sIdx, a.clan, temporada), justFila = [];
       for (var dj = 0; dj < 4; dj++) {
         var djData = (gdSemana && !diasSinRegistro[dj]) ? gdSemana['dia_' + dj] : null;
         if (!djData) continue;
@@ -76846,6 +76911,40 @@ function _diasOpcionalesClanSemana_(clan, temporada, sIdx, memo) {
     res = [];
   }
   memo[k] = res;
+  return res;
+}
+
+// _filasClanGuerraWeb_(temporada, temporadaReal) — §PF729: { TAG: { sIdx: [{ pIdx, clan }] } } con el clan de cada día de guerra; si la lectura falla devuelve {} (queda la marca por clan).
+function _filasClanGuerraWeb_(temporada, temporadaReal) {
+  var res = {};
+  try {
+    _getFilasGuerraTemporadaParaControl_({ temporada: temporada }, temporadaReal).forEach(function (f) {
+      if (String(f[GC.TEMPORADA - 1] || '') !== String(temporada)) return;
+      var tag = String(f[GC.TAG - 1] || '').trim().toUpperCase();
+      var pIdx = Number(f[GC.PERIOD_IDX - 1]);
+      if (!tag || !esDiaGuerraIdx(pIdx)) return;
+      var porSem = res[tag] || (res[tag] = {});
+      var sIdx = Number(f[GC.SEMANA - 1] || 1) - 1;
+      (porSem[sIdx] || (porSem[sIdx] = [])).push({ pIdx: pIdx, clan: String(f[GC.CLAN - 1] || '') });
+    });
+  } catch (e) {
+    Logger.log('[Domingo opcional] No se pudo leer el clan por día (T' + temporada + '): ' + e.message);
+  }
+  return res;
+}
+
+// _opcClanParaJugador_(opcClan, filas, tag, sIdx, clanActual, temporada) — §PF729: copia de los días opcionales del clan, sin el domingo si para ESTE jugador es obligatorio. Sin fila del domingo se evalúa con `clanActual`.
+function _opcClanParaJugador_(opcClan, filas, tag, sIdx, clanActual, temporada) {
+  var res = (opcClan || []).slice();
+  var delJugador = filas[String(tag || '').trim().toUpperCase()];
+  var semana = delJugador && delJugador[sIdx];
+  if (res.indexOf('d') < 0 || !semana) return res;
+  var pDom = sIdx * 7 + 6;
+  var conDomingo = semana.some(function (f) { return f.pIdx === pDom; }) ? semana : semana.concat([{ pIdx: pDom, clan: clanActual }]);
+  var cruzados = _domingoOpcionalJugador_(conDomingo, pDom, function (c) {
+    return !!c && _cruceMetaDesdeGuerraLogs_(c, pDom, temporada) === true;
+  });
+  if (!cruzados) res.splice(res.indexOf('d'), 1);
   return res;
 }
 
@@ -76975,6 +77074,7 @@ function _getControlTemporadaPorClan(ss, ctx, dataDirParam, temporadaReal) {
   var porClan = {};
   // NUEVO 05-oct-2026 (umbral del verde semanal): días opcionales (meta ya cruzada) por clan y semana, vía _diasOpcionalesClanSemana_(), un memo por semana. [→ Contexto_Base_Web.md §38B171]
   var opcMemoPorSemana = {};
+  var filasClanC2 = _filasClanGuerraWeb_(ctx.temporada, temporadaReal); // PF729
 
   for (var i = 0; i < universo.length; i++) {
     var jug = universo[i].fila;
@@ -77025,7 +77125,9 @@ function _getControlTemporadaPorClan(ss, ctx, dataDirParam, temporadaReal) {
       var tsxPunt  = puntajeArr.length ? puntajeArr.reduce(function (a, b) { return a + b; }, 0) : 0;
       var tsxBarco = barcosArr.length  ? barcosArr.reduce(function (a, b) { return a + b; }, 0)  : 0;
 
-      var cruzoSem = _diasOpcionalesClanSemana_(clanNombre, ctx.temporada, sem, opcMemoPorSemana[sem] || (opcMemoPorSemana[sem] = {})).indexOf('d') >= 0;
+      var opcJugSem = _opcClanParaJugador_(_diasOpcionalesClanSemana_(clanNombre, ctx.temporada, sem, opcMemoPorSemana[sem] || (opcMemoPorSemana[sem] = {})),
+        filasClanC2, tagJug, sem, clanNombre, ctx.temporada); // PF729
+      var cruzoSem = opcJugSem.indexOf('d') >= 0;
       semColor[sem] = _semanaParaColorCR_(sem, gd, { temporadaHistorica: !esVigenteC2, sectionIndex: ctx.sectionIndex, periodIndex: ctx.periodIndex, temporada: ctx.temporada },
         _mapaCruceSemana_(sem, cruzoSem), { ata: tsxAta, pun: tsxPunt, bar: tsxBarco }, []);
 
@@ -77034,7 +77136,7 @@ function _getControlTemporadaPorClan(ss, ctx, dataDirParam, temporadaReal) {
       barcosSem.push(tsxBarco);
       if (!opcMemoPorSemana[sem]) opcMemoPorSemana[sem] = {};
       // §PF703: días opcionales de ESTA semana para ESTE jugador = los del clan por cruce de meta + los días justificados por un administrador (o marcados opcionales en el mapa de guerra).
-      var opcLetrasSem = _diasOpcionalesClanSemana_(clanNombre, ctx.temporada, sem, opcMemoPorSemana[sem]).slice();
+      var opcLetrasSem = opcJugSem.slice();
       for (var dOpc = 0; dOpc < 4; dOpc++) {
         var dOpcData = semData ? semData['dia_' + dOpc] : null;
         var letraOpc = ['j', 'v', 's', 'd'][dOpc];
@@ -77186,6 +77288,7 @@ function _getAportesInactivosSemanaActual(ss, ctx) {
   // Acumulado de Fame/Barcos por periodo indexado por Tag+Clan; se resuelve a delta diario en la segunda pasada. [→ Contexto_Base_Web.md §38B187]
   var fameByKeyPeriod   = {}; // 'TAG|Clan' -> { periodIndex: fameAcumulado }
   var barcosByKeyPeriod = {}; // 'TAG|Clan' -> { periodIndex: barcosAcumulado }
+  var filasClanAp = {}; // PF729: TAG -> sIdx -> [{ pIdx, clan }]
 
   for (var g = 0; g < dataGuerra.length; g++) {
     var fila = dataGuerra[g];
@@ -77205,6 +77308,9 @@ function _getAportesInactivosSemanaActual(ss, ctx) {
     var ataquesDia = Number(fila[GC.ATAQUES_HOY - 1]) || 0;
     var fameFila   = Number(fila[GC.FAME   - 1]) || 0;
     var barcosFila = Number(fila[GC.BARCOS - 1]) || 0;
+
+    var porSemAp = filasClanAp[tagFila] || (filasClanAp[tagFila] = {});
+    (porSemAp[semanaFila] || (porSemAp[semanaFila] = [])).push({ pIdx: pIdxFila, clan: clanFila });
 
     if (!grupos[clanFila]) grupos[clanFila] = {};
     if (!grupos[clanFila][tagFila]) {
@@ -77277,7 +77383,7 @@ function _getAportesInactivosSemanaActual(ss, ctx) {
         puntaje: puntaje,
         barcos:  barcos
       };
-      var opcAporte = opcDiasClan.slice(), justAporte = [];
+      var opcAporte = _opcClanParaJugador_(opcDiasClan, filasClanAp, tag, ctx.sectionIndex, clanNombre, ctx.temporada), justAporte = [];
       ['j', 'v', 's', 'd'].forEach(function (letra, dd) {
         if (!_juEsJustificado_(tag, ctx.temporada, basePIdx + dd)) return;
         justAporte.push(letra);
@@ -95331,7 +95437,7 @@ function _juIndexarDecisiones_(filas) {
  * _juAplicarJustificados_(mapa, temporada, clanTag) — marca como opcional SOLO cada día justificado del mapa de guerra.
  * Un día sin fila se agrega en cero (marcado «sinFila») si el jugador tiene datos esa semana. clanTag (opcional): el mapa es de un solo clan.
  */
-function _juAplicarJustificados_(mapa, temporada, clanTag) {
+function _juAplicarJustificados_(mapa, temporada, clanTag, cruceEvaluado) {
   var deTemporada = _juDecisiones_().dias[String(Number(temporada))];
   if (!deTemporada) return mapa;
   Object.keys(mapa).forEach(function (tag) {
@@ -95342,6 +95448,12 @@ function _juAplicarJustificados_(mapa, temporada, clanTag) {
       if (!semana[clave]) {
         if (clanTag && j.clanTag !== String(clanTag).toUpperCase()) return;
         semana[clave] = { ataques: 0, ataquesAcum: 0, fameAcum: 0, barcos: 0, puntaje: 0, sinFila: true };
+      }
+      // §PF696: en el domingo, lo atacado en un clan que no había cruzado la meta cuenta. Solo si el cruce se evaluó en esta lectura.
+      if (cruceEvaluado && j.d === 3) {
+        var dia = semana[clave];
+        if (!dia.opcional) { dia.ataquesOpc = 0; dia.puntajeOpc = 0; }
+        dia.justificadoCuenta = true;
       }
       semana[clave].opcional = true;
       semana[clave].justificado = true;
