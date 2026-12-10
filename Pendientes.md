@@ -40,6 +40,8 @@ Ninguno abierto: se decidieron el 21-nov-2026 (`§PF550`). Lo que queda es de pr
 
 Ninguno abierto: decidido el 6-dic-2026 (`§PF584` punto 25). La opción B (`pointsEarned` como desempate) no se programa: la identidad cuadra en todo lo medido y el residuo contra la hoja sale de jugadores sin fila, que atiende el cambio del punto 22. Lo que queda es de prueba (B5).
 
+- [ ] `PF730` — Decidir cómo cuenta un domingo justificado en el que el jugador atacó en un clan que no cruzó la meta (hoy da doble crédito: 4 exonerados más lo atacado) y si un jugador que sale en Descenso puede salir también en Ascenso en la misma corrida. (§PF730)
+
 
 
 
