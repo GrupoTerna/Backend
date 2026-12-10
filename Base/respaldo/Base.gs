@@ -36,7 +36,7 @@ AVISO PARA CUALQUIER IA O PERSONA QUE EDITE ESTE PROYECTO:
    y es más difícil de manejar en archivos largos.
 */
 
-/* CÓDIGO CONSOLIDADO GENERADO EL 09/12/2026 22:16:15 */
+/* CÓDIGO CONSOLIDADO GENERADO EL 10/12/2026 00:02:54 */
 
 
 
@@ -45976,9 +45976,11 @@ function _semanaCR_(semData, cruzoSemana) {
     if (!dia || !((d === 3 && cruzoSemana) || dia.justificado)) continue;
     // §PF696: un domingo «Justificado» sigue la regla del domingo opcional: solo se descuenta lo hecho en un clan que ya había cruzado la meta.
     var soloCruzado = d === 3 && dia.justificado && !cruzoSemana;
-    res.ataquesOpc += Math.min(4, Number(soloCruzado ? dia.ataquesOpc : dia.ataques) || 0);
+    var opcAtq = Math.min(4, Number(soloCruzado ? dia.ataquesOpc : dia.ataques) || 0);
+    res.ataquesOpc += opcAtq;
     res.fameOpc += Number(soloCruzado ? dia.puntajeOpc : dia.puntaje) || 0;
-    res.exentos += 4;
+    // §PF730: el domingo justificado en el que lo hecho cuenta vale un día completo: se exonera solo lo que faltó para los 4 (antes: 4 más lo hecho).
+    res.exentos += soloCruzado ? Math.max(0, 4 - Math.max(0, Math.min(4, Number(dia.ataques) || 0) - opcAtq)) : 4;
   }
   return res;
 }
@@ -47750,6 +47752,19 @@ function _opcPuntajeDia_(dd) {
   if (!dd) return 0;
   var v = (dd.puntajeOpc !== undefined && (dd.justificado !== true || dd.justificadoCuenta === true)) ? dd.puntajeOpc : dd.puntaje;
   return Number(v) || 0;
+}
+
+/**
+ * _exentosDia_(dd) -- §PF730 (9-dic-2026, decisión de la usuaria: «vale un día completo»).
+ * Ataques exonerados de un día opcional: 4, el día entero. Excepción: un domingo «Justificado» en el que lo hecho cuenta (`justificadoCuenta`, §PF696: el jugador atacó en un clan que no había cruzado la meta)
+ * vale un día completo y nada más: lo que atacó cuenta como ataque real y solo se exonera lo que le faltó para los 4 (4 − hechos). Así el día suma siempre 4 y atacar ahí nunca cambia el resultado por ataques
+ * (antes daba 4 exonerados más lo atacado). Las medallas siguen la misma proporción: el mínimo baja solo (4 − hechos) / 16 de semana (_factorMedallasPorExentos_()) y cuentan las medallas hechas.
+ */
+function _exentosDia_(dd) {
+  if (!dd) return 0;
+  if (dd.justificado !== true || dd.justificadoCuenta !== true) return 4;
+  var contados = Math.max(0, Math.min(4, Number(dd.ataques) || 0) - _opcAtaquesDia_(dd));
+  return Math.max(0, 4 - contados);
 }
 
 /**
@@ -54800,10 +54815,160 @@ function _comentarioCRAutogenerado_(org) {
 }
 
 /**
+ * _derivarMitadCRLista_(existente, tipoFaltante, base) -- §PF730 (10-dic-2026, decisión de la usuaria: si la corrida solo tiene Ascenso o solo Descenso, se genera la otra mitad cumpliendo las reglas).
+ * Función pura. `existente` es la mitad que sí hay (formato de _getFilaCRListaPorId()), `tipoFaltante` es 'Ascenso' o 'Descenso' y `base` es la mitad de ese mismo tipo de la corrida completa
+ * anterior (o null). Devuelve la mitad que falta, en el mismo formato, de modo que _validarCoherenciaCRLista() la acepte junto a `existente`:
+ *  - las mismas semanas, y Miembro activo y WhatsApp iguales a los de la mitad que hay;
+ *  - cada requisito (Min_CR y Ataques por clan y rol, y Barcos) activo si lo está en la mitad que hay, y apagado si no lo está;
+ *  - con los dos activos: Min_CR y Ataques de Ascenso ≥ los de Descenso, y Barcos de Ascenso ≤ el de Descenso. Se parte del valor de `base` (lo que se usó el mes anterior) y, si ese valor no cabe
+ *    en la regla, se toma el de la mitad que hay (queda igual, que también la cumple). Sin `base`, se copian los de la mitad que hay.
+ */
+function _derivarMitadCRLista_(existente, tipoFaltante, base) {
+  var faltaDescenso = (tipoFaltante === 'Descenso');
+  function umbral(qtyHay, qtyBase) {
+    qtyHay = Number(qtyHay) || 0;
+    qtyBase = Number(qtyBase) || 0;
+    if (qtyHay <= 0) return 0;                                           // apagado en la que hay: apagado también aquí
+    if (faltaDescenso) return (qtyBase > 0 && qtyBase <= qtyHay) ? qtyBase : qtyHay; // Descenso ≤ Ascenso
+    return (qtyBase >= qtyHay) ? qtyBase : qtyHay;                       // Ascenso ≥ Descenso
+  }
+  var porClan = existente.porClan.map(function (bHay, i) {
+    var bBase = (base && base.porClan && base.porClan[i]) ? base.porClan[i] : null;
+    function bloque(campo) {
+      var out = {};
+      ['miembro', 'veterano', 'colider'].forEach(function (rol) {
+        var q = umbral(bHay[campo][rol].qty, bBase ? bBase[campo][rol].qty : 0);
+        out[rol] = { activo: q > 0, qty: q };
+      });
+      return out;
+    }
+    return { clan: bHay.clan, minCR: bloque('minCR'), ataques: bloque('ataques') };
+  });
+  var bHay = existente.barcos || { activo: false, qty: null };
+  var bBase = (base && base.barcos) ? base.barcos : null;
+  var barcos = { activo: false, qty: null };
+  if (bHay.activo) {
+    var qh = Number(bHay.qty) || 0, qb = bBase && bBase.activo ? (Number(bBase.qty) || 0) : null;
+    var q = qh;
+    if (qb !== null) q = faltaDescenso ? (qb >= qh ? qb : qh) : (qb <= qh ? qb : qh); // Barcos: Ascenso ≤ Descenso
+    barcos = { activo: true, qty: q };
+  }
+  return {
+    idFila: '', tipo: tipoFaltante,
+    fecha: existente.fecha, hora: existente.hora, organizador: existente.organizador, tagOrg: existente.tagOrg, temporada: existente.temporada,
+    semanas: existente.semanas,
+    barcos: barcos,
+    miembroActivo: { activo: !!(existente.miembroActivo && existente.miembroActivo.activo) },
+    whatsapp: { activo: !!(existente.whatsapp && existente.whatsapp.activo) },
+    estado: 'Planificado', comentario: '',
+    porClan: porClan
+  };
+}
+
+/**
+ * _getParCompletoAnteriorCR_(sufijoExcluido) -- §PF730. Par más reciente (por Fecha) de CR_Lista que tiene sus dos mitades, sin contar la corrida cuyo id acaba en `sufijoExcluido`
+ * (el id sin su letra inicial). Sirve de base para los valores de la mitad que falta. { ascenso, descenso } o null. Solo lee.
+ */
+function _getParCompletoAnteriorCR_(sufijoExcluido) {
+  var sh = _getSs().getSheetByName(CFG.SHEETS.CR_LISTA);
+  if (!sh || sh.getLastRow() < 4) return null;
+  var datos = sh.getRange(4, 1, sh.getLastRow() - 3, CR_TOTAL_COLS).getValues();
+  var descensos = {};
+  datos.forEach(function (f) {
+    if (String(f[CR.TIPO - 1] || '').trim() === 'Descenso') descensos[String(f[CR.ID - 1] || '').trim()] = true;
+  });
+  var mejorId = null, mejorFecha = null;
+  datos.forEach(function (f) {
+    if (String(f[CR.TIPO - 1] || '').trim() !== 'Ascenso') return;
+    var id = String(f[CR.ID - 1] || '').trim();
+    var fecha = f[CR.FECHA - 1];
+    if (!id || id.slice(1) === sufijoExcluido || !descensos['D' + id.slice(1)]) return;
+    if (!(fecha instanceof Date) || isNaN(fecha.getTime())) return;
+    if (!mejorFecha || fecha.getTime() > mejorFecha.getTime()) { mejorFecha = fecha; mejorId = id; }
+  });
+  if (!mejorId) return null;
+  var par = _getParCRListaPorId(mejorId);
+  return (par && par.ascenso && par.descenso) ? par : null;
+}
+
+/**
+ * _completarMitadFaltanteDePar_(par) -- §PF730. Si `par` ({ ascenso, descenso } de _getParCRListaPorId()) tiene una sola mitad, devuelve { ascenso, descenso, derivada } con la otra generada por
+ * _derivarMitadCRLista_() sobre la corrida completa anterior; `derivada` dice cuál se generó ('Ascenso', 'Descenso' o ''). Si no se pudo cumplir la validación de coherencia devuelve derivada
+ * 'error' con el motivo en `errores`, y sin la mitad. No escribe nada.
+ */
+function _completarMitadFaltanteDePar_(par) {
+  var hay = par && (par.ascenso || par.descenso);
+  if (!hay || (par.ascenso && par.descenso)) return { ascenso: par ? par.ascenso : null, descenso: par ? par.descenso : null, derivada: '' };
+  var existente = par.ascenso || par.descenso;
+  var tipoFaltante = par.ascenso ? 'Descenso' : 'Ascenso';
+  var anterior = _getParCompletoAnteriorCR_(String(existente.idFila || '').slice(1));
+  var base = anterior ? (tipoFaltante === 'Descenso' ? anterior.descenso : anterior.ascenso) : null;
+  var derivada = _derivarMitadCRLista_(existente, tipoFaltante, base);
+  var coh = tipoFaltante === 'Descenso' ? _validarCoherenciaCRLista(existente, derivada) : _validarCoherenciaCRLista(derivada, existente);
+  if (!coh.ok) return { ascenso: par.ascenso, descenso: par.descenso, derivada: 'error', errores: coh.errores };
+  return { ascenso: tipoFaltante === 'Ascenso' ? derivada : existente, descenso: tipoFaltante === 'Descenso' ? derivada : existente, derivada: tipoFaltante };
+}
+
+/**
+ * _completarParVigenteCRLista_() -- §PF730 (10-dic-2026, decisión de la usuaria). Si la corrida vigente de Extra (Ascenso_Vigente_ID / Descenso_Vigente_ID) tiene solo una mitad en CR_Lista,
+ * escribe la que falta con el mismo sufijo de id, la misma fecha, hora, semanas, temporada y organizador, y los requisitos de _derivarMitadCRLista_() (que cumplen las reglas de
+ * _validarCoherenciaCRLista()). Estado «Planificado» y un Comentario que dice que se autogeneró para completar el par. No hace nada si el par está completo o si no hay ninguna mitad
+ * (de eso se ocupa _repararVigenteCRSiNoCoincide_). Corre al inicio de _autogenerarParCRListaSiCorrespondeInicioTemporada() (activador diario). Nunca lanza error.
+ * Devuelve { ok, motivo, idCreado }.
+ */
+function _completarParVigenteCRLista_() {
+  try {
+    var idA = _leerIdVigenteExtraCRCrudo_('Ascenso'), idD = _leerIdVigenteExtraCRCrudo_('Descenso');
+    var idRef = idA || idD;
+    var p = idRef ? _idEventoParsear_(idRef) : null;
+    if (!p || (p.letra !== 'A' && p.letra !== 'D')) return { ok: false, motivo: 'Sin vigente en Extra.' };
+    var par = _getParCRListaPorId(idRef);
+    if ((par.ascenso && par.descenso) || (!par.ascenso && !par.descenso)) return { ok: false, motivo: 'El par vigente está completo o no existe.' };
+
+    var completo = _completarMitadFaltanteDePar_(par);
+    if (completo.derivada === 'error' || !completo.derivada) {
+      Logger.log('[CR_Lista][Completar par] No se generó la mitad que falta del vigente ' + idRef + ': ' + ((completo.errores || []).join(' | ') || 'sin detalle') + '.');
+      return { ok: false, motivo: 'La mitad derivada no cumple las reglas.' };
+    }
+    var tipoFaltante = completo.derivada;
+    var existente = par.ascenso || par.descenso;
+    var derivada = tipoFaltante === 'Ascenso' ? completo.ascenso : completo.descenso;
+    var idNuevo = (tipoFaltante === 'Ascenso' ? 'A' : 'D') + idRef.slice(1);
+
+    var ss = _getSs();
+    var sh = ss.getSheetByName(CFG.SHEETS.CR_LISTA);
+    if (!sh) return { ok: false, motivo: 'La hoja CR_Lista no existe.' };
+    var org = _resolverOrganizadorCRAutogenerado_(existente.organizador, existente.tagOrg, _leerDirectorioParaOrganizadorCR_(ss));
+    var comunes = {
+      fecha: existente.fecha, hora: existente.hora ? _formatHoraCanonica(existente.hora) : '', semanas: _clavesSemanasCR_(existente.semanas), temporada: existente.temporada,
+      organizador: org.organizador, tagOrg: org.tagOrg, clan: org.clan, clanTag: org.clanTag,
+      comentario: 'Fila autogenerada para completar el par vigente (faltaba el ' + tipoFaltante + '); cumple las reglas de coherencia; puede modificarse manualmente.'
+    };
+    var fila = _construirFilaCRLista(comunes, tipoFaltante, idNuevo, _bloqueParaAutogeneracionCRLista(derivada));
+    var filaSheet = Math.max(sh.getLastRow() + 1, 4);
+    fila[CR.NUM - 1] = filaSheet - 3;
+    sh.getRange(filaSheet, 1, 1, CR_TOTAL_COLS).setValues([fila]);
+    if (existente.fecha instanceof Date) _setDateCell(sh, filaSheet, CR.FECHA, existente.fecha, 'dd/MM/yyyy');
+    _trySetFmt(sh, filaSheet, CR.HORA, 'h:mm:ss AM/PM');
+    applyBorderCenter(sh.getRange(filaSheet, 1, 1, CR_TOTAL_COLS));
+    _aplicarDropdownTipoCRLista(ss);
+    _aplicarDropdownEstadoCRLista(ss);
+    _reordenarCRListaPorFecha(ss);
+    Logger.log('[CR_Lista][Completar par] El vigente ' + idRef + ' solo tenía el ' + (tipoFaltante === 'Ascenso' ? 'Descenso' : 'Ascenso') + '; se generó el ' + tipoFaltante + ' ' + idNuevo +
+      ' con las mismas semanas y requisitos que cumplen las reglas.');
+    return { ok: true, motivo: 'Mitad generada.', idCreado: idNuevo };
+  } catch (e) {
+    Logger.log('[CR_Lista][Completar par] No se pudo completar el par vigente: ' + e.message);
+    return { ok: false, motivo: 'Error: ' + e.message };
+  }
+}
+
+/**
  * _autogenerarParCRListaSiCorrespondeInicioTemporada() [→ Contexto_Base_Web.md §26B024]
  */
 function _autogenerarParCRListaSiCorrespondeInicioTemporada() {
   if (_bloquearSiReenumerando_('_autogenerarParCRListaSiCorrespondeInicioTemporada')) return; // PF260
+  _completarParVigenteCRLista_(); // §PF730 (10-dic-2026): si la corrida vigente solo tiene Ascenso o solo Descenso, se genera la otra mitad cumpliendo las reglas (no lanza error)
   // PF208 (24-oct-2026, pedido de la usuaria): la fila planificada de Cambio de Rango se crea AL INICIAR EL MES (la temporada vigente), con
   // Fecha = primer lunes de la temporada SIGUIENTE y Semanas = TODAS las semanas de la temporada ACTUAL. Antes solo actuaba el primer lunes
   // de la temporada, fechaba el par con el día de la corrida y evaluaba la temporada anterior: si ese día no corría el activador, no se
@@ -54841,6 +55006,14 @@ function _autogenerarParCRListaSiCorrespondeInicioTemporada() {
       'Organizador/Min_CR/Ataques/Otros requisitos. No se crea nada; cargar el primer par a mano.');
     return { ok: false, motivo: 'CR_Lista vacía, no hay par previo del que duplicar.' };
   }
+
+  // §PF730: si el último par solo tiene una mitad, la otra no sale vacía (sin requisitos ni semanas ni reglas): se deriva de la que hay.
+  var completoUltimo = _completarMitadFaltanteDePar_(ultimoPar);
+  if (completoUltimo.derivada === 'error') {
+    Logger.log('[CR_Lista][Autogeneración] El último par solo tiene una mitad y la otra no cumple las reglas (' + (completoUltimo.errores || []).join(' | ') + '). No se crea nada.');
+    return { ok: false, motivo: 'La mitad que falta del último par no cumple las reglas.' };
+  }
+  ultimoPar = { ascenso: completoUltimo.ascenso, descenso: completoUltimo.descenso };
 
   var ss = _getSs();
   var sh = ss.getSheetByName(CFG.SHEETS.CR_LISTA);
@@ -54977,6 +55150,7 @@ function _getFilaCRListaPorId(id) {
     hora: horaResuelta,
     organizador: String(fila[CR.ORGANIZADOR - 1] || '').trim(),
     tagOrg: String(fila[CR.TAG_ORG - 1] || '').trim(),
+    temporada: Number(fila[CR.TEMPORADA - 1]) || '', // 10-dic-2026 (§PF730): la usa _completarParVigenteCRLista_ para fechar la mitad que falta
     semanas: _parseSemanasSorteo(fila[CR.SEMANAS - 1]),
     barcos: barcos,
     miembroActivo: { activo: String(fila[CR.MIEMBRO_ACTIVO - 1] || '').trim() === 'Sí' },
@@ -55178,6 +55352,43 @@ function _getPromediosCRParaJugador(tag, semanas, ctxReal, porTagPrecalculado, d
  */
 function _validarCoherenciaCRLista(filaAscenso, filaDescenso) {
   var errores = [];
+  // §PF730 (9-dic-2026, decisión de la usuaria): Ascenso y Descenso de una corrida siempre evalúan las mismas semanas. La web ya guarda las mismas en las dos filas; esto frena
+  // el caso de una edición a mano en la hoja CR_Lista que las deje distintas (con semanas distintas, quien sube y baja a la vez salía con buenas semanas recientes y malas antiguas).
+  var semanasAsc = _clavesSemanasCR_(filaAscenso.semanas), semanasDesc = _clavesSemanasCR_(filaDescenso.semanas);
+  if (semanasAsc !== semanasDesc) {
+    errores.push(
+      'Las semanas de Ascenso (' + (semanasAsc || 'ninguna') + ') y las de Descenso (' + (semanasDesc || 'ninguna') +
+      ') son distintas -- las dos filas de la corrida deben evaluar las mismas semanas.'
+    );
+  }
+  // §PF730 (10-dic-2026, decisión de la usuaria): el máximo de ataques a barcos de Ascenso debe ser MENOR O IGUAL que el de Descenso. Ascender es más exigente que no descender; si el Ascenso
+  // admitiera más barcos (o no tuviera límite) que el Descenso, quien pasa de ese máximo cumple el Ascenso y no cumple el Descenso, y salía en las dos propuestas. «Activo» = celda con número
+  // (0 es un límite real: ningún ataque a barcos); sin límite en Ascenso y con límite en Descenso también se rechaza. Los dos números son de la fila entera, no por clan ni por rol.
+  var barcosAsc = filaAscenso.barcos || { activo: false, qty: null }, barcosDesc = filaDescenso.barcos || { activo: false, qty: null };
+  if (barcosDesc.activo && !barcosAsc.activo) {
+    errores.push(
+      'Barcos: Descenso tiene un máximo de ' + barcosDesc.qty + ' ataques a barcos y Ascenso no tiene ninguno -- si Descenso lo pide, Ascenso debe pedirlo también y con un máximo \u2264 al de Descenso.'
+    );
+  } else if (barcosAsc.activo && !barcosDesc.activo) {
+    // 10-dic-2026 (la usuaria: «siempre se evalúan los dos»): el requisito está activo en las dos filas o apagado en las dos.
+    errores.push(
+      'Barcos: Ascenso tiene un máximo de ' + barcosAsc.qty + ' ataques a barcos y Descenso no tiene ninguno -- el requisito debe estar activo en los dos o apagado en los dos.'
+    );
+  } else if (barcosAsc.activo && barcosDesc.activo && barcosAsc.qty > barcosDesc.qty) {
+    errores.push(
+      'Barcos: el máximo de Ascenso (' + barcosAsc.qty + ') es MAYOR que el de Descenso (' + barcosDesc.qty + ') -- el de Ascenso debe ser \u2264 al de Descenso.'
+    );
+  }
+  // §PF730 (10-dic-2026, decisión de la usuaria): «Miembro activo» y «WhatsApp» deben estar igual en Ascenso y en Descenso (los dos activos o los dos apagados). Si solo uno los pidiera, quien no los cumple
+  // fallaría ese requisito en Descenso (sale propuesta de bajar) y lo cumpliría en Ascenso (que no lo pide), y salía en las dos propuestas.
+  [['miembroActivo', 'Miembro activo'], ['whatsapp', 'WhatsApp']].forEach(function (par) {
+    var enAsc = !!(filaAscenso[par[0]] && filaAscenso[par[0]].activo), enDesc = !!(filaDescenso[par[0]] && filaDescenso[par[0]].activo);
+    if (enAsc !== enDesc) {
+      errores.push(
+        par[1] + ': Ascenso lo tiene ' + (enAsc ? 'activo' : 'apagado') + ' y Descenso ' + (enDesc ? 'activo' : 'apagado') + ' -- debe estar igual en los dos.'
+      );
+    }
+  });
   var porClanDescenso = {};
   filaDescenso.porClan.forEach(function (b) { porClanDescenso[b.clan] = b; });
 
@@ -55190,6 +55401,13 @@ function _validarCoherenciaCRLista(filaAscenso, filaDescenso) {
 
     ROLES.forEach(function (rol) {
       var minAsc = bloqueAsc.minCR[rol], minDesc = bloqueDesc.minCR[rol];
+      // 10-dic-2026 (la usuaria: «no se puede evaluar solo Ascenso o solo Descenso, siempre se evalúan los dos»): Min_CR y Ataques de cada clan y rol están activos en las dos filas o apagados en las dos.
+      if (minAsc.activo !== minDesc.activo) {
+        errores.push(
+          bloqueAsc.clan + ' / ' + ETIQUETAS_ROL[rol] + ': Min_CR está ' + (minAsc.activo ? 'activo' : 'apagado') + ' en Ascenso y ' + (minDesc.activo ? 'activo' : 'apagado') +
+          ' en Descenso -- debe estar activo en los dos o apagado en los dos.'
+        );
+      }
       if (minAsc.activo && minDesc.activo && minAsc.qty < minDesc.qty) {
         errores.push(
           bloqueAsc.clan + ' / ' + ETIQUETAS_ROL[rol] + ': Min_CR de Ascenso (' + minAsc.qty +
@@ -55198,6 +55416,12 @@ function _validarCoherenciaCRLista(filaAscenso, filaDescenso) {
       }
 
       var atqAsc = bloqueAsc.ataques[rol], atqDesc = bloqueDesc.ataques[rol];
+      if (atqAsc.activo !== atqDesc.activo) {
+        errores.push(
+          bloqueAsc.clan + ' / ' + ETIQUETAS_ROL[rol] + ': Ataques está ' + (atqAsc.activo ? 'activo' : 'apagado') + ' en Ascenso y ' + (atqDesc.activo ? 'activo' : 'apagado') +
+          ' en Descenso -- debe estar activo en los dos o apagado en los dos.'
+        );
+      }
       if (atqAsc.activo && atqDesc.activo && atqAsc.qty < atqDesc.qty) {
         errores.push(
           bloqueAsc.clan + ' / ' + ETIQUETAS_ROL[rol] + ': Ataques de Ascenso (' + atqAsc.qty +
@@ -55208,6 +55432,19 @@ function _validarCoherenciaCRLista(filaAscenso, filaDescenso) {
   });
 
   return { ok: errores.length === 0, errores: errores };
+}
+
+/**
+ * _clavesSemanasCR_(semanas) — función pura. Texto canónico de una lista de semanas de CR_Lista ([{temporada, semana}] de _parseSemanasSorteo()): claves «T#_S#» sin repetir y
+ * ordenadas, separadas por coma, para comparar dos listas sin que importe el orden en que se escribieron. §PF730.
+ */
+function _clavesSemanasCR_(semanas) {
+  var vistas = {};
+  (semanas || []).forEach(function (s) { vistas['T' + s.temporada + '_S' + s.semana] = s; });
+  return Object.keys(vistas).sort(function (a, b) {
+    var x = vistas[a], y = vistas[b];
+    return (x.temporada - y.temporada) || (x.semana - y.semana);
+  }).join(',');
 }
 
 /**
@@ -55573,6 +55810,7 @@ function _calcularPropuestasCambioRango(idAscenso, idDescenso) {
     var quedan = 4 - hechos;
     if (quedan <= 0) return;
     var medHoy = Number(dom.puntaje) || 0, barHoy = Number(dom.barcos) || 0;
+    var conCuenta = dom.justificadoCuenta === true; // §PF730: solo entonces lo atacado y las medallas de ese domingo cuentan; si no, el día entero es opcional y ni ataques ni medallas cambian nada
     var vecs = _cgwVectoresDia_(), letras = ['a', 'b', 'c', 'd', 'e', 'f'];
     var actuales = vecs.filter(function (v) { return v.h === hechos && v.k === medHoy && v.j === barHoy; });
     var vistosX = {}, extras = [];
@@ -55598,8 +55836,12 @@ function _calcularPropuestasCambioRango(idAscenso, idDescenso) {
     function cumple(fila_, bloque, p, extra) {
       var q = {};
       for (var k in p) q[k] = p[k];
-      q.ataquesSuma += extra.ataques;
-      q.fameSuma += extra.medallas;
+      // §PF730: el domingo justificado vale un día completo. Cada ataque que se haga baja en uno lo exonerado: los ataques no cambian el resultado; las medallas sí cuentan (y el mínimo ya viene rebajado solo por lo que faltó).
+      if (conCuenta) {
+        q.ataquesSuma += extra.ataques;
+        q.ataquesExentos = Math.max(0, (Number(q.ataquesExentos) || 0) - extra.ataques);
+        q.fameSuma += extra.medallas;
+      }
       q.barcosSuma += extra.barcos;
       var vigente = fila_.miembroActivo.activo ? miembroVigenteCache(tag) : false;
       return _cumpleRequisitoCR(bloque.minCR[rolKey], bloque.ataques[rolKey], fila_.barcos, fila_.miembroActivo, fila_.whatsapp, q, vigente, wsp);
@@ -59043,7 +59285,7 @@ function _getAtaquesYExentosSemanaActualPorTag(ctx, temporadaReal, guerraDataPre
       if (!dData) continue;
       total += Number(dData.ataques) || 0;
       // PF641 (3-dic-2026, pedido de la usuaria): la exoneración es solo de ESE día opcional; lo que se ataque en él no tapa lo que falte en los demás días. [→ Contexto_Base_Web.md §PF641]
-      if (dData.opcional) { exentos += 4; enOpc += _opcAtaquesDia_(dData); } // PF729: solo lo hecho en el clan que ya cruzó
+      if (dData.opcional) { exentos += _exentosDia_(dData); enOpc += _opcAtaquesDia_(dData); } // PF729: solo lo hecho en el clan que ya cruzó; PF730: el domingo justificado vale un día completo
     }
     mapa[tag] = { ataques: total, exentos: exentos, ataquesEnOpcionales: enOpc };
   }
@@ -59114,7 +59356,7 @@ function _getTrofeosYAtaquesSemanalesPorTag(semanas, ctxReal, denominadorFijo, i
         if (!dData) continue;
         // 19-sep-2026: se suman los ataques REALES. Si el día es opcional por [→ Contexto_Base_Web.md §28B081]
         if (dData.opcional) {
-          totalExentos += 4;
+          totalExentos += _exentosDia_(dData); // PF730: el domingo justificado en el que lo hecho cuenta exonera solo lo que faltó para los 4
           totalAtqOpc  += _opcAtaquesDia_(dData); // PF641; PF729: solo lo hecho en el clan que ya cruzó la meta
           totalFameOpc += _opcPuntajeDia_(dData); // PF641 (puntaje de la hoja Guerra ya es el del día); PF729: idem
         }
@@ -59272,7 +59514,11 @@ function _desglosePorClanCR_(semanas, ctxReal, clanActualPorTag) {
                 cruzoDom = !!(cruzados && cruzados[clanTag]);
                 opc = opc || cruzoDom;
               }
-              if (opc) { exentos += 4; if (dx !== 3 || cruzoDom) atqOpc += Math.min(4, Number(diaX.ataques) || 0); } // §PF696: domingo justificado sin cruce, lo hecho cuenta
+              if (opc) {
+                var contadosX = (dx === 3 && !cruzoDom) ? Math.min(4, Number(diaX.ataques) || 0) : 0; // §PF696: domingo justificado sin cruce, lo hecho cuenta
+                exentos += 4 - contadosX; // §PF730: vale un día completo (4 − lo hecho que cuenta)
+                if (dx !== 3 || cruzoDom) atqOpc += Math.min(4, Number(diaX.ataques) || 0);
+              }
             }
             if (!acum[tag]) acum[tag] = {};
             var a = acum[tag][clanTag] || (acum[tag][clanTag] = { clanTag: clanTag, semanas: [], ataques: 0, ataquesEnOpcionales: 0, exentos: 0, fame: 0, barcos: 0 });
@@ -59436,7 +59682,7 @@ function _getTrofeosGuerraAcumuladosPorTagParaTemporada(temporadaObjetivo, ctxRe
           var nOpcSemana = 0;
           for (var dOpc = 0; dOpc < 4; dOpc++) {
             var ddOpc = semData ? semData['dia_' + dOpc] : null;
-            if (ddOpc && ddOpc.opcional) nOpcSemana++;
+            if (ddOpc && ddOpc.opcional) nOpcSemana += _exentosDia_(ddOpc) / 4; // PF730: el domingo justificado en el que lo hecho cuenta rebaja solo la parte que faltó
           }
           factorPorTagSalida[tag] = 1 - nOpcSemana / 4;
         }
