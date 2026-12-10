@@ -4027,6 +4027,7 @@ function _calcularPropuestasCambioRango(idAscenso, idDescenso) {
     var quedan = 4 - hechos;
     if (quedan <= 0) return;
     var medHoy = Number(dom.puntaje) || 0, barHoy = Number(dom.barcos) || 0;
+    var conCuenta = dom.justificadoCuenta === true; // §PF730: solo entonces lo atacado y las medallas de ese domingo cuentan; si no, el día entero es opcional y ni ataques ni medallas cambian nada
     var vecs = _cgwVectoresDia_(), letras = ['a', 'b', 'c', 'd', 'e', 'f'];
     var actuales = vecs.filter(function (v) { return v.h === hechos && v.k === medHoy && v.j === barHoy; });
     var vistosX = {}, extras = [];
@@ -4052,8 +4053,12 @@ function _calcularPropuestasCambioRango(idAscenso, idDescenso) {
     function cumple(fila_, bloque, p, extra) {
       var q = {};
       for (var k in p) q[k] = p[k];
-      q.ataquesSuma += extra.ataques;
-      q.fameSuma += extra.medallas;
+      // §PF730: el domingo justificado vale un día completo. Cada ataque que se haga baja en uno lo exonerado: los ataques no cambian el resultado; las medallas sí cuentan (y el mínimo ya viene rebajado solo por lo que faltó).
+      if (conCuenta) {
+        q.ataquesSuma += extra.ataques;
+        q.ataquesExentos = Math.max(0, (Number(q.ataquesExentos) || 0) - extra.ataques);
+        q.fameSuma += extra.medallas;
+      }
       q.barcosSuma += extra.barcos;
       var vigente = fila_.miembroActivo.activo ? miembroVigenteCache(tag) : false;
       return _cumpleRequisitoCR(bloque.minCR[rolKey], bloque.ataques[rolKey], fila_.barcos, fila_.miembroActivo, fila_.whatsapp, q, vigente, wsp);

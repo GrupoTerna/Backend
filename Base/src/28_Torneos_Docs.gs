@@ -773,7 +773,7 @@ function _getAtaquesYExentosSemanaActualPorTag(ctx, temporadaReal, guerraDataPre
       if (!dData) continue;
       total += Number(dData.ataques) || 0;
       // PF641 (3-dic-2026, pedido de la usuaria): la exoneración es solo de ESE día opcional; lo que se ataque en él no tapa lo que falte en los demás días. [→ Contexto_Base_Web.md §PF641]
-      if (dData.opcional) { exentos += 4; enOpc += _opcAtaquesDia_(dData); } // PF729: solo lo hecho en el clan que ya cruzó
+      if (dData.opcional) { exentos += _exentosDia_(dData); enOpc += _opcAtaquesDia_(dData); } // PF729: solo lo hecho en el clan que ya cruzó; PF730: el domingo justificado vale un día completo
     }
     mapa[tag] = { ataques: total, exentos: exentos, ataquesEnOpcionales: enOpc };
   }
@@ -844,7 +844,7 @@ function _getTrofeosYAtaquesSemanalesPorTag(semanas, ctxReal, denominadorFijo, i
         if (!dData) continue;
         // 19-sep-2026: se suman los ataques REALES. Si el día es opcional por [→ Contexto_Base_Web.md §28B081]
         if (dData.opcional) {
-          totalExentos += 4;
+          totalExentos += _exentosDia_(dData); // PF730: el domingo justificado en el que lo hecho cuenta exonera solo lo que faltó para los 4
           totalAtqOpc  += _opcAtaquesDia_(dData); // PF641; PF729: solo lo hecho en el clan que ya cruzó la meta
           totalFameOpc += _opcPuntajeDia_(dData); // PF641 (puntaje de la hoja Guerra ya es el del día); PF729: idem
         }
@@ -1002,7 +1002,11 @@ function _desglosePorClanCR_(semanas, ctxReal, clanActualPorTag) {
                 cruzoDom = !!(cruzados && cruzados[clanTag]);
                 opc = opc || cruzoDom;
               }
-              if (opc) { exentos += 4; if (dx !== 3 || cruzoDom) atqOpc += Math.min(4, Number(diaX.ataques) || 0); } // §PF696: domingo justificado sin cruce, lo hecho cuenta
+              if (opc) {
+                var contadosX = (dx === 3 && !cruzoDom) ? Math.min(4, Number(diaX.ataques) || 0) : 0; // §PF696: domingo justificado sin cruce, lo hecho cuenta
+                exentos += 4 - contadosX; // §PF730: vale un día completo (4 − lo hecho que cuenta)
+                if (dx !== 3 || cruzoDom) atqOpc += Math.min(4, Number(diaX.ataques) || 0);
+              }
             }
             if (!acum[tag]) acum[tag] = {};
             var a = acum[tag][clanTag] || (acum[tag][clanTag] = { clanTag: clanTag, semanas: [], ataques: 0, ataquesEnOpcionales: 0, exentos: 0, fame: 0, barcos: 0 });
@@ -1166,7 +1170,7 @@ function _getTrofeosGuerraAcumuladosPorTagParaTemporada(temporadaObjetivo, ctxRe
           var nOpcSemana = 0;
           for (var dOpc = 0; dOpc < 4; dOpc++) {
             var ddOpc = semData ? semData['dia_' + dOpc] : null;
-            if (ddOpc && ddOpc.opcional) nOpcSemana++;
+            if (ddOpc && ddOpc.opcional) nOpcSemana += _exentosDia_(ddOpc) / 4; // PF730: el domingo justificado en el que lo hecho cuenta rebaja solo la parte que faltó
           }
           factorPorTagSalida[tag] = 1 - nOpcSemana / 4;
         }

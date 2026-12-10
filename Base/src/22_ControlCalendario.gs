@@ -133,9 +133,11 @@ function _semanaCR_(semData, cruzoSemana) {
     if (!dia || !((d === 3 && cruzoSemana) || dia.justificado)) continue;
     // §PF696: un domingo «Justificado» sigue la regla del domingo opcional: solo se descuenta lo hecho en un clan que ya había cruzado la meta.
     var soloCruzado = d === 3 && dia.justificado && !cruzoSemana;
-    res.ataquesOpc += Math.min(4, Number(soloCruzado ? dia.ataquesOpc : dia.ataques) || 0);
+    var opcAtq = Math.min(4, Number(soloCruzado ? dia.ataquesOpc : dia.ataques) || 0);
+    res.ataquesOpc += opcAtq;
     res.fameOpc += Number(soloCruzado ? dia.puntajeOpc : dia.puntaje) || 0;
-    res.exentos += 4;
+    // §PF730: el domingo justificado en el que lo hecho cuenta vale un día completo: se exonera solo lo que faltó para los 4 (antes: 4 más lo hecho).
+    res.exentos += soloCruzado ? Math.max(0, 4 - Math.max(0, Math.min(4, Number(dia.ataques) || 0) - opcAtq)) : 4;
   }
   return res;
 }
@@ -1907,6 +1909,19 @@ function _opcPuntajeDia_(dd) {
   if (!dd) return 0;
   var v = (dd.puntajeOpc !== undefined && (dd.justificado !== true || dd.justificadoCuenta === true)) ? dd.puntajeOpc : dd.puntaje;
   return Number(v) || 0;
+}
+
+/**
+ * _exentosDia_(dd) -- §PF730 (9-dic-2026, decisión de la usuaria: «vale un día completo»).
+ * Ataques exonerados de un día opcional: 4, el día entero. Excepción: un domingo «Justificado» en el que lo hecho cuenta (`justificadoCuenta`, §PF696: el jugador atacó en un clan que no había cruzado la meta)
+ * vale un día completo y nada más: lo que atacó cuenta como ataque real y solo se exonera lo que le faltó para los 4 (4 − hechos). Así el día suma siempre 4 y atacar ahí nunca cambia el resultado por ataques
+ * (antes daba 4 exonerados más lo atacado). Las medallas siguen la misma proporción: el mínimo baja solo (4 − hechos) / 16 de semana (_factorMedallasPorExentos_()) y cuentan las medallas hechas.
+ */
+function _exentosDia_(dd) {
+  if (!dd) return 0;
+  if (dd.justificado !== true || dd.justificadoCuenta !== true) return 4;
+  var contados = Math.max(0, Math.min(4, Number(dd.ataques) || 0) - _opcAtaquesDia_(dd));
+  return Math.max(0, 4 - contados);
 }
 
 /**
