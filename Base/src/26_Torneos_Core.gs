@@ -3232,10 +3232,160 @@ function _comentarioCRAutogenerado_(org) {
 }
 
 /**
+ * _derivarMitadCRLista_(existente, tipoFaltante, base) -- §PF730 (10-dic-2026, decisión de la usuaria: si la corrida solo tiene Ascenso o solo Descenso, se genera la otra mitad cumpliendo las reglas).
+ * Función pura. `existente` es la mitad que sí hay (formato de _getFilaCRListaPorId()), `tipoFaltante` es 'Ascenso' o 'Descenso' y `base` es la mitad de ese mismo tipo de la corrida completa
+ * anterior (o null). Devuelve la mitad que falta, en el mismo formato, de modo que _validarCoherenciaCRLista() la acepte junto a `existente`:
+ *  - las mismas semanas, y Miembro activo y WhatsApp iguales a los de la mitad que hay;
+ *  - cada requisito (Min_CR y Ataques por clan y rol, y Barcos) activo si lo está en la mitad que hay, y apagado si no lo está;
+ *  - con los dos activos: Min_CR y Ataques de Ascenso ≥ los de Descenso, y Barcos de Ascenso ≤ el de Descenso. Se parte del valor de `base` (lo que se usó el mes anterior) y, si ese valor no cabe
+ *    en la regla, se toma el de la mitad que hay (queda igual, que también la cumple). Sin `base`, se copian los de la mitad que hay.
+ */
+function _derivarMitadCRLista_(existente, tipoFaltante, base) {
+  var faltaDescenso = (tipoFaltante === 'Descenso');
+  function umbral(qtyHay, qtyBase) {
+    qtyHay = Number(qtyHay) || 0;
+    qtyBase = Number(qtyBase) || 0;
+    if (qtyHay <= 0) return 0;                                           // apagado en la que hay: apagado también aquí
+    if (faltaDescenso) return (qtyBase > 0 && qtyBase <= qtyHay) ? qtyBase : qtyHay; // Descenso ≤ Ascenso
+    return (qtyBase >= qtyHay) ? qtyBase : qtyHay;                       // Ascenso ≥ Descenso
+  }
+  var porClan = existente.porClan.map(function (bHay, i) {
+    var bBase = (base && base.porClan && base.porClan[i]) ? base.porClan[i] : null;
+    function bloque(campo) {
+      var out = {};
+      ['miembro', 'veterano', 'colider'].forEach(function (rol) {
+        var q = umbral(bHay[campo][rol].qty, bBase ? bBase[campo][rol].qty : 0);
+        out[rol] = { activo: q > 0, qty: q };
+      });
+      return out;
+    }
+    return { clan: bHay.clan, minCR: bloque('minCR'), ataques: bloque('ataques') };
+  });
+  var bHay = existente.barcos || { activo: false, qty: null };
+  var bBase = (base && base.barcos) ? base.barcos : null;
+  var barcos = { activo: false, qty: null };
+  if (bHay.activo) {
+    var qh = Number(bHay.qty) || 0, qb = bBase && bBase.activo ? (Number(bBase.qty) || 0) : null;
+    var q = qh;
+    if (qb !== null) q = faltaDescenso ? (qb >= qh ? qb : qh) : (qb <= qh ? qb : qh); // Barcos: Ascenso ≤ Descenso
+    barcos = { activo: true, qty: q };
+  }
+  return {
+    idFila: '', tipo: tipoFaltante,
+    fecha: existente.fecha, hora: existente.hora, organizador: existente.organizador, tagOrg: existente.tagOrg, temporada: existente.temporada,
+    semanas: existente.semanas,
+    barcos: barcos,
+    miembroActivo: { activo: !!(existente.miembroActivo && existente.miembroActivo.activo) },
+    whatsapp: { activo: !!(existente.whatsapp && existente.whatsapp.activo) },
+    estado: 'Planificado', comentario: '',
+    porClan: porClan
+  };
+}
+
+/**
+ * _getParCompletoAnteriorCR_(sufijoExcluido) -- §PF730. Par más reciente (por Fecha) de CR_Lista que tiene sus dos mitades, sin contar la corrida cuyo id acaba en `sufijoExcluido`
+ * (el id sin su letra inicial). Sirve de base para los valores de la mitad que falta. { ascenso, descenso } o null. Solo lee.
+ */
+function _getParCompletoAnteriorCR_(sufijoExcluido) {
+  var sh = _getSs().getSheetByName(CFG.SHEETS.CR_LISTA);
+  if (!sh || sh.getLastRow() < 4) return null;
+  var datos = sh.getRange(4, 1, sh.getLastRow() - 3, CR_TOTAL_COLS).getValues();
+  var descensos = {};
+  datos.forEach(function (f) {
+    if (String(f[CR.TIPO - 1] || '').trim() === 'Descenso') descensos[String(f[CR.ID - 1] || '').trim()] = true;
+  });
+  var mejorId = null, mejorFecha = null;
+  datos.forEach(function (f) {
+    if (String(f[CR.TIPO - 1] || '').trim() !== 'Ascenso') return;
+    var id = String(f[CR.ID - 1] || '').trim();
+    var fecha = f[CR.FECHA - 1];
+    if (!id || id.slice(1) === sufijoExcluido || !descensos['D' + id.slice(1)]) return;
+    if (!(fecha instanceof Date) || isNaN(fecha.getTime())) return;
+    if (!mejorFecha || fecha.getTime() > mejorFecha.getTime()) { mejorFecha = fecha; mejorId = id; }
+  });
+  if (!mejorId) return null;
+  var par = _getParCRListaPorId(mejorId);
+  return (par && par.ascenso && par.descenso) ? par : null;
+}
+
+/**
+ * _completarMitadFaltanteDePar_(par) -- §PF730. Si `par` ({ ascenso, descenso } de _getParCRListaPorId()) tiene una sola mitad, devuelve { ascenso, descenso, derivada } con la otra generada por
+ * _derivarMitadCRLista_() sobre la corrida completa anterior; `derivada` dice cuál se generó ('Ascenso', 'Descenso' o ''). Si no se pudo cumplir la validación de coherencia devuelve derivada
+ * 'error' con el motivo en `errores`, y sin la mitad. No escribe nada.
+ */
+function _completarMitadFaltanteDePar_(par) {
+  var hay = par && (par.ascenso || par.descenso);
+  if (!hay || (par.ascenso && par.descenso)) return { ascenso: par ? par.ascenso : null, descenso: par ? par.descenso : null, derivada: '' };
+  var existente = par.ascenso || par.descenso;
+  var tipoFaltante = par.ascenso ? 'Descenso' : 'Ascenso';
+  var anterior = _getParCompletoAnteriorCR_(String(existente.idFila || '').slice(1));
+  var base = anterior ? (tipoFaltante === 'Descenso' ? anterior.descenso : anterior.ascenso) : null;
+  var derivada = _derivarMitadCRLista_(existente, tipoFaltante, base);
+  var coh = tipoFaltante === 'Descenso' ? _validarCoherenciaCRLista(existente, derivada) : _validarCoherenciaCRLista(derivada, existente);
+  if (!coh.ok) return { ascenso: par.ascenso, descenso: par.descenso, derivada: 'error', errores: coh.errores };
+  return { ascenso: tipoFaltante === 'Ascenso' ? derivada : existente, descenso: tipoFaltante === 'Descenso' ? derivada : existente, derivada: tipoFaltante };
+}
+
+/**
+ * _completarParVigenteCRLista_() -- §PF730 (10-dic-2026, decisión de la usuaria). Si la corrida vigente de Extra (Ascenso_Vigente_ID / Descenso_Vigente_ID) tiene solo una mitad en CR_Lista,
+ * escribe la que falta con el mismo sufijo de id, la misma fecha, hora, semanas, temporada y organizador, y los requisitos de _derivarMitadCRLista_() (que cumplen las reglas de
+ * _validarCoherenciaCRLista()). Estado «Planificado» y un Comentario que dice que se autogeneró para completar el par. No hace nada si el par está completo o si no hay ninguna mitad
+ * (de eso se ocupa _repararVigenteCRSiNoCoincide_). Corre al inicio de _autogenerarParCRListaSiCorrespondeInicioTemporada() (activador diario). Nunca lanza error.
+ * Devuelve { ok, motivo, idCreado }.
+ */
+function _completarParVigenteCRLista_() {
+  try {
+    var idA = _leerIdVigenteExtraCRCrudo_('Ascenso'), idD = _leerIdVigenteExtraCRCrudo_('Descenso');
+    var idRef = idA || idD;
+    var p = idRef ? _idEventoParsear_(idRef) : null;
+    if (!p || (p.letra !== 'A' && p.letra !== 'D')) return { ok: false, motivo: 'Sin vigente en Extra.' };
+    var par = _getParCRListaPorId(idRef);
+    if ((par.ascenso && par.descenso) || (!par.ascenso && !par.descenso)) return { ok: false, motivo: 'El par vigente está completo o no existe.' };
+
+    var completo = _completarMitadFaltanteDePar_(par);
+    if (completo.derivada === 'error' || !completo.derivada) {
+      Logger.log('[CR_Lista][Completar par] No se generó la mitad que falta del vigente ' + idRef + ': ' + ((completo.errores || []).join(' | ') || 'sin detalle') + '.');
+      return { ok: false, motivo: 'La mitad derivada no cumple las reglas.' };
+    }
+    var tipoFaltante = completo.derivada;
+    var existente = par.ascenso || par.descenso;
+    var derivada = tipoFaltante === 'Ascenso' ? completo.ascenso : completo.descenso;
+    var idNuevo = (tipoFaltante === 'Ascenso' ? 'A' : 'D') + idRef.slice(1);
+
+    var ss = _getSs();
+    var sh = ss.getSheetByName(CFG.SHEETS.CR_LISTA);
+    if (!sh) return { ok: false, motivo: 'La hoja CR_Lista no existe.' };
+    var org = _resolverOrganizadorCRAutogenerado_(existente.organizador, existente.tagOrg, _leerDirectorioParaOrganizadorCR_(ss));
+    var comunes = {
+      fecha: existente.fecha, hora: existente.hora ? _formatHoraCanonica(existente.hora) : '', semanas: _clavesSemanasCR_(existente.semanas), temporada: existente.temporada,
+      organizador: org.organizador, tagOrg: org.tagOrg, clan: org.clan, clanTag: org.clanTag,
+      comentario: 'Fila autogenerada para completar el par vigente (faltaba el ' + tipoFaltante + '); cumple las reglas de coherencia; puede modificarse manualmente.'
+    };
+    var fila = _construirFilaCRLista(comunes, tipoFaltante, idNuevo, _bloqueParaAutogeneracionCRLista(derivada));
+    var filaSheet = Math.max(sh.getLastRow() + 1, 4);
+    fila[CR.NUM - 1] = filaSheet - 3;
+    sh.getRange(filaSheet, 1, 1, CR_TOTAL_COLS).setValues([fila]);
+    if (existente.fecha instanceof Date) _setDateCell(sh, filaSheet, CR.FECHA, existente.fecha, 'dd/MM/yyyy');
+    _trySetFmt(sh, filaSheet, CR.HORA, 'h:mm:ss AM/PM');
+    applyBorderCenter(sh.getRange(filaSheet, 1, 1, CR_TOTAL_COLS));
+    _aplicarDropdownTipoCRLista(ss);
+    _aplicarDropdownEstadoCRLista(ss);
+    _reordenarCRListaPorFecha(ss);
+    Logger.log('[CR_Lista][Completar par] El vigente ' + idRef + ' solo tenía el ' + (tipoFaltante === 'Ascenso' ? 'Descenso' : 'Ascenso') + '; se generó el ' + tipoFaltante + ' ' + idNuevo +
+      ' con las mismas semanas y requisitos que cumplen las reglas.');
+    return { ok: true, motivo: 'Mitad generada.', idCreado: idNuevo };
+  } catch (e) {
+    Logger.log('[CR_Lista][Completar par] No se pudo completar el par vigente: ' + e.message);
+    return { ok: false, motivo: 'Error: ' + e.message };
+  }
+}
+
+/**
  * _autogenerarParCRListaSiCorrespondeInicioTemporada() [→ Contexto_Base_Web.md §26B024]
  */
 function _autogenerarParCRListaSiCorrespondeInicioTemporada() {
   if (_bloquearSiReenumerando_('_autogenerarParCRListaSiCorrespondeInicioTemporada')) return; // PF260
+  _completarParVigenteCRLista_(); // §PF730 (10-dic-2026): si la corrida vigente solo tiene Ascenso o solo Descenso, se genera la otra mitad cumpliendo las reglas (no lanza error)
   // PF208 (24-oct-2026, pedido de la usuaria): la fila planificada de Cambio de Rango se crea AL INICIAR EL MES (la temporada vigente), con
   // Fecha = primer lunes de la temporada SIGUIENTE y Semanas = TODAS las semanas de la temporada ACTUAL. Antes solo actuaba el primer lunes
   // de la temporada, fechaba el par con el día de la corrida y evaluaba la temporada anterior: si ese día no corría el activador, no se
@@ -3273,6 +3423,14 @@ function _autogenerarParCRListaSiCorrespondeInicioTemporada() {
       'Organizador/Min_CR/Ataques/Otros requisitos. No se crea nada; cargar el primer par a mano.');
     return { ok: false, motivo: 'CR_Lista vacía, no hay par previo del que duplicar.' };
   }
+
+  // §PF730: si el último par solo tiene una mitad, la otra no sale vacía (sin requisitos ni semanas ni reglas): se deriva de la que hay.
+  var completoUltimo = _completarMitadFaltanteDePar_(ultimoPar);
+  if (completoUltimo.derivada === 'error') {
+    Logger.log('[CR_Lista][Autogeneración] El último par solo tiene una mitad y la otra no cumple las reglas (' + (completoUltimo.errores || []).join(' | ') + '). No se crea nada.');
+    return { ok: false, motivo: 'La mitad que falta del último par no cumple las reglas.' };
+  }
+  ultimoPar = { ascenso: completoUltimo.ascenso, descenso: completoUltimo.descenso };
 
   var ss = _getSs();
   var sh = ss.getSheetByName(CFG.SHEETS.CR_LISTA);
@@ -3409,6 +3567,7 @@ function _getFilaCRListaPorId(id) {
     hora: horaResuelta,
     organizador: String(fila[CR.ORGANIZADOR - 1] || '').trim(),
     tagOrg: String(fila[CR.TAG_ORG - 1] || '').trim(),
+    temporada: Number(fila[CR.TEMPORADA - 1]) || '', // 10-dic-2026 (§PF730): la usa _completarParVigenteCRLista_ para fechar la mitad que falta
     semanas: _parseSemanasSorteo(fila[CR.SEMANAS - 1]),
     barcos: barcos,
     miembroActivo: { activo: String(fila[CR.MIEMBRO_ACTIVO - 1] || '').trim() === 'Sí' },
