@@ -637,6 +637,10 @@ function _evaluarCambioRango_(idAscenso, idDescenso) {
   filaAscenso.porClan.forEach(function (b) { porClanAscenso[b.clan] = b; });
   var porClanDescenso = {};
   filaDescenso.porClan.forEach(function (b) { porClanDescenso[b.clan] = b; });
+  // §PF731 (10-dic-2026): igual que _calcularPropuestasCambioRango(): el bloque del clan se busca primero por el Tag del clan de la fila del Directorio y el nombre queda de respaldo.
+  var porClanTagAscenso = _indicePorClanTagCR_(filaAscenso);
+  var porClanTagDescenso = _indicePorClanTagCR_(filaDescenso);
+  var filasSinBloque = {}; // nombre de clan -> jugadores activos sin Clan_Tag que no se pudieron ubicar
 
   // Min_G por nombre de clan — el umbral de EXPULSIÓN. Es la misma fuente [→ Contexto_Base_Web.md §29B013]
   var mapasMinG = _getMinGClanMaps(); // 6-nov-2026 (tanda 7b-1): por Tag del clan de la fila del Directorio y, de respaldo, por nombre
@@ -706,9 +710,13 @@ function _evaluarCambioRango_(idAscenso, idDescenso) {
     if (_yaNoEstaEnTerna_(rosterVig, fila[DC.TAG - 1])) continue;
 
     var clan = String(fila[DC.CLAN - 1] || '').trim();
-    var bloqueAsc  = porClanAscenso[clan];
-    var bloqueDesc = porClanDescenso[clan];
-    if (!bloqueAsc && !bloqueDesc) continue; // clan fuera de este par de CR_Lista
+    var clanTagDir = cleanTag(fila[DC.CLAN_TAG - 1]); // §PF731
+    var bloqueAsc  = porClanTagAscenso[clanTagDir]  || porClanAscenso[clan]; // clan-por-nombre-ok: respaldo cuando la fila no trae Clan_Tag o su Tag no es de la corrida
+    var bloqueDesc = porClanTagDescenso[clanTagDir] || porClanDescenso[clan]; // clan-por-nombre-ok: respaldo, igual que arriba
+    if (!bloqueAsc && !bloqueDesc) {
+      if (!clanTagDir && clan) filasSinBloque[clan] = (filasSinBloque[clan] || 0) + 1; // clan-por-nombre-ok: el nombre solo rotula el aviso. §PF731: se avisa en el registro en vez de omitirlo en silencio
+      continue; // clan fuera de este par de CR_Lista
+    }
 
     var rangoActual = String(fila[DC.RANGO - 1] || '').trim();
     var rangoNorm = rangoActual.toLowerCase().replace('í', 'i').replace('é', 'e');
@@ -778,6 +786,10 @@ function _evaluarCambioRango_(idAscenso, idDescenso) {
   }
 
   _medidorTermina_('Cambio de rango (evaluación): recorrer el padrón', tMedR3_, evaluados.length + ' evaluado(s)');
+  // §PF731 (10-dic-2026): jugadores activos sin Clan_Tag cuyo clan no calza por nombre con ninguno de la corrida; no entran en los documentos. Solo queda dicho en el registro.
+  Object.keys(filasSinBloque).forEach(function (n) {
+    Logger.log('[CambioRango-Doc] AVISO: ' + filasSinBloque[n] + ' jugador(es) activo(s) del Directorio sin Clan_Tag y con el clan «' + n + '», que no coincide con ningún clan de la corrida: no se evaluaron.');
+  });
   return {
     idA: idA,
     idD: idD,
