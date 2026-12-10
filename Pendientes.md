@@ -40,7 +40,7 @@ Ninguno abierto: se decidieron el 21-nov-2026 (`§PF550`). Lo que queda es de pr
 
 Ninguno abierto: decidido el 6-dic-2026 (`§PF584` punto 25). La opción B (`pointsEarned` como desempate) no se programa: la identidad cuadra en todo lo medido y el residuo contra la hoja sale de jugadores sin fila, que atiende el cambio del punto 22. Lo que queda es de prueba (B5).
 
-- [ ] `PF696` — Decidir si admin avisa cuando un domingo de coliseo solo se evaluó el Ascenso. (§PF696, punto 5) Además: confirmar las decisiones de Claude sobre los colores (§PF696, punto 21; la web ya trata el día justificado como opcional, `§PF703`).
+- [ ] `PF696` — Decidir si admin avisa cuando, un domingo de coliseo, solo se evaluó a quienes ya hicieron sus 4 ataques (`§PF696, punto 5`). (§PF696, punto 5) Además: confirmar las decisiones de Claude sobre los colores (§PF696, punto 21; la web ya trata el día justificado como opcional, `§PF703`).
 - [ ] `PF699` — Comprobar con un caso real cómo queda en `Backup_Guerra.csv` y en Historial_I/S el día que un Veterano pasa fuera del clan (expulsado para que otra cuenta repita sus ataques); lo necesita el panel de faltas. (§PF699, puntos 5 y 6)
 
 
