@@ -3972,7 +3972,9 @@ function _filtrarSemanasJugadasCR(semanas, ctxReal) {
  * _semanasPendientesCR(semanas, ctxReal) [→ Contexto_Base_Web.md §26B053]
  */
 function _semanasPendientesCR(semanas, ctxReal) {
-  if (!semanas || !semanas.length || !ctxReal || ctxReal.periodIndexSospechoso) return [];
+  if (!semanas || !semanas.length || !ctxReal) return [];
+  // §PF731 (10-dic-2026): con periodIndexSospechoso (lectura de la API adelantada, ver _getCtx()) sectionIndex no es confiable y no se puede saber qué semanas terminaron. Antes devolvía [] (ninguna pendiente) y la corrida se evaluaba como terminada con datos incompletos (propuestas de Descenso, hasta de expulsión, y documentos de calificados y no calificados); las demás funciones de Control, Control_2 y Torneos ya abortan en ese caso. Ahora se tratan todas como pendientes: nada se evalúa hasta que el período sea fiable.
+  if (ctxReal.periodIndexSospechoso) return semanas.slice();
   var tempReal = Number(ctxReal.temporada);
   var ultimaTerminadaIdx = Number(ctxReal.sectionIndex) - 1;
   return semanas.filter(function (s) {
@@ -4131,6 +4133,15 @@ function _calcularPropuestasCambioRango(idAscenso, idDescenso) {
 
   var ss = _getSs();
   var ctxReal = _getCtx();
+
+  // §PF731 (10-dic-2026): con el período de la API sospechoso no se sabe qué semanas terminaron (ni si hoy es el domingo de coliseo), así que no se calcula nada ni se arma el adelanto.
+  if (ctxReal.periodIndexSospechoso) {
+    return {
+      ok: false,
+      error: 'El período de guerra que informa la API parece desactualizado o adelantado (periodIndex sospechoso), así que no se puede saber qué semanas de la corrida terminaron. Vuelve a intentarlo en un rato.',
+      propuestas: []
+    };
+  }
 
   // CAMBIO (29-sep-2026, pedido de la usuaria, opcion B): la corrida se evalua con TODAS sus [→ Contexto_Base_Web.md §26B065]
   var pendientesAsc  = _semanasPendientesCR(filaAscenso.semanas, ctxReal);
