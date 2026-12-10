@@ -1,7 +1,7 @@
 # Índice de funciones — Base
 
 Generado automáticamente por el Generador. No editar a mano.
-Código real: `Base/src/`. Total: 3624 nombres en 64 archivos .gs.
+Código real: `Base/src/`. Total: 3618 nombres en 64 archivos .gs.
 
 ## Por archivo
 
@@ -20,7 +20,7 @@ Código real: `Base/src/`. Total: 3624 nombres en 64 archivos .gs.
 - **12_Players_Links.gs** (7 funciones): _proyectarPlayers, _escribirPlayers, _aplicarFormatoCondicionalPlayers, _proyectarLinksIdentidad, _escribirLinks, _leerLinksRichTextPorTag, _leerLinksComoMapaPorTagConUrls
 - **13_Inactivos_Vetados.gs** (27 funciones): _updateInactivos, _registrarExMiembrosEnInactivos_, _conservarDatosPreviosInactivo_, _camposExtraInactivos, _proyectarInactivos, _aplicarDropdownsInactivos, _construirFilaInactiva, _esSiNoOVacio, _retirarDeInactivosPorReactivacion, _asegurarColumnaClanTagVetados_, _updateVetados, _aplicarDropdownsVetados, _aplicarDropdownAutorVetados, _obtenerNomMultisAdmins, _registrarVetadoConfirmado, _cargarVetadosConfirmados_, _guardarVetadosConfirmados_, _tagEstaVetadoConfirmado, _olvidarVetadoConfirmado, sincronizarRazonHaciaVetados, sincronizarRazonHaciaDirectorio, _upsertVetadoDesdeWeb, _webAgregarComentarioVeto, _updateMulticuentas, _leerInactivosParaReactivacion, _reconstruirExistingDesdeInactivos, _obtenerCuentasDeNomMulti
 - **14_Nuevos_RoyaleAPI.gs** (65 funciones): reordenarNuevosAhora, repararFormatoEncabezadosNuevos, _restaurarNuevosSiNoExiste, _pintarEncabezadosNuevos, _aplicarAnchoFijoSemanaActualNuevos, _refrescarColumnasFijasNuevos, _refrescarColumnasFijasNuevos_Paso1_FormatoYPurgado, _refrescarColumnasFijasNuevos_Paso1a_Formato, _refrescarColumnasFijasNuevos_Paso1b_PurgadoYAltas, _sembrarNuevosDesdeDirectorio_, _refrescarColumnasFijasNuevos_Paso2_ColumnasFijas, _refrescarColumnasFijasNuevos_Paso3_OrdenYFormato, _hayRestauracionNuevosPendiente, _restaurarNuevosDesdeCsvDebug, _msNecesariosSubLoteNuevos_, _cargarProgresoRestaurarNuevos, _guardarProgresoRestaurarNuevos, _borrarProgresoRestaurarNuevos, _purgarNuevosEstablecidos, _purgarNuevosExpulsados, _renumerarNuevos, _construirMapaSemanasGuerraTerna, _obtenerEstablecidosTerna_, _guardarEstablecidosEnCache_, _semanasGuerraTernaDesdeCsv_, _esEstablecidoEnTerna_, _contarSemanasGuerraTerna, _ajustarFiltroNuevos_, _reordenarFilasNuevosPorClanYNombre, _aplicarTodoFormatoCondicionalNuevos, _construirReglasSemanaActualNuevos, _construirReglasClanesNuevos, _actualizarFormatoGridNuevos, _formatearBloqueFechaNuevos, _reajustarTituloGridNuevos, _getDiaActualYSeccionVigente, _actualizarSemanaActualNuevos, _cerrarSemanaActualNuevos, _leerBloquesFechaNuevos, _ordenarBloquesFechaNuevos, _buscarBloquePorFechaNuevos, _asegurarBloquesParaFechas, _seleccionarFechasNuevasNecesariasNuevos, _parseFechaISONuevos, _obtenerListaCandidatosNuevos, _obtenerTagsEnHojaNuevos, _construirMapaSemanalPorTagDesdeSupercell, _tagTieneParticipacionEstablecidaEnTerna, _importarNuevosYPerfiles_, _esNuevoPorTagClan_, _clanDeFilaEsTerna_, _tagsNuevosParaPerfil_, _filasNuevosAlDia_, _filasPerfilPorTag_, _decidirNuevosDeFilas_, _nuevosDesdeFilasPerfil_, _alimentarNuevosDesdeCorrecciones_, _aplicarImportacionNuevos, _guardarSnapshotDebugImportacionNuevos, _cargarSnapshotDebugNuevos, _insertarNuevosCandidatosOrdenadosPorClan, _migrarNuevosAHistorico, _mapaNombreClanATagTerna, _reiniciarMapaNombreClanATagTerna_, _fechaATemporadaSemana
-- **15_DeteccionInfiltrados.gs** (74 funciones): _indiceClanesTiempoUsado_, generarIndiceClanesExternos, generarResumenClanesExternos, actualizarAlertasClanesSospechosos, _obtenerClanDelDia_, _resumenMiembrosClan_, _webAdminBuscarInfiltrado, _buscarInfiltrado, _clanesExternosDeJugador_, _temporadaSupercellDeRoyaleApi_, _rosterPasoPorClanVetado_, _webAdminBuscarClan, _clanesExternosSuperponer_, _clanesExternosListaArmar_, _webAdminClanesExternos, _completarNombresDeRespaldo_, _ultimosClanesDeJugadores_, _esClanPropio_, _webAdminVetarClan, _getRivalesYConflicto, _cacheClanesParaRivales_, _getClanesRivalesTemporadaActual, _getClanesConflictoManual, _buscarEnRosterTerna, generarIndiceClanesExternosProgramado, _continuarGenerarIndiceClanesExternos, _generarIndiceClanesExternosUnaCorrida_, _indiceClanesCorrerProgramado_, _indiceClanesVacio_, _indiceClanesAgregar_, _indiceClanesAFilasCsv_, _cargarIndiceClanes_, _guardarIndiceClanes_, _resumenClanesArmar_, _resumenClanesCargar_, _resumenClanesGuardar_, _indiceClanesJugadoresDe_, _exMiembrosDesdeIndice_, _claveSemanaClan_, _cmpSemanaClan_, _semanasResumen_, _unirSemanasClan_, _clanExternoFirma_, _clanExternoFusionar_, _indiceClanesLegadoDe_, _clanesExternosCarpeta_, _clanExternoNombreArchivo_, _clanesExternosListar_, _clanExternoBuscar_, _clanesExternosEscribirPendientes_, _clanesExternosFirmasCargar_, _clanesExternosFirmasGuardar_, _clanesExternosUltimaCompleta_, _clanesExternosListos_, _clanExternoLeer_, _clanExternoJugadoresDe_, _indiceClanesCargarParcial_, _indiceClanesGuardarParcial_, _indiceClanesBorrarParcial_, _descartarAvanceIndiceClanes_, _alertasClanesSospechosos_, _clanRivalConfirmadoPorTag_, _alertasClanesCruzar_, _alertasClanesCargar_, _alertasClanesGuardar_, _alertasClanesActualizar_, _alertasClanesFuenteDeArchivos_, _alertasClanesMarcarEnArchivos_, _alertasClanesDesdeCaptura_, _alertasClanesDesdeJugadoresNuevos_, _alertasClanesResumen_, _webAdminTagsClanesSospechosos, _webAdminClanesSospechososJugador, diagnosticarAlertaClanJugador
+- **15_DeteccionInfiltrados.gs** (70 funciones): _indiceClanesTiempoUsado_, generarIndiceClanesExternos, actualizarAlertasClanesSospechosos, _obtenerClanDelDia_, _resumenMiembrosClan_, _webAdminBuscarInfiltrado, _buscarInfiltrado, _clanesExternosDeJugador_, _temporadaSupercellDeRoyaleApi_, _rosterPasoPorClanVetado_, _webAdminBuscarClan, _clanesExternosSuperponer_, _clanesExternosListaArmar_, _webAdminClanesExternos, _completarNombresDeRespaldo_, _ultimosClanesDeJugadores_, _esClanPropio_, _webAdminVetarClan, _getRivalesYConflicto, _cacheClanesParaRivales_, _getClanesRivalesTemporadaActual, _getClanesConflictoManual, _buscarEnRosterTerna, generarIndiceClanesExternosProgramado, _continuarGenerarIndiceClanesExternos, _generarIndiceClanesExternosUnaCorrida_, _indiceClanesCorrerProgramado_, _indiceClanesVacio_, _indiceClanesAgregar_, _resumenClanesArmar_, _resumenClanesCargar_, _resumenClanesGuardar_, _indiceClanesJugadoresDe_, _exMiembrosDesdeIndice_, _claveSemanaClan_, _cmpSemanaClan_, _semanasResumen_, _unirSemanasClan_, _clanExternoFirma_, _clanExternoFusionar_, _indiceClanesLegadoDe_, _clanesExternosCarpeta_, _clanExternoNombreArchivo_, _clanesExternosListar_, _clanExternoBuscar_, _clanesExternosEscribirPendientes_, _clanesExternosFirmasCargar_, _clanesExternosFirmasGuardar_, _clanesExternosUltimaCompleta_, _clanesExternosListos_, _clanExternoLeer_, _clanExternoJugadoresDe_, _indiceClanesCargarParcial_, _indiceClanesGuardarParcial_, _indiceClanesBorrarParcial_, _descartarAvanceIndiceClanes_, _alertasClanesSospechosos_, _clanRivalConfirmadoPorTag_, _alertasClanesCruzar_, _alertasClanesCargar_, _alertasClanesGuardar_, _alertasClanesActualizar_, _alertasClanesFuenteDeArchivos_, _alertasClanesMarcarEnArchivos_, _alertasClanesDesdeCaptura_, _alertasClanesDesdeJugadoresNuevos_, _alertasClanesResumen_, _webAdminTagsClanesSospechosos, _webAdminClanesSospechososJugador, diagnosticarAlertaClanJugador
 - **16_ContactsSync.gs** (3 funciones): SincronizarContactosNube, _usuariosWspDeBio_, _emparejarContactosNube_
 - **17_GuerraSheet.gs** (164 funciones): _aplicarFormatoMilesGuerra_, updateGuerraSheet, updateGuerraLogsSheet, updatePendientesSheet, recalcularGuerraLogsDesdeJSON, reconstruirRivalesHistoricosGuerraLogs, rellenarEstadoGuerraLogsHistorico, rellenarEstadoGuerraLogsHistoricoAplicar, limpiarFilasColiseoGuerraLogs, limpiarFilasColiseoGuerraLogsAplicar, corregirFechaGuerraLogsInforme, corregirFechaGuerraLogsAplicar, completarFechaGuerraSinFechaInforme, completarFechaGuerraSinFechaAplicar, repararAtaquesHoyGuerraInforme, repararAtaquesHoyGuerraAplicar, repararAtaquesHoyGuerraDesdeJSONInforme, repararAtaquesHoyGuerraDesdeJSONAplicar, repararFamaDomingoDesdeJSONInforme, repararFamaDomingoDesdeJSONAplicar, repararFamaDomingosAnterioresInforme, repararFamaDomingosAnterioresAplicar, repararDomingosDesdeCorreccionesInforme, repararDomingosDesdeCorreccionesAplicar, repararClanConTagGuerraInforme, repararClanConTagGuerraAplicar, borrarDuplicadasClanConTagGuerraInforme, borrarDuplicadasClanConTagGuerraAplicar, borrarFilasTemporadaMalEtiquetadaGuerraInforme, borrarFilasTemporadaMalEtiquetadaGuerraAplicar, repararClanVacioGuerraInforme, repararClanVacioGuerraAplicar, rellenarTemporada2Historico, corregirTemporadasFantasma, REPARAR_duplicadosGuerra, testParticipacionHoyGuerra, _origenGuerraEs_, _esFilaExMiembroGuerra_, _recalcularMermaGuerra_, _notaEndOfDayRankGuerraLogs_, _asegurarColumnasGuerraLogs_, _asegurarColumnaCopasGuerra_, _guerraEncabezadosDiferencias_, _asegurarEstructuraGuerra_, _marcarEstadoLog_, _filaCoincideConLogCerrado_, _actualizarValorLogSiCambia_, _limpiarLinksAccidentalesGuerraIncremental, _estimarPuestosDomingoRR_, _estimarPuestosColiseoRR_, _sumaPuntosColiseoPrevios_, _progressEndDiaAnterior_, _logsPorPeriodoDeTag_, _apiGuerraReiniciadaParaClan_, _semAcumDiaAnteriorGuerra_, _getAtaquesHoyDeGuerra, _getParticipacionHoyGuerra, _leerInactivosParaParticipacion_, _desgloseBarcosPorDia, _contarParticipantesConDatoDeGuerra_, _textoAvisoExMiembroGuerra_, _cerrarDomingoConCapturaLunes_, _autocorregirAtaqueDiaAnteriorDecksUsed, _decidirCierreFameBarcosDia_, _puestoWebDesdeFila_, _puestoEstimadoWebDesdeFila_, _tagComparableLogs_, _numDesdeCeldaLogs_, _webGuerraLog, _webGuerraLogUnClan, _leerTrofeosRoyaleApi_, _superponerTrofeosRoyaleApi_, _aplicarTrofeosLogRoyaleApi, _webClanCopas, _webGuerraPuestosDia, _webGuerraPuestosDiaCalcular_, _claveFilaGuerraLogs_, _cerradosDesdeJsonGuerra_, _rellenarEstadoGuerraLogsHistorico_, _semanaColiseoCerrada_, _snapshotColiseoDesdeJson_, _limpiarFilasColiseoGuerraLogs_, _mapaIdsGuerraLogs, _aplicarFmtCondicionalGuerraLogs, _msFechaConHoraLima_, _diaLimaDe_, _primerasCapturasGuerra_, _fechaCorregidaGuerraLog_, _corregirFechaGuerraLogs_, _completarFechaGuerraSinFecha_, _calcularReparacionAtaquesHoy_, _repararAtaquesHoyGuerra_, _repararClanConTagGuerra_, completarClanTagGuerraInforme, completarClanTagGuerraAplicar, completarClanTagInactivosInforme, _clanTagPerfilPorSemana_, _clanTagPlanGuerra_, _clanTagDiaNum_, _clanTagMovimientosHistorial_, _clanTagPorHistorial_, _clanTagTagsPorConfirmar_, _completarClanTagGuerra_, _filasManualesGuerraPlan_, corregirFilasManualesGuerraInforme, corregirFilasManualesGuerraAplicar, _corregirFilasManualesGuerra_, _filasFantasmaGuerraPlan_, borrarFilasFantasmaGuerraInforme, borrarFilasFantasmaGuerraAplicar, borrarFilasSinClanEnCeroGuerraInforme, borrarFilasSinClanEnCeroGuerraAplicar, _borrarFilasFantasmaGuerra_, _filasEnCeroFueraDelClanPlan_, informeFilasEnCeroFueraDelClanGuerra, borrarFilasEnCeroFueraDelClanGuerraAplicar, _filasEnCeroFueraDelClanEjecutar_, _filasA2ListaFijaPlan_, borrarFilasA2ListaFijaGuerraInforme, borrarFilasA2ListaFijaGuerraAplicar, _borrarFilasA2ListaFijaGuerra_, borrarFilasN2aListaFijaGuerraInforme, borrarFilasN2aListaFijaGuerraAplicar, _borrarFilasN2aListaFijaGuerra_, _clanTagPlanInactivos_, _completarClanTagInactivos_, _borrarDuplicadasClanConTagGuerra_, _temporadaMalEtiquetadaPlanGuerra_, _borrarFilasTemporadaMalEtiquetadaGuerra_, _clanVacioPlanGuerra_, _repararClanVacioGuerra_, _calcularAtaquesDiariosDesdeJSON_, _calcularReparacionDesdeJSON_, _crearLectorDiaJSONGuerra_, _repararAtaquesHoyGuerraDesdeJSON_, _calcularReparacionFamaDomingo_, _repararFamaDomingoDesdeJSON_, _buscarCorreccionDomingo_, _calcularReparacionDomingoDesdeCorrecciones_, _repararDomingosDesdeCorrecciones_, _prepararFilaGuerraDesdeCSV, _restaurarGuerraDesdeCSVSiVacia, _idGuerraDeFila_, _contarFilasGuerraFaltantesDesdeCSV_, _avisarFilasGuerraRepetidas_, respaldarGuerraCSVForzado, _syncGuerraCSV, _guerraCsvTamRef_, _guerraCsvRelecturaDirecta_, _guerraCsvRegistrarTamBueno_, _guerraFirmaHoja_, _guerraCsvSinCambios_, _guerraCsvRegistrarFirma_, _idFilaGuerraCSV, _celdaVaciaGuerra_, _mapaIdsGuerra, _purgarTemporadasAnterioresGuerra, _aplicarFmtCondicionalGuerra, _finalizarFormatoPendientes, _comoFechaComparable, _fusionarFilasPorMaximo, _corregirTemporadaEnGuerra, _corregirTemporadaEnGuerraLogs, _corregirTemporadaEnCSV
 - **18_CorreccionGuerra.gs** (211 funciones): informeRepartoDomingoSinClanTag, informeCorreccionConClanTag, informeHojaContraCorrecciones, informeBattlelogContraGuerra, generarGuerraDesglose, corregirGuerraYControlDesdeControl2, aplicarCorreccionGuerraATemporadaSeleccionada, aplicarCorreccionGuerraATodasLasTemporadas, _continuarAplicarCorreccionGuerraATodas, limpiarCorreccionesGuerraAprobadasImplementadas, agregarIdCorreccionesGuerraCSV, quitarPerfilSinClanRevisar, quitarPerfilSinClan, _quitarPerfilSinClan_, _cgwFilasCeroSinClubSet_, _cgwEsFilaCeroSinClubPF616_, quitarFilasCeroSinClubRevisar, quitarFilasCeroSinClub, _quitarFilasCeroSinClub_, _diasCeroSinClubGuerraPlan_, quitarDiasCeroSinClubGuerraRevisar, quitarDiasCeroSinClubGuerra, _quitarDiasCeroSinClubGuerra_, auditarPisoBarcosAtaques, _auditarReconstruccionesGuerraSospechosas, _eliminarFilasReconstruidasDeCSV, completarDomingoDesdeJsonRoyaleApiInforme, completarDomingoDesdeJsonRoyaleApiAplicar, repararSemanaDesdeJsonRoyaleApiInforme, repararSemanaDesdeJsonRoyaleApiAplicar, compararNuevosConGuerraInforme, cerrarContradiccionesClanTerminado, _fameDescomposicionesDia_, _fameTablaDia_, _fameEsPosibleDia_, _fameNPosiblesPorFame_, _fameDescomposicionesDeCifra_, _fameCatalogoDia_, _fameEstadosSinMedallasDomingo_, _cgwMitadesSemana_, _cgwSemanaEsPosible_, _cgwSemanaEsPosibleTresDias_, _cgwSemanaPosibleClanTerminado_, _cgwDescripcionDia_, _cgwRepartoClanTerminado_, _cgwTextoReparto_, _cgwVectoresDia_, _cgwTextoLetras_, _cgwCombinacionesPorPuntuacion_, _cgwTextoCombinaciones_, _cgwClanTerminadoVerificado_, _cgwFuenteDeFila_, _cgwTextoValores_, _cgwFuenteClanDesdeTexto_, _cgwSenaSinPerfil_, _cgwIdFila_, _cgwTemporadaRoyaleApiTexto_, _cgwTemporadaSupercellTexto_, _normalizarClanTagCorreccion, _cgwQuitarBom_, _cgwEsFormatoAncho_, _cgwNuevaEntrada_, _cgwPerfilEsExterno_, _cgwIndiceAtaqueTerna_, _cgwHayAtaqueTernaEnSemana_, _cgwFilasLargasAMapa_, _cgwAsignarOrigenMigracion_, _cgwFilasAnchasAMapa_, _cgwLeerOverlayDeTexto_, _cargarOverlayCorreccionesGuerraPorClan, _cargarOverlayCorreccionesGuerra, _agruparOverlayCorreccionesGuerra_, _cgwExterno_, _cgwEncabezadoAncho_, _cgwMapaAFilasAnchas_, _guardarOverlayCorreccionesGuerra, _tagsSinPerfilEnOverlay_, _tagsRegresadosSinPerfilTrasRegreso_, _cuentasConVariosClanesEnOverlay_, _cargarFuenteGuerraParaTemporada, _guardarFuenteGuerra, _construirOffsetsPorClave, _getTemporadaOffsetRoyaleApi, _getTemporadaRoyaleApiDesdePropia, _buscarDatosJugadorParaReconstruccion, _registrarVisitasPerfil_, _leerUltimaVisitaPerfilPorTag_, _registrarVisitasPerfilSinFilas_, _guardarResumenTampermonkey_, _cgwProgramarPropagacion_, _cgwPropagarCorreccionesPendientes_, _aplicarCorreccionesGuerra, _aplicarCorreccionesGuerraImpl, _clanesTernaSinGuerraAbierta_, _obtenerListaCorreccionGuerra, _aplicarCorreccionAGuerraConReparto, _aplicarCorreccionOverlayAFuente_, _mapaNombresClanTerna_, _registrarRevisionGuerra_, _cnvCompararNuevosConGuerra_, _cgwPasoCorrGuerraCache_, _cgwSumarStats_, _cgwPasoCorrGuerraAplicar_, _cgwPasoCorrGuerraControl_, _cgwPasoCorrGuerraControl2_, _cgwResumenCorrGuerra_, _repartirSemanaConjunto_, _repartoClanCruzoDomingo_, _repartoAcumuladoPorFormula_, _diagnosticoRangosPorDia_, _repartoRestriccionesCrr_, _repartoRangosCrr_, _corregirCampoDiarioConDistribucion, _corregirCampoAcumuladoConDistribucion, _reconstruirDeltaAcumulado, _aplicarPisoDiario, _marcarOrigenCorregido, _cgwIndicePresencia_, _cgwPresenciaSemana_, _reconstruirSemanaDesdeCero, _cgwEscribirRepartoClanTerminado_, _auditarPisoEnFuente, _construirVentanasMembresiaTernaPorTag, _tagEstuvoEnTernaEnFecha, _construirCoberturaPorTag, _coberturaGuerraCacheGet_, _coberturaGuerraCachePut_, _repartoDomingoSinClanTag_, _limitesFameSemanaClan_, _decidirCorreccionConClanTag_, _indexarFilasJugadorSemanaPorClan_, _resumenHojaParaReparto_, _elegirClanDestinoDomingo_, _aplicarRepartoDomingoSinClanTagAFuente_, _evaluarCorreccionConClanTagSemana_, _ataquesPorDiaEntreClanes_, _problemasFilasClan_, _ajustarSemanaDeUnClan_, _reconstruirSemanaDeUnClanDesdeCero_, _aplicarCorreccionConClanTagAFuente_, _blgNormalizarTag_, _blgNumero_, _blgParsearBattleTime_, _blgLimitesValidos_, _blgLimitesDiasGuerra_, _blgDiaDeBatalla_, _blgUnicosOrdenados_, _blgDesgloseVacio_, _blgClasificarBatallaGuerra_, _blgBucketVacio_, _blgSumarEnBucket_, _blgSumarBuckets_, _blgBucketsDelDia_, _blgResumirBatallasJugador_, _blgInicioDelLog_, _blgCoberturaDia_, _blgDescargaMsDeNombreArchivo_, _blgMejorCobertura_, _blgEtiquetaCobertura_, _blgLeerLogsDeArchivos_, _blgDecidirAmbiguas_, _blgValoresHojaDeClan_, _gdsValoresHojaDeClan_, _gdsTriplesDia_, _gdsVariosDiasCabe_, _gdsDesgloseVariosDias_, _blgCompararConHoja_, _blgCompararFameBarcos_, _blgFechaIsoDeDiaGuerra_, _blgJuevesDeSemana_, _gdsFechaLima_, _gdsCombinacionesDelDia_, _gdsTextoCombinaciones_, _gdsDesgloseDelDia_, _gdsSerieJsonDelJugador_, _gdsMarcaBackupVsJson_, _gdsMejorCapturaDia_, _gdsFilaSemana_, _gdsComprobadaDia_, _gdsSemanaValoresOk_, _gdsPerfilFamePorSemana_, _gdsNumGuerra_, _gdsClaveFilaGuerra_, _gdsFirmaValoresGuerra_, _gdsPlanComprobadasGuerra_, _gdsEscribirComprobadasEnHoja_, _gdsIndiceComprobadas_, _gdsDiasComprobadosTocados_, _gdsLeerIndiceComprobadas_, _gdsConstruirFilas_, _gdsFilaCapturaDeJson_, _gdsCapturasDesdeFilas_, _gdsActualizarCapturas_, _hccCompararHojaConCorrecciones_, _hccPisoLogDeResumen_, _hccVeredictoLog_, _cdjEntero_, _cdjNormalizarClan_, _cdjEstadoDia_, _cdjIndexarRegistrosJson_, _cdjJsonDeSerie_, _calcularCompletarDomingoDesdeJson_, _cdjProcesarSemana_, _cdjRepartirSerieMenos_, _cdjCargarRegistrosJsonDrive_, _cdjFirmaTagsLectura_, _cdjCargarProgresoLectura_, _cdjGuardarProgresoLectura_, _cdjBorrarProgresoLectura_, _completarDomingoDesdeJsonRoyaleApi_, _repararSemanaDesdeJsonRoyaleApi_
@@ -152,16 +152,16 @@ Ninguno.
 | `_ajustarFiltroNuevos_` | función | 14_Nuevos_RoyaleAPI.gs | 1213 |  |
 | `_ajustarSemanaDeUnClan_` | función | 18_CorreccionGuerra.gs | 5729 | Contexto_Base_Web.md §18B031 |
 | `_alcanzaMinGCR_` | función | 29_Docs_NoCalificados.gs | 848 |  |
-| `_alertasClanesActualizar_` | función | 15_DeteccionInfiltrados.gs | 2016 | Contexto_Base_Web.md §PF375 |
-| `_alertasClanesCargar_` | función | 15_DeteccionInfiltrados.gs | 1993 | Contexto_Base_Web.md §PF375 |
-| `_alertasClanesCruzar_` | función | 15_DeteccionInfiltrados.gs | 1943 | Contexto_Base_Web.md §PF375 |
-| `_alertasClanesDesdeCaptura_` | función | 15_DeteccionInfiltrados.gs | 2097 | Contexto_Base_Web.md §PF375 |
-| `_alertasClanesDesdeJugadoresNuevos_` | función | 15_DeteccionInfiltrados.gs | 2120 | Contexto_Base_Web.md §PF397 |
-| `_alertasClanesFuenteDeArchivos_` | función | 15_DeteccionInfiltrados.gs | 2050 | Contexto_Base_Web.md §PF378 |
-| `_alertasClanesGuardar_` | función | 15_DeteccionInfiltrados.gs | 2002 |  |
-| `_alertasClanesMarcarEnArchivos_` | función | 15_DeteccionInfiltrados.gs | 2067 | Contexto_Base_Web.md §PF378 |
-| `_alertasClanesResumen_` | función | 15_DeteccionInfiltrados.gs | 2231 | Contexto_Base_Web.md §PF375 |
-| `_alertasClanesSospechosos_` | función | 15_DeteccionInfiltrados.gs | 1889 | Contexto_Base_Web.md §PF375 |
+| `_alertasClanesActualizar_` | función | 15_DeteccionInfiltrados.gs | 1930 | Contexto_Base_Web.md §PF375 |
+| `_alertasClanesCargar_` | función | 15_DeteccionInfiltrados.gs | 1907 | Contexto_Base_Web.md §PF375 |
+| `_alertasClanesCruzar_` | función | 15_DeteccionInfiltrados.gs | 1857 | Contexto_Base_Web.md §PF375 |
+| `_alertasClanesDesdeCaptura_` | función | 15_DeteccionInfiltrados.gs | 2011 | Contexto_Base_Web.md §PF375 |
+| `_alertasClanesDesdeJugadoresNuevos_` | función | 15_DeteccionInfiltrados.gs | 2034 | Contexto_Base_Web.md §PF397 |
+| `_alertasClanesFuenteDeArchivos_` | función | 15_DeteccionInfiltrados.gs | 1964 | Contexto_Base_Web.md §PF378 |
+| `_alertasClanesGuardar_` | función | 15_DeteccionInfiltrados.gs | 1916 |  |
+| `_alertasClanesMarcarEnArchivos_` | función | 15_DeteccionInfiltrados.gs | 1981 | Contexto_Base_Web.md §PF378 |
+| `_alertasClanesResumen_` | función | 15_DeteccionInfiltrados.gs | 2145 | Contexto_Base_Web.md §PF375 |
+| `_alertasClanesSospechosos_` | función | 15_DeteccionInfiltrados.gs | 1803 | Contexto_Base_Web.md §PF375 |
 | `_algunValorBajoHistorialGuerra` | función | 20_HistorialGuerraJugador.gs | 1762 | Contexto_Base_Web.md §20B018 |
 | `_alimentarNuevosDesdeCorrecciones_` | función | 14_Nuevos_RoyaleAPI.gs | 2442 |  |
 | `_alinearAsistenciaConLista_` | función | 47_Migraciones.gs | 2649 |  |
@@ -386,14 +386,14 @@ Ninguno.
 | `_buscarBloquePorFechaNuevos` | función | 14_Nuevos_RoyaleAPI.gs | 1690 | Contexto_Base_Web.md §14B062 |
 | `_buscarCorreccionDomingo_` | función | 17_GuerraSheet.gs | 6290 | Contexto_Base_Web.md §PF047 |
 | `_buscarDatosJugadorParaReconstruccion` | función | 18_CorreccionGuerra.gs | 2968 | Contexto_Base_Web.md §18B077 |
-| `_buscarEnRosterTerna` | función | 15_DeteccionInfiltrados.gs | 978 | Contexto_Base_Web.md §15B007 |
+| `_buscarEnRosterTerna` | función | 15_DeteccionInfiltrados.gs | 960 | Contexto_Base_Web.md §15B007 |
 | `_buscarFechaMasAntiguaTernaEnBackupGuerra` | función | 47_Migraciones.gs | 1040 | Contexto_Base_Web.md §47B024 |
 | `_buscarFechaMasAntiguaTernaEnCorreccionesGuerra` | función | 47_Migraciones.gs | 1161 |  |
 | `_buscarFechaMasAntiguaTernaEnNuevos` | función | 47_Migraciones.gs | 1092 | Contexto_Base_Web.md §47B025 |
 | `_buscarFilaPorTag` | función | 11_DirectorioSheet.gs | 2022 | Contexto_Base_Web.md §11B099 |
 | `_buscarIndiceHijo` | función | 27_Torneos_Sorteos_Requisitos.gs | 351 | Contexto_Base_Web.md §27B013 |
 | `_buscarIndiceHistorialGuerra` | función | 20_HistorialGuerraJugador.gs | 1681 | Contexto_Base_Web.md §PF040 |
-| `_buscarInfiltrado` | función | 15_DeteccionInfiltrados.gs | 222 | Contexto_Base_Web.md §15B008 |
+| `_buscarInfiltrado` | función | 15_DeteccionInfiltrados.gs | 204 | Contexto_Base_Web.md §15B008 |
 | `_buscarInfoOrganizadorPorNomMulti` | función | 26_Torneos_Core.gs | 1543 | Contexto_Base_Web.md §26B188 |
 | `_buscarPasoDeCadenaPorMarca_` | función | 00_Main.gs | 3059 |  |
 | `_buscarSemanaMasAntiguaTernaEnCorreccionesGuerra_` | función | 47_Migraciones.gs | 1101 |  |
@@ -402,11 +402,11 @@ Ninguno.
 | `_C2_FILAS_GUERRA_ACTIVO_` | global | 22_ControlCalendario.gs | 38 | Contexto_Base_Web.md §PF666 |
 | `_c2CorreccionConDatos_` | función | 23_Control2_GuerraSemanal.gs | 470 | Contexto_Base_Web.md §PF693 |
 | `_CACHE_IDS_PLANTILLAS_MEMORIA_` | global | 01_Config_Global.gs | 685 | Contexto_Base_Web.md §01B115 |
-| `_CACHE_RIVALES_` | global | 15_DeteccionInfiltrados.gs | 895 |  |
+| `_CACHE_RIVALES_` | global | 15_DeteccionInfiltrados.gs | 877 |  |
 | `_CACHE_SEMANAS_CSV_` | global | 14_Nuevos_RoyaleAPI.gs | 1113 |  |
 | `_cacheCelularesHistorico_` | global | 05_Backup_CSV.gs | 471 |  |
 | `_cacheCelularesHistoricoLeidoOk_` | global | 05_Backup_CSV.gs | 472 |  |
-| `_cacheClanesParaRivales_` | función | 15_DeteccionInfiltrados.gs | 896 |  |
+| `_cacheClanesParaRivales_` | función | 15_DeteccionInfiltrados.gs | 878 |  |
 | `_cacheDiferenciaNivelPorRareza` | global | 31_Cards_Mazos.gs | 21 | Contexto_Base_Web.md §31B014 |
 | `_cacheVetadosConfirmados_` | global | 13_Inactivos_Vetados.gs | 48 | Contexto_Base_Web.md §13B004 |
 | `_calcAlerta` | función | 11_DirectorioSheet.gs | 1590 |  |
@@ -438,7 +438,6 @@ Ninguno.
 | `_cargarExtraColsInactivos` | función | 05_Backup_CSV.gs | 2532 | Contexto_Base_Web.md §05B059 |
 | `_cargarFuenteGuerraParaTemporada` | función | 18_CorreccionGuerra.gs | 2874 | Contexto_Base_Web.md §18B070 |
 | `_cargarHistorialGuerraIndividual` | función | 20_HistorialGuerraJugador.gs | 560 | Contexto_Base_Web.md §20B023 |
-| `_cargarIndiceClanes_` | función | 15_DeteccionInfiltrados.gs | 1328 | Contexto_Base_Web.md §PF369 |
 | `_cargarOverlayCorreccionesGuerra` | función | 18_CorreccionGuerra.gs | 2615 | Contexto_Base_Web.md §18B096 |
 | `_cargarOverlayCorreccionesGuerraPorClan` | función | 18_CorreccionGuerra.gs | 2608 | Contexto_Base_Web.md §18B093 |
 | `_cargarParCambioRango_` | función | 29_Docs_NoCalificados.gs | 496 |  |
@@ -541,30 +540,30 @@ Ninguno.
 | `_clanesBasicoListoEnEstaEjecucion` | global | 09_API_ClashRoyale.gs | 47 | Contexto_Base_Web.md §09B004 |
 | `_clanesColiderPorCelular_` | función | 11_DirectorioSheet.gs | 1906 | Contexto_Base_Web.md §PF623 |
 | `_clanesCruzadosPorSemana_` | función | 22_ControlCalendario.gs | 70 | Contexto_Base_Web.md §PF689 |
-| `_clanesExternosCarpeta_` | función | 15_DeteccionInfiltrados.gs | 1628 | Contexto_Base_Web.md §PF378 |
-| `_clanesExternosCarpetaCache_` | global | 15_DeteccionInfiltrados.gs | 61 |  |
-| `_clanesExternosDeJugador_` | función | 15_DeteccionInfiltrados.gs | 323 | Contexto_Base_Web.md §PF367 |
-| `_clanesExternosEscribirPendientes_` | función | 15_DeteccionInfiltrados.gs | 1670 | Contexto_Base_Web.md §PF378 |
-| `_clanesExternosFirmasCargar_` | función | 15_DeteccionInfiltrados.gs | 1772 | Contexto_Base_Web.md §PF378 |
-| `_clanesExternosFirmasGuardar_` | función | 15_DeteccionInfiltrados.gs | 1787 |  |
-| `_clanesExternosListaArmar_` | función | 15_DeteccionInfiltrados.gs | 506 | Contexto_Base_Web.md §PF508 |
-| `_clanesExternosListar_` | función | 15_DeteccionInfiltrados.gs | 1644 |  |
-| `_clanesExternosListoCache_` | global | 15_DeteccionInfiltrados.gs | 62 |  |
-| `_clanesExternosListos_` | función | 15_DeteccionInfiltrados.gs | 1799 |  |
-| `_clanesExternosSuperponer_` | función | 15_DeteccionInfiltrados.gs | 485 | Contexto_Base_Web.md §PF378 |
-| `_clanesExternosUltimaCompleta_` | función | 15_DeteccionInfiltrados.gs | 1795 | Contexto_Base_Web.md §PF378 |
+| `_clanesExternosCarpeta_` | función | 15_DeteccionInfiltrados.gs | 1542 | Contexto_Base_Web.md §PF378 |
+| `_clanesExternosCarpetaCache_` | global | 15_DeteccionInfiltrados.gs | 60 |  |
+| `_clanesExternosDeJugador_` | función | 15_DeteccionInfiltrados.gs | 305 | Contexto_Base_Web.md §PF367 |
+| `_clanesExternosEscribirPendientes_` | función | 15_DeteccionInfiltrados.gs | 1584 | Contexto_Base_Web.md §PF378 |
+| `_clanesExternosFirmasCargar_` | función | 15_DeteccionInfiltrados.gs | 1686 | Contexto_Base_Web.md §PF378 |
+| `_clanesExternosFirmasGuardar_` | función | 15_DeteccionInfiltrados.gs | 1701 |  |
+| `_clanesExternosListaArmar_` | función | 15_DeteccionInfiltrados.gs | 488 | Contexto_Base_Web.md §PF508 |
+| `_clanesExternosListar_` | función | 15_DeteccionInfiltrados.gs | 1558 |  |
+| `_clanesExternosListoCache_` | global | 15_DeteccionInfiltrados.gs | 61 |  |
+| `_clanesExternosListos_` | función | 15_DeteccionInfiltrados.gs | 1713 |  |
+| `_clanesExternosSuperponer_` | función | 15_DeteccionInfiltrados.gs | 467 | Contexto_Base_Web.md §PF378 |
+| `_clanesExternosUltimaCompleta_` | función | 15_DeteccionInfiltrados.gs | 1709 | Contexto_Base_Web.md §PF378 |
 | `_clanesSinGuerraEnTemporadaVigente_` | función | 25_Doc_AscensosDescensos.gs | 114 | Contexto_Base_Web.md §PF633 |
 | `_clanesSinGuerraRegistrada_` | función | 25_Doc_AscensosDescensos.gs | 89 | Contexto_Base_Web.md §PF633 |
 | `_clanesTernaConTag_` | función | 11_DirectorioSheet.gs | 1932 | Contexto_Base_Web.md §PF623 |
 | `_clanesTernaSinGuerraAbierta_` | función | 18_CorreccionGuerra.gs | 3616 | Contexto_Base_Web.md §PF472 |
-| `_clanExternoBuscar_` | función | 15_DeteccionInfiltrados.gs | 1659 |  |
-| `_clanExternoFirma_` | función | 15_DeteccionInfiltrados.gs | 1543 | Contexto_Base_Web.md §PF378 |
-| `_clanExternoFusionar_` | función | 15_DeteccionInfiltrados.gs | 1567 | Contexto_Base_Web.md §PF378 |
-| `_clanExternoJugadoresDe_` | función | 15_DeteccionInfiltrados.gs | 1830 | Contexto_Base_Web.md §PF378 |
-| `_clanExternoLeer_` | función | 15_DeteccionInfiltrados.gs | 1807 | Contexto_Base_Web.md §PF378 |
-| `_clanExternoNombreArchivo_` | función | 15_DeteccionInfiltrados.gs | 1641 | Contexto_Base_Web.md §PF378 |
+| `_clanExternoBuscar_` | función | 15_DeteccionInfiltrados.gs | 1573 |  |
+| `_clanExternoFirma_` | función | 15_DeteccionInfiltrados.gs | 1457 | Contexto_Base_Web.md §PF378 |
+| `_clanExternoFusionar_` | función | 15_DeteccionInfiltrados.gs | 1481 | Contexto_Base_Web.md §PF378 |
+| `_clanExternoJugadoresDe_` | función | 15_DeteccionInfiltrados.gs | 1744 | Contexto_Base_Web.md §PF378 |
+| `_clanExternoLeer_` | función | 15_DeteccionInfiltrados.gs | 1721 | Contexto_Base_Web.md §PF378 |
+| `_clanExternoNombreArchivo_` | función | 15_DeteccionInfiltrados.gs | 1555 | Contexto_Base_Web.md §PF378 |
 | `_clanExternoReenumerarDoc_` | función | 47_Migraciones.gs | 1463 |  |
-| `_clanRivalConfirmadoPorTag_` | función | 15_DeteccionInfiltrados.gs | 1916 | Contexto_Base_Web.md §PF400 |
+| `_clanRivalConfirmadoPorTag_` | función | 15_DeteccionInfiltrados.gs | 1830 | Contexto_Base_Web.md §PF400 |
 | `_clanTagDeFilaGuerraControl_` | función | 22_ControlCalendario.gs | 1918 |  |
 | `_clanTagDeFilaORespaldo_` | función | 27_Torneos_Sorteos_Requisitos.gs | 237 |  |
 | `_clanTagDiaNum_` | función | 17_GuerraSheet.gs | 4636 | Contexto_Base_Web.md §PF423 |
@@ -587,7 +586,7 @@ Ninguno.
 | `_claveFilaGuerraLogs_` | función | 17_GuerraSheet.gs | 3678 | Contexto_Base_Web.md §17B136 |
 | `_clavePendienteRiverRace_` | función | 19_CorreccionRiverRace.gs | 654 |  |
 | `_clavesColumnasParaAnchos` | función | 04_Formato_Comun.gs | 1130 | Contexto_Base_Web.md §04B058 |
-| `_claveSemanaClan_` | función | 15_DeteccionInfiltrados.gs | 1482 | Contexto_Base_Web.md §PF378 |
+| `_claveSemanaClan_` | función | 15_DeteccionInfiltrados.gs | 1396 | Contexto_Base_Web.md §PF378 |
 | `_clCelda` | función | 33_CaminoLeyendas.gs | 97 |  |
 | `_clCsvMemo` | función | 33_CaminoLeyendas.gs | 175 |  |
 | `_clearBg` | función | 01_Config_Global.gs | 1373 |  |
@@ -616,7 +615,7 @@ Ninguno.
 | `_cmaMezclarFilasWeb_` | función | 60_Control_Medallas_API.gs | 522 |  |
 | `_cmaNombreClanWeb_` | función | 60_Control_Medallas_API.gs | 416 |  |
 | `_cmaTotalesSemanaWeb_` | función | 60_Control_Medallas_API.gs | 428 |  |
-| `_cmpSemanaClan_` | función | 15_DeteccionInfiltrados.gs | 1486 |  |
+| `_cmpSemanaClan_` | función | 15_DeteccionInfiltrados.gs | 1400 |  |
 | `_cnvCompararNuevosConGuerra_` | función | 18_CorreccionGuerra.gs | 3930 |  |
 | `_coberturaGuerraCacheGet_` | función | 18_CorreccionGuerra.gs | 5207 | Contexto_Base_Web.md §PF042 |
 | `_coberturaGuerraCachePut_` | función | 18_CorreccionGuerra.gs | 5218 |  |
@@ -639,7 +638,7 @@ Ninguno.
 | `_completarDomingoDesdeJsonRoyaleApi_` | función | 18_CorreccionGuerra.gs | 8159 | Contexto_Base_Web.md §PF123 |
 | `_completarFechaGuerraSinFecha_` | función | 17_GuerraSheet.gs | 4216 |  |
 | `_completarHistorialSemanalConCsvNuevos_` | función | 37_Web_API.gs | 4009 |  |
-| `_completarNombresDeRespaldo_` | función | 15_DeteccionInfiltrados.gs | 634 | Contexto_Base_Web.md §PF508 |
+| `_completarNombresDeRespaldo_` | función | 15_DeteccionInfiltrados.gs | 616 | Contexto_Base_Web.md §PF508 |
 | `_completarTSDEnHoja_` | función | 24_Historial_Ascensos.gs | 489 | Contexto_Base_Web.md §PF267 |
 | `_conOpciones` | función | 44_BotWhatsApp.gs | 323 |  |
 | `_conservarDatosPreviosInactivo_` | función | 13_Inactivos_Vetados.gs | 233 |  |
@@ -688,7 +687,7 @@ Ninguno.
 | `_conteoArchivosMs_` | global | 05_Backup_CSV.gs | 64 |  |
 | `_conteoVeredictosTexto_` | función | 29_Docs_NoCalificados.gs | 830 |  |
 | `_continuarAplicarCorreccionGuerraATodas` | función | 18_CorreccionGuerra.gs | 1126 | Contexto_Base_Web.md §PF358 |
-| `_continuarGenerarIndiceClanesExternos` | función | 15_DeteccionInfiltrados.gs | 1040 | Contexto_Base_Web.md §PF376 |
+| `_continuarGenerarIndiceClanesExternos` | función | 15_DeteccionInfiltrados.gs | 1022 | Contexto_Base_Web.md §PF376 |
 | `_continuarGenerarManualesProgramado` | función | 37_Web_API.gs | 1473 |  |
 | `_continuarReconstruirJsonGrupalDesdeIndividuales` | función | 20_HistorialGuerraJugador.gs | 292 |  |
 | `_continuarReenumClanesExternos` | función | 47_Migraciones.gs | 1668 |  |
@@ -840,7 +839,7 @@ Ninguno.
 | `_derivarClanClanTagDesdeTagOrg` | función | 26_Torneos_Core.gs | 1638 | Contexto_Base_Web.md §26B194 |
 | `_desactivarGridlines` | función | 01_Config_Global.gs | 1505 |  |
 | `_descargarBattlelogYCofresParaTodos` | función | 09_API_ClashRoyale.gs | 1345 | Contexto_Base_Web.md §09B069 |
-| `_descartarAvanceIndiceClanes_` | función | 15_DeteccionInfiltrados.gs | 1877 | Contexto_Base_Web.md §PF286 |
+| `_descartarAvanceIndiceClanes_` | función | 15_DeteccionInfiltrados.gs | 1791 | Contexto_Base_Web.md §PF286 |
 | `_describirActivador_` | función | 08_Activadores.gs | 132 |  |
 | `_desgloseBarcosPorDia` | función | 17_GuerraSheet.gs | 2911 | Contexto_Base_Web.md §17B149 |
 | `_desglosePorClanCR_` | función | 28_Torneos_Docs.gs | 961 | Contexto_Base_Web.md §PF692 |
@@ -896,7 +895,7 @@ Ninguno.
 | `_escapeHtmlDash` | función | 38_Web_Endpoints.gs | 2557 | Contexto_Base_Web.md §38B190 |
 | `_esCartaTorre` | función | 31_Cards_Mazos.gs | 328 | Contexto_Base_Web.md §31B018 |
 | `_esCartaTorreDatos` | función | 31_Cards_Mazos.gs | 291 | Contexto_Base_Web.md §31B016 |
-| `_esClanPropio_` | función | 15_DeteccionInfiltrados.gs | 790 | Contexto_Base_Web.md §PF368 |
+| `_esClanPropio_` | función | 15_DeteccionInfiltrados.gs | 772 | Contexto_Base_Web.md §PF368 |
 | `_escribirAnchosColumnasGuardados` | función | 04_Formato_Comun.gs | 1114 | Contexto_Base_Web.md §04B069 |
 | `_escribirDirectorio` | función | 11_DirectorioSheet.gs | 1601 |  |
 | `_escribirDocGanadores` | función | 28_Torneos_Docs.gs | 1456 | Contexto_Base_Web.md §28B090 |
@@ -966,7 +965,7 @@ Ninguno.
 | `_excDiasTextoPorDia` | función | 55_Reparar_DiasConExceso.gs | 717 |  |
 | `_excDiasVerificar` | función | 55_Reparar_DiasConExceso.gs | 784 |  |
 | `_existeParCRListaParaTemporada` | función | 26_Torneos_Core.gs | 3130 | Contexto_Base_Web.md §26B022 |
-| `_exMiembrosDesdeIndice_` | función | 15_DeteccionInfiltrados.gs | 1428 | Contexto_Base_Web.md §PF369 |
+| `_exMiembrosDesdeIndice_` | función | 15_DeteccionInfiltrados.gs | 1342 | Contexto_Base_Web.md §PF369 |
 | `_explicarAltasCR_` | función | 24_Historial_Ascensos.gs | 1990 | Contexto_Base_Web.md §PF286 |
 | `_explicarBajasCR_` | función | 24_Historial_Ascensos.gs | 2019 | Contexto_Base_Web.md §PF286 |
 | `_explicarExcepcionalesCR_` | función | 24_Historial_Ascensos.gs | 1932 | Contexto_Base_Web.md §PF286 |
@@ -1080,7 +1079,7 @@ Ninguno.
 | `_generarClaveAdmin` | función | 11_DirectorioSheet.gs | 1782 | Contexto_Base_Web.md §11B022 |
 | `_generarComentarioAscensoDefault` | función | 24_Historial_Ascensos.gs | 1092 | Contexto_Base_Web.md §24B029 |
 | `_generarDashboardHtml` | función | 38_Web_Endpoints.gs | 2425 | Contexto_Base_Web.md §38B195 |
-| `_generarIndiceClanesExternosUnaCorrida_` | función | 15_DeteccionInfiltrados.gs | 1056 | Contexto_Base_Web.md §PF369, §PF378, §PF398 |
+| `_generarIndiceClanesExternosUnaCorrida_` | función | 15_DeteccionInfiltrados.gs | 1038 | Contexto_Base_Web.md §PF369, §PF378, §PF398 |
 | `_generarJsonContactos` | función | 38_Web_Endpoints.gs | 2337 | Contexto_Base_Web.md §38B102 |
 | `_generarParIdsCRLista` | función | 26_Torneos_Core.gs | 2935 | Contexto_Base_Web.md §26B016 |
 | `_generarUrlMazo2DesdeMapas` | función | 31_Cards_Mazos.gs | 1058 | Contexto_Base_Web.md §31B050 |
@@ -1105,8 +1104,8 @@ Ninguno.
 | `_getCelularesRespaldoManual_` | función | 01_Config_Global.gs | 1188 |  |
 | `_getClanCache` | función | 09_API_ClashRoyale.gs | 2940 | Contexto_Base_Web.md §09B138 |
 | `_getClanesAdminTexto` | función | 01_Config_Global.gs | 1193 | Contexto_Base_Web.md §01B141 |
-| `_getClanesConflictoManual` | función | 15_DeteccionInfiltrados.gs | 956 | Contexto_Base_Web.md §15B004 |
-| `_getClanesRivalesTemporadaActual` | función | 15_DeteccionInfiltrados.gs | 918 | Contexto_Base_Web.md §15B003 |
+| `_getClanesConflictoManual` | función | 15_DeteccionInfiltrados.gs | 938 | Contexto_Base_Web.md §15B004 |
+| `_getClanesRivalesTemporadaActual` | función | 15_DeteccionInfiltrados.gs | 900 | Contexto_Base_Web.md §15B003 |
 | `_getClanTagByName` | función | 38_Web_Endpoints.gs | 2414 | Contexto_Base_Web.md §38B194 |
 | `_getConfigMasRecienteCategoria` | función | 26_Torneos_Core.gs | 4489 | Contexto_Base_Web.md §26B220 |
 | `_getContactosActualesPorTag` | función | 44_BotWhatsApp.gs | 959 | Contexto_Base_Web.md §44B036 |
@@ -1181,7 +1180,7 @@ Ninguno.
 | `_getPropPrivadaJson_` | función | 01_Config_Global.gs | 1181 |  |
 | `_getRangoFechasSemana` | función | 38_Web_Endpoints.gs | 3138 | Contexto_Base_Web.md §38B149 |
 | `_getRequisitosCambioRangoBloqueCategoria` | función | 26_Torneos_Core.gs | 3528 | Contexto_Base_Web.md §26B033 |
-| `_getRivalesYConflicto` | función | 15_DeteccionInfiltrados.gs | 860 | Contexto_Base_Web.md §15B006 |
+| `_getRivalesYConflicto` | función | 15_DeteccionInfiltrados.gs | 842 | Contexto_Base_Web.md §15B006 |
 | `_getSemanasDeTemporada` | función | 25_Doc_AscensosDescensos.gs | 291 |  |
 | `_getSemanasTemporada` | función | 38_Web_Endpoints.gs | 3154 | Contexto_Base_Web.md §38B151 |
 | `_getSs` | función | 01_Config_Global.gs | 1486 |  |
@@ -1224,7 +1223,6 @@ Ninguno.
 | `_guardarEstablecidosEnCache_` | función | 14_Nuevos_RoyaleAPI.gs | 1103 |  |
 | `_guardarExtraColsInactivosBatch` | función | 05_Backup_CSV.gs | 2675 | Contexto_Base_Web.md §05B088 |
 | `_guardarFuenteGuerra` | función | 18_CorreccionGuerra.gs | 2908 | Contexto_Base_Web.md §18B071 |
-| `_guardarIndiceClanes_` | función | 15_DeteccionInfiltrados.gs | 1342 | Contexto_Base_Web.md §PF369 |
 | `_guardarIndiceContenido` | función | 43_Menu_Dinamico.gs | 216 | Contexto_Base_Web.md §43B012 |
 | `_guardarIndiceContenidoEnCache` | función | 43_Menu_Dinamico.gs | 233 |  |
 | `_guardarInsignias2CSV` | función | 32_Insignias.gs | 426 |  |
@@ -1328,17 +1326,15 @@ Ninguno.
 | `_importarNuevosYPerfiles_` | función | 14_Nuevos_RoyaleAPI.gs | 2091 | Contexto_Base_Web.md §PF243 |
 | `_indexarFilasJugadorSemanaPorClan_` | función | 18_CorreccionGuerra.gs | 5442 | Contexto_Base_Web.md §18B017 |
 | `_indexarPropuestasPendientesAscensos` | función | 24_Historial_Ascensos.gs | 1430 | Contexto_Base_Web.md §24B049 |
-| `_indiceClanesAFilasCsv_` | función | 15_DeteccionInfiltrados.gs | 1299 | Contexto_Base_Web.md §PF369 |
-| `_indiceClanesAgregar_` | función | 15_DeteccionInfiltrados.gs | 1265 | Contexto_Base_Web.md §PF369, §PF378 |
-| `_indiceClanesBorrarParcial_` | función | 15_DeteccionInfiltrados.gs | 1868 |  |
-| `_indiceClanesCache_` | global | 15_DeteccionInfiltrados.gs | 49 |  |
-| `_indiceClanesCargarParcial_` | función | 15_DeteccionInfiltrados.gs | 1845 | Contexto_Base_Web.md §PF378 |
-| `_indiceClanesCorrerProgramado_` | función | 15_DeteccionInfiltrados.gs | 1188 | Contexto_Base_Web.md §PF376 |
-| `_indiceClanesGuardarParcial_` | función | 15_DeteccionInfiltrados.gs | 1865 |  |
-| `_indiceClanesJugadoresDe_` | función | 15_DeteccionInfiltrados.gs | 1412 | Contexto_Base_Web.md §PF369 |
-| `_indiceClanesLegadoDe_` | función | 15_DeteccionInfiltrados.gs | 1609 | Contexto_Base_Web.md §PF378 |
-| `_indiceClanesTiempoUsado_` | función | 15_DeteccionInfiltrados.gs | 39 |  |
-| `_indiceClanesVacio_` | función | 15_DeteccionInfiltrados.gs | 1257 | Contexto_Base_Web.md §PF369, §PF378 |
+| `_indiceClanesAgregar_` | función | 15_DeteccionInfiltrados.gs | 1239 | Contexto_Base_Web.md §PF369, §PF378 |
+| `_indiceClanesBorrarParcial_` | función | 15_DeteccionInfiltrados.gs | 1782 |  |
+| `_indiceClanesCargarParcial_` | función | 15_DeteccionInfiltrados.gs | 1759 | Contexto_Base_Web.md §PF378 |
+| `_indiceClanesCorrerProgramado_` | función | 15_DeteccionInfiltrados.gs | 1162 | Contexto_Base_Web.md §PF376 |
+| `_indiceClanesGuardarParcial_` | función | 15_DeteccionInfiltrados.gs | 1779 |  |
+| `_indiceClanesJugadoresDe_` | función | 15_DeteccionInfiltrados.gs | 1326 | Contexto_Base_Web.md §PF369 |
+| `_indiceClanesLegadoDe_` | función | 15_DeteccionInfiltrados.gs | 1523 | Contexto_Base_Web.md §PF378 |
+| `_indiceClanesTiempoUsado_` | función | 15_DeteccionInfiltrados.gs | 38 |  |
+| `_indiceClanesVacio_` | función | 15_DeteccionInfiltrados.gs | 1231 | Contexto_Base_Web.md §PF369, §PF378 |
 | `_indiceTotalCols` | función | 03_Indice_Sheet.gs | 311 |  |
 | `_informeConIdSemana_` | función | 05_Backup_CSV.gs | 1228 | Contexto_Base_Web.md §PF242 |
 | `_ingresoDentroDeVentana_` | función | 37_Web_API.gs | 2302 |  |
@@ -1635,7 +1631,7 @@ Ninguno.
 | `_numOrNull` | función | 20_HistorialGuerraJugador.gs | 332 | Contexto_Base_Web.md §20B038 |
 | `_obtenerArenaCompletaDesdeCatalogo` | función | 37_Web_API.gs | 4515 | Contexto_Base_Web.md §37B287 |
 | `_obtenerCelularPorTag` | función | 30_Mensajes.gs | 726 | Contexto_Base_Web.md §30B034 |
-| `_obtenerClanDelDia_` | función | 15_DeteccionInfiltrados.gs | 134 | Contexto_Base_Web.md §PF390 |
+| `_obtenerClanDelDia_` | función | 15_DeteccionInfiltrados.gs | 116 | Contexto_Base_Web.md §PF390 |
 | `_obtenerCuentasDeNomMulti` | función | 13_Inactivos_Vetados.gs | 1161 | Contexto_Base_Web.md §13B029 |
 | `_obtenerDatosConUsuarioWsp_` | función | 30_Mensajes.gs | 630 | Contexto_Base_Web.md §PF701 |
 | `_obtenerDatosPendientes` | función | 30_Mensajes.gs | 592 |  |
@@ -1933,14 +1929,15 @@ Ninguno.
 | `_restaurarNuevosDesdeCsvDebug` | función | 14_Nuevos_RoyaleAPI.gs | 708 | Contexto_Base_Web.md §14B111 |
 | `_restaurarNuevosSiNoExiste` | función | 14_Nuevos_RoyaleAPI.gs | 251 | Contexto_Base_Web.md §14B027 |
 | `_resumenCambiosCR_` | función | 24_Historial_Ascensos.gs | 1733 |  |
-| `_resumenClanesArmar_` | función | 15_DeteccionInfiltrados.gs | 1359 | Contexto_Base_Web.md §PF378 |
-| `_resumenClanesCargar_` | función | 15_DeteccionInfiltrados.gs | 1381 | Contexto_Base_Web.md §PF378 |
-| `_resumenClanesGuardar_` | función | 15_DeteccionInfiltrados.gs | 1393 |  |
+| `_resumenClanesArmar_` | función | 15_DeteccionInfiltrados.gs | 1273 | Contexto_Base_Web.md §PF378 |
+| `_resumenClanesCache_` | global | 15_DeteccionInfiltrados.gs | 48 |  |
+| `_resumenClanesCargar_` | función | 15_DeteccionInfiltrados.gs | 1295 | Contexto_Base_Web.md §PF378 |
+| `_resumenClanesGuardar_` | función | 15_DeteccionInfiltrados.gs | 1307 |  |
 | `_resumenCorridaCambioRango_` | función | 29_Docs_NoCalificados.gs | 578 |  |
 | `_resumenCuposGuerraPorClan_` | función | 30_Mensajes.gs | 770 | Contexto_Base_Web.md §PF455, §PF594, §PF595 |
 | `_resumenHojaParaReparto_` | función | 18_CorreccionGuerra.gs | 5464 | Contexto_Base_Web.md §18B018 |
 | `_resumenIdsCRLista_` | función | 29_Docs_NoCalificados.gs | 475 |  |
-| `_resumenMiembrosClan_` | función | 15_DeteccionInfiltrados.gs | 187 | Contexto_Base_Web.md §PF391 |
+| `_resumenMiembrosClan_` | función | 15_DeteccionInfiltrados.gs | 169 | Contexto_Base_Web.md §PF391 |
 | `_resumirRequisitosBloque` | función | 27_Torneos_Sorteos_Requisitos.gs | 182 | Contexto_Base_Web.md §27B011 |
 | `_retirarActivadoresAdministrados_` | función | 08_Activadores.gs | 98 |  |
 | `_retirarDeInactivosPorReactivacion` | función | 13_Inactivos_Vetados.gs | 527 | Contexto_Base_Web.md §13B020 |
@@ -1961,7 +1958,7 @@ Ninguno.
 | `_rgValores_` | función | 20_HistorialGuerraJugador.gs | 1448 |  |
 | `_rolDeRangoCR_` | función | 24_Historial_Ascensos.gs | 1981 |  |
 | `_rolKeyColorCR_` | función | 22_ControlCalendario.gs | 195 |  |
-| `_rosterPasoPorClanVetado_` | función | 15_DeteccionInfiltrados.gs | 387 | Contexto_Base_Web.md §PF368 |
+| `_rosterPasoPorClanVetado_` | función | 15_DeteccionInfiltrados.gs | 369 | Contexto_Base_Web.md §PF368 |
 | `_rosterTernaVigente_` | función | 30_Mensajes.gs | 672 | Contexto_Base_Web.md §PF631, §PF632 |
 | `_round1` | función | 26_Torneos_Core.gs | 3729 | Contexto_Base_Web.md §26B050 |
 | `_rsAnalizarSeries_` | función | 57_ReconstruirSemanaPorDias.gs | 270 |  |
@@ -2018,7 +2015,7 @@ Ninguno.
 | `_semanasExternasDeJugadorSeguro_` | función | 37_Web_API.gs | 3115 | Contexto_Base_Web.md §PF066 |
 | `_semanasGuerraTernaDesdeCsv_` | función | 14_Nuevos_RoyaleAPI.gs | 1123 |  |
 | `_semanasPendientesCR` | función | 26_Torneos_Core.gs | 3752 | Contexto_Base_Web.md §26B053 |
-| `_semanasResumen_` | función | 15_DeteccionInfiltrados.gs | 1498 | Contexto_Base_Web.md §PF378 |
+| `_semanasResumen_` | función | 15_DeteccionInfiltrados.gs | 1412 | Contexto_Base_Web.md §PF378 |
 | `_semanasRoyaleApiDeJugadorSeguro_` | función | 37_Web_API.gs | 3152 | Contexto_Base_Web.md §PF611 |
 | `_semanasTemporadaCompletaCR_` | función | 29_Docs_NoCalificados.gs | 948 |  |
 | `_semanaTerminadaParaCR_` | función | 22_ControlCalendario.gs | 88 |  |
@@ -2099,7 +2096,7 @@ Ninguno.
 | `_temporadaMalEtiquetadaPlanGuerra_` | función | 17_GuerraSheet.gs | 5536 | Contexto_Base_Web.md §PF468 |
 | `_temporadaProbableClan_` | función | 09_API_ClashRoyale.gs | 3352 |  |
 | `_temporadasActivasGuerra_` | función | 09_API_ClashRoyale.gs | 3360 | Contexto_Base_Web.md §09B154 |
-| `_temporadaSupercellDeRoyaleApi_` | función | 15_DeteccionInfiltrados.gs | 373 | Contexto_Base_Web.md §PF368 |
+| `_temporadaSupercellDeRoyaleApi_` | función | 15_DeteccionInfiltrados.gs | 355 | Contexto_Base_Web.md §PF368 |
 | `_testTamanioGuerraEnVivoUna_` | función | 38_Web_Endpoints.gs | 3976 |  |
 | `_textoAvisoExMiembroGuerra_` | función | 17_GuerraSheet.gs | 2973 | Contexto_Base_Web.md §PF584 |
 | `_textoCambioAplicado_` | función | 25_Doc_AscensosDescensos.gs | 167 |  |
@@ -2146,9 +2143,9 @@ Ninguno.
 | `_tspRegistroAFila_` | función | 20_HistorialGuerraJugador.gs | 2022 |  |
 | `_tspTexto_` | función | 20_HistorialGuerraJugador.gs | 2014 |  |
 | `_ULTIMO_DIAGNOSTICO_GUERRA_CSV` | global | 22_ControlCalendario.gs | 27 | Contexto_Base_Web.md §22B042 |
-| `_ultimosClanesDeJugadores_` | función | 15_DeteccionInfiltrados.gs | 694 | Contexto_Base_Web.md §PF515 |
+| `_ultimosClanesDeJugadores_` | función | 15_DeteccionInfiltrados.gs | 676 | Contexto_Base_Web.md §PF515 |
 | `_unirPartesEspanol` | función | 26_Torneos_Core.gs | 3675 | Contexto_Base_Web.md §26B048 |
-| `_unirSemanasClan_` | función | 15_DeteccionInfiltrados.gs | 1513 | Contexto_Base_Web.md §PF378 |
+| `_unirSemanasClan_` | función | 15_DeteccionInfiltrados.gs | 1427 | Contexto_Base_Web.md §PF378 |
 | `_updateHistorial` | función | 24_Historial_Ascensos.gs | 975 | Contexto_Base_Web.md §PF698 |
 | `_updateInactivos` | función | 13_Inactivos_Vetados.gs | 56 |  |
 | `_updateMulticuentas` | función | 13_Inactivos_Vetados.gs | 995 | Contexto_Base_Web.md §13B046 |
@@ -2305,14 +2302,14 @@ Ninguno.
 | `_webAdminActualizarRoster` | función | 41_Web_ActualizarRoster.gs | 70 | Contexto_Base_Web.md §41B003 |
 | `_webAdminAscensosEditables` | función | 24_Historial_Ascensos.gs | 1290 | Contexto_Base_Web.md §24B043 |
 | `_webAdminBarcosAnterior` | función | 37_Web_API.gs | 5811 | Contexto_Base_Web.md §PF105 |
-| `_webAdminBuscarClan` | función | 15_DeteccionInfiltrados.gs | 434 | Contexto_Base_Web.md §PF368 |
-| `_webAdminBuscarInfiltrado` | función | 15_DeteccionInfiltrados.gs | 214 | Contexto_Base_Web.md §15B009 |
+| `_webAdminBuscarClan` | función | 15_DeteccionInfiltrados.gs | 416 | Contexto_Base_Web.md §PF368 |
+| `_webAdminBuscarInfiltrado` | función | 15_DeteccionInfiltrados.gs | 196 | Contexto_Base_Web.md §15B009 |
 | `_webAdminBuscarMiembro` | función | 37_Web_API.gs | 4935 | Contexto_Base_Web.md §37B186 |
 | `_webAdminBuscarMiembroSugerencias` | función | 37_Web_API.gs | 4953 | Contexto_Base_Web.md §37B187 |
 | `_webAdminCategorias` | función | 37_Web_API.gs | 5558 |  |
-| `_webAdminClanesExternos` | función | 15_DeteccionInfiltrados.gs | 579 | Contexto_Base_Web.md §PF508 |
+| `_webAdminClanesExternos` | función | 15_DeteccionInfiltrados.gs | 561 | Contexto_Base_Web.md §PF508 |
 | `_webAdminClanesFamilia` | función | 37_Web_API.gs | 5753 | Contexto_Base_Web.md §37B226 |
-| `_webAdminClanesSospechososJugador` | función | 15_DeteccionInfiltrados.gs | 2268 | Contexto_Base_Web.md §PF375 |
+| `_webAdminClanesSospechososJugador` | función | 15_DeteccionInfiltrados.gs | 2182 | Contexto_Base_Web.md §PF375 |
 | `_webAdminContenido` | función | 37_Web_API.gs | 5595 | Contexto_Base_Web.md §37B214 |
 | `_webAdminContenidoDocHtml` | función | 37_Web_API.gs | 5640 | Contexto_Base_Web.md §37B217 |
 | `_webAdminCuentasDeNomMulti` | función | 37_Web_API.gs | 5164 | Contexto_Base_Web.md §37B203 |
@@ -2345,7 +2342,7 @@ Ninguno.
 | `_webAdminSorteoRegistrar` | función | 37_Web_API.gs | 5998 | Contexto_Base_Web.md §37B242 |
 | `_webAdminSorteoResolucionGuardar` | función | 37_Web_API.gs | 6336 | Contexto_Base_Web.md §37B324 |
 | `_webAdminSorteosHoy` | función | 37_Web_API.gs | 5991 | Contexto_Base_Web.md §37B241 |
-| `_webAdminTagsClanesSospechosos` | función | 15_DeteccionInfiltrados.gs | 2250 | Contexto_Base_Web.md §PF375 |
+| `_webAdminTagsClanesSospechosos` | función | 15_DeteccionInfiltrados.gs | 2164 | Contexto_Base_Web.md §PF375 |
 | `_webAdminTagsConWsp` | función | 37_Web_API.gs | 5459 | Contexto_Base_Web.md §PF172 |
 | `_webAdminTieneFuncion` | función | 37_Web_API.gs | 456 | Contexto_Base_Web.md §37B017 |
 | `_webAdminTorneoModificar` | función | 37_Web_API.gs | 5939 | Contexto_Base_Web.md §37B234, §37B235, §37B236, §37B237, §37B238, §37B239, §37B240 |
@@ -2356,7 +2353,7 @@ Ninguno.
 | `_webAdminUltimoRegistroTorneoOSorteo` | función | 37_Web_API.gs | 6434 | Contexto_Base_Web.md §37B332 |
 | `_webAdminVerificarTag` | función | 37_Web_API.gs | 5045 | Contexto_Base_Web.md §37B194 |
 | `_webAdminVetar` | función | 37_Web_API.gs | 5193 | Contexto_Base_Web.md §37B205 |
-| `_webAdminVetarClan` | función | 15_DeteccionInfiltrados.gs | 806 | Contexto_Base_Web.md §PF368 |
+| `_webAdminVetarClan` | función | 15_DeteccionInfiltrados.gs | 788 | Contexto_Base_Web.md §PF368 |
 | `_webAdminVigenteGuardar` | función | 37_Web_API.gs | 6502 | Contexto_Base_Web.md §37B331 |
 | `_webAdminVigenteListar` | función | 37_Web_API.gs | 6447 | Contexto_Base_Web.md §37B328 |
 | `_webAdminVigiladoActualizar` | función | 63_Jugadores_Vigilados.gs | 302 |  |
@@ -2528,7 +2525,7 @@ Ninguno.
 | `ACTIVADORES_CONFIG` | global | 08_Activadores.gs | 18 | Contexto_Base_Web.md §08B002 |
 | `ACTIVADORES_HANDLERS_LEGADOS_` | global | 08_Activadores.gs | 51 |  |
 | `activarTodosLosActivadores` | función | 08_Activadores.gs | 64 | Contexto_Base_Web.md §08B004 |
-| `actualizarAlertasClanesSospechosos` | función | 15_DeteccionInfiltrados.gs | 112 | Contexto_Base_Web.md §PF375 |
+| `actualizarAlertasClanesSospechosos` | función | 15_DeteccionInfiltrados.gs | 94 | Contexto_Base_Web.md §PF375 |
 | `actualizarControl2` | función | 23_Control2_GuerraSemanal.gs | 53 | Contexto_Base_Web.md §23B006 |
 | `actualizarControlMedallasWeb` | función | 60_Control_Medallas_API.gs | 79 | Contexto_Base_Web.md §PF584 |
 | `actualizarDocCambioRango` | función | 29_Docs_NoCalificados.gs | 404 | Contexto_Base_Web.md §29B010 |
@@ -2554,10 +2551,10 @@ Ninguno.
 | `AHG` | global | 20_HistorialGuerraJugador.gs | 36 | Contexto_Base_Web.md §20B003 |
 | `AHG_ENCABEZADOS` | global | 20_HistorialGuerraJugador.gs | 48 |  |
 | `AHG_TOTAL_COLS` | global | 20_HistorialGuerraJugador.gs | 54 |  |
-| `ALERTAS_CLANES_CACHE_KEY` | global | 15_DeteccionInfiltrados.gs | 66 |  |
-| `ALERTAS_CLANES_CACHE_TTL_SEG` | global | 15_DeteccionInfiltrados.gs | 67 |  |
-| `ALERTAS_CLANES_FIRMA_PROP` | global | 15_DeteccionInfiltrados.gs | 68 |  |
-| `ALERTAS_CLANES_JSON` | global | 15_DeteccionInfiltrados.gs | 65 |  |
+| `ALERTAS_CLANES_CACHE_KEY` | global | 15_DeteccionInfiltrados.gs | 65 |  |
+| `ALERTAS_CLANES_CACHE_TTL_SEG` | global | 15_DeteccionInfiltrados.gs | 66 |  |
+| `ALERTAS_CLANES_FIRMA_PROP` | global | 15_DeteccionInfiltrados.gs | 67 |  |
+| `ALERTAS_CLANES_JSON` | global | 15_DeteccionInfiltrados.gs | 64 |  |
 | `alinearAsistenciasConListas` | función | 47_Migraciones.gs | 754 |  |
 | `alinearAsistenciasConListasRevisar` | función | 47_Migraciones.gs | 750 |  |
 | `alinearNumeracionGrupal` | función | 47_Migraciones.gs | 780 |  |
@@ -2732,12 +2729,12 @@ Ninguno.
 | `CGW_VISITAS_PERFIL_ENCABEZADOS` | global | 18_CorreccionGuerra.gs | 200 |  |
 | `CLAN_CHAT_GENERAL` | global | 30_Mensajes.gs | 29 |  |
 | `CLAN_DIA_PREFIJO_ARCHIVO` | global | 15_DeteccionInfiltrados.gs | 29 |  |
-| `CLAN_EXTERNO_PREFIJO` | global | 15_DeteccionInfiltrados.gs | 53 |  |
-| `CLANES_EXTERNOS_CARPETA` | global | 15_DeteccionInfiltrados.gs | 52 |  |
-| `CLANES_EXTERNOS_FALLOS_MAX` | global | 15_DeteccionInfiltrados.gs | 60 |  |
-| `CLANES_EXTERNOS_LISTAR_DESDE` | global | 15_DeteccionInfiltrados.gs | 57 |  |
-| `CLANES_EXTERNOS_LISTAR_LIMITE_MS` | global | 15_DeteccionInfiltrados.gs | 59 |  |
-| `CLANES_EXTERNOS_LISTAR_MAX_EXISTENTES` | global | 15_DeteccionInfiltrados.gs | 58 |  |
+| `CLAN_EXTERNO_PREFIJO` | global | 15_DeteccionInfiltrados.gs | 52 |  |
+| `CLANES_EXTERNOS_CARPETA` | global | 15_DeteccionInfiltrados.gs | 51 |  |
+| `CLANES_EXTERNOS_FALLOS_MAX` | global | 15_DeteccionInfiltrados.gs | 59 |  |
+| `CLANES_EXTERNOS_LISTAR_DESDE` | global | 15_DeteccionInfiltrados.gs | 56 |  |
+| `CLANES_EXTERNOS_LISTAR_LIMITE_MS` | global | 15_DeteccionInfiltrados.gs | 58 |  |
+| `CLANES_EXTERNOS_LISTAR_MAX_EXISTENTES` | global | 15_DeteccionInfiltrados.gs | 57 |  |
 | `CLANES_INFO_RESPALDO` | global | 09_API_ClashRoyale.gs | 86 |  |
 | `CLANES_PROGRESO_FILE` | global | 01_Config_Global.gs | 548 | Contexto_Base_Web.md §01B080 |
 | `CLANES_SIN_API_MAX_EDAD_MS` | global | 09_API_ClashRoyale.gs | 162 | Contexto_Base_Web.md §09B107 |
@@ -2886,10 +2883,10 @@ Ninguno.
 | `detectarTemporadaMasAntiguaConPresenciaTerna` | función | 47_Migraciones.gs | 135 | Contexto_Base_Web.md §47B023 |
 | `detenerActualizacionTorneoEnVivo` | función | 26_Torneos_Core.gs | 398 |  |
 | `detenerTorneoEnVivo` | función | 00_Main.gs | 2170 | Contexto_Base_Web.md §B129 |
-| `DIAG_ALERTA_TAG_DEFECTO` | global | 15_DeteccionInfiltrados.gs | 2310 | Contexto_Base_Web.md §PF399 |
+| `DIAG_ALERTA_TAG_DEFECTO` | global | 15_DeteccionInfiltrados.gs | 2224 | Contexto_Base_Web.md §PF399 |
 | `DIAG_GUERRA_VIVO_DASH_KEY` | global | 38_Web_Endpoints.gs | 57 |  |
 | `DIAG_GUERRA_VIVO_KEY` | global | 38_Web_Endpoints.gs | 55 | Contexto_Base_Web.md §38B114 |
-| `diagnosticarAlertaClanJugador` | función | 15_DeteccionInfiltrados.gs | 2311 |  |
+| `diagnosticarAlertaClanJugador` | función | 15_DeteccionInfiltrados.gs | 2225 |  |
 | `diagnosticarReenumeracion` | función | 47_Migraciones.gs | 1578 |  |
 | `DIAGNOSTICO_duplicadosHoy` | función | 48_Herramientas_Debug.gs | 63 |  |
 | `DIAGNOSTICO_totalHoy` | función | 48_Herramientas_Debug.gs | 57 |  |
@@ -3002,13 +2999,12 @@ Ninguno.
 | `generarBackupGuerraSemanalCSV` | función | 23_Control2_GuerraSemanal.gs | 294 | Contexto_Base_Web.md §23B017 |
 | `GenerarCalendario` | función | 22_ControlCalendario.gs | 971 |  |
 | `generarGuerraDesglose` | función | 18_CorreccionGuerra.gs | 775 | Contexto_Base_Web.md §PF437 |
-| `generarIndiceClanesExternos` | función | 15_DeteccionInfiltrados.gs | 82 | Contexto_Base_Web.md §PF369, §PF378, §PF398 |
-| `generarIndiceClanesExternosProgramado` | función | 15_DeteccionInfiltrados.gs | 1031 | Contexto_Base_Web.md §PF376 |
+| `generarIndiceClanesExternos` | función | 15_DeteccionInfiltrados.gs | 81 | Contexto_Base_Web.md §PF369, §PF378, §PF398 |
+| `generarIndiceClanesExternosProgramado` | función | 15_DeteccionInfiltrados.gs | 1013 | Contexto_Base_Web.md §PF376 |
 | `generarManualesAdministradores` | función | 37_Web_API.gs | 1442 | Contexto_Base_Web.md §PF607 |
 | `generarManualesAdministradoresProgramado` | función | 37_Web_API.gs | 1466 | Contexto_Base_Web.md §PF613 |
 | `generarMazo3` | función | 31_Cards_Mazos.gs | 1149 | Contexto_Base_Web.md §PF051 |
 | `generarMazoPerfil` | función | 31_Cards_Mazos.gs | 1170 | Contexto_Base_Web.md §PF070 |
-| `generarResumenClanesExternos` | función | 15_DeteccionInfiltrados.gs | 93 | Contexto_Base_Web.md §PF378 |
 | `generarTodosMensajes` | función | 30_Mensajes.gs | 83 |  |
 | `generarUrlMazo` | función | 31_Cards_Mazos.gs | 894 | Contexto_Base_Web.md §31B011 |
 | `generarUrlMazo2` | función | 31_Cards_Mazos.gs | 908 | Contexto_Base_Web.md §31B012 |
@@ -3085,18 +3081,16 @@ Ninguno.
 | `importarTListaDesdeCSV` | función | 26_Torneos_Core.gs | 480 | Contexto_Base_Web.md §26B098 |
 | `importarTResolucionesDesdeCSV` | función | 26_Torneos_Core.gs | 680 | Contexto_Base_Web.md §26B119 |
 | `INACTIVOS_TOTAL_COLS` | global | 02_Setup_Hojas.gs | 41 |  |
-| `INDICE_CLANES_CONT_ESPERA_MS` | global | 15_DeteccionInfiltrados.gs | 45 |  |
-| `INDICE_CLANES_CONT_MAX` | global | 15_DeteccionInfiltrados.gs | 46 |  |
-| `INDICE_CLANES_CONT_PROP` | global | 15_DeteccionInfiltrados.gs | 48 |  |
-| `INDICE_CLANES_CSV` | global | 15_DeteccionInfiltrados.gs | 33 |  |
-| `INDICE_CLANES_FIRMAS_JSON` | global | 15_DeteccionInfiltrados.gs | 55 |  |
-| `INDICE_CLANES_HANDLER_CONT` | global | 15_DeteccionInfiltrados.gs | 44 |  |
-| `INDICE_CLANES_JSON` | global | 15_DeteccionInfiltrados.gs | 32 |  |
-| `INDICE_CLANES_PARCIAL_JSON` | global | 15_DeteccionInfiltrados.gs | 54 |  |
-| `INDICE_CLANES_PARCIAL_MAX_EDAD_MS` | global | 15_DeteccionInfiltrados.gs | 56 |  |
-| `INDICE_CLANES_PRESUPUESTO_MS` | global | 15_DeteccionInfiltrados.gs | 36 |  |
-| `INDICE_CLANES_SEGURIDAD_MS` | global | 15_DeteccionInfiltrados.gs | 47 |  |
-| `INDICE_CLANES_T0_EJECUCION_` | global | 15_DeteccionInfiltrados.gs | 38 |  |
+| `INDICE_CLANES_CONT_ESPERA_MS` | global | 15_DeteccionInfiltrados.gs | 44 |  |
+| `INDICE_CLANES_CONT_MAX` | global | 15_DeteccionInfiltrados.gs | 45 |  |
+| `INDICE_CLANES_CONT_PROP` | global | 15_DeteccionInfiltrados.gs | 47 |  |
+| `INDICE_CLANES_FIRMAS_JSON` | global | 15_DeteccionInfiltrados.gs | 54 |  |
+| `INDICE_CLANES_HANDLER_CONT` | global | 15_DeteccionInfiltrados.gs | 43 |  |
+| `INDICE_CLANES_PARCIAL_JSON` | global | 15_DeteccionInfiltrados.gs | 53 |  |
+| `INDICE_CLANES_PARCIAL_MAX_EDAD_MS` | global | 15_DeteccionInfiltrados.gs | 55 |  |
+| `INDICE_CLANES_PRESUPUESTO_MS` | global | 15_DeteccionInfiltrados.gs | 35 |  |
+| `INDICE_CLANES_SEGURIDAD_MS` | global | 15_DeteccionInfiltrados.gs | 46 |  |
+| `INDICE_CLANES_T0_EJECUCION_` | global | 15_DeteccionInfiltrados.gs | 37 |  |
 | `INDICE_CONTENIDO_CACHE_META` | global | 43_Menu_Dinamico.gs | 20 |  |
 | `INDICE_CONTENIDO_CACHE_TTL` | global | 43_Menu_Dinamico.gs | 22 |  |
 | `INDICE_CONTENIDO_CHUNK` | global | 43_Menu_Dinamico.gs | 24 |  |
@@ -3392,10 +3386,10 @@ Ninguno.
 | `respaldarIndiceYProtegidasCSV` | función | 05_Backup_CSV.gs | 539 | Contexto_Base_Web.md §05B008 |
 | `respaldarJustificacionesCSV` | función | 62_Justificaciones.gs | 197 |  |
 | `restaurarAnchosColumnasFijos` | función | 04_Formato_Comun.gs | 475 | Contexto_Base_Web.md §04B055 |
-| `RESUMEN_CLANES_JSON` | global | 15_DeteccionInfiltrados.gs | 35 |  |
+| `RESUMEN_CLANES_JSON` | global | 15_DeteccionInfiltrados.gs | 34 |  |
 | `REVISION_GUERRA_CSV` | global | 18_CorreccionGuerra.gs | 70 |  |
 | `REVISION_GUERRA_ENCABEZADO` | global | 18_CorreccionGuerra.gs | 72 |  |
-| `RIVALES_CHECKPOINT_MAX_EDAD_MS` | global | 15_DeteccionInfiltrados.gs | 894 | Contexto_Base_Web.md §PF370 |
+| `RIVALES_CHECKPOINT_MAX_EDAD_MS` | global | 15_DeteccionInfiltrados.gs | 876 | Contexto_Base_Web.md §PF370 |
 | `RIVERRACE_ESTADO_SIN_GUERRA` | global | 09_API_ClashRoyale.gs | 41 |  |
 | `ROSTER_ESTATICO_ARCHIVO` | global | 51_Publicar_Roster.gs | 29 |  |
 | `ROSTER_ESTATICO_REPUBLICAR_MIN` | global | 51_Publicar_Roster.gs | 31 |  |
