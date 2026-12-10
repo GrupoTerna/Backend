@@ -2123,6 +2123,7 @@ function _leerCuentasDirectorioParaCR_(tags) {
     out[tag] = {
       activo: String(fila[DC.ESTADO - 1] || '').trim() === 'Activo',
       clan: String(fila[DC.CLAN - 1] || '').trim(),
+      clanTag: String(fila[DC.CLAN_TAG - 1] || '').trim(), // §PF731: para comparar el clan por Tag en _decidirPropuestaCRRealizada_()
       rango: String(fila[DC.RANGO - 1] || '').trim(),
       admin: _esAdminEnDirectorioCR(fila[DC.ADMIN - 1]),
       enInactivos: false
@@ -2138,7 +2139,7 @@ function _leerCuentasDirectorioParaCR_(tags) {
         shInact.getRange(2, 1, shInact.getLastRow() - 1, INACTIVOS_TOTAL_COLS).getValues().forEach(function (fila) {
           var clave = faltan[cleanTag(String(fila[IC.TAG - 1] || '').trim())];
           if (!clave || out[clave]) return;
-          out[clave] = { activo: false, clan: String(fila[IC.CLAN - 1] || '').trim(), rango: '', admin: false, enInactivos: true };
+          out[clave] = { activo: false, clan: String(fila[IC.CLAN - 1] || '').trim(), clanTag: String(fila[IC.CLAN_TAG - 1] || '').trim(), rango: '', admin: false, enInactivos: true };
         });
       }
     } catch (eInact) {
@@ -2161,7 +2162,14 @@ function _leerCuentasDirectorioParaCR_(tags) {
  */
 function _decidirPropuestaCRRealizada_(prop, cuenta) {
   function norm(t) { return String(t || '').trim().toLowerCase(); }
-  var activaEnClan = !!(cuenta && cuenta.activo && norm(cuenta.clan) === norm(prop.clan));
+  function normTag(t) { return String(t || '').trim().toUpperCase().replace(/^#/, ''); }
+  // §PF731 (10-dic-2026): el clan se compara por Tag cuando la propuesta y la cuenta lo traen; el nombre queda de respaldo (filas viejas sin Clan_Tag). Con el nombre, un clan renombrado
+  // hacía que un Ascenso o una Degradación ya aplicados no se marcaran y salía la nota falsa «La cuenta se movió del clan A al clan A'».
+  function mismoClan(nombreA, tagA, nombreB, tagB) {
+    if (normTag(tagA) && normTag(tagB)) return normTag(tagA) === normTag(tagB);
+    return norm(nombreA) === norm(nombreB); // clan-por-nombre-ok: respaldo sin Clan_Tag
+  }
+  var activaEnClan = !!(cuenta && cuenta.activo && mismoClan(cuenta.clan, cuenta.clanTag, prop.clan, prop.clanTag));
   var idxActual = cuenta ? RANGO_ORDEN.indexOf(cuenta.rango) : -1;
   var idxPropuesto = RANGO_ORDEN.indexOf(prop.rango2);
   var no = { realizada: false, motivo: '', nota: '' };
@@ -2194,7 +2202,13 @@ function _decidirPropuestaCRRealizada_(prop, cuenta) {
     var m = String(prop.comentario || '').match(/Sube al clan (.+?) como miembro\./);
     if (!m) { no.nota = 'No pude leer el clan de destino del comentario: marca a mano cuando se aplique.'; return no; }
     var destino = m[1];
-    return (cuenta && cuenta.activo && norm(cuenta.clan) === norm(destino)) ? { realizada: true, motivo: 'la cuenta ya está en el clan ' + destino, nota: '' } : no;
+    // §PF731: el destino del comentario es el nombre de CR_Lista, que puede no coincidir con el del Directorio. También vale el Tag: el clan de destino es el anterior al de origen en CFG.TERNA_TAGS
+    // (el mismo orden con que _calcularPropuestasCambioRango() elige el destino).
+    var tags = (typeof CFG !== 'undefined' && CFG.TERNA_TAGS) ? CFG.TERNA_TAGS.map(normTag) : [];
+    var idxOrigen = tags.indexOf(normTag(prop.clanTag));
+    var tagDestino = idxOrigen > 0 ? tags[idxOrigen - 1] : '';
+    var enDestino = !!(cuenta && cuenta.activo && ((tagDestino && normTag(cuenta.clanTag) === tagDestino) || norm(cuenta.clan) === norm(destino))); // clan-por-nombre-ok: respaldo sin Clan_Tag
+    return enDestino ? { realizada: true, motivo: 'la cuenta ya está en el clan ' + destino, nota: '' } : no;
   }
   return no;
 }
