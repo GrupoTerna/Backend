@@ -3994,7 +3994,8 @@ function _calcularPropuestasCambioRango(idAscenso, idDescenso) {
     });
   }
   var propuestas = [];
-  // §PF696, punto 5: quien tiene el domingo «Justificado» se evalúa ya, pero con los ataques que le quedan (4 por día y 900 medallas como máximo) todavía puede cambiar su resultado; se avisa con las mismas reglas.
+  // §PF696, punto 5: quien tiene el domingo «Justificado» se evalúa ya, pero con los ataques que le quedan todavía puede cambiar su resultado; se avisa con las mismas reglas.
+  // Se prueba cada estado de día válido de §PF438 (_cgwVectoresDia_: 4 ataques y 900 medallas como máximo, un duelo de 2 o 3 mazos, barcos de 125 o 75) que contenga lo ya hecho, incluidos los que no usan todos los ataques que quedan.
   var puedenCambiar = [];
   function avisarSiPuedeCambiarCR(fila, tag, rolKey, bloqueAsc, bloqueDesc) {
     var sem = (guerraHoyCR[tag] || {})[ctxReal.sectionIndex] || {};
@@ -4003,7 +4004,19 @@ function _calcularPropuestasCambioRango(idAscenso, idDescenso) {
     var hechos = Number(dom.ataques) || 0;
     var quedan = 4 - hechos;
     if (quedan <= 0) return;
-    var medallas = Math.max(0, 900 - (Number(dom.puntaje) || 0));
+    var medHoy = Number(dom.puntaje) || 0, barHoy = Number(dom.barcos) || 0;
+    var vecs = _cgwVectoresDia_(), letras = ['a', 'b', 'c', 'd', 'e', 'f'];
+    var actuales = vecs.filter(function (v) { return v.h === hechos && v.k === medHoy && v.j === barHoy; });
+    var vistosX = {}, extras = [];
+    vecs.forEach(function (v) {
+      if (v.h <= hechos || v.k < medHoy || v.j < barHoy || v.j - barHoy > v.h - hechos) return;
+      // El estado final debe contener lo ya hecho, letra por letra; si lo hecho no calza con ningún estado (dato raro), basta con los totales.
+      if (actuales.length && !actuales.some(function (c) { return letras.every(function (l) { return v[l] >= c[l]; }); })) return;
+      var x = { ataques: v.h - hechos, medallas: v.k - medHoy, barcos: v.j - barHoy }, kx = x.ataques + '|' + x.medallas + '|' + x.barcos;
+      if (!vistosX[kx]) { vistosX[kx] = true; extras.push(x); }
+    });
+    if (!extras.length) return;
+    var medallas = Math.max.apply(null, extras.map(function (x) { return x.medallas; }));
     var fechaIng = fila[DC.FECHA_ING - 1];
     var ingreso = (fechaIng instanceof Date && !isNaN(fechaIng.getTime())) ? fechaIng : null;
     var wsp = String(fila[DC.WSP_G - 1] || '').trim();
@@ -4029,8 +4042,8 @@ function _calcularPropuestasCambioRango(idAscenso, idDescenso) {
       return 'Mantener';
     }
     var ahora = resultadoCon({ ataques: 0, medallas: 0, barcos: 0 });
-    var puede = [resultadoCon({ ataques: quedan, medallas: medallas, barcos: 0 }), resultadoCon({ ataques: quedan, medallas: 0, barcos: quedan })]
-      .filter(function (r, i, l) { return r !== ahora && l.indexOf(r) === i; });
+    var puede = [];
+    extras.forEach(function (x) { var r = resultadoCon(x); if (r !== ahora && puede.indexOf(r) < 0) puede.push(r); });
     if (!puede.length) return;
     puedenCambiar.push({ tag: tag, nombre: String(fila[DC.NOMBRE - 1] || '').trim(), clan: String(fila[DC.CLAN - 1] || '').trim(), clanTag: String(fila[DC.CLAN_TAG - 1] || '').trim(),
       ataquesHechos: hechos, ataquesRestantes: quedan, medallasRestantes: medallas, ahora: ahora, puede: puede });
