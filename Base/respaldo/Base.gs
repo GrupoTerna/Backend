@@ -36,7 +36,7 @@ AVISO PARA CUALQUIER IA O PERSONA QUE EDITE ESTE PROYECTO:
    y es más difícil de manejar en archivos largos.
 */
 
-/* CÓDIGO CONSOLIDADO GENERADO EL 10/12/2026 00:32:20 */
+/* CÓDIGO CONSOLIDADO GENERADO EL 10/12/2026 00:56:53 */
 
 
 
@@ -50109,7 +50109,9 @@ function _registrarPropuestasCRListaEnHistorial(idAscenso, idDescenso) {
     return { ok: false, error: resultado.error, agregadas: 0, saltadas: 0 };
   }
   if (resultado.propuestas.length === 0) {
-    return { ok: true, agregadas: 0, saltadas: 0 };
+    var sinPropuestas = { ok: true, agregadas: 0, saltadas: 0 };
+    if (resultado.avisos) sinPropuestas.avisos = resultado.avisos; // §PF731: el aviso de jugadores sin ubicar también cuenta cuando no hay propuestas
+    return sinPropuestas;
   }
 
   var ss = _getSs();
@@ -50129,17 +50131,25 @@ function _registrarPropuestasCRListaEnHistorial(idAscenso, idDescenso) {
   // sola vez antes del loop (no una vez por propuesta).
   var lastRow = sh.getLastRow();
   var existentes = (lastRow >= 2) ? sh.getRange(2, 1, lastRow - 1, ASCENSOS_TOTAL_COLS).getValues() : [];
-  function yaExistePendiente(tag, tipo, rango2) {
+  // §PF731 (10-dic-2026): la deduplicación mira también la corrida (columna Par_CR, ASC.PAR_ID). Una propuesta «Planificado» igual (Tag, tipo y rango) de OTRA corrida, o de una fila vieja sin Par_CR, sigue sin duplicarse
+  // (dos cambios iguales pendientes de la misma persona podrían aplicarse dos veces), pero ya no se cuenta como «ya existente» sin más: se devuelve aparte (`saltadasOtraCorrida`, `avisos`) para que el admin revise la vieja.
+  var idParActual = String(idAscenso || '').trim();
+  // Devuelve null si no hay una propuesta Planificado igual; si la hay, { mismaCorrida: bool, parId: 'A_…' | '' }.
+  function buscarPendiente(tag, tipo, rango2) {
+    var hallada = null;
     for (var i = 0; i < existentes.length; i++) {
       var f = existentes[i];
       if (String(f[ASC.TAG - 1] || '').trim() !== tag) continue;
       if (String(f[ASC.TIPO - 1] || '').trim() !== tipo) continue;
       if (String(f[ASC.RANGO_2 - 1] || '').trim() !== rango2) continue;
       if (String(f[ASC.ESTADO_PROPUESTA - 1] || '').trim() !== 'Planificado') continue;
-      return true;
+      var parIdFila = String(f[ASC.PAR_ID - 1] || '').trim();
+      if (parIdFila === idParActual) return { mismaCorrida: true, parId: parIdFila }; // la de esta corrida manda sobre cualquier otra
+      if (!hallada) hallada = { mismaCorrida: false, parId: parIdFila };
     }
-    return false;
+    return hallada;
   }
+  var saltadasOtraCorrida = []; // { tag, tipo, parId } de las saltadas por una Planificado de otra corrida o sin Par_CR
 
   var MAPA_TIPO_RANGO2 = {
     'Ascenso_miembro':       { tipo: 'Ascenso',        rango2: 'Veterano' },
@@ -50169,8 +50179,10 @@ function _registrarPropuestasCRListaEnHistorial(idAscenso, idDescenso) {
       return;
     }
 
-    if (yaExistePendiente(p.tag, mapeo.tipo, mapeo.rango2)) {
+    var pendiente = buscarPendiente(p.tag, mapeo.tipo, mapeo.rango2);
+    if (pendiente) {
       saltadas++;
+      if (!pendiente.mismaCorrida) saltadasOtraCorrida.push({ tag: p.tag, tipo: mapeo.tipo, parId: pendiente.parId }); // §PF731
       return;
     }
 
@@ -50208,9 +50220,20 @@ function _registrarPropuestasCRListaEnHistorial(idAscenso, idDescenso) {
   }
 
   Logger.log('[CR_Lista->Historial] ' + nuevosRegistros.length + ' propuesta(s) nueva(s) agregada(s) como Planificado, ' +
-    saltadas + ' ya existente(s) sin duplicar.');
+    saltadas + ' ya existente(s) sin duplicar' + (saltadasOtraCorrida.length ? ' (' + saltadasOtraCorrida.length + ' de otra corrida o sin Par_CR)' : '') + '.');
 
-  return { ok: true, agregadas: nuevosRegistros.length, saltadas: saltadas, agregadasPorTipo: agregadasPorTipo };
+  var salida = { ok: true, agregadas: nuevosRegistros.length, saltadas: saltadas, agregadasPorTipo: agregadasPorTipo };
+  // §PF731 (campos aditivos): lo que ya traía el cálculo (`avisos`) y las propuestas que no se agregaron porque ya había una igual pendiente de otra corrida.
+  var avisosSalida = (resultado.avisos || []).slice();
+  if (saltadasOtraCorrida.length) {
+    salida.saltadasOtraCorrida = saltadasOtraCorrida.length;
+    var ejemplos = saltadasOtraCorrida.slice(0, 10).map(function (x) { return x.tag + ' (' + x.tipo + ', ' + (x.parId || 'sin Par_CR') + ')'; }).join(', ');
+    avisosSalida.push(saltadasOtraCorrida.length + ' propuesta(s) no se agregaron porque ya había una igual en «Planificado» de otra corrida (o sin Par_CR): ' + ejemplos + (saltadasOtraCorrida.length > 10 ? ', …' : '') +
+      '. Revisa esas filas de Historial_A/D: pueden estar evaluadas con requisitos de la corrida anterior.');
+    Logger.log('[CR_Lista->Historial] AVISO: ' + avisosSalida[avisosSalida.length - 1]);
+  }
+  if (avisosSalida.length) salida.avisos = avisosSalida;
+  return salida;
 }
 
 /**
@@ -55122,6 +55145,7 @@ function _getFilaCRListaPorId(id) {
     }
     porClan.push({
       clan: nombreClan,
+      clanTag: tag, // §PF731 (10-dic-2026, aditivo): permite buscar el bloque del clan por Tag y no por nombre
       minCR: {
         miembro:  bloqueRol(CR_MIN_CR_COLS.MIEMBRO),
         veterano: bloqueRol(CR_MIN_CR_COLS.VETERANO),
@@ -55159,6 +55183,17 @@ function _getFilaCRListaPorId(id) {
     comentario: String(fila[CR.COMENTARIO - 1] || '').trim(),
     porClan: porClan
   };
+}
+
+/**
+ * _indicePorClanTagCR_(filaCR) -- §PF731 (10-dic-2026).
+ * Índice { cleanTag(Tag del clan) -> bloque de filaCR.porClan } para buscar el bloque de un clan por su Tag y no por su nombre (el nombre del Directorio puede diferir del del volcado y el clan
+ * entero quedaba fuera sin aviso). Solo lee; los bloques sin clanTag (filas armadas por otro camino) no entran.
+ */
+function _indicePorClanTagCR_(filaCR) {
+  var m = {};
+  ((filaCR && filaCR.porClan) || []).forEach(function (b) { if (b.clanTag) m[cleanTag(b.clanTag)] = b; });
+  return m;
 }
 
 /**
@@ -55318,6 +55353,22 @@ function _esMiembroVigenteEnClanesFamilia(tag) {
     }
   }
   return false;
+}
+
+/**
+ * _clanesFamiliaSinRoster_() -- §PF731 (10-dic-2026).
+ * Tags de CFG.TERNA_TAGS que NO tienen roster en CACHE_CLAN_DATA (la API falló para ese clan y tampoco hay checkpoint de respaldo, o no hay datos de clanes). Para esos clanes
+ * _esMiembroVigenteEnClanesFamilia() daría «no» a todos sus miembros y, con el requisito «Miembro activo» encendido, Cambio de rango propondría Descensos masivos. Con respaldo
+ * el clan sí tiene roster (puede estar viejo; eso no se detecta aquí). Devuelve [] si todos los clanes tienen roster. Solo lee (puede pedir la captura de clanes, igual que _esMiembroVigenteEnClanesFamilia()).
+ */
+function _clanesFamiliaSinRoster_() {
+  capturarApiClanes_(CFG.CLANES_PROGRESO_MAX_EDAD_MS, 'Torneos_Core');
+  var faltan = [];
+  for (var i = 0; i < CFG.TERNA_TAGS.length; i++) {
+    var cd = CACHE_CLAN_DATA ? CACHE_CLAN_DATA[CFG.TERNA_TAGS[i]] : null;
+    if (!cd || !Array.isArray(cd.members)) faltan.push(CFG.TERNA_TAGS[i]);
+  }
+  return faltan;
 }
 
 /**
@@ -55726,6 +55777,18 @@ function _calcularPropuestasCambioRango(idAscenso, idDescenso) {
     };
   }
 
+  // §PF731 (10-dic-2026): con «Miembro activo» encendido, un clan sin roster (API caída y sin respaldo) dejaría sin «miembro vigente» a todos sus jugadores y saldrían Descensos masivos. No se calcula nada.
+  if ((filaAscenso.miembroActivo && filaAscenso.miembroActivo.activo) || (filaDescenso.miembroActivo && filaDescenso.miembroActivo.activo)) {
+    var clanesSinRoster = _clanesFamiliaSinRoster_();
+    if (clanesSinRoster.length) {
+      return {
+        ok: false,
+        error: 'No hay datos actuales de la API para ' + (clanesSinRoster.length === 1 ? 'el clan ' : 'los clanes ') + clanesSinRoster.join(', ') + ' (ni respaldo), así que no se puede saber quién sigue en el clan y el requisito «Miembro activo» daría «no» a todos sus jugadores. Vuelve a intentarlo en un rato.',
+        propuestas: []
+      };
+    }
+  }
+
   // CAMBIO (29-sep-2026, pedido de la usuaria, opcion B): la corrida se evalua con TODAS sus [→ Contexto_Base_Web.md §26B065]
   var pendientesAsc  = _semanasPendientesCR(filaAscenso.semanas, ctxReal);
   var pendientesDesc = _semanasPendientesCR(filaDescenso.semanas, ctxReal);
@@ -55757,6 +55820,10 @@ function _calcularPropuestasCambioRango(idAscenso, idDescenso) {
   filaAscenso.porClan.forEach(function (b) { porClanAscenso[b.clan] = b; });
   var porClanDescenso = {};
   filaDescenso.porClan.forEach(function (b) { porClanDescenso[b.clan] = b; });
+  // §PF731 (10-dic-2026): el bloque del clan se busca primero por el Tag del clan de la fila del Directorio; el nombre queda solo de respaldo (fila sin Clan_Tag o con un Tag que no es de ningún clan de la corrida).
+  var porClanTagAscenso = _indicePorClanTagCR_(filaAscenso);
+  var porClanTagDescenso = _indicePorClanTagCR_(filaDescenso);
+  var clanesSinBloque = {}; // nombre de clan -> jugadores activos que no se pudieron ubicar en ningún clan de la corrida (solo filas sin Clan_Tag)
 
   // Cache de promedios por (tag + corrida): un mismo jugador puede [→ Contexto_Base_Web.md §26B067]
   var mismasSemanasAD = JSON.stringify(filaAscenso.semanas) === JSON.stringify(filaDescenso.semanas);
@@ -55879,9 +55946,13 @@ function _calcularPropuestasCambioRango(idAscenso, idDescenso) {
 
     var clan = String(fila[DC.CLAN - 1] || '').trim();
     var clanTagFilaCR = String(fila[DC.CLAN_TAG - 1] || '').trim(); // §PF417 (tanda 6f): clanTag aditivo en las propuestas
-    var bloqueAsc  = porClanAscenso[clan];
-    var bloqueDesc = porClanDescenso[clan];
-    if (!bloqueAsc && !bloqueDesc) continue; // clan fuera de este par de CR_Lista
+    var clanTagDir = cleanTag(fila[DC.CLAN_TAG - 1]); // §PF731
+    var bloqueAsc  = porClanTagAscenso[clanTagDir]  || porClanAscenso[clan]; // clan-por-nombre-ok: respaldo cuando la fila no trae Clan_Tag o su Tag no es de la corrida
+    var bloqueDesc = porClanTagDescenso[clanTagDir] || porClanDescenso[clan]; // clan-por-nombre-ok: respaldo, igual que arriba
+    if (!bloqueAsc && !bloqueDesc) {
+      if (!clanTagDir && clan) clanesSinBloque[clan] = (clanesSinBloque[clan] || 0) + 1; // clan-por-nombre-ok: el nombre solo rotula el aviso. §PF731: sin Tag y con un nombre que no calza no se sabe si es un clan externo o un renombrado; se avisa en vez de omitirlo en silencio
+      continue; // clan fuera de este par de CR_Lista
+    }
 
     var rangoActual = String(fila[DC.RANGO - 1] || '').trim();
     var listaCambios = cambiosCR[cleanTag(fila[DC.TAG - 1])]; // §PF696
@@ -56018,6 +56089,14 @@ function _calcularPropuestasCambioRango(idAscenso, idDescenso) {
   var resultado = { ok: true, propuestas: propuestas, cambiosEnCorrida: cambiosEnCorrida };
   if (adelanto) resultado.puedenCambiar = puedenCambiar; // §PF696, punto 5 (aditivo)
   if (adelanto) resultado.adelantoColiseo = true; // §PF696, punto 5, campo aditivo: hoy solo se evaluó a quien ya hizo sus 4 ataques del domingo
+  // §PF731 (campo aditivo `avisos`): jugadores activos del Directorio sin Clan_Tag cuyo clan no calza por nombre con ninguno de la corrida; no se evaluaron.
+  var nombresSinBloque = Object.keys(clanesSinBloque);
+  if (nombresSinBloque.length) {
+    var totalSinBloque = nombresSinBloque.reduce(function (acc, n) { return acc + clanesSinBloque[n]; }, 0);
+    resultado.avisos = ['No se evaluó a ' + totalSinBloque + ' jugador(es) activo(s) del Directorio que no tienen Clan_Tag y cuyo clan no coincide con ningún clan de esta corrida: ' +
+      nombresSinBloque.map(function (n) { return '«' + n + '» (' + clanesSinBloque[n] + ')'; }).join(', ') + '. Si es un clan de la familia con otro nombre, corrige el clan o el Clan_Tag en el Directorio.'];
+    Logger.log('[CambioRango] AVISO: ' + resultado.avisos[0]);
+  }
   if (_ULTIMO_DIAGNOSTICO_GUERRA_CSV) {
     resultado.diagnostico = _ULTIMO_DIAGNOSTICO_GUERRA_CSV;
   }
@@ -61407,10 +61486,23 @@ function _evaluarCambioRango_(idAscenso, idDescenso) {
     return null;
   }
 
+  // §PF731 (10-dic-2026): mismo corte que _calcularPropuestasCambioRango(): con «Miembro activo» encendido, un clan sin roster (API caída y sin respaldo) daría «no» a todos sus jugadores.
+  if ((filaAscenso.miembroActivo && filaAscenso.miembroActivo.activo) || (filaDescenso.miembroActivo && filaDescenso.miembroActivo.activo)) {
+    var clanesSinRoster_ = _clanesFamiliaSinRoster_();
+    if (clanesSinRoster_.length) {
+      Logger.log('[CambioRango-Doc] ABORT: sin datos de la API (ni respaldo) para ' + clanesSinRoster_.join(', ') + '; el requisito «Miembro activo» daría «no» a todos sus jugadores.');
+      return null;
+    }
+  }
+
   var porClanAscenso = {};
   filaAscenso.porClan.forEach(function (b) { porClanAscenso[b.clan] = b; });
   var porClanDescenso = {};
   filaDescenso.porClan.forEach(function (b) { porClanDescenso[b.clan] = b; });
+  // §PF731 (10-dic-2026): igual que _calcularPropuestasCambioRango(): el bloque del clan se busca primero por el Tag del clan de la fila del Directorio y el nombre queda de respaldo.
+  var porClanTagAscenso = _indicePorClanTagCR_(filaAscenso);
+  var porClanTagDescenso = _indicePorClanTagCR_(filaDescenso);
+  var filasSinBloque = {}; // nombre de clan -> jugadores activos sin Clan_Tag que no se pudieron ubicar
 
   // Min_G por nombre de clan — el umbral de EXPULSIÓN. Es la misma fuente [→ Contexto_Base_Web.md §29B013]
   var mapasMinG = _getMinGClanMaps(); // 6-nov-2026 (tanda 7b-1): por Tag del clan de la fila del Directorio y, de respaldo, por nombre
@@ -61480,9 +61572,13 @@ function _evaluarCambioRango_(idAscenso, idDescenso) {
     if (_yaNoEstaEnTerna_(rosterVig, fila[DC.TAG - 1])) continue;
 
     var clan = String(fila[DC.CLAN - 1] || '').trim();
-    var bloqueAsc  = porClanAscenso[clan];
-    var bloqueDesc = porClanDescenso[clan];
-    if (!bloqueAsc && !bloqueDesc) continue; // clan fuera de este par de CR_Lista
+    var clanTagDir = cleanTag(fila[DC.CLAN_TAG - 1]); // §PF731
+    var bloqueAsc  = porClanTagAscenso[clanTagDir]  || porClanAscenso[clan]; // clan-por-nombre-ok: respaldo cuando la fila no trae Clan_Tag o su Tag no es de la corrida
+    var bloqueDesc = porClanTagDescenso[clanTagDir] || porClanDescenso[clan]; // clan-por-nombre-ok: respaldo, igual que arriba
+    if (!bloqueAsc && !bloqueDesc) {
+      if (!clanTagDir && clan) filasSinBloque[clan] = (filasSinBloque[clan] || 0) + 1; // clan-por-nombre-ok: el nombre solo rotula el aviso. §PF731: se avisa en el registro en vez de omitirlo en silencio
+      continue; // clan fuera de este par de CR_Lista
+    }
 
     var rangoActual = String(fila[DC.RANGO - 1] || '').trim();
     var rangoNorm = rangoActual.toLowerCase().replace('í', 'i').replace('é', 'e');
@@ -61552,6 +61648,10 @@ function _evaluarCambioRango_(idAscenso, idDescenso) {
   }
 
   _medidorTermina_('Cambio de rango (evaluación): recorrer el padrón', tMedR3_, evaluados.length + ' evaluado(s)');
+  // §PF731 (10-dic-2026): jugadores activos sin Clan_Tag cuyo clan no calza por nombre con ninguno de la corrida; no entran en los documentos. Solo queda dicho en el registro.
+  Object.keys(filasSinBloque).forEach(function (n) {
+    Logger.log('[CambioRango-Doc] AVISO: ' + filasSinBloque[n] + ' jugador(es) activo(s) del Directorio sin Clan_Tag y con el clan «' + n + '», que no coincide con ningún clan de la corrida: no se evaluaron.');
+  });
   return {
     idA: idA,
     idD: idD,
