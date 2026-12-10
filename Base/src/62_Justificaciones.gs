@@ -439,7 +439,7 @@ function _juIndexarDecisiones_(filas) {
  * _juAplicarJustificados_(mapa, temporada, clanTag) — marca como opcional SOLO cada día justificado del mapa de guerra.
  * Un día sin fila se agrega en cero (marcado «sinFila») si el jugador tiene datos esa semana. clanTag (opcional): el mapa es de un solo clan.
  */
-function _juAplicarJustificados_(mapa, temporada, clanTag) {
+function _juAplicarJustificados_(mapa, temporada, clanTag, cruceEvaluado) {
   var deTemporada = _juDecisiones_().dias[String(Number(temporada))];
   if (!deTemporada) return mapa;
   Object.keys(mapa).forEach(function (tag) {
@@ -450,6 +450,12 @@ function _juAplicarJustificados_(mapa, temporada, clanTag) {
       if (!semana[clave]) {
         if (clanTag && j.clanTag !== String(clanTag).toUpperCase()) return;
         semana[clave] = { ataques: 0, ataquesAcum: 0, fameAcum: 0, barcos: 0, puntaje: 0, sinFila: true };
+      }
+      // §PF696: en el domingo, lo atacado en un clan que no había cruzado la meta cuenta. Solo si el cruce se evaluó en esta lectura.
+      if (cruceEvaluado && j.d === 3) {
+        var dia = semana[clave];
+        if (!dia.opcional) { dia.ataquesOpc = 0; dia.puntajeOpc = 0; }
+        dia.justificadoCuenta = true;
       }
       semana[clave].opcional = true;
       semana[clave].justificado = true;

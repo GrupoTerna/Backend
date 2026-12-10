@@ -131,8 +131,10 @@ function _semanaCR_(semData, cruzoSemana) {
     var dia = semData ? semData['dia_' + d] : null;
     // Opcional: el domingo de un clan que ya cruzó la meta o un día «Justificado» (PF700).
     if (!dia || !((d === 3 && cruzoSemana) || dia.justificado)) continue;
-    res.ataquesOpc += Math.min(4, Number(dia.ataques) || 0);
-    res.fameOpc += Number(dia.puntaje) || 0;
+    // §PF696: un domingo «Justificado» sigue la regla del domingo opcional: solo se descuenta lo hecho en un clan que ya había cruzado la meta.
+    var soloCruzado = d === 3 && dia.justificado && !cruzoSemana;
+    res.ataquesOpc += Math.min(4, Number(soloCruzado ? dia.ataquesOpc : dia.ataques) || 0);
+    res.fameOpc += Number(soloCruzado ? dia.puntajeOpc : dia.puntaje) || 0;
     res.exentos += 4;
   }
   return res;
@@ -1846,7 +1848,7 @@ function _procesarFilasGuerraParaControl(data, ctx, aplicarCruceMeta, opciones) 
 
   if (aplicarCruceMeta) Logger.log('[TorneosMed] procesar: ' + data.length + ' fila(s), ' + _medFilasOk + ' de día de guerra; bucle 1 = ' + _medBucle1 + 'ms (cruce de meta: ' + _medCrN + ' llamada(s), ' + _medCrMs + 'ms); bucle 2 = ' + (Date.now() - _medP0 - _medBucle1) + 'ms');
   // PF700: cada día «Justificado» en la hoja Justificaciones queda opcional, solo ese día.
-  return _juAplicarJustificados_(map, ctx.temporada, opciones && opciones.clanTag);
+  return _juAplicarJustificados_(map, ctx.temporada, opciones && opciones.clanTag, !!aplicarCruceMeta);
 }
 
 /**
@@ -1898,12 +1900,12 @@ function _sumarEntreClanesSemanaControl_(semMap, info, sIdx) {
  */
 function _opcAtaquesDia_(dd) {
   if (!dd) return 0;
-  var v = (dd.ataquesOpc !== undefined && dd.justificado !== true) ? dd.ataquesOpc : dd.ataques;
+  var v = (dd.ataquesOpc !== undefined && (dd.justificado !== true || dd.justificadoCuenta === true)) ? dd.ataquesOpc : dd.ataques;
   return Math.min(4, Number(v) || 0);
 }
 function _opcPuntajeDia_(dd) {
   if (!dd) return 0;
-  var v = (dd.puntajeOpc !== undefined && dd.justificado !== true) ? dd.puntajeOpc : dd.puntaje;
+  var v = (dd.puntajeOpc !== undefined && (dd.justificado !== true || dd.justificadoCuenta === true)) ? dd.puntajeOpc : dd.puntaje;
   return Number(v) || 0;
 }
 

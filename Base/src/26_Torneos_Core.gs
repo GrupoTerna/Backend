@@ -3994,6 +3994,47 @@ function _calcularPropuestasCambioRango(idAscenso, idDescenso) {
     });
   }
   var propuestas = [];
+  // §PF696, punto 5: quien tiene el domingo «Justificado» se evalúa ya, pero con los ataques que le quedan (4 por día y 900 medallas como máximo) todavía puede cambiar su resultado; se avisa con las mismas reglas.
+  var puedenCambiar = [];
+  function avisarSiPuedeCambiarCR(fila, tag, rolKey, bloqueAsc, bloqueDesc) {
+    var sem = (guerraHoyCR[tag] || {})[ctxReal.sectionIndex] || {};
+    var dom = sem.dia_3;
+    if (!dom || dom.justificado !== true || !sem.dia_0 || sem.dia_0.sinFila) return; // sin jueves, la semana no cuenta
+    var hechos = Number(dom.ataques) || 0;
+    var quedan = 4 - hechos;
+    if (quedan <= 0) return;
+    var medallas = Math.max(0, 900 - (Number(dom.puntaje) || 0));
+    var fechaIng = fila[DC.FECHA_ING - 1];
+    var ingreso = (fechaIng instanceof Date && !isNaN(fechaIng.getTime())) ? fechaIng : null;
+    var wsp = String(fila[DC.WSP_G - 1] || '').trim();
+    var esAdminPrincipal = rolKey === 'colider' && String(fila[DC.CLAN - 1] || '').trim() === ordenClanesCR[0] && _esAdminEnDirectorioCR(fila[DC.ADMIN - 1]); // clan-por-nombre-ok: mismo orden y nombres que porClan de CR_Lista, como el resto de esta función
+    function promedios(fila_, porTag) {
+      var blq = _bloqueDescensoDesdeSemanasCompletas((porTag[tag] || {}).semanasCompletas, ingreso, tag, ventanasHist);
+      return blq ? _getPromediosCRParaJugador(tag, fila_.semanas, ctxReal, porTag, blq) : null;
+    }
+    var pDesc = bloqueDesc ? promedios(filaDescenso, porTagDescenso) : null;
+    var pAsc = bloqueAsc ? promedios(filaAscenso, porTagAscenso) : null;
+    function cumple(fila_, bloque, p, extra) {
+      var q = {};
+      for (var k in p) q[k] = p[k];
+      q.ataquesSuma += extra.ataques;
+      q.fameSuma += extra.medallas;
+      q.barcosSuma += extra.barcos;
+      var vigente = fila_.miembroActivo.activo ? miembroVigenteCache(tag) : false;
+      return _cumpleRequisitoCR(bloque.minCR[rolKey], bloque.ataques[rolKey], fila_.barcos, fila_.miembroActivo, fila_.whatsapp, q, vigente, wsp);
+    }
+    function resultadoCon(extra) {
+      if (pDesc && !cumple(filaDescenso, bloqueDesc, pDesc, extra)) return 'Descender';
+      if (pAsc && !esAdminPrincipal && cumple(filaAscenso, bloqueAsc, pAsc, extra)) return 'Ascender';
+      return 'Mantener';
+    }
+    var ahora = resultadoCon({ ataques: 0, medallas: 0, barcos: 0 });
+    var puede = [resultadoCon({ ataques: quedan, medallas: medallas, barcos: 0 }), resultadoCon({ ataques: quedan, medallas: 0, barcos: quedan })]
+      .filter(function (r, i, l) { return r !== ahora && l.indexOf(r) === i; });
+    if (!puede.length) return;
+    puedenCambiar.push({ tag: tag, nombre: String(fila[DC.NOMBRE - 1] || '').trim(), clan: String(fila[DC.CLAN - 1] || '').trim(), clanTag: String(fila[DC.CLAN_TAG - 1] || '').trim(),
+      ataquesHechos: hechos, ataquesRestantes: quedan, medallasRestantes: medallas, ahora: ahora, puede: puede });
+  }
   // 28-sep-2026: orden de los clanes = orden de CFG.TERNA_TAGS (indice 0 = principal, 3 = Mini);
   // _getFilaCRListaPorId() ya arma porClan en ese orden, asi que no hace falta otra consulta.
   var ordenClanesCR = filaAscenso.porClan.map(function (b) { return b.clan; });
@@ -4031,6 +4072,7 @@ function _calcularPropuestasCambioRango(idAscenso, idDescenso) {
     var wspG = String(fila[DC.WSP_G - 1] || '').trim();
 
     if (adelanto && !yaHizoLos4DelDomingoCR(tag)) continue; // §PF696, punto 5: todavía puede cambiar su resultado
+    if (adelanto) avisarSiPuedeCambiarCR(fila, tag, rolKey, bloqueAsc, bloqueDesc);
 
     // FIX (16-sep-2026, pedido del usuario -- ver docblock de [→ Contexto_Base_Web.md §26B071]
     var fechaIngCelda = fila[DC.FECHA_ING - 1];
@@ -4140,6 +4182,7 @@ function _calcularPropuestasCambioRango(idAscenso, idDescenso) {
 
   // FIX (16-sep-2026, pedido del usuario -- "Sin propuestas" sin ningún [→ Contexto_Base_Web.md §26B079]
   var resultado = { ok: true, propuestas: propuestas, cambiosEnCorrida: cambiosEnCorrida };
+  if (adelanto) resultado.puedenCambiar = puedenCambiar; // §PF696, punto 5 (aditivo)
   if (adelanto) resultado.adelantoColiseo = true; // §PF696, punto 5, campo aditivo: hoy solo se evaluó a quien ya hizo sus 4 ataques del domingo
   if (_ULTIMO_DIAGNOSTICO_GUERRA_CSV) {
     resultado.diagnostico = _ULTIMO_DIAGNOSTICO_GUERRA_CSV;

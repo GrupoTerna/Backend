@@ -992,15 +992,17 @@ function _desglosePorClanCR_(semanas, ctxReal, clanActualPorTag) {
               var diaX = semData['dia_' + dx];
               if (!diaX) continue;
               var opc = diaX.justificado === true; // PF700
-              if (!opc && dx === 3) {
+              var cruzoDom = false;
+              if (dx === 3) {
                 var cruzados = _domingoOpcionalJugador_(filasOpc, sIdx * 7 + 6, function (c) { // PF729
                   var kc = c + '|' + sIdx;
                   if (!cruzo.hasOwnProperty(kc)) cruzo[kc] = _clanYaCruzoMetaEnPeriodo(c, sIdx * 7 + 6, temp, esVigente);
                   return cruzo[kc];
                 });
-                opc = !!(cruzados && cruzados[clanTag]);
+                cruzoDom = !!(cruzados && cruzados[clanTag]);
+                opc = opc || cruzoDom;
               }
-              if (opc) { exentos += 4; atqOpc += Math.min(4, Number(diaX.ataques) || 0); }
+              if (opc) { exentos += 4; if (dx !== 3 || cruzoDom) atqOpc += Math.min(4, Number(diaX.ataques) || 0); } // §PF696: domingo justificado sin cruce, lo hecho cuenta
             }
             if (!acum[tag]) acum[tag] = {};
             var a = acum[tag][clanTag] || (acum[tag][clanTag] = { clanTag: clanTag, semanas: [], ataques: 0, ataquesEnOpcionales: 0, exentos: 0, fame: 0, barcos: 0 });
