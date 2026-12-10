@@ -3913,12 +3913,13 @@ function _calcularPropuestasCambioRango(idAscenso, idDescenso) {
   // CAMBIO (29-sep-2026, pedido de la usuaria, opcion B): la corrida se evalua con TODAS sus [→ Contexto_Base_Web.md §26B065]
   var pendientesAsc  = _semanasPendientesCR(filaAscenso.semanas, ctxReal);
   var pendientesDesc = _semanasPendientesCR(filaDescenso.semanas, ctxReal);
-  // §PF696 (indicación de la usuaria, 7-dic-2026): excepción del domingo de coliseo, la misma de la columna «Ascenso» de Control y Control_2 (_ascensoPuedeAdelantarse_()). Si lo único que falta
-  // terminar de la corrida de Ascenso es la semana de coliseo en curso y hoy es su domingo, se evalúa el Ascenso de quien ya hizo sus 4 ataques de ese domingo (ya no puede cambiar su resultado).
-  // Ese día el Descenso NO se calcula: quien aún no atacó puede cambiar su resultado.
-  var adelantoAsc = pendientesAsc.length > 0 && _ascensoPuedeAdelantarse_(pendientesAsc, ctxReal);
-  var omitirDescenso = adelantoAsc && pendientesDesc.length > 0;
-  if ((pendientesAsc.length && !adelantoAsc) || (pendientesDesc.length && !adelantoAsc)) {
+  // §PF696, punto 5 (la usuaria): excepción del domingo de coliseo. Si lo único que falta terminar es la semana de coliseo en curso y hoy es su domingo, la corrida se calcula entera (ascender, descender o
+  // mantener) pero SOLO para quien ya hizo sus 4 ataques de ese domingo (ya no puede cambiar su resultado). Los demás no se evalúan hasta el cierre.
+  var hayPendientes = pendientesAsc.length > 0 || pendientesDesc.length > 0;
+  var adelanto = hayPendientes &&
+    (!pendientesAsc.length  || _ascensoPuedeAdelantarse_(pendientesAsc, ctxReal)) &&
+    (!pendientesDesc.length || _ascensoPuedeAdelantarse_(pendientesDesc, ctxReal));
+  if (hayPendientes && !adelanto) {
     return {
       ok: false,
       error: 'Esta corrida evalúa semanas que todavía no terminan: ' +
@@ -3959,8 +3960,8 @@ function _calcularPropuestasCambioRango(idAscenso, idDescenso) {
   // §PF696 (8-dic-2026, indicación de la usuaria): a quien ya tuvo un cambio de rango en esta corrida (ascenso o descenso) no se le propone otro, y se lista aparte.
   var cambiosCR = _leerCambiosDeCorridaCR_(filaAscenso.idFila || idAscenso);
   var cambiosEnCorrida = [];
-  // §PF696: con el adelanto del domingo de coliseo, solo entra al Ascenso quien ya hizo sus 4 ataques de ese domingo (mismo dato que usa _getAscensoPorTag_()).
-  var guerraHoyCR = adelantoAsc ? _getDatosGuerraParaControl(ctxReal, ctxReal.temporada) : null;
+  // §PF696, punto 5: con el adelanto del domingo de coliseo, solo se evalúa a quien ya hizo sus 4 ataques de ese domingo (mismo dato que usa _getAscensoPorTag_()).
+  var guerraHoyCR = adelanto ? _getDatosGuerraParaControl(ctxReal, ctxReal.temporada) : null;
   function yaHizoLos4DelDomingoCR(tag) {
     var semHoy = (guerraHoyCR && guerraHoyCR[tag]) ? guerraHoyCR[tag][ctxReal.sectionIndex] : null;
     return _domingoYaResueltoCR_(semHoy);
@@ -4029,13 +4030,15 @@ function _calcularPropuestasCambioRango(idAscenso, idDescenso) {
     // dato que ya usa el Directorio para la columna WSP(G) -- 'Sí'/'No'.
     var wspG = String(fila[DC.WSP_G - 1] || '').trim();
 
+    if (adelanto && !yaHizoLos4DelDomingoCR(tag)) continue; // §PF696, punto 5: todavía puede cambiar su resultado
+
     // FIX (16-sep-2026, pedido del usuario -- ver docblock de [→ Contexto_Base_Web.md §26B071]
     var fechaIngCelda = fila[DC.FECHA_ING - 1];
     var fechaIngreso = (fechaIngCelda instanceof Date && !isNaN(fechaIngCelda.getTime())) ? fechaIngCelda : null;
     // 28-sep-2026: el Descenso ya NO se bloquea entero por Fecha_ing posterior al inicio de la [→ Contexto_Base_Web.md §26B072]
 
     // --- Descenso: mismo patrón para los 3 rangos (Miembro/Veterano/Colíder) ---
-    if (bloqueDesc && !omitirDescenso) {
+    if (bloqueDesc) {
       var reqMinCRDesc  = bloqueDesc.minCR[rolKey];
       var reqAtaquesDesc = bloqueDesc.ataques[rolKey];
       // 28-sep-2026 (decision del usuario): solo cuentan las semanas completas de ESTE jugador;
@@ -4074,7 +4077,7 @@ function _calcularPropuestasCambioRango(idAscenso, idDescenso) {
 
     // --- Ascenso: Miembro/Veterano generan propuesta real; Colíder solo
     // "elegible para administración" (sin generar ascenso de rango) ---
-    if (bloqueAsc && (!adelantoAsc || yaHizoLos4DelDomingoCR(tag))) {
+    if (bloqueAsc) {
       var reqMinCRAsc  = bloqueAsc.minCR[rolKey];
       var reqAtaquesAsc = bloqueAsc.ataques[rolKey];
       // §PF696 (indicación de la usuaria, 8-dic-2026): el Ascenso lleva el mismo filtro de presencia que el Descenso y que la columna «Ascenso» de Control y Control_2 (_getAscensoPorTag_()):
@@ -4137,7 +4140,7 @@ function _calcularPropuestasCambioRango(idAscenso, idDescenso) {
 
   // FIX (16-sep-2026, pedido del usuario -- "Sin propuestas" sin ningún [→ Contexto_Base_Web.md §26B079]
   var resultado = { ok: true, propuestas: propuestas, cambiosEnCorrida: cambiosEnCorrida };
-  if (adelantoAsc) resultado.adelantoColiseo = true; // §PF696, campo aditivo: hoy se evaluó solo el Ascenso de quien ya hizo sus 4 ataques del domingo; el Descenso espera al cierre de la corrida
+  if (adelanto) resultado.adelantoColiseo = true; // §PF696, punto 5, campo aditivo: hoy solo se evaluó a quien ya hizo sus 4 ataques del domingo
   if (_ULTIMO_DIAGNOSTICO_GUERRA_CSV) {
     resultado.diagnostico = _ULTIMO_DIAGNOSTICO_GUERRA_CSV;
   }
