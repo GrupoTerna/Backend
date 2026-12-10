@@ -3733,7 +3733,9 @@ function _getRequisitosCambioRangoBloqueCategoria(nombreCategoria) {
  * _esMiembroVigenteEnClanesFamilia(tag) [→ Contexto_Base_Web.md §26B036]
  */
 function _esMiembroVigenteEnClanesFamilia(tag) {
-  var tagNorm = String(tag || '').trim();
+  // §PF731 (10-dic-2026): el Tag se compara sin «#», sin espacios y en mayúsculas (cleanTag), de los dos lados. Antes era una comparación exacta: un Tag del Directorio escrito a mano en minúsculas o sin «#»
+  // salía «no es miembro» y, con «Miembro activo» encendido, Cambio de rango proponía bajarlo aunque siguiera en el clan.
+  var tagNorm = cleanTag(String(tag || '').trim());
   if (!tagNorm) return false;
 
   capturarApiClanes_(CFG.CLANES_PROGRESO_MAX_EDAD_MS, 'Torneos_Core');
@@ -3743,7 +3745,7 @@ function _esMiembroVigenteEnClanesFamilia(tag) {
     var cd = CACHE_CLAN_DATA[CFG.TERNA_TAGS[i]];
     if (!cd || !cd.members) continue;
     for (var j = 0; j < cd.members.length; j++) {
-      if (String(cd.members[j].tag || '').trim() === tagNorm) return true;
+      if (cleanTag(String(cd.members[j].tag || '').trim()) === tagNorm) return true;
     }
   }
   return false;
@@ -4386,7 +4388,7 @@ function _calcularPropuestasCambioRango(idAscenso, idDescenso) {
 
     var clan = String(fila[DC.CLAN - 1] || '').trim();
     var clanTagFilaCR = String(fila[DC.CLAN_TAG - 1] || '').trim(); // §PF417 (tanda 6f): clanTag aditivo en las propuestas
-    var clanTagDir = cleanTag(fila[DC.CLAN_TAG - 1]); // §PF731
+    var clanTagDir = cleanTag(String(fila[DC.CLAN_TAG - 1] || '').trim()); // §PF731
     var bloqueAsc  = porClanTagAscenso[clanTagDir]  || porClanAscenso[clan]; // clan-por-nombre-ok: respaldo cuando la fila no trae Clan_Tag o su Tag no es de la corrida
     var bloqueDesc = porClanTagDescenso[clanTagDir] || porClanDescenso[clan]; // clan-por-nombre-ok: respaldo, igual que arriba
     if (!bloqueAsc && !bloqueDesc) {
@@ -4395,7 +4397,7 @@ function _calcularPropuestasCambioRango(idAscenso, idDescenso) {
     }
 
     var rangoActual = String(fila[DC.RANGO - 1] || '').trim();
-    var listaCambios = cambiosCR[cleanTag(fila[DC.TAG - 1])]; // §PF696
+    var listaCambios = cambiosCR[cleanTag(String(fila[DC.TAG - 1] || '').trim())]; // §PF696; §PF731: con trim, igual que las claves de _cambiosDeCorridaDesdeRegistros_()
     if (listaCambios) {
       cambiosEnCorrida.push({ tag: String(fila[DC.TAG - 1] || '').trim(), nombre: String(fila[DC.NOMBRE - 1] || '').trim(), clan: clan, clanTag: clanTagFilaCR,
         rangoActual: rangoActual, cambios: _resumenCambiosCR_(listaCambios).texto });
