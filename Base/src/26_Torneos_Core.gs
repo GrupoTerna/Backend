@@ -3610,6 +3610,15 @@ function _getPromediosCRParaJugador(tag, semanas, ctxReal, porTagPrecalculado, d
  */
 function _validarCoherenciaCRLista(filaAscenso, filaDescenso) {
   var errores = [];
+  // §PF730 (9-dic-2026, decisión de la usuaria): Ascenso y Descenso de una corrida siempre evalúan las mismas semanas. La web ya guarda las mismas en las dos filas; esto frena
+  // el caso de una edición a mano en la hoja CR_Lista que las deje distintas (con semanas distintas, quien sube y baja a la vez salía con buenas semanas recientes y malas antiguas).
+  var semanasAsc = _clavesSemanasCR_(filaAscenso.semanas), semanasDesc = _clavesSemanasCR_(filaDescenso.semanas);
+  if (semanasAsc !== semanasDesc) {
+    errores.push(
+      'Las semanas de Ascenso (' + (semanasAsc || 'ninguna') + ') y las de Descenso (' + (semanasDesc || 'ninguna') +
+      ') son distintas -- las dos filas de la corrida deben evaluar las mismas semanas.'
+    );
+  }
   var porClanDescenso = {};
   filaDescenso.porClan.forEach(function (b) { porClanDescenso[b.clan] = b; });
 
@@ -3640,6 +3649,19 @@ function _validarCoherenciaCRLista(filaAscenso, filaDescenso) {
   });
 
   return { ok: errores.length === 0, errores: errores };
+}
+
+/**
+ * _clavesSemanasCR_(semanas) — función pura. Texto canónico de una lista de semanas de CR_Lista ([{temporada, semana}] de _parseSemanasSorteo()): claves «T#_S#» sin repetir y
+ * ordenadas, separadas por coma, para comparar dos listas sin que importe el orden en que se escribieron. §PF730.
+ */
+function _clavesSemanasCR_(semanas) {
+  var vistas = {};
+  (semanas || []).forEach(function (s) { vistas['T' + s.temporada + '_S' + s.semana] = s; });
+  return Object.keys(vistas).sort(function (a, b) {
+    var x = vistas[a], y = vistas[b];
+    return (x.temporada - y.temporada) || (x.semana - y.semana);
+  }).join(',');
 }
 
 /**
