@@ -2066,6 +2066,11 @@ function _getAscensoPorTag_(jugadores, ctxMostrado, filasCR) {
     // §PF696: como en Cambio de rango, a quien ya cambió de rango en la corrida no se lo evalúa. Con 'vigente-criterios' la corrida es de otra temporada y sus cambios no aplican.
     var cambiosCR = filas.origen === 'vigente-criterios' ? {} : _leerCambiosDeCorridaCR_(filaAsc.idFila);
 
+    // §PF731 (10-dic-2026): con «Miembro activo» encendido y el roster de la familia dudoso (un clan sin roster o con un respaldo de más de 3 h), a quien el resultado le cambia
+    // según sea o no miembro vigente se le deja la celda vacía, en vez de un «Sí» o «No» que puede ser falso. Ver _rosterFamiliaNoConfiableCR_() (26_Torneos_Core.gs).
+    var rosterDudoso = filaAsc.miembroActivo.activo ? _rosterFamiliaNoConfiableCR_().mensaje : '';
+    var sinDecidirPorRoster = 0;
+
     for (var i = 0; i < jugadores.length; i++) {
       var jug = jugadores[i];
       var tag = String(jug[DC.TAG - 1] || '').trim();
@@ -2090,10 +2095,13 @@ function _getAscensoPorTag_(jugadores, ctxMostrado, filasCR) {
       var vigente = filaAsc.miembroActivo.activo ? _esMiembroVigenteEnClanesFamilia(tag) : false;
       var cumple = _cumpleRequisitoCR(bloque.minCR[rolKey], bloque.ataques[rolKey], filaAsc.barcos, filaAsc.miembroActivo, filaAsc.whatsapp,
         promedios, vigente, String(jug[DC.WSP_G - 1] || '').trim());
+      if (rosterDudoso && cumple !== _cumpleRequisitoCR(bloque.minCR[rolKey], bloque.ataques[rolKey], filaAsc.barcos, filaAsc.miembroActivo, filaAsc.whatsapp,
+        promedios, !vigente, String(jug[DC.WSP_G - 1] || '').trim())) { sinDecidirPorRoster++; continue; } // §PF731: depende del roster dudoso
       // Colíder del clan principal que ya es admin: Cambio de rango no le propone nada.
       if (cumple && rolKey === 'colider' && idxClan === 0 && _esAdminEnDirectorioCR(jug[DC.ADMIN - 1])) cumple = false;
       resultado[tag] = cumple ? 'Sí' : 'No';
     }
+    if (sinDecidirPorRoster) Logger.log('[Ascenso] ' + sinDecidirPorRoster + ' celda(s) quedan vacías porque dependen de «Miembro activo»: ' + rosterDudoso);
   } catch (e) {
     Logger.log('[Ascenso] No se pudo calcular la columna Ascenso: ' + e.message);
     return {};

@@ -3753,7 +3753,7 @@ function _esMiembroVigenteEnClanesFamilia(tag) {
  * _clanesFamiliaSinRoster_() -- §PF731 (10-dic-2026).
  * Tags de CFG.TERNA_TAGS que NO tienen roster en CACHE_CLAN_DATA (la API falló para ese clan y tampoco hay checkpoint de respaldo, o no hay datos de clanes). Para esos clanes
  * _esMiembroVigenteEnClanesFamilia() daría «no» a todos sus miembros y, con el requisito «Miembro activo» encendido, Cambio de rango propondría Descensos masivos. Con respaldo
- * el clan sí tiene roster (puede estar viejo; eso no se detecta aquí). Devuelve [] si todos los clanes tienen roster. Solo lee (puede pedir la captura de clanes, igual que _esMiembroVigenteEnClanesFamilia()).
+ * el clan sí tiene roster (puede estar viejo: eso lo mira _rosterFamiliaNoConfiableCR_()). Devuelve [] si todos los clanes tienen roster. Solo lee (puede pedir la captura de clanes, igual que _esMiembroVigenteEnClanesFamilia()).
  */
 function _clanesFamiliaSinRoster_() {
   capturarApiClanes_(CFG.CLANES_PROGRESO_MAX_EDAD_MS, 'Torneos_Core');
@@ -3763,6 +3763,47 @@ function _clanesFamiliaSinRoster_() {
     if (!cd || !Array.isArray(cd.members)) faltan.push(CFG.TERNA_TAGS[i]);
   }
   return faltan;
+}
+
+/**
+ * _rosterFamiliaNoConfiableCR_() -- §PF731 (10-dic-2026, revisión del riesgo 1).
+ * ¿Se puede confiar en el roster de los clanes de la familia para el requisito «Miembro activo»? Devuelve { sinRoster: [tags], viejos: [{ tag, edadMin }], mensaje }.
+ * - sinRoster: lo de _clanesFamiliaSinRoster_() (API caída y sin respaldo).
+ * - viejos: clanes cuyo roster salió del checkpoint de respaldo (CLANES_INFO_RESPALDO, 09_API_ClashRoyale.gs) o de una lectura sin API (CLANES_SIN_API_TS_CARGADO), con más de
+ *   CLANES_SIN_API_MAX_EDAD_MS (3 h, el mismo límite que ya aceptan las lecturas sin API) o sin hora conocida. Con un roster viejo, quien entró después sale «no» y quien se fue sale «sí».
+ * - mensaje: '' si todo es confiable; si no, el texto para el aviso o el registro.
+ * Basta un clan dudoso para que el dato de cualquier jugador sea dudoso: pudo moverse a ese clan. Solo lee (pide la captura de clanes, igual que _esMiembroVigenteEnClanesFamilia()).
+ */
+function _rosterFamiliaNoConfiableCR_() {
+  var sinRoster = _clanesFamiliaSinRoster_();
+  var maxEdad = (typeof CLANES_SIN_API_MAX_EDAD_MS === 'number') ? CLANES_SIN_API_MAX_EDAD_MS : 3 * 60 * 60 * 1000;
+  var respaldo = (typeof CLANES_INFO_RESPALDO !== 'undefined' && CLANES_INFO_RESPALDO) ? CLANES_INFO_RESPALDO : [];
+  var tsRespaldo = (typeof CLANES_INFO_RESPALDO_TS === 'number') ? CLANES_INFO_RESPALDO_TS : 0;
+  // Lectura sin API: todo el cache salió del checkpoint (CLANES_SIN_API_TS_CARGADO > 0 y no hubo consulta nueva en esta ejecución).
+  var tsSinApi = (typeof _clanesBasicoDesdeApiEnEstaEjecucion !== 'undefined' && !_clanesBasicoDesdeApiEnEstaEjecucion &&
+    typeof CLANES_SIN_API_TS_CARGADO === 'number') ? CLANES_SIN_API_TS_CARGADO : 0;
+  var ahora = Date.now(), viejos = [];
+  for (var i = 0; i < CFG.TERNA_TAGS.length; i++) {
+    var tag = CFG.TERNA_TAGS[i];
+    if (sinRoster.indexOf(tag) >= 0) continue;
+    var ts;
+    if (respaldo.indexOf(tag) >= 0) ts = tsRespaldo;
+    else if (tsSinApi > 0) ts = tsSinApi;
+    else continue; // roster de esta captura (o del checkpoint de menos de CLANES_PROGRESO_MAX_EDAD_MS)
+    var edad = ts > 0 ? ahora - ts : Infinity;
+    if (edad > maxEdad) viejos.push({ tag: tag, edadMin: ts > 0 ? Math.round(edad / 60000) : null });
+  }
+  var partes = [];
+  if (sinRoster.length) partes.push('no hay datos actuales de la API para ' + (sinRoster.length === 1 ? 'el clan ' : 'los clanes ') + sinRoster.join(', ') + ' (ni respaldo)');
+  if (viejos.length) {
+    partes.push('el roster de ' + viejos.map(function (v) {
+      if (v.edadMin === null) return v.tag + ' es un respaldo sin hora conocida';
+      return v.tag + ' es un respaldo de hace ' + (v.edadMin >= 120 ? Math.floor(v.edadMin / 60) + ' h' : v.edadMin + ' min');
+    }).join(' y el de ') + ' (máximo aceptado: ' + Math.round(maxEdad / 3600000) + ' h)');
+  }
+  var mensaje = partes.length ? (partes.join('; ').charAt(0).toUpperCase() + partes.join('; ').slice(1) +
+    ', así que no se puede saber bien quién sigue en el clan y el requisito «Miembro activo» podría dar un resultado equivocado. Vuelve a intentarlo en un rato.') : '';
+  return { sinRoster: sinRoster, viejos: viejos, mensaje: mensaje };
 }
 
 /**
@@ -4171,15 +4212,12 @@ function _calcularPropuestasCambioRango(idAscenso, idDescenso) {
     };
   }
 
-  // §PF731 (10-dic-2026): con «Miembro activo» encendido, un clan sin roster (API caída y sin respaldo) dejaría sin «miembro vigente» a todos sus jugadores y saldrían Descensos masivos. No se calcula nada.
+  // §PF731 (10-dic-2026): con «Miembro activo» encendido, un clan sin roster (API caída y sin respaldo) dejaría sin «miembro vigente» a todos sus jugadores y saldrían Descensos masivos.
+  // Revisión del mismo día: tampoco se calcula con un roster de respaldo de más de 3 h (quien entró después saldría «no» y quien se fue, «sí»). Ver _rosterFamiliaNoConfiableCR_().
   if ((filaAscenso.miembroActivo && filaAscenso.miembroActivo.activo) || (filaDescenso.miembroActivo && filaDescenso.miembroActivo.activo)) {
-    var clanesSinRoster = _clanesFamiliaSinRoster_();
-    if (clanesSinRoster.length) {
-      return {
-        ok: false,
-        error: 'No hay datos actuales de la API para ' + (clanesSinRoster.length === 1 ? 'el clan ' : 'los clanes ') + clanesSinRoster.join(', ') + ' (ni respaldo), así que no se puede saber quién sigue en el clan y el requisito «Miembro activo» daría «no» a todos sus jugadores. Vuelve a intentarlo en un rato.',
-        propuestas: []
-      };
+    var rosterCR = _rosterFamiliaNoConfiableCR_();
+    if (rosterCR.mensaje) {
+      return { ok: false, error: rosterCR.mensaje, propuestas: [] };
     }
   }
 

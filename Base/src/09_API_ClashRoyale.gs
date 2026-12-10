@@ -85,6 +85,12 @@ var _clanesBasicoDesdeApiEnEstaEjecucion = false;
 
 var CLANES_INFO_RESPALDO = [];
 
+// §PF731 (10-dic-2026): hora (_ts, ms) del checkpoint del que salieron los rosters de CLANES_INFO_RESPALDO (0 = sin respaldo o sin hora). Cambio de rango la usa para no confiar en un roster de respaldo viejo.
+var CLANES_INFO_RESPALDO_TS = 0;
+
+// §PF731: _ts del último checkpoint leído por _cargarProgresoClanesSinEdad() (0 = sin hora). Solo lo copia _fetchClanesBasico() a CLANES_INFO_RESPALDO_TS.
+var _CLANES_RESPALDO_TS_LEIDO = 0;
+
 var _jsonClanesEscritosEnEstaEjecucion = false;
 
 var _jsonClanesUltimoTotal = 0;
@@ -2089,6 +2095,7 @@ function _fetchClanesBasico(maxEdadMs) {
   CLANES_SIN_RIVERRACE = [];
   CLANES_SIN_GUERRA = [];     // §PF379
   CLANES_INFO_RESPALDO = [];  // PF091
+  CLANES_INFO_RESPALDO_TS = 0;  // §PF731
   var huboFallbackInfo = false;
   // FIX (02-oct-2026): último checkpoint conocido (sin importar su edad) como
   // respaldo SOLO para /clans/{tag} (roster) cuando la API falla.
@@ -2147,7 +2154,7 @@ function _fetchClanesBasico(maxEdadMs) {
       }
     } else {
       // API falló para este clan. FIX (02-oct-2026): antes el clan quedaba [→ Contexto_Base_Web.md §09B096]
-      if (respaldoClanes === null) respaldoClanes = _cargarProgresoClanesSinEdad() || {};
+      if (respaldoClanes === null) { respaldoClanes = _cargarProgresoClanesSinEdad() || {}; CLANES_INFO_RESPALDO_TS = _CLANES_RESPALDO_TS_LEIDO; } // §PF731: hora del respaldo
       var prev = respaldoClanes[tag];
       if (prev && prev.info) {
         CACHE_CLAN_DATA[tag] = { info: prev.info, members: prev.members || [], riverrace: riverrace };
@@ -2328,6 +2335,7 @@ function _cargarProgresoClanesSinEdad() {
     var files = folder.getFilesByName(CLANES_PROGRESO_FILE);
     if (!files.hasNext()) return null;
     var parsed = JSON.parse(files.next().getBlob().getDataAsString('UTF-8'));
+    _CLANES_RESPALDO_TS_LEIDO = (parsed && Number(parsed._ts)) || 0; // §PF731
     return (parsed && parsed.clanes) ? parsed.clanes : null;
   } catch (e) {
     Logger.log('[API] Error cargando respaldo de clanes: ' + e.message);

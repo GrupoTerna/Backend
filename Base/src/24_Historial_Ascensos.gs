@@ -1819,7 +1819,7 @@ function _anotarMotivosAtaquesCompletosCR_(sh, nuevosRegistros, dirData) {
     (dirData || []).forEach(function (d) { wspPorTag[cleanTag(d[DC.TAG - 1])] = String(d[DC.WSP_G - 1] || '').trim(); });
     var ventanasHist = _ventanasHistorialParaDescensoCR_();
     var ctxReal = _getCtx();
-    var cache = {}, anotados = 0;
+    var cache = {}, anotados = 0, sinDecidirPorRoster = 0, rosterDudoso = null;
     candidatos.forEach(function (c) {
       var parId = '';
       pares.forEach(function (p) { if (_inicioVentanaCR_(p.dia) <= c.dia) parId = p.idAscenso; });
@@ -1844,12 +1844,24 @@ function _anotarMotivosAtaquesCompletosCR_(sh, nuevosRegistros, dirData) {
       if (c.esNuevo && dirFila && _esAdminEnDirectorioCR(dirFila[DC.ADMIN - 1])) motivos.push(marcaAdmin);
       if (!motivos.length) return;
       var miembroVigente = (prom && info.fila.miembroActivo.activo) ? _esMiembroVigenteEnClanesFamilia(c.tag) : false;
+      var cumpleCon = function (mv) { return _cumpleRequisitoCR(bloque.minCR[rolKey], bloque.ataques[rolKey], info.fila.barcos, info.fila.miembroActivo, info.fila.whatsapp, prom, mv, wspPorTag[cleanTag(c.tag)] || ''); };
+      // §PF731 (10-dic-2026): con «Miembro activo» encendido y el roster dudoso (_rosterFamiliaNoConfiableCR_(), 26_Torneos_Core.gs), si cumplir o no depende de ser miembro vigente no se anota nada:
+      // el motivo de ataques completos se reintenta en las próximas corridas (filas de los últimos 3 días). El de admin solo se toma al crear el registro, así que en ese caso se pierde (queda en el registro).
+      if (prom && info.fila.miembroActivo.activo) {
+        if (rosterDudoso === null) rosterDudoso = _rosterFamiliaNoConfiableCR_().mensaje;
+        if (rosterDudoso && cumpleCon(miembroVigente) !== cumpleCon(!miembroVigente)) {
+          sinDecidirPorRoster++;
+          if (c.esNuevo && motivos.indexOf(marcaAdmin) >= 0) Logger.log('[Ascensos] ' + c.tag + ': no se anota «' + marcaAdmin + '» porque no se sabe si cumplía «Miembro activo».');
+          return;
+        }
+      }
       // Sin ninguna semana contada también es excepción (igual que en los documentos).
-      if (prom && _cumpleRequisitoCR(bloque.minCR[rolKey], bloque.ataques[rolKey], info.fila.barcos, info.fila.miembroActivo, info.fila.whatsapp, prom, miembroVigente, wspPorTag[cleanTag(c.tag)] || '')) return; // cumplía: no es excepción
+      if (prom && cumpleCon(miembroVigente)) return; // cumplía: no es excepción
       c.guardar((c.comentario ? c.comentario + ' | ' : '') + 'Motivo de la excepción: ' + motivos.join('; ') + '.');
       anotados++;
     });
     if (anotados) Logger.log('[Ascensos] Motivo de la excepción anotado en ' + anotados + ' ascenso(s).');
+    if (sinDecidirPorRoster) Logger.log('[Ascensos] ' + sinDecidirPorRoster + ' ascenso(s) sin anotar porque dependen de «Miembro activo»: ' + rosterDudoso);
     return anotados;
   } catch (e) {
     Logger.log('[Ascensos] No se pudo anotar el motivo de las excepciones: ' + e.message);
@@ -2007,6 +2019,22 @@ function _rolDeRangoCR_(rango) {
 }
 
 /**
+ * _ajustarIncumpleRosterDudosoCR_(x, glob, incumpleCon, mv, roster) -- §PF731 (10-dic-2026, revisión del riesgo 1).
+ * Para _explicarAltasCR_() y _explicarBajasCR_(): con «Miembro activo» encendido, si la lista de requisitos incumplidos cambia según la cuenta sea o no miembro vigente y el roster de la familia
+ * es dudoso (_rosterFamiliaNoConfiableCR_(), 26_Torneos_Core.gs), deja en x.incumple solo lo que incumple en los dos casos y explica en x.requisitoNota por qué «Miembro activo» no se evaluó.
+ * incumpleCon(mv) recalcula la lista; roster = { mensaje: null } compartido en la llamada, para consultar el roster una sola vez y solo si hace falta.
+ */
+function _ajustarIncumpleRosterDudosoCR_(x, glob, incumpleCon, mv, roster) {
+  if (!glob.miembroActivo || !glob.miembroActivo.activo) return;
+  var otro = incumpleCon(!mv);
+  if (JSON.stringify(otro) === JSON.stringify(x.incumple)) return; // el resultado no depende de ser miembro vigente
+  if (roster.mensaje === null) roster.mensaje = _rosterFamiliaNoConfiableCR_().mensaje;
+  if (!roster.mensaje) return;
+  x.incumple = x.incumple.filter(function (m) { return otro.indexOf(m) >= 0; });
+  x.requisitoNota = '«Miembro activo» no se pudo evaluar: ' + roster.mensaje;
+}
+
+/**
  * _explicarAltasCR_(altas, v, par, ctxReal, dir) [→ Contexto_Base_Web.md §PF286]
  * Parte de _explicarExcepcionalesCR_() para Ascenso y Ascenso de clan: contra los requisitos de Ascenso del par. `Miembro activo` y `WhatsApp` se miden con el dato de hoy.
  */
@@ -2017,6 +2045,7 @@ function _explicarAltasCR_(altas, v, par, ctxReal, dir) {
   if (_semanasPendientesCR(semanas, ctxReal).length) { nota('No se pudo evaluar: las semanas del par ' + v.parId + ' todavía no terminan.'); return; }
   var porTag = _getTrofeosYAtaquesSemanalesPorTag(semanas, ctxReal, true, false);
   var glob = { barcos: par.filaAscenso.barcos, miembroActivo: par.filaAscenso.miembroActivo, whatsapp: par.filaAscenso.whatsapp };
+  var roster = { mensaje: null }; // §PF731: se consulta solo si hace falta (_ajustarIncumpleRosterDudosoCR_)
   var porClan = {};
   par.filaAscenso.porClan.forEach(function (b) { porClan[b.clan] = b; });
   altas.forEach(function (x) {
@@ -2029,8 +2058,9 @@ function _explicarAltasCR_(altas, v, par, ctxReal, dir) {
     var prom = _getPromediosCRParaJugador(x.tag, semanas, ctxReal, porTag);
     var mv = (glob.miembroActivo && glob.miembroActivo.activo) ? _esMiembroVigenteEnClanesFamilia(x.tag) : false;
     x.incumple = _requisitosIncumplidosCR_(bloque, rolKey, glob, prom, mv, (dir[x.tag] || {}).wsp);
+    _ajustarIncumpleRosterDudosoCR_(x, glob, function (mvAlt) { return _requisitosIncumplidosCR_(bloque, rolKey, glob, prom, mvAlt, (dir[x.tag] || {}).wsp); }, mv, roster);
     x.evaluadoContra = 'Ascenso ' + v.parId + ', ' + _ncNombreRol(rolKey) + ' de ' + x.clan;
-    if (!x.incumple.length) x.requisitoNota = 'Con los datos de hoy cumplía todos los requisitos de Ascenso del par; revisa por qué la evaluación no lo propuso.';
+    if (!x.incumple.length && !x.requisitoNota) x.requisitoNota = 'Con los datos de hoy cumplía todos los requisitos de Ascenso del par; revisa por qué la evaluación no lo propuso.';
   });
 }
 
@@ -2050,6 +2080,7 @@ function _explicarBajasCR_(bajas, v, par, ctxReal, dir) {
   var minG = mapasMinG.byNombre;
   var minGPorTag = mapasMinG.byTag;
   var glob = { barcos: par.filaDescenso.barcos, miembroActivo: par.filaDescenso.miembroActivo, whatsapp: par.filaDescenso.whatsapp };
+  var roster = { mensaje: null }; // §PF731: se consulta solo si hace falta (_ajustarIncumpleRosterDudosoCR_)
   var porClan = {};
   par.filaDescenso.porClan.forEach(function (b) { porClan[b.clan] = b; });
   bajas.forEach(function (x) {
@@ -2065,13 +2096,14 @@ function _explicarBajasCR_(bajas, v, par, ctxReal, dir) {
     var prom = _getPromediosCRParaJugador(x.tag, semanas, ctxReal, porTag, blq);
     var mv = (glob.miembroActivo && glob.miembroActivo.activo) ? _esMiembroVigenteEnClanesFamilia(x.tag) : false;
     x.incumple = _requisitosIncumplidosCR_(bloque, rolKey, glob, prom, mv, d.wsp);
+    _ajustarIncumpleRosterDudosoCR_(x, glob, function (mvAlt) { return _requisitosIncumplidosCR_(bloque, rolKey, glob, prom, mvAlt, d.wsp); }, mv, roster);
     x.evaluadoContra = 'Descenso ' + par.idD + ', ' + _ncNombreRol(rolKey) + ' de ' + x.clan;
     if (x.tipo === 'Expulsión') {
       var tagClanBaja = String(x.clanTag || '').trim().toUpperCase();
       var mg = (tagClanBaja && minGPorTag[tagClanBaja] !== undefined) ? minGPorTag[tagClanBaja] : ((minG[x.clan] !== undefined) ? minG[x.clan] : CFG.MIN_G_DEFAULT);
       var fameC = _fameContableCR_(prom), notaMg = _notaMedallasRebajadas_(mg, _factorMedallasPorExentos_(prom)); // §PF695
       if (!_alcanzaMinGCR_(prom, mg)) x.incumple.push('Medallas promedio ' + _ncFmtNum(fameC) + ', por debajo de Min_G (' + mg + notaMg + ')');
-      else x.requisitoNota = 'Alcanzaba Min_G (' + mg + notaMg + ', con ' + _ncFmtNum(fameC) + ' medallas promedio): con los datos del par correspondía Descenso, no Expulsión.';
+      else x.requisitoNota = (x.requisitoNota ? x.requisitoNota + ' ' : '') + 'Alcanzaba Min_G (' + mg + notaMg + ', con ' + _ncFmtNum(fameC) + ' medallas promedio): con los datos del par correspondía Descenso, no Expulsión.';
     }
     if (!x.incumple.length && !x.requisitoNota) {
       x.requisitoNota = 'Con los datos del par cumplía los requisitos de Descenso: no correspondía ' + (x.tipo === 'Expulsión' ? 'expulsar' : 'degradar') + '.';
