@@ -1,0 +1,62 @@
+// Prueba de la regla de barcos de CR_Lista (§PF730; decisión de la usuaria, 10-dic-2026): el máximo de ataques a barcos de Ascenso debe ser ≤ al de Descenso,
+// y si Descenso lo pide, Ascenso también. Carga la función real _validarCoherenciaCRLista y _clavesSemanasCR_ de Base/src/26_Torneos_Core.gs.
+// Uso, desde la raíz del repo: node "Consolidados de cambios/prueba_cr_barcos_ascenso_descenso.js"
+// Sale con código 1 si algo falla. NO es una prueba en Apps Script real: solo comprueba la lógica de la validación y el ejemplo de la usuaria.
+const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
+const src = fs.readFileSync(path.join(__dirname, '..', 'Base', 'src', '26_Torneos_Core.gs'), 'utf8');
+function extraer(nombre) {
+  const i = src.indexOf('function ' + nombre + '(');
+  assert.ok(i >= 0, 'no está ' + nombre);
+  return src.slice(i, src.indexOf('\n}\n', i) + 3);
+}
+const sandbox = {};
+vm.createContext(sandbox);
+['_clavesSemanasCR_', '_validarCoherenciaCRLista'].forEach(n => vm.runInContext(extraer(n), sandbox));
+
+const SEM = [{ temporada: 5, semana: 2 }];
+const rol = (q) => ({ activo: q > 0, qty: q });
+function fila(barcos, minVet, atqVet) {   // un clan; solo el Veterano tiene mínimos (el ejemplo de la usuaria)
+  return {
+    semanas: SEM, barcos: barcos === null ? { activo: false, qty: null } : { activo: true, qty: barcos },
+    porClan: [{ clan: 'C1', minCR: { miembro: rol(0), veterano: rol(minVet), colider: rol(0) }, ataques: { miembro: rol(0), veterano: rol(atqVet), colider: rol(0) } }]
+  };
+}
+const asc = (b) => fila(b, 2800, 16), desc = (b) => fila(b, 2000, 12);
+const ok = (a, d) => sandbox._validarCoherenciaCRLista(a, d);
+
+// Ejemplo de la usuaria: Veterano, 16 ataques, 3000 medallas, 6 ataques a barcos; Descenso con máximo 4.
+// Cumple el Ascenso si 6 ≤ máx. Asc; no cumple el Descenso si 6 > 4. Ambas cosas a la vez = contradicción.
+const BARCOS_JUGADOR = 6;
+assert.ok(BARCOS_JUGADOR <= 8 && !(BARCOS_JUGADOR <= 4), 'el ejemplo: con Asc sin límite u 8 y Desc 4, el jugador de 6 barcos subía y bajaba');
+
+// 1) Las tres configuraciones que antes dejaban salir a la misma persona en las dos propuestas ahora se rechazan.
+[null, 8, 5].forEach(maxAsc => {
+  const r = ok(asc(maxAsc), desc(4));
+  assert.strictEqual(r.ok, false, 'Asc ' + maxAsc + ' con Desc 4 debe rechazarse');
+  assert.ok(r.errores.some(e => e.indexOf('Barcos') === 0), 'el error debe nombrar Barcos');
+  let hayContradiccion = false;   // confirma que en ese caso existía un jugador que subía y bajaba a la vez
+  for (let b = 0; b <= 12; b++) if ((maxAsc === null || b <= maxAsc) && !(b <= 4)) hayContradiccion = true;
+  assert.ok(hayContradiccion, 'Asc ' + maxAsc + ' con Desc 4 debía dejar a alguien en las dos propuestas');
+});
+// 2) Configuraciones válidas: Asc ≤ Desc, iguales, y Descenso sin límite.
+[[4, 4], [3, 4], [0, 4], [4, null], [null, null], [0, null]].forEach(([a, d]) => {
+  const r = ok(asc(a), desc(d));
+  assert.strictEqual(r.ok, true, 'Asc ' + a + ' con Desc ' + d + ' debe aceptarse: ' + r.errores.join(' | '));
+});
+// 3) Con una configuración válida nadie cumple Ascenso y no cumple Descenso, para cualquier cantidad de barcos de 0 a 12.
+[[4, 4], [3, 4], [0, 4], [2, 6]].forEach(([a, d]) => {
+  for (let b = 0; b <= 12; b++) {
+    const subeSinCumplirDesc = (b <= a) && !(b <= d);
+    assert.strictEqual(subeSinCumplirDesc, false, 'Asc ' + a + ' / Desc ' + d + ' con ' + b + ' barcos: sale en las dos');
+  }
+});
+// 4) Cero es un límite real (ningún ataque a barcos), no «sin límite».
+assert.strictEqual(ok(asc(null), desc(0)).ok, false);
+assert.strictEqual(ok(asc(1), desc(0)).ok, false);
+assert.strictEqual(ok(asc(0), desc(0)).ok, true);
+// 5) Las semanas distintas siguen rechazándose (parte 1 de §PF730) y los mínimos de ataques y medallas siguen validándose.
+const a2 = asc(4); a2.semanas = [{ temporada: 5, semana: 1 }];
+assert.strictEqual(ok(a2, desc(4)).ok, false);
+assert.strictEqual(ok(fila(4, 1500, 16), desc(4)).ok, false, 'medallas de Ascenso menores que las de Descenso');
+assert.strictEqual(ok(fila(4, 2800, 10), desc(4)).ok, false, 'ataques de Ascenso menores que los de Descenso');
+console.log('OK: regla de barcos de CR_Lista (Ascenso ≤ Descenso) y ejemplo de la usuaria');

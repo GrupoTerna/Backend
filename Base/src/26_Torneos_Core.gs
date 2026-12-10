@@ -3619,6 +3619,19 @@ function _validarCoherenciaCRLista(filaAscenso, filaDescenso) {
       ') son distintas -- las dos filas de la corrida deben evaluar las mismas semanas.'
     );
   }
+  // §PF730 (10-dic-2026, decisión de la usuaria): el máximo de ataques a barcos de Ascenso debe ser MENOR O IGUAL que el de Descenso. Ascender es más exigente que no descender; si el Ascenso
+  // admitiera más barcos (o no tuviera límite) que el Descenso, quien pasa de ese máximo cumple el Ascenso y no cumple el Descenso, y salía en las dos propuestas. «Activo» = celda con número
+  // (0 es un límite real: ningún ataque a barcos); sin límite en Ascenso y con límite en Descenso también se rechaza. Los dos números son de la fila entera, no por clan ni por rol.
+  var barcosAsc = filaAscenso.barcos || { activo: false, qty: null }, barcosDesc = filaDescenso.barcos || { activo: false, qty: null };
+  if (barcosDesc.activo && !barcosAsc.activo) {
+    errores.push(
+      'Barcos: Descenso tiene un máximo de ' + barcosDesc.qty + ' ataques a barcos y Ascenso no tiene ninguno -- si Descenso lo pide, Ascenso debe pedirlo también y con un máximo \u2264 al de Descenso.'
+    );
+  } else if (barcosAsc.activo && barcosDesc.activo && barcosAsc.qty > barcosDesc.qty) {
+    errores.push(
+      'Barcos: el máximo de Ascenso (' + barcosAsc.qty + ') es MAYOR que el de Descenso (' + barcosDesc.qty + ') -- el de Ascenso debe ser \u2264 al de Descenso.'
+    );
+  }
   var porClanDescenso = {};
   filaDescenso.porClan.forEach(function (b) { porClanDescenso[b.clan] = b; });
 
