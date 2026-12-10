@@ -711,7 +711,7 @@ function _evaluarCambioRango_(idAscenso, idDescenso) {
     if (_yaNoEstaEnTerna_(rosterVig, fila[DC.TAG - 1])) continue;
 
     var clan = String(fila[DC.CLAN - 1] || '').trim();
-    var clanTagDir = cleanTag(fila[DC.CLAN_TAG - 1]); // §PF731
+    var clanTagDir = cleanTag(String(fila[DC.CLAN_TAG - 1] || '').trim()); // §PF731
     var bloqueAsc  = porClanTagAscenso[clanTagDir]  || porClanAscenso[clan]; // clan-por-nombre-ok: respaldo cuando la fila no trae Clan_Tag o su Tag no es de la corrida
     var bloqueDesc = porClanTagDescenso[clanTagDir] || porClanDescenso[clan]; // clan-por-nombre-ok: respaldo, igual que arriba
     if (!bloqueAsc && !bloqueDesc) {

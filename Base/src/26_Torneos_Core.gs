@@ -4382,9 +4382,15 @@ function _calcularPropuestasCambioRango(idAscenso, idDescenso) {
   // _getFilaCRListaPorId() ya arma porClan en ese orden, asi que no hace falta otra consulta.
   var ordenClanesCR = filaAscenso.porClan.map(function (b) { return b.clan; });
 
+  // §PF731 (10-dic-2026): igual que los documentos de Cambio de rango (_evaluarCambioRango_(), 29_Docs_NoCalificados.gs, PF632): el Directorio solo se actualiza con runUpdate() o runGuerraRapido(), así que
+  // quien ya salió de los clanes Terna puede seguir «Activo» ahí. Sin este corte salía una Expulsión o una Degradación de alguien que ya no está (y, si cumplía, un Ascenso que nadie puede aplicar).
+  // Solo corta si se conocen los miembros de todos los clanes y el Tag no está en ninguno; las cuentas ocultas a mano no cuentan como salidas (_yaNoEstaEnTerna_()).
+  var rosterVigCR = _rosterTernaVigente_();
+  var salidosCR = 0;
   for (var i = 0; i < dataDir.length; i++) {
     var fila = dataDir[i];
     if (String(fila[DC.ESTADO - 1] || '').trim() !== 'Activo') continue;
+    if (_yaNoEstaEnTerna_(rosterVigCR, fila[DC.TAG - 1])) { salidosCR++; continue; }
 
     var clan = String(fila[DC.CLAN - 1] || '').trim();
     var clanTagFilaCR = String(fila[DC.CLAN_TAG - 1] || '').trim(); // §PF417 (tanda 6f): clanTag aditivo en las propuestas
@@ -4534,6 +4540,7 @@ function _calcularPropuestasCambioRango(idAscenso, idDescenso) {
   if (adelanto) resultado.puedenCambiar = puedenCambiar; // §PF696, punto 5 (aditivo)
   if (adelanto) resultado.adelantoColiseo = true; // §PF696, punto 5, campo aditivo: hoy solo se evaluó a quien ya hizo sus 4 ataques del domingo
   // §PF731 (campo aditivo `avisos`): jugadores activos del Directorio sin Clan_Tag cuyo clan no calza por nombre con ninguno de la corrida; no se evaluaron.
+  if (salidosCR) Logger.log('[CambioRango] ' + salidosCR + ' jugador(es) «Activo» del Directorio ya no están en ningún clan Terna según la API: no se evaluaron.');
   var nombresSinBloque = Object.keys(clanesSinBloque);
   if (nombresSinBloque.length) {
     var totalSinBloque = nombresSinBloque.reduce(function (acc, n) { return acc + clanesSinBloque[n]; }, 0);
