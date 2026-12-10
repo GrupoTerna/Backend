@@ -624,6 +624,15 @@ function _evaluarCambioRango_(idAscenso, idDescenso) {
     return null;
   }
 
+  // §PF731 (10-dic-2026): mismo corte que _calcularPropuestasCambioRango(): con «Miembro activo» encendido, un clan sin roster (API caída y sin respaldo) daría «no» a todos sus jugadores.
+  if ((filaAscenso.miembroActivo && filaAscenso.miembroActivo.activo) || (filaDescenso.miembroActivo && filaDescenso.miembroActivo.activo)) {
+    var clanesSinRoster_ = _clanesFamiliaSinRoster_();
+    if (clanesSinRoster_.length) {
+      Logger.log('[CambioRango-Doc] ABORT: sin datos de la API (ni respaldo) para ' + clanesSinRoster_.join(', ') + '; el requisito «Miembro activo» daría «no» a todos sus jugadores.');
+      return null;
+    }
+  }
+
   var porClanAscenso = {};
   filaAscenso.porClan.forEach(function (b) { porClanAscenso[b.clan] = b; });
   var porClanDescenso = {};

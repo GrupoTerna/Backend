@@ -3738,6 +3738,22 @@ function _esMiembroVigenteEnClanesFamilia(tag) {
 }
 
 /**
+ * _clanesFamiliaSinRoster_() -- §PF731 (10-dic-2026).
+ * Tags de CFG.TERNA_TAGS que NO tienen roster en CACHE_CLAN_DATA (la API falló para ese clan y tampoco hay checkpoint de respaldo, o no hay datos de clanes). Para esos clanes
+ * _esMiembroVigenteEnClanesFamilia() daría «no» a todos sus miembros y, con el requisito «Miembro activo» encendido, Cambio de rango propondría Descensos masivos. Con respaldo
+ * el clan sí tiene roster (puede estar viejo; eso no se detecta aquí). Devuelve [] si todos los clanes tienen roster. Solo lee (puede pedir la captura de clanes, igual que _esMiembroVigenteEnClanesFamilia()).
+ */
+function _clanesFamiliaSinRoster_() {
+  capturarApiClanes_(CFG.CLANES_PROGRESO_MAX_EDAD_MS, 'Torneos_Core');
+  var faltan = [];
+  for (var i = 0; i < CFG.TERNA_TAGS.length; i++) {
+    var cd = CACHE_CLAN_DATA ? CACHE_CLAN_DATA[CFG.TERNA_TAGS[i]] : null;
+    if (!cd || !Array.isArray(cd.members)) faltan.push(CFG.TERNA_TAGS[i]);
+  }
+  return faltan;
+}
+
+/**
  * _getPromediosCRParaJugador(tag, semanas, ctxReal) [→ Contexto_Base_Web.md §26B037]
  */
 function _getPromediosCRParaJugador(tag, semanas, ctxReal, porTagPrecalculado, datosPropios) {
@@ -4141,6 +4157,18 @@ function _calcularPropuestasCambioRango(idAscenso, idDescenso) {
       error: 'El período de guerra que informa la API parece desactualizado o adelantado (periodIndex sospechoso), así que no se puede saber qué semanas de la corrida terminaron. Vuelve a intentarlo en un rato.',
       propuestas: []
     };
+  }
+
+  // §PF731 (10-dic-2026): con «Miembro activo» encendido, un clan sin roster (API caída y sin respaldo) dejaría sin «miembro vigente» a todos sus jugadores y saldrían Descensos masivos. No se calcula nada.
+  if ((filaAscenso.miembroActivo && filaAscenso.miembroActivo.activo) || (filaDescenso.miembroActivo && filaDescenso.miembroActivo.activo)) {
+    var clanesSinRoster = _clanesFamiliaSinRoster_();
+    if (clanesSinRoster.length) {
+      return {
+        ok: false,
+        error: 'No hay datos actuales de la API para ' + (clanesSinRoster.length === 1 ? 'el clan ' : 'los clanes ') + clanesSinRoster.join(', ') + ' (ni respaldo), así que no se puede saber quién sigue en el clan y el requisito «Miembro activo» daría «no» a todos sus jugadores. Vuelve a intentarlo en un rato.',
+        propuestas: []
+      };
+    }
   }
 
   // CAMBIO (29-sep-2026, pedido de la usuaria, opcion B): la corrida se evalua con TODAS sus [→ Contexto_Base_Web.md §26B065]
