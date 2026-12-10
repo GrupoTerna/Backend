@@ -981,14 +981,24 @@ function _desglosePorClanCR_(semanas, ctxReal, clanActualPorTag) {
             var barcos = 0;
             for (var d = 0; d < 4; d++) { if (semData['dia_' + d]) barcos += Number(semData['dia_' + d].barcos) || 0; }
             var exentos = 0, atqOpc = 0;
+            var filasOpc = []; // PF729: días con fila del jugador esa semana, en todos sus clanes
+            for (var ct in porClan[tag]) {
+              for (var df = 0; df < 4; df++) {
+                var diaF = porClan[tag][ct] && porClan[tag][ct][sIdx] && porClan[tag][ct][sIdx]['dia_' + df];
+                if (diaF && !diaF.sinFila) filasOpc.push({ pIdx: sIdx * 7 + 3 + df, clan: ct });
+              }
+            }
             for (var dx = 0; dx < 4; dx++) {
               var diaX = semData['dia_' + dx];
               if (!diaX) continue;
               var opc = diaX.justificado === true; // PF700
               if (!opc && dx === 3) {
-                var kc = clanTag + '|' + sIdx;
-                if (!cruzo.hasOwnProperty(kc)) cruzo[kc] = _clanYaCruzoMetaEnPeriodo(clanTag, sIdx * 7 + 6, temp, esVigente);
-                opc = cruzo[kc];
+                var cruzados = _domingoOpcionalJugador_(filasOpc, sIdx * 7 + 6, function (c) { // PF729
+                  var kc = c + '|' + sIdx;
+                  if (!cruzo.hasOwnProperty(kc)) cruzo[kc] = _clanYaCruzoMetaEnPeriodo(c, sIdx * 7 + 6, temp, esVigente);
+                  return cruzo[kc];
+                });
+                opc = !!(cruzados && cruzados[clanTag]);
               }
               if (opc) { exentos += 4; atqOpc += Math.min(4, Number(diaX.ataques) || 0); }
             }

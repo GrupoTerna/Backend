@@ -2331,4 +2331,19 @@ function _maxBarcosHojas_(filaAsc) {
   return filaAsc.barcos && filaAsc.barcos.activo ? Number(filaAsc.barcos.qty) || 0 : null;
 }
 
-
+/**
+ * _domingoOpcionalJugador_(filas, pDom, cruzo) -- §PF729: la misma regla de _procesarFilasGuerraParaControl() para las rutas que no arman ese mapa.
+ * `filas`: [{ pIdx, clan }] de UN jugador en una semana; `pDom`: periodIndex del domingo; `cruzo(clan)`: true si ese clan ya había cruzado la meta ese domingo.
+ * El domingo es opcional si jugó ese día en un clan que ya cruzó y los clanes de su último día con filas antes del domingo también cruzaron (sin filas antes, basta lo primero).
+ * Devuelve null si es obligatorio, o { clan: true } con los clanes del domingo que ya habían cruzado (solo lo hecho en ellos se descuenta).
+ */
+function _domingoOpcionalJugador_(filas, pDom, cruzo) {
+  var cruzados = null, pRef = -1;
+  (filas || []).forEach(function (f) {
+    if (f.pIdx === pDom && cruzo(f.clan)) (cruzados = cruzados || {})[f.clan] = true; // clan-por-nombre-ok: solo agrupa las filas del domingo; el cruce lo decide cruzo()
+    if (f.pIdx >= pDom - 3 && f.pIdx < pDom && f.pIdx > pRef) pRef = f.pIdx;
+  });
+  if (!cruzados) return null;
+  var todos = (filas || []).every(function (f) { return f.pIdx !== pRef || cruzo(f.clan); });
+  return todos ? cruzados : null;
+}

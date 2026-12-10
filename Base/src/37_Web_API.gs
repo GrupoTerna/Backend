@@ -3020,9 +3020,13 @@ function _webPerfilJugador(tagBuscado, opciones) {
   // PF641 (3-dic-2026, pedido de la usuaria): la exoneración es solo de ese domingo opcional; lo que el jugador haga en él no cubre lo que falte de jueves a sábado. Se copia guerraSemanaDiasVals porque aquí todavía trae Fame y barcos acumulados (más abajo se convierte a diario en el original).
   var guerraDiasCopiaOpc = JSON.parse(JSON.stringify(guerraSemanaDiasVals));
   _diarioDesdeAcumuladoGuerra_(guerraDiasCopiaOpc);
+  // PF729: el domingo es opcional solo si el clan del jugador (el de su último día antes del domingo) ya había cruzado.
+  var filasSemOpc = Object.keys(diasGuerraSemana).map(function (k) { return diasGuerraSemana[k]; });
   for (var offDiaGuerra in diasGuerraSemana) {
     var diaGuerraSem = diasGuerraSemana[offDiaGuerra];
-    if (_clanYaCruzoMetaEnPeriodo(diaGuerraSem.clan, diaGuerraSem.pIdx, String(ctx.temporada), true)) {
+    if (_pIdxPuedeSerDiaOpcional_(diaGuerraSem.pIdx) && _domingoOpcionalJugador_(filasSemOpc, diaGuerraSem.pIdx, function (c) {
+      return _clanYaCruzoMetaEnPeriodo(c, diaGuerraSem.pIdx, String(ctx.temporada), true);
+    })) {
       ataquesExentos += 4;
       var vDiaOpc = guerraDiasCopiaOpc[offDiaGuerra];
       if (vDiaOpc) {
@@ -4272,6 +4276,13 @@ function _webHistorialGuerraComparador(tag1, tag2, opciones) {
   }
   var limiteClave = _inicioBloqueHistorialGuerra_(finBloque, tz);
 
+  // PF729: filas { pIdx, clan } de la misma temporada y semana que `r`, para la regla del domingo opcional.
+  function _filasSemanaHistorial_(porFecha, r) {
+    return Object.keys(porFecha).map(function (k) { return porFecha[k]; }).filter(function (x) {
+      return String(x.temporada) === String(r.temporada) && x.pIdx <= r.pIdx && x.pIdx >= r.pIdx - 3;
+    });
+  }
+
   function _aArregloOrdenado(tagNorm) {
     if (!tagNorm || !porTag[tagNorm]) return [];
     return Object.keys(porTag[tagNorm])
@@ -4294,7 +4305,9 @@ function _webHistorialGuerraComparador(tag1, tag2, opciones) {
           // PF599 (30-nov-2026): solo el domingo puede ser opcional; viernes y sábado nunca (la meta no se cruza antes de cerrar el sábado). [→ Contexto_Base_Web.md §PF599]
           if (r.clan && isFinite(r.pIdx) && _pIdxPuedeSerDiaOpcional_(r.pIdx) &&
               !_esPeriodoDeColiseo_(r.temporada, r.pIdx) &&
-              _cruceMetaDesdeGuerraLogs_(r.clan, r.pIdx, r.temporada) === true) o.opcional = true;
+              _domingoOpcionalJugador_(_filasSemanaHistorial_(porTag[tagNorm], r), r.pIdx, function (c) {
+                return !!c && _cruceMetaDesdeGuerraLogs_(c, r.pIdx, r.temporada) === true;
+              })) o.opcional = true; // PF729
         } catch (eOpc) { /* sin marca: lado conservador */ }
         if (isFinite(r.pIdx) && _juEsJustificado_(tagNorm, r.temporada, r.pIdx)) o.opcional = true; // PF700
         return o;

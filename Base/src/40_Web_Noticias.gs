@@ -441,11 +441,20 @@ function _noticiasGuerra_(semana) {
     return (opcPorClan[clan] = r);
   }
 
+  var filasPorTag = {};
+  Object.keys(jug).forEach(function (k) {
+    var jj = jug[k];
+    for (var d = 0; d < 4; d++) if (jj.presente[d]) (filasPorTag[jj.tag] = filasPorTag[jj.tag] || []).push({ pIdx: baseP + d, clan: jj.clan });
+  });
   var clanes = {};
   var todos = [];
   Object.keys(jug).forEach(function (k) {
     var j = jug[k];
     var opc = opcionales(j.clan);
+    // PF729: el domingo es opcional para el jugador solo si su clan (el de su último día antes del domingo) ya había cruzado.
+    if (opc[3] && !_domingoOpcionalJugador_(filasPorTag[j.tag], baseP + 3, function (c) { return opcionales(c)[3]; })) {
+      opc = [opc[0], opc[1], opc[2], false];
+    }
     // Fame acumulada: null hasta el primer día con fila; después, si un día no tiene fila, se arrastra la anterior.
     var acum = [], ult = null;
     for (var d = 0; d < 4; d++) { if (j.fame[d] !== null) ult = Math.max(ult === null ? 0 : ult, j.fame[d]); acum.push(ult); }
