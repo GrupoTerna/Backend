@@ -17,11 +17,14 @@ vm.createContext(sandbox);
 ['_exentosDia_', '_opcAtaquesDia_', '_opcPuntajeDia_', '_semanaCR_'].forEach(n => vm.runInContext(extraer(s22, n), sandbox));
 ['_totalesSemanaDesdeAcumulados', '_ataquesCumplenRequisito', '_fameCumpleRequisito', '_factorMedallasPorExentos_'].forEach(n => vm.runInContext(extraer(s28, n), sandbox));
 
+// Medallas de un día según sus ataques, con puntuaciones reales (10-dic-2026, corrección de la usuaria: no existe «175 por ataque»; cada ataque da 250, 200, 125, 100, 75 o 0).
+// 4 ataques = 3 PvP de 200 + 1 PvP de 100 = 700; 2 ataques = 1 duelo de 250 + 1 duelo de 100 = 350; 3 = 200 + 200 + 100; 1 = 200.
+const MED = { 0: 0, 1: 200, 2: 350, 3: 500, 4: 700 };
 // Una semana: [jueves, viernes, sábado] normales y un domingo «Justificado» de un clan que no cruzó la meta (lo hecho cuenta: justificadoCuenta).
 function semana(atq, domAtq, medDom) {
   const dias = {};
   let acumA = 0, acumF = 0;
-  atq.forEach((a, d) => { acumA += a; acumF += a * 175; dias['dia_' + d] = { ataques: a, puntaje: a * 175, barcos: 0, ataquesAcum: acumA, fameAcum: acumF }; });
+  atq.forEach((a, d) => { acumA += a; acumF += MED[a]; dias['dia_' + d] = { ataques: a, puntaje: MED[a], barcos: 0, ataquesAcum: acumA, fameAcum: acumF }; });
   acumA += domAtq; acumF += medDom;
   dias.dia_3 = { ataques: domAtq, puntaje: medDom, barcos: 0, ataquesAcum: acumA, fameAcum: acumF, opcional: true, justificado: true, justificadoCuenta: true, ataquesOpc: 0, puntajeOpc: 0 };
   return dias;
@@ -57,7 +60,7 @@ assert.strictEqual(sandbox._ataquesCumplenRequisito(p, 16), false, 'sábado en 2
 
 // 4) El domingo justificado vale lo mismo sin importar cuánto ataque: jueves a sábado completos cumplen con 0, 2 o 4 ataques el domingo.
 [0, 1, 2, 3, 4].forEach(n => {
-  const pp = promedios(semana([4, 4, 4], n, n * 175));
+  const pp = promedios(semana([4, 4, 4], n, MED[n]));
   assert.strictEqual(pp.ataquesSuma - pp.ataquesEnOpcionales + pp.ataquesExentos, 16, 'domingo con ' + n + ' ataques: el semanal da 16');
 });
 
@@ -75,7 +78,7 @@ assert.strictEqual(sandbox._fameCumpleRequisito(p, 2801), false);
 
 // 6) _semanaCR_ (hojas Control y Control_2) da lo mismo que la suma de arriba.
 [[[4, 4, 0], 4, 0], [[4, 4, 4], 0, 4], [[4, 4, 4], 2, 2], [[4, 4, 2], 2, 2]].forEach(([atq, dom, exentosEsperados]) => {
-  const sem = semana(atq, dom, dom * 175);
+  const sem = semana(atq, dom, MED[dom]);
   const cr = sandbox._semanaCR_(sem, false);   // el clan del domingo no cruzó la meta
   assert.strictEqual(cr.exentos, exentosEsperados, '_semanaCR_ ' + JSON.stringify(atq) + ' + ' + dom);
   assert.strictEqual(cr.exentos, promedios(sem).ataquesExentos, '_semanaCR_ y la suma de semanas coinciden');
