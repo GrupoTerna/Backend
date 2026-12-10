@@ -29,8 +29,7 @@ var CFC_TOTAL_COLS = 3;
 var CLAN_DIA_PREFIJO_ARCHIVO = 'Busqueda_Clan - ';
 
 // Índice de clanes externos (§PF369): por cada clan donde algún jugador nuestro jugó guerra sin ser de la Familia, qué Tags de jugador estuvieron ahí. Se arma leyendo los JSON individuales de RoyaleAPI.
-var INDICE_CLANES_JSON = 'Indice_Clanes_Externos.json';
-var INDICE_CLANES_CSV = 'Indice_Clanes_Externos.csv';
+// §PF378 (9-dic-2026): el índice anterior (Indice_Clanes_Externos.json y .csv) se retiró; su lugar lo ocupan los archivos de clan y Resumen_Clanes_Externos.json.
 // Resumen liviano de clanes externos (§PF378, 19-nov-2026): nombre y jugadores [{ tag, semanas, primera, ultima }] por clan. Lo escribe la corrida del índice al COMPLETARSE y es la fuente de la tarjeta «Clanes externos» (§PF508); reemplaza a Indice_Clanes_Externos.json en esa tarjeta, que queda de respaldo hasta retirarlo.
 var RESUMEN_CLANES_JSON = 'Resumen_Clanes_Externos.json';
 var INDICE_CLANES_PRESUPUESTO_MS = 270000;
@@ -46,7 +45,7 @@ var INDICE_CLANES_CONT_ESPERA_MS = 60000;
 var INDICE_CLANES_CONT_MAX = 60; // §PF510: era 12 (§PF378: era 8). La primera vez hay que crear un archivo por clan (el 18-nov-2026 eran 7 085) y eso se reparte en muchas corridas; con 12 no alcanzaba y quedaba incompleto hasta el martes siguiente.
 var INDICE_CLANES_SEGURIDAD_MS = 8 * 60 * 1000; // §PF510: antes de cada pasada se deja un activador de continuación a esta espera; si Apps Script mata la pasada por tiempo (no se puede atrapar), ese activador la retoma. Al terminar la pasada se reemplaza o se borra.
 var INDICE_CLANES_CONT_PROP = 'INDICE_CLANES_CONT_N';
-var _indiceClanesCache_ = undefined;
+var _resumenClanesCache_ = undefined; // §PF378: resumen leído una vez por ejecución, solo como respaldo de un archivo de clan que no se pudo leer
 
 // Archivos por clan externo (§PF378): carpeta Clanes_Externos dentro de Otros, un JSON «Clan - #TAG.json» por clan con sus jugadores y las semanas en que estuvieron ahí. Es HISTÓRICO: las semanas se suman y nunca se borran, aunque el JSON individual del jugador se limpie o se corrija. La corrida del índice lee los JSON individuales, guarda el avance en Indice_Clanes_Externos_Parcial.json (el índice completo anterior no se toca hasta terminar) y luego fusiona cada clan con su archivo. Indice_Clanes_Externos_Firmas.json guarda una firma de lo último fusionado por clan, para no volver a abrir los archivos que no cambiaron.
 var CLANES_EXTERNOS_CARPETA = 'Clanes_Externos';
@@ -75,7 +74,7 @@ var ALERTAS_CLANES_FIRMA_PROP = 'ALERTAS_CLANES_FIRMA';
 
 /**
  * generarIndiceClanesExternos() [→ Contexto_Base_Web.md §PF369, §PF378, §PF398]
- * Lee los JSON individuales de RoyaleAPI y arma el índice «clan externo → jugadores nuestros que estuvieron ahí» (archivos por clan en Clanes_Externos, histórico, y como respaldo Indice_Clanes_Externos.json y .csv); el detalle del armado está en _generarIndiceClanesExternosUnaCorrida_().
+ * Lee los JSON individuales de RoyaleAPI y arma el índice «clan externo → jugadores nuestros que estuvieron ahí» (archivos por clan en Clanes_Externos, histórico, y Resumen_Clanes_Externos.json; el respaldo Indice_Clanes_Externos.json y .csv se retiró el 9-dic-2026, §PF378); el detalle del armado está en _generarIndiceClanesExternosUnaCorrida_().
  * Desde el 6-nov-2026 (§PF398) se continúa sola: corre una pasada y, si queda incompleto, programa la siguiente 60 s después (INDICE_CLANES_CONT_ESPERA_MS), hasta INDICE_CLANES_CONT_MAX corridas seguidas, igual que el activador semanal (§PF376). Basta correrla UNA vez; el registro de cada corrida dice cuánto falta y la última dice COMPLETO. Al completarse actualiza solo las alertas (§PF375). Si se agotan las corridas seguidas y sigue incompleto, se vuelve a correr a mano y sigue donde quedó.
  * Al empezar borra una continuación pendiente (para no tener dos corridas a la vez) y pone en cero el contador de corridas seguidas.
  */
@@ -83,23 +82,6 @@ function generarIndiceClanesExternos() {
   _borrarTriggersDeContinuacion(INDICE_CLANES_HANDLER_CONT);
   PropertiesService.getScriptProperties().setProperty(INDICE_CLANES_CONT_PROP, '0');
   _indiceClanesCorrerProgramado_();
-}
-
-/**
- * generarResumenClanesExternos() [→ Contexto_Base_Web.md §PF378]
- * MANUAL (se corre desde el editor; proyecto Base, archivo 15_DeteccionInfiltrados.gs). Crea Resumen_Clanes_Externos.json a partir del índice completo ya guardado (Indice_Clanes_Externos.json), sin leer los 7 000 archivos de clan ni esperar a la corrida semanal. Sirve una sola vez, para que la tarjeta «Clanes externos» lea el resumen desde ya; después lo reescribe cada corrida del índice al completarse. No toca nada más.
- * Devuelve true si guardó el resumen.
- */
-function generarResumenClanesExternos() {
-  var indice = _cargarIndiceClanes_();
-  if (!indice || indice.completo !== true || !indice.clanes) {
-    Logger.log('[ResumenClanes] No hay un índice completo (' + INDICE_CLANES_JSON + '): corre generarIndiceClanesExternos() y espera a que termine (COMPLETO).');
-    return false;
-  }
-  var resumen = _resumenClanesArmar_(indice);
-  var ok = _resumenClanesGuardar_(resumen);
-  Logger.log('[ResumenClanes] ' + (ok ? 'Guardado' : 'NO se pudo guardar') + ' ' + RESUMEN_CLANES_JSON + ': ' + (resumen ? resumen.totalClanes : 0) + ' clanes, actualizado ' + (resumen ? resumen.actualizado : '—') + '.');
-  return ok;
 }
 
 // ----- Alertas de clanes sospechosos: actualizar (§PF375) -----
@@ -496,7 +478,7 @@ function _clanesExternosSuperponer_(indice, fuente) {
 /**
  * _clanesExternosListaArmar_(indice, sospechosos, alertas, nombres) [→ Contexto_Base_Web.md §PF508]
  * Función pura. Arma la lista de la tarjeta «Clanes externos» de admin.html: un elemento por clan externo con los jugadores nuestros que estuvieron ahí.
- * `indice` es el índice anterior ({ clanes: { '#CLAN': { nombre, jugadores: [{ tag, semanas, primera, ultima }] } } }, Indice_Clanes_Externos.json); `sospechosos` sale de _alertasClanesSospechosos_() (clanes rivales y vetados de HOY, por Tag sin «#»);
+ * `indice` tiene la forma { clanes: { '#CLAN': { nombre, jugadores: [{ tag, semanas, primera, ultima }] } } } (Resumen_Clanes_Externos.json o lo armado desde los archivos de clan); `sospechosos` sale de _alertasClanesSospechosos_() (clanes rivales y vetados de HOY, por Tag sin «#»);
  * `alertas` es Alertas_Clanes_Sospechosos.json (los tipos que un clan ya tuvo no se quitan, §PF378); `nombres` es { '#TAG': 'Nombre' } de los jugadores (_hgNombresPorTag_(): las claves traen «#», como el CSV; 18-nov-2026 se busca con «#» y sin él, antes solo sin «#» y todos salían sin nombre).
  * `contexto` (opcional, 18-nov-2026, §PF509): { activos: { 'TAG': true } con los Tags que HOY están en el Directorio, clanesActuales: { 'TAG': { nombre, tag } } con el clan nuestro de su fila del Directorio (solo se usa para los activos), ultimosClanes: { 'TAG': { nombre, tag } } con el último clan conocido de cada jugador (se usa para los inactivos, §PF515; el jugador sale con clanUltimo: true) y nombresClan: { '#TAG': 'Nombre' } para completar el nombre cuando solo se conoce el Tag del clan, rivales: { 'TAG': { clanTernaTag, clanTernaNombre } } con el clan nuestro al que cada clan rival enfrenta esta temporada }. Sin él, nadie es activo y ningún rival trae clan nuestro.
  * Un clan rival o vetado de hoy sin ningún jugador nuestro en el índice también sale, con la lista vacía (la usuaria quiere ver todos los vetados y rivales).
@@ -578,8 +560,8 @@ function _clanesExternosListaArmar_(indice, sospechosos, alertas, nombres, conte
  */
 function _webAdminClanesExternos(token) {
   if (!_webAuthValidar(token)) return { ok: false, error: 'Sesión inválida o vencida. Vuelve a iniciar sesión.' };
-  // §PF378 (19-nov-2026): la fuente es el resumen liviano; si aún no existe (hasta correr generarResumenClanesExternos() o completar una corrida del índice) se usa el índice anterior.
-  var indice = _resumenClanesCargar_() || _cargarIndiceClanes_();
+  // §PF378: la fuente es el resumen liviano (el índice anterior se retiró el 9-dic-2026).
+  var indice = _resumenClanesCargar_();
   if (!indice || !indice.clanes) return { ok: false, error: 'Aún no hay un índice de clanes externos. Corre generarIndiceClanesExternos() y espera a que termine (COMPLETO).' };
   var rivalesYConflicto = _getRivalesYConflicto(true);
   var sospechosos = _alertasClanesSospechosos_(rivalesYConflicto);
@@ -1079,7 +1061,7 @@ function _generarIndiceClanesExternosUnaCorrida_() {
     var archivos = _getHistorialGuerraDriveIndexPorTag(carpeta);
     _medidorTermina_('Índice de clanes: listar la carpeta de JSON individuales', tMedIc_, Object.keys(archivos).length + ' jugadores');
     var tags = Object.keys(archivos).sort();
-    if (!tags.length) throw new Error('No se encontró ningún JSON individual de RoyaleAPI en Drive: no se genera nada para no pisar el índice anterior.');
+    if (!tags.length) throw new Error('No se encontró ningún JSON individual de RoyaleAPI en Drive: no se genera nada para no pisar los archivos de clan ni el resumen.');
     marca('Carpeta de JSON individuales listada: ' + tags.length + ' jugadores', tLista);
     if (!estado) {
       estado = _indiceClanesVacio_();
@@ -1149,17 +1131,9 @@ function _generarIndiceClanesExternosUnaCorrida_() {
     return false;
   }
 
-  // 3) Todo fusionado: se reemplaza el respaldo (índice y CSV), se actualizan las alertas y se retira el avance.
+  // 3) Todo fusionado: se guarda el resumen, se actualizan las alertas y se retira el avance. §PF378 (9-dic-2026): ya no se escriben Indice_Clanes_Externos.json ni .csv.
   var tCierre = Date.now();
   var legado = _indiceClanesLegadoDe_(estado);
-  tMedIc_ = _medidorEmpieza_('Índice de clanes (cierre): guardar el índice completo'); // §PF630
-  _guardarIndiceClanes_(legado);
-  _medidorTermina_('Índice de clanes (cierre): guardar el índice completo', tMedIc_);
-  marca('Cierre: índice completo guardado', tCierre); tCierre = Date.now();
-  tMedIc_ = _medidorEmpieza_('Índice de clanes (cierre): guardar el respaldo en CSV');
-  _saveCSVToDrive(INDICE_CLANES_CSV, _encodeCSV(_indiceClanesAFilasCsv_(legado)));
-  _medidorTermina_('Índice de clanes (cierre): guardar el respaldo en CSV', tMedIc_);
-  marca('Cierre: respaldo en CSV guardado', tCierre); tCierre = Date.now();
   tMedIc_ = _medidorEmpieza_('Índice de clanes (cierre): guardar el resumen de clanes');
   _resumenClanesGuardar_(_resumenClanesArmar_(legado)); // §PF378 (19-nov-2026): fuente de la tarjeta «Clanes externos»
   _medidorTermina_('Índice de clanes (cierre): guardar el resumen de clanes', tMedIc_);
@@ -1177,7 +1151,7 @@ function _generarIndiceClanesExternosUnaCorrida_() {
   catch (eAlertas) { Logger.log('[AlertasClanes] No se pudieron actualizar tras generar el índice: ' + eAlertas.message); }
   _medidorTermina_('Índice de clanes (cierre): actualizar las alertas', tMedIc_);
   marca('Cierre: alertas de clanes sospechosos actualizadas', tCierre);
-  Logger.log('[IndiceClanes] COMPLETO: ' + listos + ' jugadores leídos, ' + legado.totalClanes + ' clanes externos' + (estado.ilegibles.length ? ', ' + estado.ilegibles.length + ' JSON ilegibles' : '') + '. Archivos de clan (' + CLANES_EXTERNOS_CARPETA + ' en Otros): ' + res.creados + ' creados, ' + res.actualizados + ' actualizados, ' + res.sinCambios + ' sin cambios' + (res.ilegiblesApartados ? ', ' + res.ilegiblesApartados + ' ilegibles apartados' : '') + '. Respaldo: ' + INDICE_CLANES_JSON + ' (Otros) y ' + INDICE_CLANES_CSV + '.');
+  Logger.log('[IndiceClanes] COMPLETO: ' + listos + ' jugadores leídos, ' + legado.totalClanes + ' clanes externos' + (estado.ilegibles.length ? ', ' + estado.ilegibles.length + ' JSON ilegibles' : '') + '. Archivos de clan (' + CLANES_EXTERNOS_CARPETA + ' en Otros): ' + res.creados + ' creados, ' + res.actualizados + ' actualizados, ' + res.sinCambios + ' sin cambios' + (res.ilegiblesApartados ? ', ' + res.ilegiblesApartados + ' ilegibles apartados' : '') + '. Resumen: ' + RESUMEN_CLANES_JSON + ' (Otros).');
   return true;
 }
 
@@ -1293,66 +1267,6 @@ function _indiceClanesAgregar_(indice, tagJugador, registros) {
 }
 
 /**
- * _indiceClanesAFilasCsv_(indice) [→ Contexto_Base_Web.md §PF369]
- * Filas del CSV: un clan por fila, del que más jugadores nuestros tuvo al que menos. «Tags de jugadores» va separado por espacios, del que más semanas jugó ahí al que menos.
- */
-function _indiceClanesAFilasCsv_(indice) {
-  var fmt = function (p) { return p ? ((p.temporadaRoyaleApi !== null ? p.temporadaRoyaleApi : '?') + ' S' + p.semana) : ''; };
-  var lista = [];
-  for (var tagClan in indice.clanes) {
-    var c = indice.clanes[tagClan];
-    var jug = c.jugadores.slice().sort(function (a, b) { return (b.semanas - a.semanas) || (a.tag < b.tag ? -1 : a.tag > b.tag ? 1 : 0); });
-    var semanas = 0, primera = null, ultima = null;
-    for (var j = 0; j < jug.length; j++) {
-      semanas += jug[j].semanas;
-      var pa = jug[j].primera, pu = jug[j].ultima;
-      if (pa && (!primera || pa.temporada < primera.temporada || (pa.temporada === primera.temporada && pa.semana < primera.semana))) primera = pa;
-      if (pu && (!ultima || pu.temporada > ultima.temporada || (pu.temporada === ultima.temporada && pu.semana > ultima.semana))) ultima = pu;
-    }
-    lista.push({ tag: tagClan, c: c, jug: jug, semanas: semanas, primera: primera, ultima: ultima });
-  }
-  lista.sort(function (a, b) { return (b.jug.length - a.jug.length) || (b.semanas - a.semanas) || (a.tag < b.tag ? -1 : a.tag > b.tag ? 1 : 0); });
-  var filas = [['ClanTag', 'Clan', 'Otros nombres', 'Jugadores', 'Semanas', 'Primera (temporada RoyaleAPI y semana)', 'Última (temporada RoyaleAPI y semana)', 'Tags de jugadores']];
-  for (var i = 0; i < lista.length; i++) {
-    var e = lista[i];
-    var otros = e.c.nombres.filter(function (n) { return n !== e.c.nombre; }).join(' | ');
-    filas.push([e.tag, e.c.nombre, otros, e.jug.length, e.semanas, fmt(e.primera), fmt(e.ultima), e.jug.map(function (x) { return x.tag; }).join(' ')]);
-  }
-  return filas;
-}
-
-/**
- * _cargarIndiceClanes_() [→ Contexto_Base_Web.md §PF369]
- * Lee Indice_Clanes_Externos.json de la carpeta Otros; null si no existe o no se pudo leer.
- */
-function _cargarIndiceClanes_() {
-  try {
-    var files = DriveApp.getFolderById(DRIVE_FOLDER_ID_OTROS).getFilesByName(INDICE_CLANES_JSON);
-    if (files.hasNext()) return JSON.parse(files.next().getBlob().getDataAsString('UTF-8'));
-  } catch (e) {
-    Logger.log('[IndiceClanes] Error leyendo ' + INDICE_CLANES_JSON + ': ' + e.message);
-  }
-  return null;
-}
-
-/**
- * _guardarIndiceClanes_(indice) [→ Contexto_Base_Web.md §PF369]
- * Guarda el índice en la carpeta Otros. Antes de escribir quita el campo interno `_ref` de cada clan.
- */
-function _guardarIndiceClanes_(indice) {
-  try {
-    for (var k in indice.clanes) delete indice.clanes[k]._ref;
-    var folder = DriveApp.getFolderById(DRIVE_FOLDER_ID_OTROS);
-    var files = folder.getFilesByName(INDICE_CLANES_JSON);
-    var content = JSON.stringify(indice);
-    if (files.hasNext()) _setContentConConteo_(files.next(), content);
-    else _createFileConConteo_(folder, INDICE_CLANES_JSON, content, MimeType.PLAIN_TEXT);
-  } catch (e) {
-    Logger.log('[IndiceClanes] Error guardando ' + INDICE_CLANES_JSON + ': ' + e.message);
-  }
-}
-
-/**
  * _resumenClanesArmar_(indice) [→ Contexto_Base_Web.md §PF378]
  * Función pura. Del índice con la forma de siempre (clanes con nombre y jugadores) saca el resumen que lee la tarjeta «Clanes externos»: por clan solo `nombre` y [{ tag, semanas, primera, ultima }], sin `nombres`, `procesados` ni `ilegibles`. Devuelve null si `indice` no trae clanes.
  */
@@ -1407,16 +1321,16 @@ function _resumenClanesGuardar_(resumen) {
 
 /**
  * _indiceClanesJugadoresDe_(tagClanNorm) [→ Contexto_Base_Web.md §PF369]
- * Jugadores nuestros que estuvieron en un clan externo: [{ tag, semanas, primera, ultima }]. Devuelve null si no hay de dónde leer (distinto de [] = el clan no figura). §PF378: desde la primera corrida completa del índice lee UN solo archivo pequeño, el del clan en Clanes_Externos (histórico); si ese archivo no se puede leer, o aún no hubo una corrida completa, usa el índice anterior (Indice_Clanes_Externos.json), que se lee una vez por ejecución y devuelve null si no existe o está incompleto.
+ * Jugadores nuestros que estuvieron en un clan externo: [{ tag, semanas, primera, ultima }]. Devuelve null si no hay de dónde leer (distinto de [] = el clan no figura). §PF378: desde la primera corrida completa del índice lee UN solo archivo pequeño, el del clan en Clanes_Externos (histórico); si ese archivo no se puede leer, o aún no hubo una corrida completa, usa Resumen_Clanes_Externos.json (desde el 9-dic-2026; antes, el índice anterior, ya retirado), que se lee una vez por ejecución y devuelve null si no existe.
  */
 function _indiceClanesJugadoresDe_(tagClanNorm) {
   if (_clanesExternosListos_()) {
     var lectura = _clanExternoLeer_(tagClanNorm);
     if (!lectura.error) return lectura.datos ? _clanExternoJugadoresDe_(lectura.datos) : [];
   }
-  if (_indiceClanesCache_ === undefined) _indiceClanesCache_ = _cargarIndiceClanes_();
-  var ind = _indiceClanesCache_;
-  if (!ind || !ind.completo || !ind.clanes) return null;
+  if (_resumenClanesCache_ === undefined) _resumenClanesCache_ = _resumenClanesCargar_();
+  var ind = _resumenClanesCache_;
+  if (!ind || !ind.clanes) return null;
   var c = ind.clanes['#' + cleanTag(tagClanNorm)];
   return c ? c.jugadores : [];
 }
@@ -1604,7 +1518,7 @@ function _clanExternoFusionar_(previo, tagClan, acum, ahoraTxt) {
 
 /**
  * _indiceClanesLegadoDe_(estado) [→ Contexto_Base_Web.md §PF378]
- * Arma, desde lo leído de los JSON individuales, el índice con la forma de siempre (§PF369): { version, generado, actualizado, completo: true, jugadoresLeidos, totalClanes, ilegibles, procesados: {}, clanes: { '#CLAN': { nombre, nombres, jugadores: [{ tag, semanas, primera, ultima }] } } }. Sigue guardándose como respaldo (Indice_Clanes_Externos.json y .csv) y es lo que lee «Buscar clan» hasta que lea los archivos de clan. Función pura.
+ * Arma, desde lo leído de los JSON individuales, el índice con la forma de siempre (§PF369): { version, generado, actualizado, completo: true, jugadoresLeidos, totalClanes, ilegibles, procesados: {}, clanes: { '#CLAN': { nombre, nombres, jugadores: [{ tag, semanas, primera, ultima }] } } }. De aquí sale Resumen_Clanes_Externos.json (_resumenClanesArmar_); desde el 9-dic-2026 ya no se guarda como Indice_Clanes_Externos.json ni .csv (§PF378). Función pura.
  */
 function _indiceClanesLegadoDe_(estado) {
   var legado = { version: 1, generado: estado.generado, actualizado: estado.actualizado, completo: true, jugadoresLeidos: estado.jugadoresLeidos, totalClanes: 0, ilegibles: estado.ilegibles, procesados: {}, clanes: {} };
@@ -2011,13 +1925,13 @@ function _alertasClanesGuardar_(estado) {
 /**
  * _alertasClanesActualizar_(origen, sospechososDados, indiceDado) [→ Contexto_Base_Web.md §PF375]
  * Orquesta: fuente de datos + clanes sospechosos de hoy (los dados o los de _getRivalesYConflicto(true)) + lo ya guardado. Devuelve { ok, motivo?, jugadoresNuevos, clanesNuevos, jugadores, clanes }; ok:false con motivo 'sin-indice' si no hay fuente completa (no se toca nada). Al terminar anota la firma de los clanes sospechosos de hoy, que usa _alertasClanesDesdeCaptura_() para no repetir el trabajo.
- * Fuente (§PF378): si hay un índice dado, ese; si no, y ya hubo una corrida completa, los archivos de clan de los clanes sospechosos (hoy y ya guardados), leídos de uno en uno: ahí los jugadores se recalculan en cada corrida y la marca (rival o vetado, con su fecha) se escribe también en el archivo del clan; si no, el índice anterior completo (Indice_Clanes_Externos.json), con el comportamiento acumulativo de siempre.
+ * Fuente (§PF378): si hay un índice dado, ese; si no, y ya hubo una corrida completa, los archivos de clan de los clanes sospechosos (hoy y ya guardados), leídos de uno en uno: ahí los jugadores se recalculan en cada corrida y la marca (rival o vetado, con su fecha) se escribe también en el archivo del clan; si no, Resumen_Clanes_Externos.json (desde el 9-dic-2026; antes, el índice anterior, ya retirado), con el comportamiento acumulativo de siempre.
  */
 function _alertasClanesActualizar_(origen, sospechososDados, indiceDado) {
   var sospechosos = sospechososDados || _alertasClanesSospechosos_(_getRivalesYConflicto(true));
   var ahoraTxt = Utilities.formatDate(new Date(), 'America/Lima', 'dd/MM/yyyy HH:mm');
   var previo = _alertasClanesCargar_();
-  var indice = indiceDado || null, opciones = null, lecturas = null, fuenteTxt = 'índice anterior';
+  var indice = indiceDado || null, opciones = null, lecturas = null, fuenteTxt = 'resumen';
   if (!indice && _clanesExternosListos_()) {
     var claves = {};
     for (var t in sospechosos) claves['#' + t] = true;
@@ -2029,8 +1943,8 @@ function _alertasClanesActualizar_(origen, sospechososDados, indiceDado) {
     fuenteTxt = 'archivos de clan';
   }
   if (!indice) {
-    indice = _cargarIndiceClanes_();
-    if (!indice || !indice.completo || !indice.clanes) return { ok: false, motivo: 'sin-indice' };
+    indice = _resumenClanesCargar_(); // §PF378 (9-dic-2026): reemplaza al índice anterior retirado
+    if (!indice || !indice.clanes) return { ok: false, motivo: 'sin-indice' };
   }
   var tiposPrevios = {};
   if (previo && previo.clanes) for (var kp in previo.clanes) tiposPrevios[kp] = (previo.clanes[kp].tipos || []).slice();
