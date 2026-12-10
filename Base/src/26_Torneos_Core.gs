@@ -3627,6 +3627,11 @@ function _validarCoherenciaCRLista(filaAscenso, filaDescenso) {
     errores.push(
       'Barcos: Descenso tiene un máximo de ' + barcosDesc.qty + ' ataques a barcos y Ascenso no tiene ninguno -- si Descenso lo pide, Ascenso debe pedirlo también y con un máximo \u2264 al de Descenso.'
     );
+  } else if (barcosAsc.activo && !barcosDesc.activo) {
+    // 10-dic-2026 (la usuaria: «siempre se evalúan los dos»): el requisito está activo en las dos filas o apagado en las dos.
+    errores.push(
+      'Barcos: Ascenso tiene un máximo de ' + barcosAsc.qty + ' ataques a barcos y Descenso no tiene ninguno -- el requisito debe estar activo en los dos o apagado en los dos.'
+    );
   } else if (barcosAsc.activo && barcosDesc.activo && barcosAsc.qty > barcosDesc.qty) {
     errores.push(
       'Barcos: el máximo de Ascenso (' + barcosAsc.qty + ') es MAYOR que el de Descenso (' + barcosDesc.qty + ') -- el de Ascenso debe ser \u2264 al de Descenso.'
@@ -3654,6 +3659,13 @@ function _validarCoherenciaCRLista(filaAscenso, filaDescenso) {
 
     ROLES.forEach(function (rol) {
       var minAsc = bloqueAsc.minCR[rol], minDesc = bloqueDesc.minCR[rol];
+      // 10-dic-2026 (la usuaria: «no se puede evaluar solo Ascenso o solo Descenso, siempre se evalúan los dos»): Min_CR y Ataques de cada clan y rol están activos en las dos filas o apagados en las dos.
+      if (minAsc.activo !== minDesc.activo) {
+        errores.push(
+          bloqueAsc.clan + ' / ' + ETIQUETAS_ROL[rol] + ': Min_CR está ' + (minAsc.activo ? 'activo' : 'apagado') + ' en Ascenso y ' + (minDesc.activo ? 'activo' : 'apagado') +
+          ' en Descenso -- debe estar activo en los dos o apagado en los dos.'
+        );
+      }
       if (minAsc.activo && minDesc.activo && minAsc.qty < minDesc.qty) {
         errores.push(
           bloqueAsc.clan + ' / ' + ETIQUETAS_ROL[rol] + ': Min_CR de Ascenso (' + minAsc.qty +
@@ -3662,6 +3674,12 @@ function _validarCoherenciaCRLista(filaAscenso, filaDescenso) {
       }
 
       var atqAsc = bloqueAsc.ataques[rol], atqDesc = bloqueDesc.ataques[rol];
+      if (atqAsc.activo !== atqDesc.activo) {
+        errores.push(
+          bloqueAsc.clan + ' / ' + ETIQUETAS_ROL[rol] + ': Ataques está ' + (atqAsc.activo ? 'activo' : 'apagado') + ' en Ascenso y ' + (atqDesc.activo ? 'activo' : 'apagado') +
+          ' en Descenso -- debe estar activo en los dos o apagado en los dos.'
+        );
+      }
       if (atqAsc.activo && atqDesc.activo && atqAsc.qty < atqDesc.qty) {
         errores.push(
           bloqueAsc.clan + ' / ' + ETIQUETAS_ROL[rol] + ': Ataques de Ascenso (' + atqAsc.qty +

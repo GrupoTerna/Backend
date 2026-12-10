@@ -38,8 +38,8 @@ assert.ok(BARCOS_JUGADOR <= 8 && !(BARCOS_JUGADOR <= 4), 'el ejemplo: con Asc si
   for (let b = 0; b <= 12; b++) if ((maxAsc === null || b <= maxAsc) && !(b <= 4)) hayContradiccion = true;
   assert.ok(hayContradiccion, 'Asc ' + maxAsc + ' con Desc 4 debía dejar a alguien en las dos propuestas');
 });
-// 2) Configuraciones válidas: Asc ≤ Desc, iguales, y Descenso sin límite.
-[[4, 4], [3, 4], [0, 4], [4, null], [null, null], [0, null]].forEach(([a, d]) => {
+// 2) Configuraciones válidas: Asc ≤ Desc, iguales, y sin límite en los dos.
+[[4, 4], [3, 4], [0, 4], [null, null], [0, 0]].forEach(([a, d]) => {
   const r = ok(asc(a), desc(d));
   assert.strictEqual(r.ok, true, 'Asc ' + a + ' con Desc ' + d + ' debe aceptarse: ' + r.errores.join(' | '));
 });
@@ -54,6 +54,9 @@ assert.ok(BARCOS_JUGADOR <= 8 && !(BARCOS_JUGADOR <= 4), 'el ejemplo: con Asc si
 assert.strictEqual(ok(asc(null), desc(0)).ok, false);
 assert.strictEqual(ok(asc(1), desc(0)).ok, false);
 assert.strictEqual(ok(asc(0), desc(0)).ok, true);
+// Descenso sin límite y Ascenso con límite también se rechaza (el requisito va activo en los dos o apagado en los dos).
+assert.strictEqual(ok(asc(4), desc(null)).ok, false);
+assert.strictEqual(ok(asc(0), desc(null)).ok, false);
 // 5) Las semanas distintas siguen rechazándose (parte 1 de §PF730) y los mínimos de ataques y medallas siguen validándose.
 const a2 = asc(4); a2.semanas = [{ temporada: 5, semana: 1 }];
 assert.strictEqual(ok(a2, desc(4)).ok, false);
@@ -72,6 +75,17 @@ assert.strictEqual(ok(fila(4, 2800, 10), desc(4)).ok, false, 'ataques de Ascenso
     assert.ok(r.errores.some(e => e.indexOf(nombre) === 0), 'el error debe nombrar ' + nombre);
   });
 });
+// 7) Min_CR y Ataques por rol: activos en las dos filas o apagados en las dos (el caso 2 del ejemplo: medallas apagadas en Ascenso y 2000 en Descenso).
+['minCR', 'ataques'].forEach(campo => ['miembro', 'veterano', 'colider'].forEach(r => {
+  const A = asc(4), D = desc(4);
+  A.porClan[0][campo][r] = rol(0); D.porClan[0][campo][r] = rol(r === 'veterano' ? (campo === 'minCR' ? 2000 : 12) : 5);
+  assert.strictEqual(ok(A, D).ok, false, campo + ' / ' + r + ': apagado en Ascenso y activo en Descenso debe rechazarse');
+  const A2 = asc(4), D2 = desc(4);
+  A2.porClan[0][campo][r] = rol(r === 'veterano' ? (campo === 'minCR' ? 2800 : 16) : 9); D2.porClan[0][campo][r] = rol(0);
+  assert.strictEqual(ok(A2, D2).ok, false, campo + ' / ' + r + ': activo en Ascenso y apagado en Descenso debe rechazarse');
+}));
+// Los dos apagados en un rol que no se usa (Miembro y Colíder sin mínimos en las dos filas) sigue siendo válido.
+assert.strictEqual(ok(asc(4), desc(4)).ok, true);
 // Sin los campos (filas viejas o simuladas) se toman como apagados en las dos: no rompe.
 assert.strictEqual(ok(asc(4), desc(4)).ok, true);
 console.log('OK: reglas de CR_Lista (barcos Ascenso ≤ Descenso; Miembro activo y WhatsApp iguales) y ejemplo de la usuaria');
