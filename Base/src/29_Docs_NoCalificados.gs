@@ -739,7 +739,10 @@ function _evaluarCambioRango_(idAscenso, idDescenso) {
     var promAsc = blqAsc ? _getPromediosCRParaJugador(tag, filaAscenso.semanas, ctxReal, porTagAscenso, blqAsc) : null;
     var blqDesc = bloqueDesc ? _bloqueDescensoDesdeSemanasCompletas((porTagDescenso[tag] || {}).semanasCompletas, fechaIngreso, tag, ventanasHist) : null;
     var promDesc = blqDesc ? _getPromediosCRParaJugador(tag, filaDescenso.semanas, ctxReal, porTagDescenso, blqDesc) : null;
-    var idxClanDoc = ordenClanesCR.indexOf(clan);
+    // §PF731 (10-dic-2026): la posición del clan y su nombre en los documentos salen del bloque ya ubicado por Tag (porClan sigue el mismo orden en Ascenso y Descenso), no del nombre
+    // del Directorio: con un nombre distinto al de CR_Lista, el colíder de cantera perdía su clan destino y el jugador quedaba al final del documento, fuera de su clan.
+    var idxClanDoc = bloqueAsc ? filaAscenso.porClan.indexOf(bloqueAsc) : filaDescenso.porClan.indexOf(bloqueDesc);
+    var clanDoc = (idxClanDoc >= 0 && ordenClanesCR[idxClanDoc]) ? ordenClanesCR[idxClanDoc] : clan;
     var ctxVeredicto = {
       globAsc:  { barcos: filaAscenso.barcos,  miembroActivo: filaAscenso.miembroActivo,  whatsapp: filaAscenso.whatsapp },
       globDesc: { barcos: filaDescenso.barcos, miembroActivo: filaDescenso.miembroActivo, whatsapp: filaDescenso.whatsapp },
@@ -773,7 +776,7 @@ function _evaluarCambioRango_(idAscenso, idDescenso) {
 
     evaluados.push({
       nombre: String(fila[DC.NOMBRE - 1] || ''),
-      clan: clan,
+      clan: clanDoc, // §PF731: nombre del clan como en CR_Lista (agrupa y ordena los documentos)
       tag: tag,
       rangoActual: rangoActual,
       rolKey: rolKey,

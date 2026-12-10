@@ -62,4 +62,19 @@ assert.strictEqual(ubicar(['Activo', 'Clan Uno™', '', '#P'], idx, porNombre), 
 assert.strictEqual(ubicar(['Activo', 'Clan Uno', '', '#P'], idx, porNombre), undefined, 'sin Clan_Tag y nombre distinto: no se ubica (y se avisa)');
 assert.strictEqual(ubicar(['Activo', 'Clan Externo', '#ZZZ', '#P'], idx, porNombre), undefined, 'clan externo con su Tag: fuera de la corrida, sin aviso');
 
+// 4) Revisión (10-dic-2026): la posición del clan (Ascenso de clan del colíder, admin del clan principal y orden de los documentos) sale del bloque ubicado por Tag, no del nombre.
+assert.ok(fn.includes('var idxClanAsc = filaAscenso.porClan.indexOf(bloqueAsc);'), 'Ascenso de clan: posición por bloque');
+assert.ok(fn.includes('filaAscenso.porClan.indexOf(bloqueAsc) === 0 && _esAdminEnDirectorioCR'), 'admin del clan principal: por bloque');
+assert.ok(!/ordenClanesCR\.indexOf\(clan\)/.test(fn), 'ya no busca la posición por nombre');
+const src29 = fs.readFileSync(path.join(__dirname, '..', 'Base', 'src', '29_Docs_NoCalificados.gs'), 'utf8');
+const i29 = src29.indexOf('function _evaluarCambioRango_(');
+const fn29 = src29.slice(i29, src29.indexOf('\n}\n', i29) + 3);
+assert.ok(fn29.includes('var idxClanDoc = bloqueAsc ? filaAscenso.porClan.indexOf(bloqueAsc) : filaDescenso.porClan.indexOf(bloqueDesc);'), 'documentos: posición por bloque');
+assert.ok(fn29.includes('clan: clanDoc,'), 'documentos: el evaluado lleva el nombre del clan como en CR_Lista');
+// Caso: colíder del segundo clan con otro nombre en el Directorio. Por nombre daba -1 (Elegible Admin); por bloque, 1 (Ascenso de clan al clan 0).
+const fA = filaCR('A1'), idxA = sandbox._indicePorClanTagCR_(fA);
+const blq = idxA[sandbox.cleanTag('#BBB')];
+assert.strictEqual(fA.porClan.map(b => b.clan).indexOf('Clan Dos'), -1, 'por nombre no se encontraba');
+assert.strictEqual(fA.porClan.indexOf(blq), 1, 'por bloque sí: sube al clan principal');
+
 console.log('OK: prueba_cr_clan_por_tag.js');

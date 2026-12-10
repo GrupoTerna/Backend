@@ -4336,7 +4336,8 @@ function _calcularPropuestasCambioRango(idAscenso, idDescenso) {
     var fechaIng = fila[DC.FECHA_ING - 1];
     var ingreso = (fechaIng instanceof Date && !isNaN(fechaIng.getTime())) ? fechaIng : null;
     var wsp = String(fila[DC.WSP_G - 1] || '').trim();
-    var esAdminPrincipal = rolKey === 'colider' && String(fila[DC.CLAN - 1] || '').trim() === ordenClanesCR[0] && _esAdminEnDirectorioCR(fila[DC.ADMIN - 1]); // clan-por-nombre-ok: mismo orden y nombres que porClan de CR_Lista, como el resto de esta función
+    // §PF731 (10-dic-2026): el clan principal se reconoce por el bloque ya ubicado por Tag (índice 0 de porClan), no por el nombre del Directorio.
+    var esAdminPrincipal = rolKey === 'colider' && filaAscenso.porClan.indexOf(bloqueAsc) === 0 && _esAdminEnDirectorioCR(fila[DC.ADMIN - 1]);
     function promedios(fila_, porTag) {
       var blq = _bloqueDescensoDesdeSemanasCompletas((porTag[tag] || {}).semanasCompletas, ingreso, tag, ventanasHist);
       return blq ? _getPromediosCRParaJugador(tag, fila_.semanas, ctxReal, porTag, blq) : null;
@@ -4473,7 +4474,9 @@ function _calcularPropuestasCambioRango(idAscenso, idDescenso) {
         if (rolKey !== 'colider') {
           tiposAsc.push('Ascenso');
         } else {
-          var idxClanAsc = ordenClanesCR.indexOf(clan);
+          // §PF731 (10-dic-2026): la posición del clan sale del bloque ya ubicado por Tag; con el nombre, un clan cuyo nombre del Directorio no coincide con el de CR_Lista daba -1
+          // y el colíder de cantera salía «Elegible Admin» en vez de «Ascenso de clan».
+          var idxClanAsc = filaAscenso.porClan.indexOf(bloqueAsc);
           if (idxClanAsc > 0) { tiposAsc.push('AscensoClan'); clanDestinoAsc = ordenClanesCR[idxClanAsc - 1]; }
           // 28-sep-2026 (correccion de la usuaria): la cantera SOLO sube de clan; 'EligibleAdmin' queda
           // solo para el colider del clan principal (o de un clan que no esta en el orden de CR_Lista).
