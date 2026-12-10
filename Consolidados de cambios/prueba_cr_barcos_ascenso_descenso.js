@@ -59,4 +59,19 @@ const a2 = asc(4); a2.semanas = [{ temporada: 5, semana: 1 }];
 assert.strictEqual(ok(a2, desc(4)).ok, false);
 assert.strictEqual(ok(fila(4, 1500, 16), desc(4)).ok, false, 'medallas de Ascenso menores que las de Descenso');
 assert.strictEqual(ok(fila(4, 2800, 10), desc(4)).ok, false, 'ataques de Ascenso menores que los de Descenso');
-console.log('OK: regla de barcos de CR_Lista (Ascenso ≤ Descenso) y ejemplo de la usuaria');
+// 6) Miembro activo y WhatsApp: iguales en las dos filas (los dos activos o los dos apagados); distintos se rechaza, en cualquier sentido.
+[['miembroActivo', 'Miembro activo'], ['whatsapp', 'WhatsApp']].forEach(([campo, nombre]) => {
+  [[true, true], [false, false]].forEach(([a, d]) => {
+    const A = asc(4), D = desc(4); A[campo] = { activo: a }; D[campo] = { activo: d };
+    assert.strictEqual(ok(A, D).ok, true, nombre + ' igual (' + a + '/' + d + ') debe aceptarse');
+  });
+  [[true, false], [false, true]].forEach(([a, d]) => {
+    const A = asc(4), D = desc(4); A[campo] = { activo: a }; D[campo] = { activo: d };
+    const r = ok(A, D);
+    assert.strictEqual(r.ok, false, nombre + ' distinto (' + a + '/' + d + ') debe rechazarse');
+    assert.ok(r.errores.some(e => e.indexOf(nombre) === 0), 'el error debe nombrar ' + nombre);
+  });
+});
+// Sin los campos (filas viejas o simuladas) se toman como apagados en las dos: no rompe.
+assert.strictEqual(ok(asc(4), desc(4)).ok, true);
+console.log('OK: reglas de CR_Lista (barcos Ascenso ≤ Descenso; Miembro activo y WhatsApp iguales) y ejemplo de la usuaria');

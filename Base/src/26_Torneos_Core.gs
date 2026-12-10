@@ -3632,6 +3632,16 @@ function _validarCoherenciaCRLista(filaAscenso, filaDescenso) {
       'Barcos: el máximo de Ascenso (' + barcosAsc.qty + ') es MAYOR que el de Descenso (' + barcosDesc.qty + ') -- el de Ascenso debe ser \u2264 al de Descenso.'
     );
   }
+  // §PF730 (10-dic-2026, decisión de la usuaria): «Miembro activo» y «WhatsApp» deben estar igual en Ascenso y en Descenso (los dos activos o los dos apagados). Si solo uno los pidiera, quien no los cumple
+  // fallaría ese requisito en Descenso (sale propuesta de bajar) y lo cumpliría en Ascenso (que no lo pide), y salía en las dos propuestas.
+  [['miembroActivo', 'Miembro activo'], ['whatsapp', 'WhatsApp']].forEach(function (par) {
+    var enAsc = !!(filaAscenso[par[0]] && filaAscenso[par[0]].activo), enDesc = !!(filaDescenso[par[0]] && filaDescenso[par[0]].activo);
+    if (enAsc !== enDesc) {
+      errores.push(
+        par[1] + ': Ascenso lo tiene ' + (enAsc ? 'activo' : 'apagado') + ' y Descenso ' + (enDesc ? 'activo' : 'apagado') + ' -- debe estar igual en los dos.'
+      );
+    }
+  });
   var porClanDescenso = {};
   filaDescenso.porClan.forEach(function (b) { porClanDescenso[b.clan] = b; });
 
