@@ -298,7 +298,9 @@ function _juActivosTerna_(ss) {
     var tag = String(data[i][IC.TAG - 1] || '').trim();
     var clanTag = String(data[i][IC.CLAN_TAG - 1] || '').trim();
     if (!tag || String(data[i][IC.ESTADO - 1]) !== 'Activo' || CFG.TERNA_TAGS.indexOf(clanTag) < 0) continue;
-    res[tag] = { nombre: String(data[i][IC.NOMBRE - 1]), clanTag: clanTag };
+    // §PF735: tieneContacto = ya dejó celular o usuario de WhatsApp (mismo criterio que _obtenerCelularPorTag(), 30_Mensajes.gs); a esa cuenta no hace falta darle el permiso.
+    var tieneContacto = String(data[i][IC.CELULAR - 1] || '').trim() !== '' || !!_limpiarUsuarioWsp_(data[i][IC.USUARIO_WSP - 1]);
+    res[tag] = { nombre: String(data[i][IC.NOMBRE - 1]), clanTag: clanTag, tieneContacto: tieneContacto };
   }
   return res;
 }
@@ -526,7 +528,7 @@ function _juAdminAutorizado_(token) {
 
 /**
  * _webAdminFaltas(token, params) — params.temporada (opcional; por defecto la más reciente con faltas).
- * Devuelve { ok, temporada, temporadas, clanes: [{ tag, nombre }], faltas: [...], miembros: [{ tag, nombre, clanTag, sinCelular, motivo }] }.
+ * Devuelve { ok, temporada, temporadas, clanes: [{ tag, nombre }], faltas: [...], miembros: [{ tag, nombre, clanTag, sinCelular, motivo, tieneContacto }] }.
  * Solo cuentas activas en un clan Terna.
  */
 function _webAdminFaltas(token, params) {
@@ -565,7 +567,7 @@ function _webAdminFaltas(token, params) {
     clanes: CFG.TERNA_TAGS.map(function (t) { return { tag: t, nombre: nombresClan[t] || t }; }),
     faltas: faltas,
     miembros: Object.keys(activos).map(function (t) {
-      return { tag: t, nombre: activos[t].nombre, clanTag: activos[t].clanTag, sinCelular: permisos.hasOwnProperty(t), motivo: permisos[t] || '' };
+      return { tag: t, nombre: activos[t].nombre, clanTag: activos[t].clanTag, sinCelular: permisos.hasOwnProperty(t), motivo: permisos[t] || '', tieneContacto: !!activos[t].tieneContacto }; // §PF735: aditivo
     })
   };
 }
