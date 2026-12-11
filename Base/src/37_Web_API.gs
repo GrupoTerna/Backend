@@ -6262,7 +6262,7 @@ function _webSorteoCalificados(token, idSorteoElegido, soloInfo) {
   var ordenClanes = [];
   bloque.forEach(function (b) {
     reqPorClan[b.clan] = b;
-    if (b.clanTag) { reqPorTag[_clanTagNorm_(b.clanTag)] = b; tagPorNombreBloque[b.clan] = _clanTagNorm_(b.clanTag); }
+    if (b.clanTag) { reqPorTag[_clanTagNorm_(b.clanTag)] = b; tagPorNombreBloque[b.clan] = _clanTagNorm_(b.clanTag); } // clan-por-nombre-ok: el nombre del bloque solo es la clave de porClan para mostrar; se resuelve a su Tag
     ordenClanes.push(b.clan);
   });
 
