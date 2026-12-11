@@ -2043,7 +2043,8 @@ function _explicarAltasCR_(altas, v, par, ctxReal, dir) {
   var semanas = par.filaAscenso.semanas;
   if (!semanas || !semanas.length) { nota('No se pudo evaluar: el par ' + v.parId + ' no tiene semanas.'); return; }
   if (_semanasPendientesCR(semanas, ctxReal).length) { nota('No se pudo evaluar: las semanas del par ' + v.parId + ' todavía no terminan.'); return; }
-  var porTag = _getTrofeosYAtaquesSemanalesPorTag(semanas, ctxReal, true, false);
+  var porTag = _getTrofeosYAtaquesSemanalesPorTag(semanas, ctxReal, true, true); // §PF732: con el detalle de semanas completas, para el filtro de presencia y la suma completa
+  var ventanas = _ventanasHistorialParaDescensoCR_();
   var glob = { barcos: par.filaAscenso.barcos, miembroActivo: par.filaAscenso.miembroActivo, whatsapp: par.filaAscenso.whatsapp };
   var roster = { mensaje: null }; // §PF731: se consulta solo si hace falta (_ajustarIncumpleRosterDudosoCR_)
   var porClan = {};
@@ -2055,7 +2056,11 @@ function _explicarAltasCR_(altas, v, par, ctxReal, dir) {
     if (!bloque) { x.requisitoNota = 'No se pudo evaluar: el clan «' + x.clan + '» no figura en el par ' + v.parId + '.'; return; }
     var sinDatos = _notaSinDatosGuerraCR_(porTag, x.tag, semanas);
     if (sinDatos) { x.requisitoNota = sinDatos; return; }
-    var prom = _getPromediosCRParaJugador(x.tag, semanas, ctxReal, porTag);
+    var dA = dir[x.tag] || {};
+    var blqA = _bloqueDescensoDesdeSemanasCompletas((porTag[x.tag] || {}).semanasCompletas, dA.ing || null, x.tag, ventanas);
+    if (!blqA) { x.requisitoNota = 'Ninguna de sus semanas cuenta (no tuvo la semana completa): con los datos del par no había nada que evaluar para Ascenso.'; return; }
+    // §PF732: igual que _calcularPropuestasCambioRango(): el Ascenso exige la suma completa de la corrida, sin rebaja por ingreso tardío.
+    var prom = _promediosAscensoCompletosCR_(_getPromediosCRParaJugador(x.tag, semanas, ctxReal, porTag, blqA), blqA, semanas, x.clanTag, ctxReal);
     var mv = (glob.miembroActivo && glob.miembroActivo.activo) ? _esMiembroVigenteEnClanesFamilia(x.tag) : false;
     x.incumple = _requisitosIncumplidosCR_(bloque, rolKey, glob, prom, mv, (dir[x.tag] || {}).wsp);
     _ajustarIncumpleRosterDudosoCR_(x, glob, function (mvAlt) { return _requisitosIncumplidosCR_(bloque, rolKey, glob, prom, mvAlt, (dir[x.tag] || {}).wsp); }, mv, roster);
