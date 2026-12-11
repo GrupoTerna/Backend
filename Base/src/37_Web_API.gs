@@ -4798,7 +4798,31 @@ function _webGanadoresTorneoMasReciente(ss, opciones) {
   _medMarca('participantes');
   var top3 = _topNTrasResoluciones(participantesGrupo, 3);
 
+  // FIX 02-sep-2026 (PDF de torneos: "mostrar los resultados de T_Control" y de todos los participantes con más de cero victorias, para incentivar la participación): además del top3 calificado (el que decide premio) se expone la lista COMPLETA de participantes de este torneo con Victorias > 0 (el dato que pinta T_Control, sin quienes no ganaron ninguna partida); Puesto ya viene recalculado por _getParticipantesFusionadosPorTorneo() (empates comparten puesto); CAMBIO 28-sep-2026 (Fase 5b tanda D): el Tag deja de excluirse sin condición y sale condicional, igual que en top3Filtrado. [→ Contexto_Base_Web.md §37B159]
+  // §PF736 (11-dic-2026, decisión de la usuaria: «decide tú»): lista completa de participantes (Victorias > 0), que no depende de la semana de guerra; se arma antes de la guarda del período.
+  var participantes = participantesGrupo
+    .filter(function (p) { return p.victorias > 0; })
+    .map(function (p) {
+      return {
+        puesto:          p.puesto,
+        nombre:          p.nombre,
+        clan:            p.clan,
+        clanTag:         p.clanTag || '', // PF406: aditivo, junto a clan
+        victorias:       p.victorias,
+        descalificado:   !!p.descalificado,
+        premioRepartido: !!p.premioRepartido,
+        tag:             _webCuentaOcultaParaVisitante(p.tag, opciones) ? null : p.tag
+      };
+    });
+
   var ctxReal = _getCtx();
+  // §PF736: con el período de la API sospechoso (lectura adelantada, ver _getCtx(), §PF731) los ataques de «la semana actual» saldrían de otra semana y el top 3 calificado quedaría mal o vacío. Misma guarda que
+  // actualizarDocGanadoresTorneo() (§PF734 punto 4), pero sin devolver un error: un error haría que torneos.json (53_Publicar_Torneos.gs) se publique SIN la sección «torneos» entera. Se devuelve el torneo y la lista
+  // completa con `top3Pendiente: true` y el top 3 vacío; _publicarTorneosEstatico_() conserva entonces el top 3 ya publicado si es del mismo torneo (_conservarGanadoresPublicados_()).
+  if (ctxReal && ctxReal.periodIndexSospechoso) {
+    Logger.log('[TorneosMed] _webGanadoresTorneoMasReciente: período de la API sospechoso; el top 3 calificado queda pendiente (se conserva el ya publicado).');
+    return { idTorneo: idMasReciente, fecha: fechaMasReciente.toISOString(), top3: [], top3Pendiente: true, participantes: participantes };
+  }
   var temporadaMostrar = _getTemporadaMostrarExtra(ss, ctxReal);
   var ctx = _clonarCtxParaTemporada(ctxReal, temporadaMostrar);
   _medMarca('ctx');
@@ -4835,21 +4859,6 @@ function _webGanadoresTorneoMasReciente(ss, opciones) {
     };
   });
 
-  // FIX 02-sep-2026 (PDF de torneos: "mostrar los resultados de T_Control" y de todos los participantes con más de cero victorias, para incentivar la participación): además del top3 calificado (el que decide premio) se expone la lista COMPLETA de participantes de este torneo con Victorias > 0 (el dato que pinta T_Control, sin quienes no ganaron ninguna partida); Puesto ya viene recalculado por _getParticipantesFusionadosPorTorneo() (empates comparten puesto); CAMBIO 28-sep-2026 (Fase 5b tanda D): el Tag deja de excluirse sin condición y sale condicional, igual que en top3Filtrado. [→ Contexto_Base_Web.md §37B159]
-  var participantes = participantesGrupo
-    .filter(function (p) { return p.victorias > 0; })
-    .map(function (p) {
-      return {
-        puesto:          p.puesto,
-        nombre:          p.nombre,
-        clan:            p.clan,
-        clanTag:         p.clanTag || '', // PF406: aditivo, junto a clan
-        victorias:       p.victorias,
-        descalificado:   !!p.descalificado,
-        premioRepartido: !!p.premioRepartido,
-        tag:             _webCuentaOcultaParaVisitante(p.tag, opciones) ? null : p.tag
-      };
-    });
 
   _medMarca('top3yLista');
   Logger.log('[TorneosMed] _webGanadoresTorneoMasReciente total=' + (Date.now() - _medT0) + 'ms; ' + _med.join(', '));

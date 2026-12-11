@@ -138,6 +138,11 @@ function _publicarTorneosEstatico_(forzar, completo) {
         _diagGuerraVivo_('[TorneosEstatico] ' + par[0] + ' calculado en ' + (Date.now() - tSec) + 'ms');
       } catch (e) { fallas.push(par[0]); _diagGuerraVivo_('[TorneosEstatico] falló ' + par[0] + ' tras ' + (Date.now() - tSec) + 'ms: ' + e); }
     });
+    // §PF736: con el período de la API sospechoso, «ganadores» llega con el top 3 pendiente (top3Pendiente): se conserva el ya publicado si es del mismo torneo, en vez de publicar sin ganadores.
+    if (datos.torneos && datos.torneos.ganadores && datos.torneos.ganadores.top3Pendiente) {
+      var previosGan = _leerGanadoresTorneosPublicado_(token, repo, rama);
+      _diagGuerraVivo_('[TorneosEstatico] período de la API sospechoso: ' + _conservarGanadoresPublicados_(datos.torneos.ganadores, previosGan));
+    }
     // Sin enlaces de inscripción (con contraseña) en el archivo público: ver docblock.
     if (datos.torneos && Array.isArray(datos.torneos.torneos)) {
       datos.torneos.torneos = datos.torneos.torneos.map(function (t) {
@@ -177,6 +182,36 @@ function _publicarTorneosEstatico_(forzar, completo) {
     _diagGuerraVivo_('[TorneosEstatico] error al publicar (el bot sigue igual): ' + e);
     return false;
   }
+}
+
+/**
+ * _leerGanadoresTorneosPublicado_(token, repo, rama) (§PF736, 11-dic-2026)
+ * Lee `torneos.ganadores` del torneos.json ya publicado (API de contenidos de GitHub, con el mismo token; no depende de la caché del CDN). Devuelve el objeto o null si no se pudo leer. Nunca lanza error.
+ */
+function _leerGanadoresTorneosPublicado_(token, repo, rama) {
+  try {
+    var r = _ghFetch_(token, 'get', '/repos/' + repo + '/contents/' + TORNEOS_ESTATICO_ARCHIVO + '?ref=' + encodeURIComponent(rama));
+    if (r.code !== 200 || !r.body || !r.body.content) return null;
+    var txt = Utilities.newBlob(Utilities.base64Decode(String(r.body.content).replace(/\s/g, ''))).getDataAsString('UTF-8');
+    var obj = JSON.parse(txt);
+    return (obj && obj.torneos && obj.torneos.ganadores) ? obj.torneos.ganadores : null;
+  } catch (e) { return null; }
+}
+
+/**
+ * _conservarGanadoresPublicados_(nuevo, previo) (§PF736, 11-dic-2026) -- función pura.
+ * `nuevo` es `ganadores` de _webGanadoresTorneoMasReciente() con `top3Pendiente: true` (período de la API sospechoso: no se pudo calcular el top 3 calificado); `previo`, el `ganadores` del torneos.json ya
+ * publicado (o null). Si `previo` es del MISMO torneo y trae top 3, se copia ese top 3 en `nuevo` (la lista completa de participantes sigue siendo la recién calculada) y se quita la marca; si no
+ * (otro torneo, sin top 3 o sin lectura), `nuevo` queda con la marca y la página avisa que los ganadores se actualizarán. Modifica `nuevo` y devuelve el texto para el registro.
+ */
+function _conservarGanadoresPublicados_(nuevo, previo) {
+  if (!nuevo || !nuevo.top3Pendiente) return 'sin nada que conservar.';
+  if (!previo) return 'no se pudo leer lo ya publicado; los ganadores salen con aviso de «se actualizarán».';
+  if (String(previo.idTorneo || '') !== String(nuevo.idTorneo || '')) return 'lo publicado es de otro torneo (' + (previo.idTorneo || 'sin id') + '); los ganadores salen con aviso de «se actualizarán».';
+  if (!Array.isArray(previo.top3) || !previo.top3.length) return 'lo publicado no tenía top 3; los ganadores salen con aviso de «se actualizarán».';
+  nuevo.top3 = previo.top3;
+  delete nuevo.top3Pendiente;
+  return 'se conserva el top 3 ya publicado del torneo ' + nuevo.idTorneo + '.';
 }
 
 /**
