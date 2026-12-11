@@ -1837,7 +1837,7 @@ function _anotarMotivosAtaquesCompletosCR_(sh, nuevosRegistros, dirData) {
       var celdaIng = dirFila ? dirFila[DC.FECHA_ING - 1] : null;
       var fechaIngreso = (celdaIng instanceof Date && !isNaN(celdaIng.getTime())) ? celdaIng : null;
       var blq = _bloqueDescensoDesdeSemanasCompletas((info.porTag[c.tag] || {}).semanasCompletas, fechaIngreso, c.tag, ventanasHist);
-      var prom = blq ? _getPromediosCRParaJugador(c.tag, info.fila.semanas, ctxReal, info.porTag, blq) : null;
+      var prom = blq ? _promediosAscensoCompletosCR_(_getPromediosCRParaJugador(c.tag, info.fila.semanas, ctxReal, info.porTag, blq), blq, info.fila.semanas, c.clanTag, ctxReal) : null; // §PF732
       var motivos = [];
       var ataques = _ncMotivoAtaquesCompletos_(prom, info.semanasTemporada);
       if (ataques) motivos.push(ataques);

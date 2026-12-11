@@ -4136,8 +4136,53 @@ function _bloqueDescensoDesdeSemanasCompletas(semanasCompletas, fechaIngreso, ta
   cont.forEach(function (w) { sT += w.trofeos; sA += w.ataques; sB += w.barcos; sE += w.exentos; sAO += (w.ataquesOpc || 0); sFO += (w.fameOpc || 0); }); // PF641: sAO y sFO = lo hecho en días opcionales
   return {
     trofeosProm: sT / n, trofeosSuma: sT, ataquesProm: sA / n, barcosProm: sB / n, barcosSuma: sB,
-    ataquesSuma: sA, ataquesExentos: sE, ataquesEnOpcionales: sAO, fameEnOpcionales: sFO, semanasEval: n
+    ataquesSuma: sA, ataquesExentos: sE, ataquesEnOpcionales: sAO, fameEnOpcionales: sFO, semanasEval: n,
+    semanasContadasClaves: cont.map(function (w) { return 'T' + w.temporada + '_S' + w.semana; }) // §PF732: el Ascenso necesita saber cuáles semanas NO contaron
   };
+}
+
+/**
+ * _promediosAscensoCompletosCR_(prom, bloque, semanasCorrida, clanTag, ctxReal) -- §PF732 (11-dic-2026, pedido de la usuaria).
+ * El ASCENSO exige siempre la SUMA de todas las semanas de la corrida, sin importar cuándo ingresó la cuenta: con ingreso tardío no se le pide menos. La facilidad que sí tiene es que puede
+ * aprovechar las semanas en que estuvo si con ellas llega a la suma completa. Por eso, sobre los promedios con filtro de presencia (`prom`, de _getPromediosCRParaJugador() con `bloque` de
+ * _bloqueDescensoDesdeSemanasCompletas()) se deja `semanasEval` en el total de semanas de la corrida y, por cada semana NO contada, se suma 4 a `ataquesExentos` si el clan actual de la cuenta
+ * (`clanTag`) cruzó la meta antes del domingo de esa semana (la exigencia de esa semana es 12, no 16: misma regla que ya aplica a quien sí estuvo). Ej. T39 con cruce solo en S3: 16+16+12+16+16 = 76 para todos.
+ * El DESCENSO no usa esto: sigue contando solo las semanas de la cuenta (quien lleva menos tiempo no baja por no llegar a una suma que no tuvo tiempo de alcanzar). Devuelve una copia; guarda en
+ * `semanasContadas` las semanas que sí contaron. Los promedios mostrados (`ataquesProm`, `fameProm`, `barcosProm`) pasan a ser suma / semanas de la corrida; los cálculos usan las sumas.
+ * Sin `prom` o sin `bloque` devuelve `prom` tal cual.
+ */
+function _promediosAscensoCompletosCR_(prom, bloque, semanasCorrida, clanTag, ctxReal) {
+  if (!prom || !bloque) return prom;
+  var semanas = semanasCorrida || [];
+  var total = semanas.length;
+  if (!(total > 0)) return prom;
+  var contadas = {};
+  (bloque.semanasContadasClaves || []).forEach(function (k) { contadas[k] = true; });
+  var extraExentos = 0;
+  semanas.forEach(function (s) {
+    if (contadas['T' + s.temporada + '_S' + s.semana]) return;
+    if (!clanTag) return;
+    var esVigente = !!ctxReal && String(s.temporada) === String(ctxReal.temporada);
+    if (_clanYaCruzoMetaEnPeriodo(clanTag, (Number(s.semana) - 1) * 7 + 6, s.temporada, esVigente)) extraExentos += 4;
+  });
+  var q = {};
+  for (var k in prom) q[k] = prom[k];
+  q.semanasContadas = Number(prom.semanasEval) || 0;
+  q.semanasEval = total;
+  q.ataquesExentos = (Number(prom.ataquesExentos) || 0) + extraExentos;
+  q.ataquesProm = (Number(prom.ataquesSuma) || 0) / total;
+  q.fameProm = (Number(prom.fameSuma) || 0) / total;
+  q.barcosProm = (Number(prom.barcosSuma) || 0) / total;
+  return q;
+}
+
+/**
+ * _notaSemanasAscensoCR_(prom, total) -- §PF732. Aviso del detalle de una propuesta de Ascenso cuando la cuenta solo tuvo parte de las semanas: se le exige la suma completa.
+ */
+function _notaSemanasAscensoCR_(prom, total) {
+  var c = Number(prom && prom.semanasContadas) || 0;
+  if (!(c > 0) || c >= total) return '';
+  return ' Semanas contadas: ' + c + ' de ' + total + ' (ingresó después del inicio de la corrida o no estuvo en todas). Para el Ascenso se exige la suma completa de las ' + total + ' semanas, sin rebaja por ingreso tardío.';
 }
 
 /**
@@ -4347,12 +4392,13 @@ function _calcularPropuestasCambioRango(idAscenso, idDescenso) {
     var wsp = String(fila[DC.WSP_G - 1] || '').trim();
     // §PF731 (10-dic-2026): el clan principal se reconoce por el bloque ya ubicado por Tag (índice 0 de porClan), no por el nombre del Directorio.
     var esAdminPrincipal = rolKey === 'colider' && filaAscenso.porClan.indexOf(bloqueAsc) === 0 && _esAdminEnDirectorioCR(fila[DC.ADMIN - 1]);
-    function promedios(fila_, porTag) {
+    function promedios(fila_, porTag, esAscenso) {
       var blq = _bloqueDescensoDesdeSemanasCompletas((porTag[tag] || {}).semanasCompletas, ingreso, tag, ventanasHist);
-      return blq ? _getPromediosCRParaJugador(tag, fila_.semanas, ctxReal, porTag, blq) : null;
+      var pr = blq ? _getPromediosCRParaJugador(tag, fila_.semanas, ctxReal, porTag, blq) : null;
+      return esAscenso ? _promediosAscensoCompletosCR_(pr, blq, fila_.semanas, String(fila[DC.CLAN_TAG - 1] || '').trim(), ctxReal) : pr; // §PF732: el Ascenso exige la suma completa
     }
     var pDesc = bloqueDesc ? promedios(filaDescenso, porTagDescenso) : null;
-    var pAsc = bloqueAsc ? promedios(filaAscenso, porTagAscenso) : null;
+    var pAsc = bloqueAsc ? promedios(filaAscenso, porTagAscenso, true) : null;
     function cumple(fila_, bloque, p, extra) {
       var q = {};
       for (var k in p) q[k] = p[k];
@@ -4479,7 +4525,7 @@ function _calcularPropuestasCambioRango(idAscenso, idDescenso) {
       // no cuentan las semanas reconstruidas sin actividad, anteriores a Fecha_ing o de cuando Historial_I/S dice que no estaba en Terna, y el promedio se divide solo entre las semanas contadas.
       // Sin ninguna semana contada (no estaba, o es nuevo) no se propone nada.
       var blqAsc = _bloqueDescensoDesdeSemanasCompletas((porTagAscenso[tag] || {}).semanasCompletas, fechaIngreso, tag, ventanasHist);
-      var promAsc = blqAsc ? _getPromediosCRParaJugador(tag, filaAscenso.semanas, ctxReal, porTagAscenso, blqAsc) : null;
+      var promAsc = blqAsc ? _promediosAscensoCompletosCR_(_getPromediosCRParaJugador(tag, filaAscenso.semanas, ctxReal, porTagAscenso, blqAsc), blqAsc, filaAscenso.semanas, clanTagFilaCR, ctxReal) : null; // §PF732: suma completa de la corrida, sin rebaja por ingreso tardío
       // Ver comentario equivalente en el bloque de Descenso, justo arriba.
       var miembroVigenteAsc = (promAsc && filaAscenso.miembroActivo.activo) ? miembroVigenteCache(tag) : false;
       if (promAsc && _cumpleRequisitoCR(reqMinCRAsc, reqAtaquesAsc, filaAscenso.barcos, filaAscenso.miembroActivo, filaAscenso.whatsapp, promAsc, miembroVigenteAsc, wspG)) {
@@ -4505,7 +4551,7 @@ function _calcularPropuestasCambioRango(idAscenso, idDescenso) {
           clanTag: clanTagFilaCR,
           rangoActual: rangoActual,
           tipoPropuesta: tipoPropuesta,
-          detalle: _detalleRequisitoCR(tipoPropuesta, rolKey, reqMinCRAsc, reqAtaquesAsc, filaAscenso.barcos, filaAscenso.miembroActivo, filaAscenso.whatsapp, promAsc, miembroVigenteAsc, wspG) + _notaSemanasContadasCR(promAsc.semanasEval, filaAscenso.semanas.length), // §PF696
+          detalle: _detalleRequisitoCR(tipoPropuesta, rolKey, reqMinCRAsc, reqAtaquesAsc, filaAscenso.barcos, filaAscenso.miembroActivo, filaAscenso.whatsapp, promAsc, miembroVigenteAsc, wspG) + _notaSemanasAscensoCR_(promAsc, filaAscenso.semanas.length), // §PF696; §PF732
           // FASE 8 -- ver comentario equivalente en el bloque de Descenso,
           // justo arriba en esta misma función.
           ataquesProm: promAsc.ataquesProm,

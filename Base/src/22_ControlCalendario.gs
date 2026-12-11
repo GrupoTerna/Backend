@@ -2030,7 +2030,7 @@ function _ascensoPuedeAdelantarse_(pendientes, ctxReal) {
  * §PF696: se evalúa la temporada que la hoja está mostrando (`ctxMostrado`, el de updateControlSheet() o actualizarControl2(); sin él, la real) con la corrida de esa temporada
  * (`filasCR` = _getFilasCRParaTemporada_(); si no se pasa, se busca aquí). Si esa temporada no tiene corrida, con los criterios de la vigente. Además aplica el filtro de presencia de
  * Cambio de rango (_bloqueDescensoDesdeSemanasCompletas(): sin semanas reconstruidas sin actividad, anteriores a Fecha_ing o de cuando Historial_I/S dice que no estaba en Terna;
- * el divisor son solo las semanas contadas). Quien no se puede evaluar todavía no sale en el mapa (celda vacía): semanas sin terminar (salvo _ascensoPuedeAdelantarse_()), sin ninguna semana
+ * la suma exigida es la de TODAS las semanas de la corrida, §PF732). Quien no se puede evaluar todavía no sale en el mapa (celda vacía): semanas sin terminar (salvo _ascensoPuedeAdelantarse_()), sin ninguna semana
  * contada, Líder, sin corrida o requisitos incoherentes. Un error se registra y deja la columna vacía, sin detener la hoja.
  */
 function _getAscensoPorTag_(jugadores, ctxMostrado, filasCR) {
@@ -2091,7 +2091,7 @@ function _getAscensoPorTag_(jugadores, ctxMostrado, filasCR) {
       if (!bloquePresencia) continue;
 
       var bloque = filaAsc.porClan[idxClan];
-      var promedios = _getPromediosCRParaJugador(tag, filaAsc.semanas, ctxReal, porTag, bloquePresencia);
+      var promedios = _promediosAscensoCompletosCR_(_getPromediosCRParaJugador(tag, filaAsc.semanas, ctxReal, porTag, bloquePresencia), bloquePresencia, filaAsc.semanas, String(jug[DC.CLAN_TAG - 1] || '').trim(), ctxReal); // §PF732: suma completa de la corrida
       var vigente = filaAsc.miembroActivo.activo ? _esMiembroVigenteEnClanesFamilia(tag) : false;
       var cumple = _cumpleRequisitoCR(bloque.minCR[rolKey], bloque.ataques[rolKey], filaAsc.barcos, filaAsc.miembroActivo, filaAsc.whatsapp,
         promedios, vigente, String(jug[DC.WSP_G - 1] || '').trim());

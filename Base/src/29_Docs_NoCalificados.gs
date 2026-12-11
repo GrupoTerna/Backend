@@ -736,7 +736,7 @@ function _evaluarCambioRango_(idAscenso, idDescenso) {
     var fechaIngreso = (fechaIngCelda instanceof Date && !isNaN(fechaIngCelda.getTime())) ? fechaIngCelda : null;
     // §PF696 (8-dic-2026): el Ascenso lleva el mismo filtro de presencia que el Descenso y que admin (_calcularPropuestasCambioRango()); sin ninguna semana contada no se evalúa el Ascenso.
     var blqAsc = bloqueAsc ? _bloqueDescensoDesdeSemanasCompletas((porTagAscenso[tag] || {}).semanasCompletas, fechaIngreso, tag, ventanasHist) : null;
-    var promAsc = blqAsc ? _getPromediosCRParaJugador(tag, filaAscenso.semanas, ctxReal, porTagAscenso, blqAsc) : null;
+    var promAsc = blqAsc ? _promediosAscensoCompletosCR_(_getPromediosCRParaJugador(tag, filaAscenso.semanas, ctxReal, porTagAscenso, blqAsc), blqAsc, filaAscenso.semanas, String(fila[DC.CLAN_TAG - 1] || '').trim(), ctxReal) : null; // §PF732: suma completa de la corrida
     var blqDesc = bloqueDesc ? _bloqueDescensoDesdeSemanasCompletas((porTagDescenso[tag] || {}).semanasCompletas, fechaIngreso, tag, ventanasHist) : null;
     var promDesc = blqDesc ? _getPromediosCRParaJugador(tag, filaDescenso.semanas, ctxReal, porTagDescenso, blqDesc) : null;
     // §PF731 (10-dic-2026): la posición del clan y su nombre en los documentos salen del bloque ya ubicado por Tag (porClan sigue el mismo orden en Ascenso y Descenso), no del nombre
@@ -998,7 +998,8 @@ function _ncVeredictoDescensoEfectuado_(cambio, rolKey, bloque, prom) {
  */
 function _ncMotivoAtaquesCompletos_(prom, semanasTemporada) {
   var n = Number(semanasTemporada) || 0;
-  if (!prom || !(n > 0) || Number(prom.semanasEval) !== n) return '';
+  var contadas = (prom && prom.semanasContadas !== undefined) ? Number(prom.semanasContadas) : Number(prom && prom.semanasEval); // §PF732: con el Ascenso de suma completa, semanasEval es el total de la corrida y las contadas van aparte
+  if (!prom || !(n > 0) || contadas !== n) return '';
   var exentos = Number(prom.ataquesExentos) || 0;
   var hechos = Math.max(0, (Number(prom.ataquesSuma) || 0) - (Number(prom.ataquesEnOpcionales) || 0)) + exentos;
   var total = 16 * n;
