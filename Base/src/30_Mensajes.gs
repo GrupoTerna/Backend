@@ -671,6 +671,7 @@ function _obtenerDatosSinEtiqueta(ss) {
  */
 function _rosterTernaVigente_() {
   var datos = CACHE_CLAN_DATA;
+  var viejos = datos ? _tagsRosterViejos_(CFG.TERNA_TAGS, CLANES_INFO_RESPALDO, CLANES_INFO_RESPALDO_TS, _clanesBasicoDesdeApiEnEstaEjecucion, CLANES_SIN_API_TS_CARGADO, CLANES_SIN_API_MAX_EDAD_MS, Date.now()) : []; // §PF736
   if (!datos) {
     var cp = _leerProgresoClanesConEdad_();
     datos = (cp && cp.edadMs <= CLANES_SIN_API_MAX_EDAD_MS) ? cp.clanes : {};
@@ -680,12 +681,30 @@ function _rosterTernaVigente_() {
   for (var i = 0; i < CFG.TERNA_TAGS.length; i++) {
     var cd = datos[CFG.TERNA_TAGS[i]];
     var miembros = (cd && cd.members) || [];
-    if (!miembros.length) { completo = false; continue; }
+    if (!miembros.length || viejos.indexOf(CFG.TERNA_TAGS[i]) >= 0) { completo = false; continue; } // §PF736: un roster de respaldo viejo se trata como faltante: no se descarta a nadie
     for (var m = 0; m < miembros.length; m++) {
       porTag[cleanTag(miembros[m].tag)] = { clanTag: CFG.TERNA_TAGS[i], clan: (cd.info && cd.info.name) || '' };
     }
   }
   return { completo: completo, porTag: porTag };
+}
+
+/**
+ * _tagsRosterViejos_(tags, respaldo, tsRespaldo, desdeApiEstaEjecucion, tsSinApi, maxEdadMs, ahora) -- §PF736 (11-dic-2026, pedido de la usuaria: «sí», revisar la edad del roster). Función pura.
+ * Tags de clanes cuyo roster ya cargado en CACHE_CLAN_DATA es de respaldo y tiene más de `maxEdadMs` (o sin hora conocida): el de CLANES_INFO_RESPALDO (con su hora `tsRespaldo`) o, si todo el cache salió de una
+ * lectura sin API (`desdeApiEstaEjecucion` false y `tsSinApi` > 0), el de esa lectura. Con un roster viejo, quien entró después saldría «ya no está» y quedaría fuera de torneos y sorteos; por eso
+ * _rosterTernaVigente_() lo trata como faltante. Mismo criterio que _rosterFamiliaNoConfiableCR_() (26_Torneos_Core.gs), pero sin pedir la captura de clanes.
+ */
+function _tagsRosterViejos_(tags, respaldo, tsRespaldo, desdeApiEstaEjecucion, tsSinApi, maxEdadMs, ahora) {
+  var viejos = [];
+  (tags || []).forEach(function (tag) {
+    var ts;
+    if ((respaldo || []).indexOf(tag) >= 0) ts = Number(tsRespaldo) || 0;
+    else if (!desdeApiEstaEjecucion && Number(tsSinApi) > 0) ts = Number(tsSinApi);
+    else return; // roster de esta captura (o de un checkpoint reciente)
+    if (!(ts > 0) || (ahora - ts) > maxEdadMs) viejos.push(tag);
+  });
+  return viejos;
 }
 
 // _yaNoEstaEnTerna_(roster, tag): true solo si se conocen los miembros de todos los clanes Terna y el tag no está en ninguno (las cuentas ocultas a mano no vienen en memberList y no cuentan como salidas). [→ Contexto_Base_Web.md §PF632]
