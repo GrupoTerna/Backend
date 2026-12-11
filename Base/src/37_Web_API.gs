@@ -6284,16 +6284,17 @@ function _webSorteoCalificados(token, idSorteoElegido, soloInfo) {
 
     var tag = String(fila[DC.TAG - 1] || '').trim();
     // Trofeos/Ataques/Barcos (FIX 11-sep-2026 y 12-sep-2026): promedio entre las semanas puntuales configuradas en SL.SEMANAS -- ver `semanalPorTag` arriba. [→ Contexto_Base_Web.md §37B318]
-    var trofeos = (semanalPorTag[tag] && semanalPorTag[tag].trofeosProm) || 0;
-    var ataques = (semanalPorTag[tag] && semanalPorTag[tag].ataquesProm) || 0;
-    var barcosProm = (semanalPorTag[tag] && semanalPorTag[tag].barcosProm) || 0;
+    var pSem = _ajusteIngresoTardioSorteo_(semanalPorTag[tag], semanas, req.clanTag, ctxReal); // §PF736: ingreso tardío con la misma rebaja que en Cambio de rango (§PF732)
+    var trofeos = (pSem && pSem.trofeosProm) || 0;
+    var ataques = (pSem && pSem.ataquesProm) || 0;
+    var barcosProm = (pSem && pSem.barcosProm) || 0;
     // PF640 (3-dic-2026, pedido de la usuaria): en una semana donde el clan cruzó la meta antes del domingo se exige el 75 % de Min_S; solo esa semana, no las demás evaluadas (ver _factorMedallasPorExentos_(), 28_Torneos_Docs.gs). [→ Contexto_Base_Web.md §PF640]
-    var minSExigido = _medallasExigidas_(req.minT.qty, _factorMedallasPorExentos_(semanalPorTag[tag]));
+    var minSExigido = _medallasExigidas_(req.minT.qty, _factorMedallasPorExentos_(pSem));
     // PF641: el promedio que se compara no cuenta las medallas del domingo opcional (la exoneración es solo de ese domingo); los tickets siguen usando el promedio real.
-    var trofeosContablesSorteo = (semanalPorTag[tag] && semanalPorTag[tag].trofeosPromContables !== undefined) ? semanalPorTag[tag].trofeosPromContables : trofeos;
+    var trofeosContablesSorteo = (pSem && pSem.trofeosPromContables !== undefined) ? pSem.trofeosPromContables : trofeos;
     if (req.minT.activo && trofeosContablesSorteo < minSExigido) continue;
     // 19-sep-2026: SUMATORIA (no promedio) sobre las semanas evaluadas, con los domingos opcionales exonerados -- ver _ataquesCumplenRequisito(), 28_Torneos_Docs.gs. [→ Contexto_Base_Web.md §37B319]
-    if (req.ataques.activo && !_ataquesCumplenRequisito(semanalPorTag[tag], req.ataques.qty)) continue;
+    if (req.ataques.activo && !_ataquesCumplenRequisito(pSem, req.ataques.qty)) continue;
     if (req.torneos.activo && (torneosPorTag[tag] || 0) < req.torneos.qty) continue;
     // FIX (12-sep-2026, pedido del usuario -- requisito "Barcos", tope MÁXIMO, no un mínimo como los de arriba): se descalifica a quien SUPERE el tope configurado (req.barcos.qty) -- un promedio IGUAL al tope no descalifica (ej. tope=0… [→ Contexto_Base_Web.md §37B320]
     if (req.barcos.activo && barcosProm > req.barcos.qty) continue;

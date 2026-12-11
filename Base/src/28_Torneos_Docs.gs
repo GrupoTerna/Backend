@@ -824,6 +824,7 @@ function _cumpleAtaquesTorneoClan(info, ataquesMinPorTag, clanTag) {
 function _getTrofeosYAtaquesSemanalesPorTag(semanas, ctxReal, denominadorFijo, incluirSemanasCompletas) {
   var acumTrofeos = {}, acumAtaques = {}, acumBarcos = {}, acumExentos = {}, cachePorTemporada = {};
   var acumAtqOpc = {}, acumFameOpc = {}; // PF641: ataques y medallas hechos en los días opcionales (no cubren a los demás días)
+  var clavesConDatos = {}; // §PF736: tag -> ['T39_S1', ...] semanas en que la cuenta tuvo datos
   var semanasCompletasPorTag = {}; // solo si incluirSemanasCompletas (Cambio de Rango, Descenso)
 
   semanas.forEach(function (s) {
@@ -863,6 +864,7 @@ function _getTrofeosYAtaquesSemanalesPorTag(semanas, ctxReal, denominadorFijo, i
       (acumExentos[tag] = acumExentos[tag] || []).push(totalExentos);
       (acumAtqOpc[tag]  = acumAtqOpc[tag]  || []).push(totalAtqOpc);
       (acumFameOpc[tag] = acumFameOpc[tag] || []).push(totalFameOpc);
+      (clavesConDatos[tag] = clavesConDatos[tag] || []).push('T' + s.temporada + '_S' + s.semana); // §PF736: qué semanas tuvo datos la cuenta (para el ingreso tardío del sorteo)
 
       // NUEVO (28-sep-2026, decision del usuario -- Cambio de Rango, Descenso): [→ Contexto_Base_Web.md §28B083]
       if (incluirSemanasCompletas && semData.dia_0 && !semData.dia_0.sinFila) { // PF700: un jueves sin fila, aunque esté justificado, no completa la semana
@@ -908,7 +910,8 @@ function _getTrofeosYAtaquesSemanalesPorTag(semanas, ctxReal, denominadorFijo, i
       ataquesEnOpcionales: sumaAO,
       fameEnOpcionales:    sumaFO,
       trofeosPromContables: arrT.length ? (Math.max(0, sumaT - sumaFO) / (denom || arrT.length)) : 0,
-      semanasEval:    denom || arrA.length
+      semanasEval:    denom || arrA.length,
+      semanasConDatosClaves: clavesConDatos[tag] || [] // §PF736
     };
     // Solo con incluirSemanasCompletas: detalle semanal de las semanas donde el [→ Contexto_Base_Web.md §28B085]
     if (incluirSemanasCompletas && semanasCompletasPorTag[tag]) {
@@ -1102,6 +1105,36 @@ function _factorMedallasPorExentos_(p) {
   var ex = Number(p && p.ataquesExentos) || 0;
   if (!(n > 0) || !(ex > 0)) return 1;
   return Math.max(0, (n - ex / 16) / n);
+}
+
+/**
+ * _ajusteIngresoTardioSorteo_(p, semanas, clanTag, ctxReal) -- §PF736 (11-dic-2026, pedido de la usuaria: «aplica las rebajas»).
+ * Igual que Cambio de rango (§PF732): en el sorteo se exige la suma de TODAS las semanas configuradas. Si la cuenta no tuvo datos en una semana (ingresó tarde o no estuvo) y su clan actual
+ * (`clanTag`) ya había cruzado la meta antes del domingo de esa semana, esa semana pide 12 ataques y no 16, como a quien sí estuvo: se suman 4 a `ataquesExentos` por cada una. Como el factor de
+ * medallas sale de `ataquesExentos` (_factorMedallasPorExentos_()), las medallas de esa semana pasan también al 75 %. Sin esto, a quien entró tarde se le pedía más que a los demás.
+ * `p` es lo que devuelve _getTrofeosYAtaquesSemanalesPorTag() para la cuenta. Devuelve una copia; sin `p`, sin semanas o sin Tag del clan devuelve `p` tal cual. Nunca lanza error.
+ */
+function _ajusteIngresoTardioSorteo_(p, semanas, clanTag, ctxReal) {
+  if (!p || !semanas || !semanas.length || !clanTag) return p;
+  try {
+    var conDatos = {};
+    (p.semanasConDatosClaves || []).forEach(function (k) { conDatos[k] = true; });
+    var extra = 0;
+    semanas.forEach(function (s) {
+      if (conDatos['T' + s.temporada + '_S' + s.semana]) return;
+      var esVigente = !!ctxReal && String(s.temporada) === String(ctxReal.temporada);
+      if (_clanYaCruzoMetaEnPeriodo(clanTag, (Number(s.semana) - 1) * 7 + 6, s.temporada, esVigente)) extra += 4;
+    });
+    if (!extra) return p;
+    var q = {};
+    for (var k in p) q[k] = p[k];
+    q.ataquesExentos = (Number(p.ataquesExentos) || 0) + extra;
+    q.exentosPorIngresoTardio = extra;
+    return q;
+  } catch (e) {
+    Logger.log('[Sorteo] No se pudo aplicar la rebaja por ingreso tardío: ' + e.message);
+    return p;
+  }
 }
 
 /**

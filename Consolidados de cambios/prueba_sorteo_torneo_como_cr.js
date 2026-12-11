@@ -38,11 +38,13 @@ const sandbox = {
   _yaNoEstaEnTerna_: (r, t) => r.completo && !r.porTag[String(t).replace('#', '')],
   _getClanTagByName: (n) => ({ 'Clan Dos': '#BBB' })[n] || '',
   _medallasExigidas_: (m) => m, _factorMedallasPorExentos_: () => 1, _ataquesCumplenRequisito: () => true,
-  _medidorEmpieza_: () => 0, _medidorTermina_: () => {}, _ncFmtNum: (n) => String(n)
+  _medidorEmpieza_: () => 0, _medidorTermina_: () => {}, _ncFmtNum: (n) => String(n),
+  _clanYaCruzoMetaEnPeriodo: () => false // §PF736: sin cruce de meta en esta prueba (la rebaja por ingreso tardío tiene la suya)
 };
 vm.createContext(sandbox);
 const s27 = leer('27_Torneos_Sorteos_Requisitos.gs');
 ['_clanTagNorm_', '_clanTagDeFilaORespaldo_'].forEach((f) => vm.runInContext(extraer(s27, f), sandbox));
+vm.runInContext(extraer(leer('28_Torneos_Docs.gs'), '_ajusteIngresoTardioSorteo_'), sandbox); // §PF736
 vm.runInContext(extraer(leer('37_Web_API.gs'), '_webSorteoCalificados'), sandbox);
 vm.runInContext(extraer(leer('29_Docs_NoCalificados.gs'), '_evaluarCalificacionSorteo_'), sandbox);
 const igual = (a, b, msg) => assert.strictEqual(JSON.stringify(a), JSON.stringify(b), msg);

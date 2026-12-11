@@ -319,6 +319,7 @@ function _evaluarCalificacionSorteo_(ctxParam) {
     requisitos.push(c + ' — ' + partes.join('; ') + '.');
   });
   requisitos.push('Medallas de guerra: en cada semana donde el clan ya cruzó la meta (domingo opcional) se exige el 75 % del mínimo; las demás semanas, el 100 %.'); // PF640
+  requisitos.push('Quien no estuvo en alguna de esas semanas (ingresó después) y su clan ya había cruzado la meta antes del domingo recibe la misma rebaja en esa semana: 12 ataques en vez de 16 y el 75 % de las medallas.'); // §PF736
   if (semanas.length) {
     requisitos.push('Semanas evaluadas: ' + semanas.map(function (s) {
       return 'T' + s.temporada + '_S' + s.semana;
@@ -342,24 +343,25 @@ function _evaluarCalificacionSorteo_(ctxParam) {
     var clan = req.clan; // nombre del bloque: es la clave con que los documentos agrupan (ordenClanes)
 
     var tag = String(fila[DC.TAG - 1] || '').trim();
-    var trofeos = (semanalPorTag[tag] && semanalPorTag[tag].trofeosProm) || 0;
-    var ataques = (semanalPorTag[tag] && semanalPorTag[tag].ataquesProm) || 0;
-    var barcosProm = (semanalPorTag[tag] && semanalPorTag[tag].barcosProm) || 0;
+    var pSem = _ajusteIngresoTardioSorteo_(semanalPorTag[tag], semanas, req.clanTag, ctxReal); // §PF736: la semana en que no estuvo y su clan ya cruzó la meta pide lo mismo que a quien sí estuvo
+    var trofeos = (pSem && pSem.trofeosProm) || 0;
+    var ataques = (pSem && pSem.ataquesProm) || 0;
+    var barcosProm = (pSem && pSem.barcosProm) || 0;
     var torneos = torneosPorTag[tag] || 0;
 
     var motivos = [];
-    var factorMedallasSorteo = _factorMedallasPorExentos_(semanalPorTag[tag]); // PF640
+    var factorMedallasSorteo = _factorMedallasPorExentos_(pSem); // PF640
     // PF641: el promedio que se compara no cuenta las medallas del domingo opcional (la exoneración es solo de ese domingo).
-    var trofeosContablesSorteo = (semanalPorTag[tag] && semanalPorTag[tag].trofeosPromContables !== undefined) ? semanalPorTag[tag].trofeosPromContables : trofeos;
+    var trofeosContablesSorteo = (pSem && pSem.trofeosPromContables !== undefined) ? pSem.trofeosPromContables : trofeos;
     if (req.minT.activo && trofeosContablesSorteo < _medallasExigidas_(req.minT.qty, factorMedallasSorteo)) {
       motivos.push('Medallas de guerra: ' + _ncFmtNum(trofeosContablesSorteo) + ' de promedio (se piden ' + _medallasExigidas_(req.minT.qty, factorMedallasSorteo) +
         (factorMedallasSorteo < 1 ? ', rebajado de ' + req.minT.qty + ' por día opcional' : '') + ').');
     }
     // 19-sep-2026: SUMATORIA (no promedio), igual que _webSorteoCalificados() (37_Web_API.gs).
-    if (req.ataques.activo && !_ataquesCumplenRequisito(semanalPorTag[tag], req.ataques.qty)) {
+    if (req.ataques.activo && !_ataquesCumplenRequisito(pSem, req.ataques.qty)) {
       // 19-sep-2026: aviso de exoneración por domingo opcional (mismo texto que [→ Contexto_Base_Web.md §29B008]
-      var exentosTxt = (semanalPorTag[tag] && Number(semanalPorTag[tag].ataquesExentos) > 0)
-        ? ', ' + semanalPorTag[tag].ataquesExentos + ' exonerados por día opcional'
+      var exentosTxt = (pSem && Number(pSem.ataquesExentos) > 0)
+        ? ', ' + pSem.ataquesExentos + ' exonerados por día opcional'
         : '';
       motivos.push('Ataques: ' + _ncFmtNum(ataques) + ' de promedio (se piden ' + req.ataques.qty + exentosTxt + ').');
     }
