@@ -36,7 +36,7 @@ AVISO PARA CUALQUIER IA O PERSONA QUE EDITE ESTE PROYECTO:
    y es más difícil de manejar en archivos largos.
 */
 
-/* CÓDIGO CONSOLIDADO GENERADO EL 11/12/2026 00:12:01 */
+/* CÓDIGO CONSOLIDADO GENERADO EL 11/12/2026 13:19:43 */
 
 
 
@@ -59194,6 +59194,11 @@ function actualizarDocGanadoresTorneo(ctxParam) {
 
   // 3) De esos 3, solo quienes cumplen también los requisitos de [→ Contexto_Base_Web.md §28B024]
   var ctxReal = ctxParam || _getCtx();
+  // §PF734: como el documento de calificados (y Cambio de rango, §PF731): con la lectura de la API adelantada, sectionIndex no es confiable y los ataques de «la semana actual» saldrían de otra semana; se conserva el documento anterior.
+  if (ctxReal.periodIndexSospechoso) {
+    Logger.log('[GanadoresTorneo] ABORT: periodIndex sospechoso, no se reescribe el documento en esta corrida.');
+    return;
+  }
   var temporadaMostrar = _getTemporadaMostrarExtra(ss, ctxReal);
   var ctx = _clonarCtxParaTemporada(ctxReal, temporadaMostrar);
   // 17-oct-2026 (PF091): los datos de Guerra se leen UNA vez y se pasan a los dos helpers (antes cada uno los leía por su cuenta, ~20 s c/u); [→ Contexto_Base_Web.md §PF091]
@@ -59708,6 +59713,7 @@ function _cumpleAtaquesTorneoClan(info, ataquesMinPorTag, clanTag) {
 function _getTrofeosYAtaquesSemanalesPorTag(semanas, ctxReal, denominadorFijo, incluirSemanasCompletas) {
   var acumTrofeos = {}, acumAtaques = {}, acumBarcos = {}, acumExentos = {}, cachePorTemporada = {};
   var acumAtqOpc = {}, acumFameOpc = {}; // PF641: ataques y medallas hechos en los días opcionales (no cubren a los demás días)
+  var clavesConDatos = {}; // §PF736: tag -> ['T39_S1', ...] semanas en que la cuenta tuvo datos
   var semanasCompletasPorTag = {}; // solo si incluirSemanasCompletas (Cambio de Rango, Descenso)
 
   semanas.forEach(function (s) {
@@ -59747,6 +59753,7 @@ function _getTrofeosYAtaquesSemanalesPorTag(semanas, ctxReal, denominadorFijo, i
       (acumExentos[tag] = acumExentos[tag] || []).push(totalExentos);
       (acumAtqOpc[tag]  = acumAtqOpc[tag]  || []).push(totalAtqOpc);
       (acumFameOpc[tag] = acumFameOpc[tag] || []).push(totalFameOpc);
+      (clavesConDatos[tag] = clavesConDatos[tag] || []).push('T' + s.temporada + '_S' + s.semana); // §PF736: qué semanas tuvo datos la cuenta (para el ingreso tardío del sorteo)
 
       // NUEVO (28-sep-2026, decision del usuario -- Cambio de Rango, Descenso): [→ Contexto_Base_Web.md §28B083]
       if (incluirSemanasCompletas && semData.dia_0 && !semData.dia_0.sinFila) { // PF700: un jueves sin fila, aunque esté justificado, no completa la semana
@@ -59792,7 +59799,8 @@ function _getTrofeosYAtaquesSemanalesPorTag(semanas, ctxReal, denominadorFijo, i
       ataquesEnOpcionales: sumaAO,
       fameEnOpcionales:    sumaFO,
       trofeosPromContables: arrT.length ? (Math.max(0, sumaT - sumaFO) / (denom || arrT.length)) : 0,
-      semanasEval:    denom || arrA.length
+      semanasEval:    denom || arrA.length,
+      semanasConDatosClaves: clavesConDatos[tag] || [] // §PF736
     };
     // Solo con incluirSemanasCompletas: detalle semanal de las semanas donde el [→ Contexto_Base_Web.md §28B085]
     if (incluirSemanasCompletas && semanasCompletasPorTag[tag]) {
@@ -59986,6 +59994,57 @@ function _factorMedallasPorExentos_(p) {
   var ex = Number(p && p.ataquesExentos) || 0;
   if (!(n > 0) || !(ex > 0)) return 1;
   return Math.max(0, (n - ex / 16) / n);
+}
+
+/**
+ * _ajusteIngresoTardioSorteo_(p, semanas, clanTag, ctxReal) -- §PF736 (11-dic-2026, pedido de la usuaria: «aplica las rebajas»).
+ * Igual que Cambio de rango (§PF732): en el sorteo se exige la suma de TODAS las semanas configuradas. Si la cuenta no tuvo datos en una semana (ingresó tarde o no estuvo) y su clan actual
+ * (`clanTag`) ya había cruzado la meta antes del domingo de esa semana, esa semana pide 12 ataques y no 16, como a quien sí estuvo: se suman 4 a `ataquesExentos` por cada una. Como el factor de
+ * medallas sale de `ataquesExentos` (_factorMedallasPorExentos_()), las medallas de esa semana pasan también al 75 %. Sin esto, a quien entró tarde se le pedía más que a los demás.
+ * `p` es lo que devuelve _getTrofeosYAtaquesSemanalesPorTag() para la cuenta. Devuelve una copia; sin `p`, sin semanas o sin Tag del clan devuelve `p` tal cual. Nunca lanza error.
+ */
+function _ajusteIngresoTardioSorteo_(p, semanas, clanTag, ctxReal) {
+  if (!p || !semanas || !semanas.length || !clanTag) return p;
+  try {
+    var conDatos = {};
+    (p.semanasConDatosClaves || []).forEach(function (k) { conDatos[k] = true; });
+    var extra = 0;
+    semanas.forEach(function (s) {
+      if (conDatos['T' + s.temporada + '_S' + s.semana]) return;
+      var esVigente = !!ctxReal && String(s.temporada) === String(ctxReal.temporada);
+      if (_clanYaCruzoMetaEnPeriodo(clanTag, (Number(s.semana) - 1) * 7 + 6, s.temporada, esVigente)) extra += 4;
+    });
+    if (!extra) return p;
+    var q = {};
+    for (var k in p) q[k] = p[k];
+    q.ataquesExentos = (Number(p.ataquesExentos) || 0) + extra;
+    q.exentosPorIngresoTardio = extra;
+    return q;
+  } catch (e) {
+    Logger.log('[Sorteo] No se pudo aplicar la rebaja por ingreso tardío: ' + e.message);
+    return p;
+  }
+}
+
+/**
+ * _motivoSemanasPendientesSorteo_(semanas, ctxReal) -- §PF736 (11-dic-2026, pedido de la usuaria: «sí», que el sorteo espere a que terminen sus semanas).
+ * El sorteo divide por TODAS las semanas configuradas: evaluarlo mientras alguna sigue en curso da promedios bajos y deja fuera a quien sí va a cumplir. Igual que Cambio de rango
+ * (_semanasPendientesCR()), no se evalúa hasta que todas hayan terminado. Devuelve '' si ya terminaron todas (o no hay semanas que mirar); si no, el texto del motivo, con la fecha en que
+ * termina cada una. Con el período de la API sospechoso (§PF731, ver _getCtx()) no se sabe qué semanas terminaron y se trata como pendiente. Nunca lanza error: ante una falla devuelve ''.
+ */
+function _motivoSemanasPendientesSorteo_(semanas, ctxReal) {
+  try {
+    if (!semanas || !semanas.length || !ctxReal) return '';
+    var pendientes = _semanasPendientesCR(semanas, ctxReal);
+    if (!pendientes.length) return '';
+    if (ctxReal.periodIndexSospechoso) {
+      return 'No se puede confirmar en qué semana de guerra estamos (la lectura de la API parece adelantada), así que no se sabe si ya terminaron las semanas del sorteo. Inténtalo de nuevo en unos minutos.';
+    }
+    return 'El sorteo evalúa semanas que todavía no terminan (' + _textoSemanasPendientesCR(pendientes) + '). Con la semana en curso los promedios salen bajos y quedaría fuera quien sí va a cumplir: se podrá evaluar cuando terminen.';
+  } catch (e) {
+    Logger.log('[Sorteo] No se pudo comprobar si las semanas ya terminaron: ' + e.message);
+    return '';
+  }
 }
 
 /**
@@ -61437,6 +61496,13 @@ function _evaluarCalificacionSorteo_(ctxParam) {
     return null;
   }
 
+  // §PF736: como Cambio de rango, no se evalúa mientras alguna de las semanas del sorteo siga en curso (los promedios saldrían bajos). El documento queda como estaba.
+  var motivoPend_ = necesitaSemanas ? _motivoSemanasPendientesSorteo_(semanas, ctxReal) : '';
+  if (motivoPend_) {
+    Logger.log('[CalificacionSorteo] ABORT: ' + motivoPend_);
+    return null;
+  }
+
   var tMedS_ = _medidorEmpieza_('Calificación del sorteo: medallas, ataques y barcos de las semanas evaluadas'); // §PF630
   var semanalPorTag = (necesitaTrofeos || necesitaAtaques || necesitaBarcos)
     ? _getTrofeosYAtaquesSemanalesPorTag(semanas, ctxReal)
@@ -61447,9 +61513,11 @@ function _evaluarCalificacionSorteo_(ctxParam) {
   if (necesitaTorneos) _medidorTermina_('Calificación del sorteo: contar los torneos', tMedS_);
 
   var reqPorClan = {};
+  var reqPorTag = {}; // §PF734: la fila del Directorio se ubica por el Tag de su clan, no por el nombre (como el Torneo desde PF409 y Cambio de rango desde PF731)
   var ordenClanes = [];
   bloque.forEach(function (b) {
     reqPorClan[b.clan] = b;
+    if (b.clanTag) reqPorTag[_clanTagNorm_(b.clanTag)] = b;
     ordenClanes.push(b.clan);
   });
 
@@ -61466,6 +61534,7 @@ function _evaluarCalificacionSorteo_(ctxParam) {
     requisitos.push(c + ' — ' + partes.join('; ') + '.');
   });
   requisitos.push('Medallas de guerra: en cada semana donde el clan ya cruzó la meta (domingo opcional) se exige el 75 % del mínimo; las demás semanas, el 100 %.'); // PF640
+  requisitos.push('Quien no estuvo en alguna de esas semanas (ingresó después) y su clan ya había cruzado la meta antes del domingo recibe la misma rebaja en esa semana: 12 ataques en vez de 16 y el 75 % de las medallas.'); // §PF736
   if (semanas.length) {
     requisitos.push('Semanas evaluadas: ' + semanas.map(function (s) {
       return 'T' + s.temporada + '_S' + s.semana;
@@ -61483,29 +61552,31 @@ function _evaluarCalificacionSorteo_(ctxParam) {
     if (String(fila[DC.ESTADO - 1] || '').trim() !== 'Activo') continue;
     if (_yaNoEstaEnTerna_(rosterVig, fila[DC.TAG - 1])) continue;
 
-    var clan = String(fila[DC.CLAN - 1] || '').trim();
-    var req = reqPorClan[clan];
+    // §PF734: antes se buscaba por el nombre del Directorio contra el de la API (_getNombreClanDump()); si no coincidían (乂, ™, nombre cambiado o la API caída, que deja el Tag como nombre), el clan entero quedaba fuera sin aviso.
+    var req = reqPorTag[_clanTagDeFilaORespaldo_(fila[DC.CLAN_TAG - 1], fila[DC.CLAN - 1])];
     if (!req) continue; // clan sin fila de requisitos: no participa, igual que en _webSorteoCalificados()
+    var clan = req.clan; // nombre del bloque: es la clave con que los documentos agrupan (ordenClanes)
 
     var tag = String(fila[DC.TAG - 1] || '').trim();
-    var trofeos = (semanalPorTag[tag] && semanalPorTag[tag].trofeosProm) || 0;
-    var ataques = (semanalPorTag[tag] && semanalPorTag[tag].ataquesProm) || 0;
-    var barcosProm = (semanalPorTag[tag] && semanalPorTag[tag].barcosProm) || 0;
+    var pSem = _ajusteIngresoTardioSorteo_(semanalPorTag[tag], semanas, req.clanTag, ctxReal); // §PF736: la semana en que no estuvo y su clan ya cruzó la meta pide lo mismo que a quien sí estuvo
+    var trofeos = (pSem && pSem.trofeosProm) || 0;
+    var ataques = (pSem && pSem.ataquesProm) || 0;
+    var barcosProm = (pSem && pSem.barcosProm) || 0;
     var torneos = torneosPorTag[tag] || 0;
 
     var motivos = [];
-    var factorMedallasSorteo = _factorMedallasPorExentos_(semanalPorTag[tag]); // PF640
+    var factorMedallasSorteo = _factorMedallasPorExentos_(pSem); // PF640
     // PF641: el promedio que se compara no cuenta las medallas del domingo opcional (la exoneración es solo de ese domingo).
-    var trofeosContablesSorteo = (semanalPorTag[tag] && semanalPorTag[tag].trofeosPromContables !== undefined) ? semanalPorTag[tag].trofeosPromContables : trofeos;
+    var trofeosContablesSorteo = (pSem && pSem.trofeosPromContables !== undefined) ? pSem.trofeosPromContables : trofeos;
     if (req.minT.activo && trofeosContablesSorteo < _medallasExigidas_(req.minT.qty, factorMedallasSorteo)) {
       motivos.push('Medallas de guerra: ' + _ncFmtNum(trofeosContablesSorteo) + ' de promedio (se piden ' + _medallasExigidas_(req.minT.qty, factorMedallasSorteo) +
         (factorMedallasSorteo < 1 ? ', rebajado de ' + req.minT.qty + ' por día opcional' : '') + ').');
     }
     // 19-sep-2026: SUMATORIA (no promedio), igual que _webSorteoCalificados() (37_Web_API.gs).
-    if (req.ataques.activo && !_ataquesCumplenRequisito(semanalPorTag[tag], req.ataques.qty)) {
+    if (req.ataques.activo && !_ataquesCumplenRequisito(pSem, req.ataques.qty)) {
       // 19-sep-2026: aviso de exoneración por domingo opcional (mismo texto que [→ Contexto_Base_Web.md §29B008]
-      var exentosTxt = (semanalPorTag[tag] && Number(semanalPorTag[tag].ataquesExentos) > 0)
-        ? ', ' + semanalPorTag[tag].ataquesExentos + ' exonerados por día opcional'
+      var exentosTxt = (pSem && Number(pSem.ataquesExentos) > 0)
+        ? ', ' + pSem.ataquesExentos + ' exonerados por día opcional'
         : '';
       motivos.push('Ataques: ' + _ncFmtNum(ataques) + ' de promedio (se piden ' + req.ataques.qty + exentosTxt + ').');
     }
@@ -63137,6 +63208,7 @@ function _obtenerDatosSinEtiqueta(ss) {
  */
 function _rosterTernaVigente_() {
   var datos = CACHE_CLAN_DATA;
+  var viejos = datos ? _tagsRosterViejos_(CFG.TERNA_TAGS, CLANES_INFO_RESPALDO, CLANES_INFO_RESPALDO_TS, _clanesBasicoDesdeApiEnEstaEjecucion, CLANES_SIN_API_TS_CARGADO, CLANES_SIN_API_MAX_EDAD_MS, Date.now()) : []; // §PF736
   if (!datos) {
     var cp = _leerProgresoClanesConEdad_();
     datos = (cp && cp.edadMs <= CLANES_SIN_API_MAX_EDAD_MS) ? cp.clanes : {};
@@ -63146,12 +63218,30 @@ function _rosterTernaVigente_() {
   for (var i = 0; i < CFG.TERNA_TAGS.length; i++) {
     var cd = datos[CFG.TERNA_TAGS[i]];
     var miembros = (cd && cd.members) || [];
-    if (!miembros.length) { completo = false; continue; }
+    if (!miembros.length || viejos.indexOf(CFG.TERNA_TAGS[i]) >= 0) { completo = false; continue; } // §PF736: un roster de respaldo viejo se trata como faltante: no se descarta a nadie
     for (var m = 0; m < miembros.length; m++) {
       porTag[cleanTag(miembros[m].tag)] = { clanTag: CFG.TERNA_TAGS[i], clan: (cd.info && cd.info.name) || '' };
     }
   }
   return { completo: completo, porTag: porTag };
+}
+
+/**
+ * _tagsRosterViejos_(tags, respaldo, tsRespaldo, desdeApiEstaEjecucion, tsSinApi, maxEdadMs, ahora) -- §PF736 (11-dic-2026, pedido de la usuaria: «sí», revisar la edad del roster). Función pura.
+ * Tags de clanes cuyo roster ya cargado en CACHE_CLAN_DATA es de respaldo y tiene más de `maxEdadMs` (o sin hora conocida): el de CLANES_INFO_RESPALDO (con su hora `tsRespaldo`) o, si todo el cache salió de una
+ * lectura sin API (`desdeApiEstaEjecucion` false y `tsSinApi` > 0), el de esa lectura. Con un roster viejo, quien entró después saldría «ya no está» y quedaría fuera de torneos y sorteos; por eso
+ * _rosterTernaVigente_() lo trata como faltante. Mismo criterio que _rosterFamiliaNoConfiableCR_() (26_Torneos_Core.gs), pero sin pedir la captura de clanes.
+ */
+function _tagsRosterViejos_(tags, respaldo, tsRespaldo, desdeApiEstaEjecucion, tsSinApi, maxEdadMs, ahora) {
+  var viejos = [];
+  (tags || []).forEach(function (tag) {
+    var ts;
+    if ((respaldo || []).indexOf(tag) >= 0) ts = Number(tsRespaldo) || 0;
+    else if (!desdeApiEstaEjecucion && Number(tsSinApi) > 0) ts = Number(tsSinApi);
+    else return; // roster de esta captura (o de un checkpoint reciente)
+    if (!(ts > 0) || (ahora - ts) > maxEdadMs) viejos.push(tag);
+  });
+  return viejos;
 }
 
 // _yaNoEstaEnTerna_(roster, tag): true solo si se conocen los miembros de todos los clanes Terna y el tag no está en ninguno (las cuentas ocultas a mano no vienen en memberList y no cuentan como salidas). [→ Contexto_Base_Web.md §PF632]
@@ -71789,7 +71879,31 @@ function _webGanadoresTorneoMasReciente(ss, opciones) {
   _medMarca('participantes');
   var top3 = _topNTrasResoluciones(participantesGrupo, 3);
 
+  // FIX 02-sep-2026 (PDF de torneos: "mostrar los resultados de T_Control" y de todos los participantes con más de cero victorias, para incentivar la participación): además del top3 calificado (el que decide premio) se expone la lista COMPLETA de participantes de este torneo con Victorias > 0 (el dato que pinta T_Control, sin quienes no ganaron ninguna partida); Puesto ya viene recalculado por _getParticipantesFusionadosPorTorneo() (empates comparten puesto); CAMBIO 28-sep-2026 (Fase 5b tanda D): el Tag deja de excluirse sin condición y sale condicional, igual que en top3Filtrado. [→ Contexto_Base_Web.md §37B159]
+  // §PF736 (11-dic-2026, decisión de la usuaria: «decide tú»): lista completa de participantes (Victorias > 0), que no depende de la semana de guerra; se arma antes de la guarda del período.
+  var participantes = participantesGrupo
+    .filter(function (p) { return p.victorias > 0; })
+    .map(function (p) {
+      return {
+        puesto:          p.puesto,
+        nombre:          p.nombre,
+        clan:            p.clan,
+        clanTag:         p.clanTag || '', // PF406: aditivo, junto a clan
+        victorias:       p.victorias,
+        descalificado:   !!p.descalificado,
+        premioRepartido: !!p.premioRepartido,
+        tag:             _webCuentaOcultaParaVisitante(p.tag, opciones) ? null : p.tag
+      };
+    });
+
   var ctxReal = _getCtx();
+  // §PF736: con el período de la API sospechoso (lectura adelantada, ver _getCtx(), §PF731) los ataques de «la semana actual» saldrían de otra semana y el top 3 calificado quedaría mal o vacío. Misma guarda que
+  // actualizarDocGanadoresTorneo() (§PF734 punto 4), pero sin devolver un error: un error haría que torneos.json (53_Publicar_Torneos.gs) se publique SIN la sección «torneos» entera. Se devuelve el torneo y la lista
+  // completa con `top3Pendiente: true` y el top 3 vacío; _publicarTorneosEstatico_() conserva entonces el top 3 ya publicado si es del mismo torneo (_conservarGanadoresPublicados_()).
+  if (ctxReal && ctxReal.periodIndexSospechoso) {
+    Logger.log('[TorneosMed] _webGanadoresTorneoMasReciente: período de la API sospechoso; el top 3 calificado queda pendiente (se conserva el ya publicado).');
+    return { idTorneo: idMasReciente, fecha: fechaMasReciente.toISOString(), top3: [], top3Pendiente: true, participantes: participantes };
+  }
   var temporadaMostrar = _getTemporadaMostrarExtra(ss, ctxReal);
   var ctx = _clonarCtxParaTemporada(ctxReal, temporadaMostrar);
   _medMarca('ctx');
@@ -71826,21 +71940,6 @@ function _webGanadoresTorneoMasReciente(ss, opciones) {
     };
   });
 
-  // FIX 02-sep-2026 (PDF de torneos: "mostrar los resultados de T_Control" y de todos los participantes con más de cero victorias, para incentivar la participación): además del top3 calificado (el que decide premio) se expone la lista COMPLETA de participantes de este torneo con Victorias > 0 (el dato que pinta T_Control, sin quienes no ganaron ninguna partida); Puesto ya viene recalculado por _getParticipantesFusionadosPorTorneo() (empates comparten puesto); CAMBIO 28-sep-2026 (Fase 5b tanda D): el Tag deja de excluirse sin condición y sale condicional, igual que en top3Filtrado. [→ Contexto_Base_Web.md §37B159]
-  var participantes = participantesGrupo
-    .filter(function (p) { return p.victorias > 0; })
-    .map(function (p) {
-      return {
-        puesto:          p.puesto,
-        nombre:          p.nombre,
-        clan:            p.clan,
-        clanTag:         p.clanTag || '', // PF406: aditivo, junto a clan
-        victorias:       p.victorias,
-        descalificado:   !!p.descalificado,
-        premioRepartido: !!p.premioRepartido,
-        tag:             _webCuentaOcultaParaVisitante(p.tag, opciones) ? null : p.tag
-      };
-    });
 
   _medMarca('top3yLista');
   Logger.log('[TorneosMed] _webGanadoresTorneoMasReciente total=' + (Date.now() - _medT0) + 'ms; ' + _med.join(', '));
@@ -73240,6 +73339,10 @@ function _webSorteoCalificados(token, idSorteoElegido, soloInfo) {
     return { ok: false, error: 'Falta configurar "Semanas" para este sorteo en la lista de sorteos (formato "T{temporada}_S{semana}", separadas por coma).' };
   }
 
+  // §PF736: el sorteo espera a que terminen sus semanas (como Cambio de rango); con alguna en curso los promedios saldrían bajos y quedaría fuera quien sí va a cumplir.
+  var motivoPend_ = necesitaSemanas ? _motivoSemanasPendientesSorteo_(semanas, ctxReal) : '';
+  if (motivoPend_) return { ok: false, error: motivoPend_ };
+
   // Trofeos/Ataques/Barcos: PROMEDIO entre las semanas puntuales configuradas (ver _getTrofeosYAtaquesSemanalesPorTag(), 28_Torneos_Docs.gs). Ya NO se usa el acumulado de toda la temporada… [→ Contexto_Base_Web.md §37B315]
   var semanalPorTag = (necesitaTrofeos || necesitaAtaques || necesitaBarcos)
     ? _getTrofeosYAtaquesSemanalesPorTag(semanas, ctxReal)
@@ -73248,9 +73351,12 @@ function _webSorteoCalificados(token, idSorteoElegido, soloInfo) {
   var torneosPorTag = necesitaTorneos ? _contarTorneosPorTagEnSemanas(ss, semanas) : {};
 
   var reqPorClan = {};
+  var reqPorTag = {}; // §PF734: la fila del Directorio se ubica por el Tag de su clan, no por el nombre
+  var tagPorNombreBloque = {};
   var ordenClanes = [];
   bloque.forEach(function (b) {
     reqPorClan[b.clan] = b;
+    if (b.clanTag) { reqPorTag[_clanTagNorm_(b.clanTag)] = b; tagPorNombreBloque[b.clan] = _clanTagNorm_(b.clanTag); } // clan-por-nombre-ok: el nombre del bloque solo es la clave de porClan para mostrar; se resuelve a su Tag
     ordenClanes.push(b.clan);
   });
 
@@ -73259,26 +73365,30 @@ function _webSorteoCalificados(token, idSorteoElegido, soloInfo) {
   var porClan = {};
   ordenClanes.forEach(function (c) { porClan[c] = []; });
 
+  var rosterVig = _rosterTernaVigente_(); // §PF734: como el documento de calificados (§PF632), quien ya salió de los clanes Terna no entra al sorteo
   for (var i = 0; i < dataDir.length; i++) {
     var fila = dataDir[i];
     if (String(fila[DC.ESTADO - 1] || '').trim() !== 'Activo') continue;
+    if (_yaNoEstaEnTerna_(rosterVig, fila[DC.TAG - 1])) continue;
 
-    var clan = String(fila[DC.CLAN - 1] || '').trim();
-    var req = reqPorClan[clan];
+    // §PF734: por el Tag del clan; antes, por nombre, un clan cuyo nombre del Directorio no calzaba con el de la API quedaba fuera entero sin aviso.
+    var req = reqPorTag[_clanTagDeFilaORespaldo_(fila[DC.CLAN_TAG - 1], fila[DC.CLAN - 1])];
     if (!req) continue; // clan sin fila de requisitos en "Sorteo": no participa
+    var clan = req.clan; // clave de porClan y nombre que se muestra
 
     var tag = String(fila[DC.TAG - 1] || '').trim();
     // Trofeos/Ataques/Barcos (FIX 11-sep-2026 y 12-sep-2026): promedio entre las semanas puntuales configuradas en SL.SEMANAS -- ver `semanalPorTag` arriba. [→ Contexto_Base_Web.md §37B318]
-    var trofeos = (semanalPorTag[tag] && semanalPorTag[tag].trofeosProm) || 0;
-    var ataques = (semanalPorTag[tag] && semanalPorTag[tag].ataquesProm) || 0;
-    var barcosProm = (semanalPorTag[tag] && semanalPorTag[tag].barcosProm) || 0;
+    var pSem = _ajusteIngresoTardioSorteo_(semanalPorTag[tag], semanas, req.clanTag, ctxReal); // §PF736: ingreso tardío con la misma rebaja que en Cambio de rango (§PF732)
+    var trofeos = (pSem && pSem.trofeosProm) || 0;
+    var ataques = (pSem && pSem.ataquesProm) || 0;
+    var barcosProm = (pSem && pSem.barcosProm) || 0;
     // PF640 (3-dic-2026, pedido de la usuaria): en una semana donde el clan cruzó la meta antes del domingo se exige el 75 % de Min_S; solo esa semana, no las demás evaluadas (ver _factorMedallasPorExentos_(), 28_Torneos_Docs.gs). [→ Contexto_Base_Web.md §PF640]
-    var minSExigido = _medallasExigidas_(req.minT.qty, _factorMedallasPorExentos_(semanalPorTag[tag]));
+    var minSExigido = _medallasExigidas_(req.minT.qty, _factorMedallasPorExentos_(pSem));
     // PF641: el promedio que se compara no cuenta las medallas del domingo opcional (la exoneración es solo de ese domingo); los tickets siguen usando el promedio real.
-    var trofeosContablesSorteo = (semanalPorTag[tag] && semanalPorTag[tag].trofeosPromContables !== undefined) ? semanalPorTag[tag].trofeosPromContables : trofeos;
+    var trofeosContablesSorteo = (pSem && pSem.trofeosPromContables !== undefined) ? pSem.trofeosPromContables : trofeos;
     if (req.minT.activo && trofeosContablesSorteo < minSExigido) continue;
     // 19-sep-2026: SUMATORIA (no promedio) sobre las semanas evaluadas, con los domingos opcionales exonerados -- ver _ataquesCumplenRequisito(), 28_Torneos_Docs.gs. [→ Contexto_Base_Web.md §37B319]
-    if (req.ataques.activo && !_ataquesCumplenRequisito(semanalPorTag[tag], req.ataques.qty)) continue;
+    if (req.ataques.activo && !_ataquesCumplenRequisito(pSem, req.ataques.qty)) continue;
     if (req.torneos.activo && (torneosPorTag[tag] || 0) < req.torneos.qty) continue;
     // FIX (12-sep-2026, pedido del usuario -- requisito "Barcos", tope MÁXIMO, no un mínimo como los de arriba): se descalifica a quien SUPERE el tope configurado (req.barcos.qty) -- un promedio IGUAL al tope no descalifica (ej. tope=0… [→ Contexto_Base_Web.md §37B320]
     if (req.barcos.activo && barcosProm > req.barcos.qty) continue;
@@ -73305,7 +73415,7 @@ function _webSorteoCalificados(token, idSorteoElegido, soloInfo) {
 
   // Mismo orden de clanes que el resto del sitio (CFG.TERNA_TAGS), no el orden de filas de la hoja fuente (T_Lista/S_Lista). [→ Contexto_Base_Web.md §37B322]
   ordenClanes.sort(function (a, b) {
-    var tagA = _getClanTagByName(a), tagB = _getClanTagByName(b);
+    var tagA = tagPorNombreBloque[a] || _getClanTagByName(a), tagB = tagPorNombreBloque[b] || _getClanTagByName(b); // §PF734: el Tag del bloque; clan-por-nombre-ok: respaldo si el bloque no trae Tag
     var oA = CFG.TERNA_TAGS.indexOf(tagA), oB = CFG.TERNA_TAGS.indexOf(tagB);
     if (oA === -1) oA = 999;
     if (oB === -1) oB = 999;
@@ -73314,7 +73424,7 @@ function _webSorteoCalificados(token, idSorteoElegido, soloInfo) {
 
   var clanes = ordenClanes.map(function (c) {
     var lista = porClan[c].slice().sort(function (a, b) { return String(a.nombre).localeCompare(String(b.nombre)); });
-    return { nombre: c, clanTag: _getClanTagByName(c), calificados: lista }; // PF406: aditivo
+    return { nombre: c, clanTag: tagPorNombreBloque[c] || _getClanTagByName(c), calificados: lista }; // PF406: aditivo; §PF734: Tag del bloque; clan-por-nombre-ok: respaldo si el bloque no trae Tag
   });
 
   // idSorteo (FASE 10-sep-2026, consolidado sección 1, puntos 4 y 6): mismo valor para los 4 clanes de `bloque` (ver docblock de _getConfigMasRecienteCategoria(), 26_Torneos_Core.gs) -- se toma de cualquiera de sus elementos.… [→ Contexto_Base_Web.md §37B323]
@@ -87710,6 +87820,11 @@ function _publicarTorneosEstatico_(forzar, completo) {
         _diagGuerraVivo_('[TorneosEstatico] ' + par[0] + ' calculado en ' + (Date.now() - tSec) + 'ms');
       } catch (e) { fallas.push(par[0]); _diagGuerraVivo_('[TorneosEstatico] falló ' + par[0] + ' tras ' + (Date.now() - tSec) + 'ms: ' + e); }
     });
+    // §PF736: con el período de la API sospechoso, «ganadores» llega con el top 3 pendiente (top3Pendiente): se conserva el ya publicado si es del mismo torneo, en vez de publicar sin ganadores.
+    if (datos.torneos && datos.torneos.ganadores && datos.torneos.ganadores.top3Pendiente) {
+      var previosGan = _leerGanadoresTorneosPublicado_(token, repo, rama);
+      _diagGuerraVivo_('[TorneosEstatico] período de la API sospechoso: ' + _conservarGanadoresPublicados_(datos.torneos.ganadores, previosGan));
+    }
     // Sin enlaces de inscripción (con contraseña) en el archivo público: ver docblock.
     if (datos.torneos && Array.isArray(datos.torneos.torneos)) {
       datos.torneos.torneos = datos.torneos.torneos.map(function (t) {
@@ -87749,6 +87864,36 @@ function _publicarTorneosEstatico_(forzar, completo) {
     _diagGuerraVivo_('[TorneosEstatico] error al publicar (el bot sigue igual): ' + e);
     return false;
   }
+}
+
+/**
+ * _leerGanadoresTorneosPublicado_(token, repo, rama) (§PF736, 11-dic-2026)
+ * Lee `torneos.ganadores` del torneos.json ya publicado (API de contenidos de GitHub, con el mismo token; no depende de la caché del CDN). Devuelve el objeto o null si no se pudo leer. Nunca lanza error.
+ */
+function _leerGanadoresTorneosPublicado_(token, repo, rama) {
+  try {
+    var r = _ghFetch_(token, 'get', '/repos/' + repo + '/contents/' + TORNEOS_ESTATICO_ARCHIVO + '?ref=' + encodeURIComponent(rama));
+    if (r.code !== 200 || !r.body || !r.body.content) return null;
+    var txt = Utilities.newBlob(Utilities.base64Decode(String(r.body.content).replace(/\s/g, ''))).getDataAsString('UTF-8');
+    var obj = JSON.parse(txt);
+    return (obj && obj.torneos && obj.torneos.ganadores) ? obj.torneos.ganadores : null;
+  } catch (e) { return null; }
+}
+
+/**
+ * _conservarGanadoresPublicados_(nuevo, previo) (§PF736, 11-dic-2026) -- función pura.
+ * `nuevo` es `ganadores` de _webGanadoresTorneoMasReciente() con `top3Pendiente: true` (período de la API sospechoso: no se pudo calcular el top 3 calificado); `previo`, el `ganadores` del torneos.json ya
+ * publicado (o null). Si `previo` es del MISMO torneo y trae top 3, se copia ese top 3 en `nuevo` (la lista completa de participantes sigue siendo la recién calculada) y se quita la marca; si no
+ * (otro torneo, sin top 3 o sin lectura), `nuevo` queda con la marca y la página avisa que los ganadores se actualizarán. Modifica `nuevo` y devuelve el texto para el registro.
+ */
+function _conservarGanadoresPublicados_(nuevo, previo) {
+  if (!nuevo || !nuevo.top3Pendiente) return 'sin nada que conservar.';
+  if (!previo) return 'no se pudo leer lo ya publicado; los ganadores salen con aviso de «se actualizarán».';
+  if (String(previo.idTorneo || '') !== String(nuevo.idTorneo || '')) return 'lo publicado es de otro torneo (' + (previo.idTorneo || 'sin id') + '); los ganadores salen con aviso de «se actualizarán».';
+  if (!Array.isArray(previo.top3) || !previo.top3.length) return 'lo publicado no tenía top 3; los ganadores salen con aviso de «se actualizarán».';
+  nuevo.top3 = previo.top3;
+  delete nuevo.top3Pendiente;
+  return 'se conserva el top 3 ya publicado del torneo ' + nuevo.idTorneo + '.';
 }
 
 /**
@@ -95859,7 +96004,9 @@ function _juActivosTerna_(ss) {
     var tag = String(data[i][IC.TAG - 1] || '').trim();
     var clanTag = String(data[i][IC.CLAN_TAG - 1] || '').trim();
     if (!tag || String(data[i][IC.ESTADO - 1]) !== 'Activo' || CFG.TERNA_TAGS.indexOf(clanTag) < 0) continue;
-    res[tag] = { nombre: String(data[i][IC.NOMBRE - 1]), clanTag: clanTag };
+    // §PF735: tieneContacto = ya dejó celular o usuario de WhatsApp (mismo criterio que _obtenerCelularPorTag(), 30_Mensajes.gs); a esa cuenta no hace falta darle el permiso.
+    var tieneContacto = String(data[i][IC.CELULAR - 1] || '').trim() !== '' || !!_limpiarUsuarioWsp_(data[i][IC.USUARIO_WSP - 1]);
+    res[tag] = { nombre: String(data[i][IC.NOMBRE - 1]), clanTag: clanTag, tieneContacto: tieneContacto };
   }
   return res;
 }
@@ -96087,7 +96234,8 @@ function _juAdminAutorizado_(token) {
 
 /**
  * _webAdminFaltas(token, params) — params.temporada (opcional; por defecto la más reciente con faltas).
- * Devuelve { ok, temporada, temporadas, clanes: [{ tag, nombre }], faltas: [...], miembros: [{ tag, nombre, clanTag, sinCelular, motivo }] }.
+ * params.soloPermisos === '1' (§PF737, aditivo): no arma las faltas (`faltas` sale vacío); lo usa la tarjeta «No pedir celular» de la web, que ya no comparte carga con «Faltas».
+ * Devuelve { ok, temporada, temporadas, clanes: [{ tag, nombre }], faltas: [...], miembros: [{ tag, nombre, clanTag, sinCelular, motivo, tieneContacto }] }.
  * Solo cuentas activas en un clan Terna.
  */
 function _webAdminFaltas(token, params) {
@@ -96102,13 +96250,14 @@ function _webAdminFaltas(token, params) {
   var temporada = Number(params && params.temporada) || lista[0] || 0;
   var permisos = {};
   var faltas = [];
+  var soloPermisos = !!params && String(params.soloPermisos) === '1'; // §PF737
   filas.forEach(function (r) {
     var tag = String(r[JU.TAG - 1]).trim();
     if (String(r[JU.TIPO - 1]) === JU_TIPO_CELULAR) {
       if (String(r[JU.DECISION - 1]) === JU_JUSTIFICADO) permisos[tag] = String(r[JU.MOTIVO - 1] || '');
       return;
     }
-    if (Number(r[JU.TEMPORADA - 1]) !== temporada || !activos[tag]) return;
+    if (soloPermisos || Number(r[JU.TEMPORADA - 1]) !== temporada || !activos[tag]) return;
     var fecha = r[JU.FECHA - 1];
     faltas.push({
       tag: tag, nombre: String(r[JU.NOMBRE - 1]), clanTag: String(r[JU.CLAN_TAG - 1]), temporada: temporada,
@@ -96126,7 +96275,7 @@ function _webAdminFaltas(token, params) {
     clanes: CFG.TERNA_TAGS.map(function (t) { return { tag: t, nombre: nombresClan[t] || t }; }),
     faltas: faltas,
     miembros: Object.keys(activos).map(function (t) {
-      return { tag: t, nombre: activos[t].nombre, clanTag: activos[t].clanTag, sinCelular: permisos.hasOwnProperty(t), motivo: permisos[t] || '' };
+      return { tag: t, nombre: activos[t].nombre, clanTag: activos[t].clanTag, sinCelular: permisos.hasOwnProperty(t), motivo: permisos[t] || '', tieneContacto: !!activos[t].tieneContacto }; // §PF735: aditivo
     })
   };
 }
