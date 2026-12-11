@@ -1,0 +1,143 @@
+# Consolidado de revisión de código (errores y oportunidades de mejora)
+
+> **Nota para la IA:** antes de trabajar con este documento, lee `Consolidados de cambios/Reglas_Consolidados.md` y consulta `Contexto_Base_Web.md` para cualquier duda de funcionamiento. Si eres Claude y la skill `/md` no fue invocada, invócala. El código vigente está en los repos de `GrupoTerna`; los archivos `.md` o `.zip` subidos al chat son copias que pueden estar desfasadas.
+
+*Creado el 11-dic-2026 (hora de Lima), a pedido de la usuaria: «busca errores u oportunidades de mejora; divide la web y el código de backend en secciones; ve registrando tu avance por sección; registra primero las secciones para poder retomar en otra sesión».*
+
+**Para qué sirve.** Es el tablero de una revisión por secciones del backend (`Base`, `Generador`, `Contactos_Secundario`, Tampermonkey) y del frontend (`Web`). Las secciones se definieron **antes** de revisar nada, para que cualquier sesión pueda retomar desde la primera que diga «Pendiente» o «En curso». Es un consolidado temporal (`Reglas_Consolidados.md`, sección 1): al terminar la revisión y aplicar o descartar los hallazgos, se informa y se pregunta si se borra.
+
+## 1. Cómo retomar en otra sesión
+
+1. Invocar `/md`, traer `Backend` y `Web` (permiso de escritura: skill 0.7) y leer este archivo entero.
+2. Ir a la tabla de la sección 2 y tomar **la primera sección «En curso»; si no hay, la primera «Pendiente»**. Si una sección está «En curso», su fila dice hasta dónde llegó (archivo y línea) en la columna «Revisada».
+3. Revisar con el método de la sección 3. **Al terminar cada sección (o al llegar a un punto de corte dentro de una grande), actualizar su fila y la sección 4 de hallazgos, y subir ese cambio a `main` de inmediato** (skill 0.2). No se acumulan secciones revisadas sin subir.
+4. Un hallazgo **no se corrige** por el solo hecho de estar aquí: se anota, y se corrige solo lo que la usuaria pida o lo que sea un error evidente de bajo riesgo y se diga expresamente (sección 3, criterio de corrección).
+5. Estados de una sección: **Pendiente** → **En curso** → **Revisada** (con fecha de Lima) → opcionalmente **Hallazgos aplicados** cuando lo anotado en ella ya se resolvió o descartó.
+
+## 2. Secciones del backend (repo `Backend`)
+
+| ID | Sección | Alcance | Tamaño | Estado | Revisada | Hallazgos |
+|---|---|---|---|---|---|---|
+| **B01** | Núcleo, configuración y activadores | `00_Main.gs`, `01_Config_Global.gs`, `08_Activadores.gs` | 4.910 líneas · 279 KB | Pendiente | — | — |
+| **B02** | Hojas, formato y respaldo CSV | `02_Setup_Hojas.gs`, `03_Indice_Sheet.gs`, `04_Formato_Comun.gs`, `05_Backup_CSV.gs` | 6.646 líneas · 359 KB | Pendiente | — | — |
+| **B03** | API Clash Royale, battlelogs y clan | `06_Battlelogs_Siembra.gs`, `07_Battlelogs_Hoja.gs`, `09_API_ClashRoyale.gs`, `10_ClanSheet.gs`, `12_Players_Links.gs` | 5.404 líneas · 238 KB | Pendiente | — | — |
+| **B04** | Roster: directorio, inactivos, nuevos, infiltrados, contactos | `11_DirectorioSheet.gs`, `13_Inactivos_Vetados.gs`, `14_Nuevos_RoyaleAPI.gs`, `15_DeteccionInfiltrados.gs`, `16_ContactsSync.gs` | 9.454 líneas · 499 KB | Pendiente | — | — |
+| **B05** | Guerra: hoja principal | `17_GuerraSheet.gs` | 7.402 líneas · 433 KB | Pendiente | — | — |
+| **B06** | Guerra: correcciones | `18_CorreccionGuerra.gs` | 8.389 líneas · 482 KB | Pendiente | — | — |
+| **B07** | Guerra: River Race, historial, pronóstico y controles | `19_CorreccionRiverRace.gs`, `20_HistorialGuerraJugador.gs`, `21_Pronostico_Guerra.gs`, `22_ControlCalendario.gs`, `23_Control2_GuerraSemanal.gs` | 6.794 líneas · 356 KB | Pendiente | — | — |
+| **B08** | Guerra: reparaciones y reconstrucción | `54_Correccion_AtaquesSemana_Anomalias.gs`, `55_Reparar_DiasConExceso.gs`, `56_CurrentRiverRace_Dias.gs`, `57_ReconstruirSemanaPorDias.gs` | 3.011 líneas · 188 KB | Pendiente | — | — |
+| **B09** | Guerra: verificación CRR vs respaldo | `59_Verificar_CRR_vs_Backup.gs` | 2.832 líneas · 218 KB | Pendiente | — | — |
+| **B10** | Control de medallas, justificaciones, vigilados y accesos | `60_Control_Medallas_API.gs`, `61_Registro_Accesos.gs`, `62_Justificaciones.gs`, `63_Jugadores_Vigilados.gs` | 2.326 líneas · 137 KB | Pendiente | — | — |
+| **B11** | Ascensos, descensos y su documento | `24_Historial_Ascensos.gs`, `25_Doc_AscensosDescensos.gs` | 2.670 líneas · 150 KB | Pendiente | — | — |
+| **B12** | Torneos: núcleo | `26_Torneos_Core.gs` | 6.367 líneas · 318 KB | Pendiente | — | — |
+| **B13** | Torneos: sorteos, documentos y publicación | `27_Torneos_Sorteos_Requisitos.gs`, `28_Torneos_Docs.gs`, `29_Docs_NoCalificados.gs`, `53_Publicar_Torneos.gs` | 4.598 líneas · 232 KB | Pendiente | — | — |
+| **B14** | Mensajes, cartas, insignias, logros y perfil | `30_Mensajes.gs` a `39_CartasWeb.gs` (8 archivos) | 4.712 líneas · 216 KB | Pendiente | — | — |
+| **B15** | Web API (`37_Web_API.gs`) | `37_Web_API.gs` | 7.048 líneas · 475 KB | Pendiente | — | — |
+| **B16** | Web Endpoints y publicación a la web | `38_Web_Endpoints.gs` a `52_Publicar_Home.gs` (7 archivos) | 5.876 líneas · 337 KB | Pendiente | — | — |
+| **B17** | Menú, bot de WhatsApp, vigilante y administración | `43_Menu_Dinamico.gs`, `44_BotWhatsApp.gs`, `45_Vigilante_UptimeRobot.gs`, `58_Docs_Administracion.gs` | 3.164 líneas · 156 KB | Pendiente | — | — |
+| **B18** | Migraciones, pruebas y diagnóstico | `46_Test.gs`, `47_Migraciones.gs`, `48_Herramientas_Debug.gs`, `49_Diagnostico_Domingo.gs` | 4.854 líneas · 285 KB | Pendiente | — | — |
+| **B19** | Generador (proyecto independiente) | `01_Principal.gs` a `12_Datos_Drive_GitHub.gs` (12 archivos) | 6.080 líneas · 296 KB | Pendiente | — | — |
+| **B20** | Contactos_Secundario | `Código.gs` | 509 líneas · 24 KB | Pendiente | — | — |
+| **B21** | Tampermonkey | `Tampermonkey.md` | 4.806 líneas · 280 KB | Pendiente | — | — |
+| **B22** | Transversal del backend: manifiestos, CI y verificadores | `appsscript.json` de los 3 proyectos, `.github/workflows` y `.github/scripts`, `Consolidados de cambios/verificar_*.py` y `estado_subidas.py`. | — | Pendiente | — | — |
+
+**Qué cubre cada una**
+- **B01** — Tandas (`_ejecutarPorTandas`), `00_Main`, constantes globales, activadores.
+- **B02** — Creación de hojas, índices, formato común, respaldos.
+- **B03** — Llamadas a la API, siembra de battlelogs, hoja del clan, enlaces de jugadores.
+- **B04** — Directorio, vetados, RoyaleAPI, detección de infiltrados, sincronización de contactos.
+- **B05** — `17_GuerraSheet.gs` completo (7.4 mil líneas).
+- **B06** — `18_CorreccionGuerra.gs` completo (8.4 mil líneas).
+- **B07** — Corrección RiverRace, historial por jugador, pronóstico, calendario de control, control semanal.
+- **B08** — Anomalías de ataques, días con exceso, CRR por días, reconstrucción por días.
+- **B09** — `59_Verificar_CRR_vs_Backup.gs`.
+- **B10** — Medallas por API, registro de accesos, justificaciones, jugadores vigilados.
+- **B11** — Historial de ascensos y documento de ascensos/descensos.
+- **B12** — `26_Torneos_Core.gs` (6.4 mil líneas).
+- **B13** — Requisitos y sorteos, documentos de torneos y de no calificados, publicación.
+- **B14** — Mensajes, mazos, insignias, camino de leyendas, logros, eventos, perfil web, cartas web.
+- **B15** — `37_Web_API.gs` completo (7 mil líneas; incluye manual PDF y `WEB_FUNCIONES_ADMIN`).
+- **B16** — `doGet`/`doPost`, noticias, roster web, tiempos, publicadores de guerra, roster y home.
+- **B17** — Menú dinámico, bot, UptimeRobot, documentos de administración.
+- **B18** — `47_Migraciones.gs` (el más grande de este grupo), `46_Test`, herramientas de debug, diagnóstico del domingo.
+- **B19** — Sincronización con GitHub: descarga, subida, migrador, limpieza, imágenes, datos de Drive.
+- **B20** — Proyecto de la cuenta secundaria.
+- **B21** — Script de Tampermonkey (código real, `.md` solo por formato).
+- **B22** — `appsscript.json` de los 3 proyectos, `.github/workflows` y `.github/scripts`, `Consolidados de cambios/verificar_*.py` y `estado_subidas.py`.
+
+## 2b. Secciones del frontend (repo `Web`)
+
+| ID | Sección | Alcance | Tamaño | Estado | Revisada | Hallazgos |
+|---|---|---|---|---|---|---|
+| **W01** | Núcleo JS compartido | `config.js`, `api.js`, `auth.js`, `util.js`, `common.js` | 1.659 líneas · 93 KB | Pendiente | — | — |
+| **W02** | UI compartida y datos estáticos | `tables.js`, `filters.js`, `effects.js`, `imagenes-respaldo.js`, `cards-es.js`, `clan-badges.js` | 865 líneas · 47 KB | Pendiente | — | — |
+| **W03** | Páginas públicas simples y PWA | `index.html`, `404.html`, `comunidad.html`, `noticias.html`, `manifest.json`, `robots.txt`, `sitemap.xml` | 2.486 líneas · 162 KB | Pendiente | — | — |
+| **W04** | Service worker | `sw.js` | 548 líneas · 86 KB | Pendiente | — | — |
+| **W05** | Guerra (página y funciones) | `guerra.html`, `grid-guerra.js`, `promedio-general-guerra.js`, `timeline-svg.js`, `vista-grafica.js`, `pdf-temporada.js` | 4.490 líneas · 311 KB | Pendiente | — | — |
+| **W06** | Directorio, clan y roster | `directorio.html`, `clan.html`, `roster-tabla.js`, `inactivos.js`, `clan-card.js`, `join-modal.js` | 5.813 líneas · 383 KB | Pendiente | — | — |
+| **W07** | Mini historial | `mini-historial.js` | 932 líneas · 71 KB | Pendiente | — | — |
+| **W08** | Torneos, sorteo, mensajes y permisos | `torneos.html`, `sorteo.html`, `mensajes.html`, `permisos.html` | 4.734 líneas · 240 KB | Pendiente | — | — |
+| **W09** | Estilos | `styles.css` | 1.509 líneas · 110 KB | Pendiente | — | — |
+| **W10** | `admin.html`, parte 1: CSS y HTML | `admin.html` líneas 1–1933 | 1.933 líneas · 142 KB | Pendiente | — | — |
+| **W11** | `admin.html`, parte 2: JS inline (primera mitad) | `admin.html` líneas 1934–5860 | 3.927 líneas · 231 KB | Pendiente | — | — |
+| **W12** | `admin.html`, parte 3: JS inline (segunda mitad) | `admin.html` líneas 5861–9788 | 3.928 líneas · 222 KB | Pendiente | — | — |
+| **W13** | `perfil.html`, parte 1: CSS y HTML | `perfil.html` líneas 1–1717 | 1.717 líneas · 148 KB | Pendiente | — | — |
+| **W14** | `perfil.html`, parte 2: JS inline (primera mitad) | `perfil.html` líneas 1718–4600 | 2.883 líneas · 184 KB | Pendiente | — | — |
+| **W15** | `perfil.html`, parte 3: JS inline (segunda mitad) | `perfil.html` líneas 4601–7468 | 2.868 líneas · 202 KB | Pendiente | — | — |
+| **W16** | Páginas generadas, scripts y pruebas de Web | `paginas/`, `scripts/`, `test/`, `.github/workflows/` | ≈155 archivos de prueba + CI | Pendiente | — | — |
+
+**Qué cubre cada una**
+- **W01** — Configuración, cliente de API, sesión/auth, utilidades.
+- **W02** — Tablas, filtros, efectos, imágenes de respaldo, cartas y escudos.
+- **W03** — Inicio, 404, comunidad, noticias, manifiesto, robots, sitemap.
+- **W04** — `sw.js` (caché, versión, estrategia de actualización).
+- **W05** — `guerra.html` y sus módulos de cuadrícula, promedio, línea de tiempo, vista gráfica y PDF.
+- **W06** — Directorio, página del clan, tabla de roster, inactivos, tarjeta de clan, modal de unión.
+- **W07** — `mini-historial.js` (el módulo JS más grande).
+- **W08** — Páginas de torneos, sorteo, mensajes y panel de permisos.
+- **W09** — `styles.css` (1.5 mil líneas) y reglas inline de los HTML.
+- **W10** — Estilos inline y marcado del panel de administración.
+- **W11** — Primera mitad del script inline (a afinar a límite de función al empezar).
+- **W12** — Segunda mitad del script inline.
+- **W13** — Estilos inline y marcado del perfil.
+- **W14** — A afinar a límite de función al empezar.
+- **W15** — Segunda mitad del script inline.
+- **W16** — `paginas/` (generadas por `scripts/generar-paginas.js`), `scripts/`, `test/` (155 archivos), `ci.yml`, `lighthouse.yml`, `eslint.config.js`, `.htmlvalidate.js`, `package.json`.
+
+*Los límites de línea de W10 a W15 son aproximados y se afinan al empezar cada parte, **cortando siempre en el límite de una función** (nunca a mitad de una); si se afinan, se corrige aquí la fila.*
+
+## 3. Método de revisión (igual para todas las secciones, para que los resultados sean comparables)
+
+**Backend (`.gs`)**
+- Sintaxis y validador del repo: `node .github/scripts/validar_proyecto_gs.js Base` (o `Contactos_Secundario`; Generador con el script de `generador-ci.yml`).
+- Funciones con el mismo nombre en distintos archivos (el espacio de nombres es global; ver skill, sección 7, paso 6).
+- Funciones definidas y nunca referenciadas (código muerto), descontando menús, activadores y llamadas por cadena de texto.
+- Riesgos típicos de Apps Script: `LockService` sin liberar; `UrlFetchApp` sin `muteHttpExceptions` o sin revisar el código de respuesta; `try/catch` vacíos que tragan errores; lecturas o escrituras de `getRange` dentro de bucles (rendimiento y cuota); `Utilities.sleep` largos; tiempo de ejecución cerca de los 6 minutos sin pasar por tandas; `PropertiesService` o `CacheService` con valores sobre el límite; comparaciones con `==`/`!=` donde importa el tipo.
+- Datos y seguridad: secretos o teléfonos en el código; parámetros de `doGet`/`doPost` usados sin validar; salidas a la web con datos personales.
+- Reglas del proyecto: clanes comparados por nombre en vez de por Tag (`verificar_clanes_por_tag.py`), voseo en textos (`verificar_idioma.py`), cadenas por tandas con pasos con nombre (skill 0.10).
+- Coherencia con el contexto: antes de dar algo por error se busca en `Contexto_Base_Web.md` y en `Contexto_Base_Web_Detalle.md` (reglas 13 y 14); lo ya decidido y verificado no se reporta como defecto.
+
+**Frontend (`Web`)**
+- `npm ci` y luego `npm run lint`, `npm run validate-html`, `npm run check-links`, `npm test` (donde la red lo permita; si no, se dice).
+- XSS: datos del backend o del usuario insertados con `innerHTML` o `outerHTML` sin escapar.
+- Credenciales o tokens guardados en el navegador, y su vida útil.
+- Manejo de errores y estados de carga de cada `fetch`; condiciones de carrera entre cargas; listeners que no se quitan.
+- Accesibilidad básica (etiquetas, contraste, foco), rendimiento (tamaño de imágenes, bucles pesados) y coherencia con `sw.js` (versión y archivos cacheados).
+- Comprobación en móvil: primero en Chromium emulando celular (skill 7, paso 6); se anota como «navegador emulado».
+
+**Criterio de corrección.** Esta revisión **busca y registra**. Solo se corrige en la misma tanda lo que sea un error evidente, de bajo riesgo y verificable, y cada corrección va en su propio commit (skill 0.2), con su verificación. Todo lo demás queda como hallazgo «pendiente de definir o contestar» (regla 3) y, al cerrar la revisión, pasa a `Pendientes.md` con su `§PF` (regla 12).
+
+**Severidad:** **Alta** (puede perder o corromper datos, exponer datos personales o romper un flujo principal) · **Media** (falla en casos límite, rendimiento o cuota) · **Baja** (mantenimiento, legibilidad, código muerto) · **Mejora** (oportunidad sin falla actual).
+
+## 4. Hallazgos
+
+*(Aún sin hallazgos: la revisión empieza después de registrar las secciones.)*
+
+| ID | Sección | Severidad | Archivo · función o bloque | Qué se encontró | Estado |
+|---|---|---|---|---|---|
+
+## 5. Bitácora de avance
+
+| Fecha (Lima) | Sección | Qué se hizo | Commit |
+|---|---|---|---|
+| 11-dic-2026 | — | Se definieron las 38 secciones del backend y del frontend y se creó este registro. | (este commit) |
