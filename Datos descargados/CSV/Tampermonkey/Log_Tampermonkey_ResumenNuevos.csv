@@ -1,4 +1,93 @@
 Corrida,Tags,Linea
+2026-12-11 00:11:04,,"[12:07:27 a.m.] Lista obtenida: 15 candidato(s) (Miembro, no-admin). Se consultan solo 2 sin datos recientes (se omiten 13)."
+2026-12-11 00:11:04,,[12:07:27 a.m.] [Verificar semana] Primero se leen los clanes; después se revisan los candidatos.
+2026-12-11 00:11:04,,[12:08:11 a.m.] Sigue la revisión de candidatos.
+2026-12-11 00:11:04,,[12:08:13 a.m.] Revisando 1/2: Houdini (#V2UVRGCQL)
+2026-12-11 00:11:04,,"[12:08:16 a.m.]   🆕 Houdini cuenta como NUEVO (última: LastRevolution™, penúltima: LastRevolution™, antepenúltima: LastRevolution™). 60 registro(s) en cola para enviar; 63 semana(s) del perfil para Correcciones_Guerra.csv."
+2026-12-11 00:11:04,,[12:08:20 a.m.] Revisando 2/2: ronald (#PRJ0PPPC)
+2026-12-11 00:11:04,,"[12:08:24 a.m.]   🆕 ronald cuenta como NUEVO (última: Lux, penúltima: Lux, antepenúltima: Lux). 60 registro(s) en cola para enviar; 216 semana(s) del perfil para Correcciones_Guerra.csv."
+2026-12-11 00:11:04,,[12:08:25 a.m.]   → [HistorialGuerra] Enviando lote de 2 jugador(es) (cierre de fase)…
+2026-12-11 00:11:04,,"[12:08:49 a.m.]   ✔ [HistorialGuerra] Backend actualizado: 279 registro(s) de 2 jugador(es) (279 de clan que no es Terna, solo en el JSON individual) (total acumulado: 279)."
+2026-12-11 00:11:04,,"[12:10:59 a.m.] ✔ Último lote enviado (2 jugador(es), 0 fila(s) nueva(s))."
+2026-12-11 00:11:04,,"[12:10:59 a.m.]   ✔ Correcciones_Guerra.csv: 279 semana(s) del perfil aplicada(s), 0 sin cambios, 105 anterior(es) a T1 (guardadas con temporada 0 o negativa)."
+2026-12-11 00:11:04,,[12:10:59 a.m.] ✅ Búsqueda de nuevos terminada. Candidatos procesados: 2 (filas nuevas en la hoja: 0).
+2026-12-10 18:08:06,,"[6:03:13 p.m.] Lista obtenida: 21 candidato(s) (Miembro, no-admin). Se consultan solo 4 sin datos recientes (se omiten 17)."
+2026-12-10 18:08:06,,[6:03:13 p.m.] [Verificar semana] Primero se leen los clanes; después se revisan los candidatos.
+2026-12-10 18:08:06,,[6:04:03 p.m.] Sigue la revisión de candidatos.
+2026-12-10 18:08:06,,[6:04:06 p.m.] Revisando 1/4: dylan (#P98QG0RCR)
+2026-12-10 18:08:06,,[6:04:19 p.m.] ⚠ La tabla de historial no cargó para #P98QG0RCR. Se salta.
+2026-12-10 18:08:06,,[6:04:21 p.m.] Revisando 2/4: INXZ⁷⁷⁷《雷》 (#VP0GPYP80)
+2026-12-10 18:08:06,,"[6:04:36 p.m.] ⚠ No apareció el botón ""Clan Wars 2 History"" a tiempo. Reintentando esta página..."
+2026-12-10 18:08:06,,[6:04:39 p.m.] Revisando 2/4: INXZ⁷⁷⁷《雷》 (#VP0GPYP80)
+2026-12-10 18:08:06,,"[6:04:41 p.m.]   🆕 INXZ⁷⁷⁷《雷》 cuenta como NUEVO (última: 100% PERUANOS, penúltima: 100% PERUANOS, antepenúltima: 100% PERUANOS). 49 registro(s) en cola para enviar; 49 semana(s) del perfil para Correcciones_Guerra.csv."
+2026-12-10 18:08:06,,[6:04:44 p.m.] Revisando 3/4: ronald (#PRJ0PPPC)
+2026-12-10 18:08:06,,"[6:04:59 p.m.] ⚠ No apareció el botón ""Clan Wars 2 History"" a tiempo. Reintentando esta página..."
+2026-12-10 18:08:06,,[6:05:01 p.m.] Revisando 3/4: ronald (#PRJ0PPPC)
+2026-12-10 18:08:06,,"[6:05:16 p.m.] ⚠ No apareció el botón ""Clan Wars 2 History"" a tiempo. Reintentando esta página..."
+2026-12-10 18:08:06,,[6:05:17 p.m.] Revisando 3/4: ronald (#PRJ0PPPC)
+2026-12-10 18:08:06,,"[6:05:32 p.m.] ⚠ No apareció el botón ""Clan Wars 2 History"" a tiempo. Reintentando esta página..."
+2026-12-10 18:08:06,,[6:05:32 p.m.] ⛔ 3 intentos fallidos con #PRJ0PPPC. Se salta.
+2026-12-10 18:08:06,,[6:05:37 p.m.] Revisando 4/4: Yori (#8U02V2209)
+2026-12-10 18:08:06,,"[6:05:40 p.m.]   🆕 Yori cuenta como NUEVO (última: Penguin Soldier, penúltima: Penguin Soldier, antepenúltima: Penguin Soldier). 60 registro(s) en cola para enviar; 161 semana(s) del perfil para Correcciones_Guerra.csv."
+2026-12-10 18:08:06,,[6:05:41 p.m.]   → [HistorialGuerra] Enviando lote de 2 jugador(es) (cierre de fase)…
+2026-12-10 18:08:06,,"[6:06:07 p.m.]   ✔ [HistorialGuerra] Backend actualizado: 210 registro(s) de 2 jugador(es) (210 de clan que no es Terna, solo en el JSON individual) (total acumulado: 210)."
+2026-12-10 18:08:06,,"[6:08:02 p.m.] ✔ Último lote enviado (2 jugador(es), 1 fila(s) nueva(s))."
+2026-12-10 18:08:06,,"[6:08:02 p.m.]   ✔ Correcciones_Guerra.csv: 50 semana(s) del perfil aplicada(s), 160 sin cambios, 23 anterior(es) a T1 (guardadas con temporada 0 o negativa)."
+2026-12-10 18:08:06,,[6:08:02 p.m.] ✅ Búsqueda de nuevos terminada. Candidatos procesados: 2 (filas nuevas en la hoja: 1).
+2026-12-10 18:00:52,,"[5:58:13 p.m.] Lista obtenida: 21 candidato(s) (Miembro, no-admin). Se consultan solo 4 sin datos recientes (se omiten 17)."
+2026-12-10 18:00:52,,[5:58:13 p.m.] [Verificar semana] Primero se leen los clanes; después se revisan los candidatos.
+2026-12-10 18:00:52,,[5:58:51 p.m.] Sigue la revisión de candidatos.
+2026-12-10 18:00:52,,[5:58:52 p.m.] Revisando 1/4: dylan (#P98QG0RCR)
+2026-12-10 18:00:52,,"[5:59:07 p.m.] ⚠ No apareció el botón ""Clan Wars 2 History"" a tiempo. Reintentando esta página..."
+2026-12-10 18:00:52,,[5:59:09 p.m.] Revisando 1/4: dylan (#P98QG0RCR)
+2026-12-10 18:00:52,,[5:59:21 p.m.] ⚠ La tabla de historial no cargó para #P98QG0RCR. Se salta.
+2026-12-10 18:00:52,,[5:59:24 p.m.] Revisando 2/4: INXZ⁷⁷⁷《雷》 (#VP0GPYP80)
+2026-12-10 18:00:52,,"[5:59:40 p.m.] ⚠ No apareció el botón ""Clan Wars 2 History"" a tiempo. Reintentando esta página..."
+2026-12-10 18:00:52,,[5:59:41 p.m.] Revisando 2/4: INXZ⁷⁷⁷《雷》 (#VP0GPYP80)
+2026-12-10 18:00:52,,"[5:59:56 p.m.] ⚠ No apareció el botón ""Clan Wars 2 History"" a tiempo. Reintentando esta página..."
+2026-12-10 18:00:52,,[5:59:57 p.m.] Revisando 2/4: INXZ⁷⁷⁷《雷》 (#VP0GPYP80)
+2026-12-10 18:00:52,,"[6:00:13 p.m.] ⚠ No apareció el botón ""Clan Wars 2 History"" a tiempo. Reintentando esta página..."
+2026-12-10 18:00:52,,[6:00:13 p.m.] ⛔ 3 intentos fallidos con #VP0GPYP80. Se salta.
+2026-12-10 18:00:52,,[6:00:19 p.m.] Revisando 3/4: ronald (#PRJ0PPPC)
+2026-12-10 18:00:52,,[6:00:31 p.m.] ⚠ La tabla de historial no cargó para #PRJ0PPPC. Se salta.
+2026-12-10 18:00:52,,[6:00:35 p.m.] Revisando 4/4: Yori (#8U02V2209)
+2026-12-10 18:00:52,,[6:00:47 p.m.] ⚠ La tabla de historial no cargó para #8U02V2209. Se salta.
+2026-12-10 18:00:52,,[6:00:49 p.m.] ✅ Búsqueda de nuevos terminada. Candidatos procesados: 0 (filas nuevas en la hoja: 0).
+2026-12-10 01:16:14,,"[1:01:35 a.m.] Lista obtenida: 22 candidato(s) (Miembro, no-admin). Se consultan solo 10 sin datos recientes (se omiten 12)."
+2026-12-10 01:16:14,,[1:01:35 a.m.] [Verificar semana] Primero se leen los clanes; después se revisan los candidatos.
+2026-12-10 01:16:14,,[1:02:42 a.m.] Sigue la revisión de candidatos.
+2026-12-10 01:16:14,,[1:02:44 a.m.] Revisando 1/10: [LR] Rodrigo (#2UVYJ80LJ)
+2026-12-10 01:16:14,,"[1:02:46 a.m.]   🆕 [LR] Rodrigo cuenta como NUEVO (última: LastRevolution™, penúltima: LastRevolution™, antepenúltima: LastRevolution™). 60 registro(s) en cola para enviar; 210 semana(s) del perfil para Correcciones_Guerra.csv."
+2026-12-10 01:16:14,,[1:02:49 a.m.] Revisando 2/10: Joel 777 (#CC892PULV)
+2026-12-10 01:16:14,,"[1:02:51 a.m.]   🆕 Joel 777 cuenta como NUEVO (última: Nova I Perú❤, penúltima: Nova I Perú❤, antepenúltima: Nova I Perú❤). 60 registro(s) en cola para enviar; 116 semana(s) del perfil para Correcciones_Guerra.csv."
+2026-12-10 01:16:14,,[1:02:54 a.m.] Revisando 3/10: LUISITO ⚡ (#LCQ0VLQQV)
+2026-12-10 01:16:14,,[1:02:55 a.m.]   → [HistorialGuerra] Enviando lote de 3 jugador(es)…
+2026-12-10 01:16:14,,"[1:02:55 a.m.]   🆕 LUISITO ⚡ cuenta como NUEVO (última: PERU ROYALE, penúltima: Black Clover, antepenúltima: Black Clover). 60 registro(s) en cola para enviar; 208 semana(s) del perfil para Correcciones_Guerra.csv."
+2026-12-10 01:16:14,,"[1:03:28 a.m.]   ✔ [HistorialGuerra] Backend actualizado: 534 registro(s) de 3 jugador(es) (534 de clan que no es Terna, solo en el JSON individual) (total acumulado: 534)."
+2026-12-10 01:16:14,,[1:03:30 a.m.] Revisando 4/10: patrón (#JV2UCYGLU)
+2026-12-10 01:16:14,,"[1:03:32 a.m.]   🆕 patrón cuenta como NUEVO (última: Cruz del Sur ✝️, penúltima: Cruz del Sur ✝️, antepenúltima: VANDAL Esports). 60 registro(s) en cola para enviar; 144 semana(s) del perfil para Correcciones_Guerra.csv."
+2026-12-10 01:16:14,,[1:03:34 a.m.] Revisando 5/10: jesus (#YQVQULG0U)
+2026-12-10 01:16:14,,"[1:03:37 a.m.]   🆕 jesus cuenta como NUEVO (última: hitmarkeros 2.0, penúltima: hitmarkeros 2.0, antepenúltima: CLAN PERÚ 2020). 60 registro(s) en cola para enviar; 249 semana(s) del perfil para Correcciones_Guerra.csv."
+2026-12-10 01:16:14,,[1:03:40 a.m.] Revisando 6/10: JHOSSLEO (#GQ9CY0CG0)
+2026-12-10 01:16:14,,[1:03:43 a.m.]   → [HistorialGuerra] Enviando lote de 3 jugador(es)…
+2026-12-10 01:16:14,,"[1:03:43 a.m.]   🆕 JHOSSLEO cuenta como NUEVO (última: Peru 2, penúltima: Peru 2, antepenúltima: Peru 2). 60 registro(s) en cola para enviar; 68 semana(s) del perfil para Correcciones_Guerra.csv."
+2026-12-10 01:16:14,,"[1:04:13 a.m.]   ✔ [HistorialGuerra] Backend actualizado: 461 registro(s) de 3 jugador(es) (461 de clan que no es Terna, solo en el JSON individual) (total acumulado: 995)."
+2026-12-10 01:16:14,,[1:04:15 a.m.] Revisando 7/10: L.SARANGO V. (#VVYGCGV28)
+2026-12-10 01:16:14,,"[1:04:17 a.m.]   🆕 L.SARANGO V. cuenta como NUEVO (última: PERU ROYALE, penúltima: PERUANOS 2, antepenúltima: Perú Royalty). 37 registro(s) en cola para enviar; 37 semana(s) del perfil para Correcciones_Guerra.csv."
+2026-12-10 01:16:14,,[1:04:20 a.m.] Revisando 8/10: leoxd2022 (#PGRVV0PCL)
+2026-12-10 01:16:14,,"[1:04:22 a.m.]   🆕 leoxd2022 cuenta como NUEVO (última: ALIANZA ETERNA, penúltima: TEAM PÓKER VIP, antepenúltima: TEAM PÓKER VIP). 60 registro(s) en cola para enviar; 202 semana(s) del perfil para Correcciones_Guerra.csv."
+2026-12-10 01:16:14,,[1:07:22 a.m.] ⚠ Error de red enviando nuevos: el backend no respondió en 180 s (puede estar lento; el envío pudo haberse procesado igual). (se reintentará junto al próximo lote).
+2026-12-10 01:16:14,,[1:07:26 a.m.] Revisando 9/10: Shin_n1 (#PJ2PYLJ2P)
+2026-12-10 01:16:14,,"[1:07:27 a.m.]   🆕 Shin_n1 cuenta como NUEVO (última: Fuerza eSports, penúltima: Fuerza eSports, antepenúltima: Fuerza eSports). 60 registro(s) en cola para enviar; 119 semana(s) del perfil para Correcciones_Guerra.csv."
+2026-12-10 01:16:14,,[1:10:28 a.m.] ⚠ Error de red enviando nuevos: el backend no respondió en 180 s (puede estar lento; el envío pudo haberse procesado igual). (se reintentará junto al próximo lote).
+2026-12-10 01:16:14,,[1:10:33 a.m.] Revisando 10/10: T O N Y° (#U9G0GCRLC)
+2026-12-10 01:16:14,,[1:10:35 a.m.]   → [HistorialGuerra] Enviando lote de 4 jugador(es)…
+2026-12-10 01:16:14,,"[1:10:35 a.m.]   🆕 T O N Y° cuenta como NUEVO (última: Clash Online X!, penúltima: Clash Online X!, antepenúltima: Clash Online X!). 56 registro(s) en cola para enviar; 56 semana(s) del perfil para Correcciones_Guerra.csv."
+2026-12-10 01:16:14,,"[1:11:11 a.m.]   ✔ [HistorialGuerra] Backend actualizado: 414 registro(s) de 4 jugador(es) (414 de clan que no es Terna, solo en el JSON individual) (total acumulado: 1409)."
+2026-12-10 01:16:14,,[1:13:50 a.m.] ⚠ Error de red enviando nuevos: el backend no respondió en 180 s (puede estar lento; el envío pudo haberse procesado igual). (se reintentará junto al próximo lote).
+2026-12-10 01:16:14,,"[1:16:10 a.m.] ✔ Último lote enviado (10 jugador(es), 0 fila(s) nueva(s))."
+2026-12-10 01:16:14,,"[1:16:10 a.m.]   ✔ Correcciones_Guerra.csv: 0 semana(s) del perfil aplicada(s), 1409 sin cambios, 476 anterior(es) a T1 (guardadas con temporada 0 o negativa)."
+2026-12-10 01:16:14,,[1:16:10 a.m.] ✅ Búsqueda de nuevos terminada. Candidatos procesados: 10 (filas nuevas en la hoja: 0).
 2026-12-07 19:35:12,,"[6:57:55 p.m.] Lista obtenida: 22 candidato(s) (Miembro, no-admin). Se consultan todos."
 2026-12-07 19:35:12,,[6:57:55 p.m.] [Verificar semana] Primero se leen los clanes; después se revisan los candidatos.
 2026-12-07 19:35:12,,[6:57:58 p.m.] ↻ La página se recargó con envíos sin confirmar: vuelven a la cola para reenviarse.
@@ -78,147 +167,3 @@ Corrida,Tags,Linea
 2026-12-07 19:35:12,,"[7:35:07 p.m.] ✔ Último lote enviado (3 jugador(es), 0 fila(s) nueva(s))."
 2026-12-07 19:35:12,,"[7:35:07 p.m.]   ✔ Correcciones_Guerra.csv: 0 semana(s) del perfil aplicada(s), 225 sin cambios, 42 anterior(es) a T1 (guardadas con temporada 0 o negativa)."
 2026-12-07 19:35:12,,[7:35:07 p.m.] ✅ Búsqueda de nuevos terminada. Candidatos procesados: 21 (filas nuevas en la hoja: 0).
-2026-12-07 13:01:20,,"[12:48:51 p.m.] Lista obtenida: 13 candidato(s) (Miembro, no-admin). Se consultan todos."
-2026-12-07 13:01:20,,[12:48:51 p.m.] [Verificar semana] Primero se leen los clanes; después se revisan los candidatos.
-2026-12-07 13:01:20,,[12:49:44 p.m.] Sigue la revisión de candidatos.
-2026-12-07 13:01:20,,[12:49:46 p.m.] Revisando 1/13: ■ T I T Á N ■ (#LJU98YQL2)
-2026-12-07 13:01:20,,"[12:49:49 p.m.]   🆕 ■ T I T Á N ■ cuenta como NUEVO (última: Grupo乂Terna™, penúltima: Anonimus, antepenúltima: Anonimus). 60 registro(s) en cola para enviar; 121 semana(s) del perfil para Correcciones_Guerra.csv."
-2026-12-07 13:01:20,,[12:49:54 p.m.] Revisando 2/13: Jhakuo (#98CJQJLLR)
-2026-12-07 13:01:20,,"[12:49:57 p.m.]   🆕 Jhakuo cuenta como NUEVO (última: Venezuela, penúltima: Venezuela, antepenúltima: Venezuela). 60 registro(s) en cola para enviar; 248 semana(s) del perfil para Correcciones_Guerra.csv."
-2026-12-07 13:01:20,,[12:50:02 p.m.] Revisando 3/13: johnkings (#RC8P2U0J)
-2026-12-07 13:01:20,,[12:50:04 p.m.]   → [HistorialGuerra] Enviando lote de 3 jugador(es)…
-2026-12-07 13:01:20,,"[12:50:04 p.m.]   🆕 johnkings cuenta como NUEVO (última: Grupo乂Terna™, penúltima: Grupo乂Terna™, antepenúltima: PERU eSports). 60 registro(s) en cola para enviar; 129 semana(s) del perfil para Correcciones_Guerra.csv."
-2026-12-07 13:01:20,,"[12:50:53 p.m.]   ✔ [HistorialGuerra] Backend actualizado: 498 registro(s) de 3 jugador(es) (495 de clan que no es Terna, solo en el JSON individual) (total acumulado: 498)."
-2026-12-07 13:01:20,,[12:50:57 p.m.] Revisando 4/13: Julio (#V9J899JQ8)
-2026-12-07 13:01:20,,"[12:50:59 p.m.]   🆕 Julio cuenta como NUEVO (última: Grupo乂Terna™, penúltima: ""ARRIBA PERU, antepenúltima: ""ARRIBA PERU). 60 registro(s) en cola para enviar; 94 semana(s) del perfil para Correcciones_Guerra.csv."
-2026-12-07 13:01:20,,[12:51:04 p.m.] Revisando 5/13: Thuangelito2 (#L2Y2J8GL0)
-2026-12-07 13:01:20,,"[12:51:07 p.m.]   🆕 Thuangelito2 cuenta como NUEVO (última: GrupoXTerna™2, penúltima: Amaru Kancha, antepenúltima: Nova I Perú❤). 60 registro(s) en cola para enviar; 70 semana(s) del perfil para Correcciones_Guerra.csv."
-2026-12-07 13:01:20,,[12:51:14 p.m.] Revisando 6/13: 01 (#VP2UJ0L8G)
-2026-12-07 13:01:20,,"[12:51:16 p.m.]   🆕 01 cuenta como NUEVO (última: GrupoXTerna™2, penúltima: Builovers Gang, antepenúltima: Builovers Gang). 49 registro(s) en cola para enviar; 49 semana(s) del perfil para Correcciones_Guerra.csv."
-2026-12-07 13:01:20,,[12:51:21 p.m.] Revisando 7/13: aron (#8CQJJ2URG)
-2026-12-07 13:01:20,,[12:51:24 p.m.]   → [HistorialGuerra] Enviando lote de 4 jugador(es)…
-2026-12-07 13:01:20,,"[12:51:24 p.m.]   🆕 aron cuenta como NUEVO (última: GrupoXTerna™2, penúltima: X-force, antepenúltima: Nova Perú). 60 registro(s) en cola para enviar; 167 semana(s) del perfil para Correcciones_Guerra.csv."
-2026-12-07 13:01:20,,"[12:52:01 p.m.]   ✔ [HistorialGuerra] Backend actualizado: 380 registro(s) de 4 jugador(es) (376 de clan que no es Terna, solo en el JSON individual) (total acumulado: 878)."
-2026-12-07 13:01:20,,[12:52:05 p.m.] Revisando 8/13: Condon't_25 (#PVGLCR098)
-2026-12-07 13:01:20,,"[12:52:07 p.m.]   🆕 Condon't_25 cuenta como NUEVO (última: GrupoXTerna™2, penúltima: PeRu, antepenúltima: PeRu). 54 registro(s) en cola para enviar; 54 semana(s) del perfil para Correcciones_Guerra.csv."
-2026-12-07 13:01:20,,[12:55:08 p.m.] ⚠ Error de red enviando nuevos: el backend no respondió en 180 s (puede estar lento; el envío pudo haberse procesado igual). (se reintentará junto al próximo lote).
-2026-12-07 13:01:20,,[12:55:13 p.m.] Revisando 9/13: fredy (#20CRJULRVL)
-2026-12-07 13:01:20,,"[12:55:15 p.m.]   🆕 fredy cuenta como NUEVO (última: GrupoXTerna™2, penúltima: Gentle koi, antepenúltima: Gentle koi). 7 registro(s) en cola para enviar; 7 semana(s) del perfil para Correcciones_Guerra.csv."
-2026-12-07 13:01:20,,"[12:57:22 p.m.]   ✔ Backend actualizado: 9 jugador(es) procesado(s), 0 fila(s) nueva(s)."
-2026-12-07 13:01:20,,"[12:57:22 p.m.]   ✔ Correcciones_Guerra.csv: 1 semana(s) del perfil aplicada(s), 938 sin cambios, 309 anterior(es) a T1 (guardadas con temporada 0 o negativa)."
-2026-12-07 13:01:20,,[12:57:26 p.m.] Revisando 10/13: jijija (#UGR89YRL9)
-2026-12-07 13:01:20,,"[12:57:28 p.m.]   🆕 jijija cuenta como NUEVO (última: GrupoXTerna™2, penúltima: CLAN XD, antepenúltima: CLAN XD). 56 registro(s) en cola para enviar; 56 semana(s) del perfil para Correcciones_Guerra.csv."
-2026-12-07 13:01:20,,[12:57:32 p.m.] Revisando 11/13: chande:v (#PCVG8YYVU)
-2026-12-07 13:01:20,,[12:57:35 p.m.]   → [HistorialGuerra] Enviando lote de 4 jugador(es)…
-2026-12-07 13:01:20,,"[12:57:35 p.m.]   🆕 chande:v cuenta como NUEVO (última: GrupoXTerna™2, penúltima: Huaylas Perú, antepenúltima: Huaylas Perú). 60 registro(s) en cola para enviar; 96 semana(s) del perfil para Correcciones_Guerra.csv."
-2026-12-07 13:01:20,,"[12:58:25 p.m.]   ✔ [HistorialGuerra] Backend actualizado: 213 registro(s) de 4 jugador(es) (209 de clan que no es Terna, solo en el JSON individual) (total acumulado: 1091)."
-2026-12-07 13:01:20,,[12:58:28 p.m.] Revisando 12/13: §× SKIPER ×§ (#VV9Q0PY2U)
-2026-12-07 13:01:20,,"[12:58:31 p.m.]   🆕 §× SKIPER ×§ cuenta como NUEVO (última: GrupoXTerna™2, penúltima: Los Potrillos, antepenúltima: Los Potrillos). 60 registro(s) en cola para enviar; 101 semana(s) del perfil para Correcciones_Guerra.csv."
-2026-12-07 13:01:20,,[12:58:34 p.m.] Revisando 13/13: angelo (#V92LJYPVR)
-2026-12-07 13:01:20,,"[12:58:36 p.m.]   🆕 angelo cuenta como NUEVO (última: GrupoXTerna™2, penúltima: ganador, antepenúltima: súpercell Perú). 28 registro(s) en cola para enviar; 28 semana(s) del perfil para Correcciones_Guerra.csv."
-2026-12-07 13:01:20,,[12:58:37 p.m.]   → [HistorialGuerra] Enviando lote de 2 jugador(es) (cierre de fase)…
-2026-12-07 13:01:20,,"[12:59:08 p.m.]   ✔ [HistorialGuerra] Backend actualizado: 129 registro(s) de 2 jugador(es) (127 de clan que no es Terna, solo en el JSON individual) (total acumulado: 1220)."
-2026-12-07 13:01:20,,"[1:01:16 p.m.] ✔ Último lote enviado (4 jugador(es), 0 fila(s) nueva(s))."
-2026-12-07 13:01:20,,"[1:01:16 p.m.]   ✔ Correcciones_Guerra.csv: 33 semana(s) del perfil aplicada(s), 248 sin cambios, 42 anterior(es) a T1 (guardadas con temporada 0 o negativa)."
-2026-12-07 13:01:20,,[1:01:16 p.m.] ✅ Búsqueda de nuevos terminada. Candidatos procesados: 13 (filas nuevas en la hoja: 0).
-2026-12-06 10:56:44,,"[10:52:04 a.m.] Lista obtenida: 19 candidato(s) (Miembro, no-admin). Se consultan solo 5 sin datos recientes (se omiten 14)."
-2026-12-06 10:56:44,,[10:52:04 a.m.] [Verificar semana] Primero se leen los clanes; después se revisan los candidatos.
-2026-12-06 10:56:44,,[10:52:37 a.m.] Sigue la revisión de candidatos.
-2026-12-06 10:56:44,,[10:52:39 a.m.] Revisando 1/5: Baby Criss (#VJJ29JPLP)
-2026-12-06 10:56:44,,"[10:52:41 a.m.]   🆕 Baby Criss cuenta como NUEVO (última: Liberty, penúltima: Liberty, antepenúltima: Liberty). 60 registro(s) en cola para enviar; 79 semana(s) del perfil para Correcciones_Guerra.csv."
-2026-12-06 10:56:44,,[10:52:44 a.m.] Revisando 2/5: P3RFiLB4J0 7 (#URJV8809V)
-2026-12-06 10:56:44,,"[10:52:46 a.m.]   🆕 P3RFiLB4J0 7 cuenta como NUEVO (última: X-force, penúltima: PERU CLASH, antepenúltima: PERU CLASH). 60 registro(s) en cola para enviar; 75 semana(s) del perfil para Correcciones_Guerra.csv."
-2026-12-06 10:56:44,,[10:52:49 a.m.] Revisando 3/5: SK｜Wirtz (#LLUURU990)
-2026-12-06 10:56:44,,"[10:52:50 a.m.]   🆕 SK｜Wirtz cuenta como NUEVO (última: Élite hispana, penúltima: Élite hispana, antepenúltima: Élite hispana). 60 registro(s) en cola para enviar; 193 semana(s) del perfil para Correcciones_Guerra.csv."
-2026-12-06 10:56:44,,[10:52:53 a.m.] Revisando 4/5: chande:v (#PCVG8YYVU)
-2026-12-06 10:56:44,,[10:52:55 a.m.]   → [HistorialGuerra] Enviando lote de 4 jugador(es)…
-2026-12-06 10:56:44,,"[10:52:55 a.m.]   🆕 chande:v cuenta como NUEVO (última: RoyaleConLomo, penúltima: RoyaleConLomo, antepenúltima: RoyaleConLomo). 60 registro(s) en cola para enviar; 93 semana(s) del perfil para Correcciones_Guerra.csv."
-2026-12-06 10:56:44,,"[10:53:38 a.m.]   ✔ [HistorialGuerra] Backend actualizado: 440 registro(s) de 4 jugador(es) (438 de clan que no es Terna, solo en el JSON individual) (total acumulado: 440)."
-2026-12-06 10:56:44,,[10:53:41 a.m.] Revisando 5/5: §× SKIPER ×§ (#VV9Q0PY2U)
-2026-12-06 10:56:44,,"[10:53:42 a.m.]   🆕 §× SKIPER ×§ cuenta como NUEVO (última: Los Potrillos, penúltima: Los Potrillos, antepenúltima: Los Potrillos). 60 registro(s) en cola para enviar; 100 semana(s) del perfil para Correcciones_Guerra.csv."
-2026-12-06 10:56:44,,[10:53:44 a.m.]   → [HistorialGuerra] Enviando lote de 1 jugador(es) (cierre de fase)…
-2026-12-06 10:56:44,,"[10:54:11 a.m.]   ✔ [HistorialGuerra] Backend actualizado: 100 registro(s) de 1 jugador(es) (100 de clan que no es Terna, solo en el JSON individual) (total acumulado: 540)."
-2026-12-06 10:56:44,,"[10:56:40 a.m.] ✔ Último lote enviado (5 jugador(es), 0 fila(s) nueva(s))."
-2026-12-06 10:56:44,,"[10:56:40 a.m.]   ✔ Correcciones_Guerra.csv: 278 semana(s) del perfil aplicada(s), 262 sin cambios, 143 anterior(es) a T1 (guardadas con temporada 0 o negativa)."
-2026-12-06 10:56:44,,[10:56:40 a.m.] ✅ Búsqueda de nuevos terminada. Candidatos procesados: 5 (filas nuevas en la hoja: 0).
-2026-12-06 05:00:45,,"[4:54:00 a.m.] Lista obtenida: 15 candidato(s) (Miembro, no-admin). Se consultan todos."
-2026-12-06 05:00:45,,[4:54:00 a.m.] ℹ [Verificar semana] No se incluye: es la ventana de cambio de día de guerra (Lima).
-2026-12-06 05:00:45,,[4:54:02 a.m.] Revisando 1/15: ■ T I T Á N ■ (#LJU98YQL2)
-2026-12-06 05:00:45,,"[4:54:04 a.m.]   🆕 ■ T I T Á N ■ cuenta como NUEVO (última: Anonimus, penúltima: Anonimus, antepenúltima: Anonimus). 60 registro(s) en cola para enviar; 120 semana(s) del perfil para Correcciones_Guerra.csv."
-2026-12-06 05:00:45,,[4:54:09 a.m.] Revisando 2/15: alejan (#JULP9G8JU)
-2026-12-06 05:00:45,,"[4:54:12 a.m.]   🆕 alejan cuenta como NUEVO (última: Los bomboros, penúltima: Los bomboros, antepenúltima: Los bomboros). 60 registro(s) en cola para enviar; 150 semana(s) del perfil para Correcciones_Guerra.csv."
-2026-12-06 05:00:45,,[4:54:17 a.m.] Revisando 3/15: johnkings (#RC8P2U0J)
-2026-12-06 05:00:45,,"[4:54:19 a.m.]   🆕 johnkings cuenta como NUEVO (última: Grupo乂Terna™, penúltima: PERU eSports, antepenúltima: PERU eSports). 60 registro(s) en cola para enviar; 128 semana(s) del perfil para Correcciones_Guerra.csv."
-2026-12-06 05:00:45,,[4:54:23 a.m.] Revisando 4/15: Julio (#V9J899JQ8)
-2026-12-06 05:00:45,,[4:54:25 a.m.]   → [HistorialGuerra] Enviando lote de 4 jugador(es)…
-2026-12-06 05:00:45,,"[4:54:25 a.m.]   🆕 Julio cuenta como NUEVO (última: ""ARRIBA PERU, penúltima: ""ARRIBA PERU, antepenúltima: ""ARRIBA PERU). 60 registro(s) en cola para enviar; 93 semana(s) del perfil para Correcciones_Guerra.csv."
-2026-12-06 05:00:45,,"[4:54:50 a.m.]   ✔ [HistorialGuerra] Backend actualizado: 491 registro(s) de 4 jugador(es) (490 de clan que no es Terna, solo en el JSON individual) (total acumulado: 491)."
-2026-12-06 05:00:45,,[4:54:52 a.m.] Revisando 5/15: Cueva (#CJCQQGR9J)
-2026-12-06 05:00:45,,"[4:54:56 a.m.]   🆕 Cueva cuenta como NUEVO (última: Chispitas, penúltima: Chispitas, antepenúltima: Chispitas). 60 registro(s) en cola para enviar; 152 semana(s) del perfil para Correcciones_Guerra.csv."
-2026-12-06 05:00:45,,[4:55:00 a.m.] Revisando 6/15: Thuangelito2 (#L2Y2J8GL0)
-2026-12-06 05:00:45,,"[4:55:03 a.m.]   🆕 Thuangelito2 cuenta como NUEVO (última: Amaru Kancha, penúltima: Nova I Perú❤, antepenúltima: Dragonstone). 60 registro(s) en cola para enviar; 69 semana(s) del perfil para Correcciones_Guerra.csv."
-2026-12-06 05:00:45,,[4:55:07 a.m.] Revisando 7/15: 01 (#VP2UJ0L8G)
-2026-12-06 05:00:45,,"[4:55:09 a.m.]   🆕 01 cuenta como NUEVO (última: Builovers Gang, penúltima: Builovers Gang, antepenúltima: LeagueOfRoyal). 48 registro(s) en cola para enviar; 48 semana(s) del perfil para Correcciones_Guerra.csv."
-2026-12-06 05:00:45,,[4:55:13 a.m.] Revisando 8/15: BloodSoul (#2GV8Q8P92)
-2026-12-06 05:00:45,,[4:55:15 a.m.]   → [HistorialGuerra] Enviando lote de 4 jugador(es)…
-2026-12-06 05:00:45,,"[4:55:15 a.m.]   🆕 BloodSoul cuenta como NUEVO (última: The Family, penúltima: Team Royal Peru, antepenúltima: Team Royal Peru). 60 registro(s) en cola para enviar; 65 semana(s) del perfil para Correcciones_Guerra.csv."
-2026-12-06 05:00:45,,"[4:55:42 a.m.]   ✔ [HistorialGuerra] Backend actualizado: 334 registro(s) de 4 jugador(es) (334 de clan que no es Terna, solo en el JSON individual) (total acumulado: 825)."
-2026-12-06 05:00:45,,"[4:57:23 a.m.]   ✔ Backend actualizado: 8 jugador(es) procesado(s), 0 fila(s) nueva(s)."
-2026-12-06 05:00:45,,"[4:57:23 a.m.]   ✔ Correcciones_Guerra.csv: 0 semana(s) del perfil aplicada(s), 825 sin cambios, 227 anterior(es) a T1 (guardadas con temporada 0 o negativa)."
-2026-12-06 05:00:45,,[4:57:34 a.m.] Revisando 9/15: CheemSprite (#J8CJVRYQR)
-2026-12-06 05:00:45,,"[4:57:37 a.m.]   🆕 CheemSprite cuenta como NUEVO (última: GrupoXTerna™2, penúltima: Los Molotov, antepenúltima: Los Molotov). 60 registro(s) en cola para enviar; 63 semana(s) del perfil para Correcciones_Guerra.csv."
-2026-12-06 05:00:45,,[4:57:41 a.m.] Revisando 10/15: fredy (#20CRJULRVL)
-2026-12-06 05:00:45,,"[4:57:44 a.m.]   🆕 fredy cuenta como NUEVO (última: Gentle koi, penúltima: Gentle koi, antepenúltima: Gentle koi). 6 registro(s) en cola para enviar; 6 semana(s) del perfil para Correcciones_Guerra.csv."
-2026-12-06 05:00:45,,[4:57:49 a.m.] Revisando 11/15: ᴳ乂ᵀ ⚜️ ɢᴀʙɪ ᴸ ♡ (#8RUU9JUCL)
-2026-12-06 05:00:45,,"[4:57:51 a.m.]   🆕 ᴳ乂ᵀ ⚜️ ɢᴀʙɪ ᴸ ♡ cuenta como NUEVO (última: GrupoXTerna™2, penúltima: GrupoXTerna™2, antepenúltima: GrupoXTerna™2). 60 registro(s) en cola para enviar; 96 semana(s) del perfil para Correcciones_Guerra.csv."
-2026-12-06 05:00:45,,[4:57:55 a.m.] Revisando 12/15: jijija (#UGR89YRL9)
-2026-12-06 05:00:45,,[4:57:58 a.m.]   → [HistorialGuerra] Enviando lote de 4 jugador(es)…
-2026-12-06 05:00:45,,"[4:57:58 a.m.]   🆕 jijija cuenta como NUEVO (última: CLAN XD, penúltima: CLAN XD, antepenúltima: CLAN XD). 55 registro(s) en cola para enviar; 55 semana(s) del perfil para Correcciones_Guerra.csv."
-2026-12-06 05:00:45,,"[4:58:30 a.m.]   ✔ [HistorialGuerra] Backend actualizado: 220 registro(s) de 4 jugador(es) (196 de clan que no es Terna, solo en el JSON individual) (total acumulado: 1045)."
-2026-12-06 05:00:45,,[4:58:33 a.m.] Revisando 13/15: CODE:YORD! (#VRJ2VYLPU)
-2026-12-06 05:00:45,,"[4:58:35 a.m.]   🆕 CODE:YORD! cuenta como NUEVO (última: Van Damme PERÚ, penúltima: Van Damme PERÚ, antepenúltima: Van Damme PERÚ). 51 registro(s) en cola para enviar; 51 semana(s) del perfil para Correcciones_Guerra.csv."
-2026-12-06 05:00:45,,[4:58:39 a.m.] Revisando 14/15: PeruanoP (#JU2J20RP9)
-2026-12-06 05:00:45,,"[4:58:41 a.m.]   🆕 PeruanoP cuenta como NUEVO (última: BMS Perú, penúltima: TS CHOSICA PERU, antepenúltima: TS CHOSICA PERU). 34 registro(s) en cola para enviar; 34 semana(s) del perfil para Correcciones_Guerra.csv."
-2026-12-06 05:00:45,,[4:58:46 a.m.] Revisando 15/15: lenix 3.0 (#20YY2CRG9R)
-2026-12-06 05:00:45,,"[4:58:48 a.m.]   🆕 lenix 3.0 cuenta como NUEVO (última: perro, penúltima: perro, antepenúltima: perro). 4 registro(s) en cola para enviar; 4 semana(s) del perfil para Correcciones_Guerra.csv."
-2026-12-06 05:00:45,,[4:58:50 a.m.]   → [HistorialGuerra] Enviando lote de 3 jugador(es) (cierre de fase)…
-2026-12-06 05:00:45,,"[4:59:10 a.m.]   ✔ [HistorialGuerra] Backend actualizado: 89 registro(s) de 3 jugador(es) (89 de clan que no es Terna, solo en el JSON individual) (total acumulado: 1134)."
-2026-12-06 05:00:45,,"[5:00:40 a.m.] ✔ Último lote enviado (7 jugador(es), 0 fila(s) nueva(s))."
-2026-12-06 05:00:45,,"[5:00:40 a.m.]   ✔ Correcciones_Guerra.csv: 0 semana(s) del perfil aplicada(s), 309 sin cambios, 52 anterior(es) a T1 (guardadas con temporada 0 o negativa)."
-2026-12-06 05:00:45,,[5:00:40 a.m.] ✅ Búsqueda de nuevos terminada. Candidatos procesados: 15 (filas nuevas en la hoja: 0).
-2026-12-05 10:39:55,,"[10:24:28 a.m.] Lista obtenida: 21 candidato(s) (Miembro, no-admin). Se consultan solo 10 sin datos recientes (se omiten 11)."
-2026-12-05 10:39:55,,[10:24:28 a.m.] [Verificar semana] Primero se leen los clanes; después se revisan los candidatos.
-2026-12-05 10:39:55,,[10:25:03 a.m.] Sigue la revisión de candidatos.
-2026-12-05 10:39:55,,[10:25:05 a.m.] Revisando 1/10: alejan (#JULP9G8JU)
-2026-12-05 10:39:55,,"[10:25:08 a.m.]   🆕 alejan cuenta como NUEVO (última: Los bomboros, penúltima: Los bomboros, antepenúltima: Los bomboros). 60 registro(s) en cola para enviar; 150 semana(s) del perfil para Correcciones_Guerra.csv."
-2026-12-05 10:39:55,,[10:25:13 a.m.] Revisando 2/10: Rujeaimpers (#QYJGQLJG)
-2026-12-05 10:39:55,,[10:25:15 a.m.]   → [HistorialGuerra] Enviando lote de 2 jugador(es)…
-2026-12-05 10:39:55,,"[10:25:15 a.m.]   🆕 Rujeaimpers cuenta como NUEVO (última: ALIANZA ETERNA, penúltima: Crimson Blade, antepenúltima: LEYENDAS). 60 registro(s) en cola para enviar; 256 semana(s) del perfil para Correcciones_Guerra.csv."
-2026-12-05 10:39:55,,"[10:25:48 a.m.]   ✔ [HistorialGuerra] Backend actualizado: 406 registro(s) de 2 jugador(es) (404 de clan que no es Terna, solo en el JSON individual) (total acumulado: 406)."
-2026-12-05 10:39:55,,[10:25:49 a.m.] Revisando 3/10: SaMYU (#JJ8RQC8VJ)
-2026-12-05 10:39:55,,"[10:25:52 a.m.]   🆕 SaMYU cuenta como NUEVO (última: Franja Roja, penúltima: Franja Roja, antepenúltima: PeRu). 60 registro(s) en cola para enviar; 74 semana(s) del perfil para Correcciones_Guerra.csv."
-2026-12-05 10:39:55,,[10:25:56 a.m.] Revisando 4/10: fredy (#20CRJULRVL)
-2026-12-05 10:39:55,,"[10:25:58 a.m.]   🆕 fredy cuenta como NUEVO (última: Gentle koi, penúltima: Gentle koi, antepenúltima: Gentle koi). 6 registro(s) en cola para enviar; 6 semana(s) del perfil para Correcciones_Guerra.csv."
-2026-12-05 10:39:55,,[10:26:02 a.m.] Revisando 5/10: ᴳ乂ᵀ ⚜️ ɢᴀʙɪ ᴸ ♡ (#8RUU9JUCL)
-2026-12-05 10:39:55,,"[10:26:04 a.m.]   🆕 ᴳ乂ᵀ ⚜️ ɢᴀʙɪ ᴸ ♡ cuenta como NUEVO (última: GrupoXTerna™2, penúltima: GrupoXTerna™2, antepenúltima: GrupoXTerna™2). 60 registro(s) en cola para enviar; 96 semana(s) del perfil para Correcciones_Guerra.csv."
-2026-12-05 10:39:55,,[10:26:07 a.m.] Revisando 6/10: jijija (#UGR89YRL9)
-2026-12-05 10:39:55,,[10:26:09 a.m.]   → [HistorialGuerra] Enviando lote de 4 jugador(es)…
-2026-12-05 10:39:55,,"[10:26:09 a.m.]   🆕 jijija cuenta como NUEVO (última: CLAN XD, penúltima: CLAN XD, antepenúltima: CLAN XD). 55 registro(s) en cola para enviar; 55 semana(s) del perfil para Correcciones_Guerra.csv."
-2026-12-05 10:39:55,,"[10:26:39 a.m.]   ✔ [HistorialGuerra] Backend actualizado: 231 registro(s) de 4 jugador(es) (208 de clan que no es Terna, solo en el JSON individual) (total acumulado: 637)."
-2026-12-05 10:39:55,,[10:26:43 a.m.] Revisando 7/10: PeruanoP (#JU2J20RP9)
-2026-12-05 10:39:55,,"[10:26:45 a.m.]   🆕 PeruanoP cuenta como NUEVO (última: BMS Perú, penúltima: TS CHOSICA PERU, antepenúltima: TS CHOSICA PERU). 34 registro(s) en cola para enviar; 34 semana(s) del perfil para Correcciones_Guerra.csv."
-2026-12-05 10:39:55,,[10:26:49 a.m.] Revisando 8/10: lenix 3.0 (#20YY2CRG9R)
-2026-12-05 10:39:55,,"[10:26:51 a.m.]   🆕 lenix 3.0 cuenta como NUEVO (última: perro, penúltima: perro, antepenúltima: perro). 4 registro(s) en cola para enviar; 4 semana(s) del perfil para Correcciones_Guerra.csv."
-2026-12-05 10:39:55,,[10:29:52 a.m.] ⚠ Error de red enviando nuevos: el backend no respondió en 180 s (puede estar lento; el envío pudo haberse procesado igual). (se reintentará junto al próximo lote).
-2026-12-05 10:39:55,,[10:29:56 a.m.] Revisando 9/10: 么 ＡＤＲＩＡＮ ✿ ₇ (#CCQJLU2Q9)
-2026-12-05 10:39:55,,"[10:29:58 a.m.]   🆕 么 ＡＤＲＩＡＮ ✿ ₇ cuenta como NUEVO (última: Top Legends™, penúltima: Akatsuki, antepenúltima: Top Legends™). 60 registro(s) en cola para enviar; 69 semana(s) del perfil para Correcciones_Guerra.csv."
-2026-12-05 10:39:55,,[10:32:59 a.m.] ⚠ Error de red enviando nuevos: el backend no respondió en 180 s (puede estar lento; el envío pudo haberse procesado igual). (se reintentará junto al próximo lote).
-2026-12-05 10:39:55,,[10:33:03 a.m.] Revisando 10/10: Manzana05 (#8GVLUP9U2)
-2026-12-05 10:39:55,,[10:33:05 a.m.]   → [HistorialGuerra] Enviando lote de 4 jugador(es)…
-2026-12-05 10:39:55,,"[10:33:05 a.m.]   🆕 Manzana05 cuenta como NUEVO (última: ⚡️ThreeCrowns⚡️, penúltima: CR Lima PER., antepenúltima: CR Lima PER.). 47 registro(s) en cola para enviar; 47 semana(s) del perfil para Correcciones_Guerra.csv."
-2026-12-05 10:39:55,,"[10:33:41 a.m.]   ✔ [HistorialGuerra] Backend actualizado: 154 registro(s) de 4 jugador(es) (154 de clan que no es Terna, solo en el JSON individual) (total acumulado: 791)."
-2026-12-05 10:39:55,,[10:35:36 a.m.] ↻ La página se recargó con envíos sin confirmar: vuelven a la cola para reenviarse.
-2026-12-05 10:39:55,,[10:36:59 a.m.] ↻ La página se recargó con envíos sin confirmar: vuelven a la cola para reenviarse.
-2026-12-05 10:39:55,,"[10:39:51 a.m.] ✔ Último lote enviado (10 jugador(es), 0 fila(s) nueva(s))."
-2026-12-05 10:39:55,,"[10:39:51 a.m.]   ✔ Correcciones_Guerra.csv: 0 semana(s) del perfil aplicada(s), 791 sin cambios, 247 anterior(es) a T1 (guardadas con temporada 0 o negativa)."
-2026-12-05 10:39:55,,[10:39:51 a.m.] ✅ Búsqueda de nuevos terminada. Candidatos procesados: 10 (filas nuevas en la hoja: 0).
