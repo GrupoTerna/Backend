@@ -6257,9 +6257,12 @@ function _webSorteoCalificados(token, idSorteoElegido, soloInfo) {
   var torneosPorTag = necesitaTorneos ? _contarTorneosPorTagEnSemanas(ss, semanas) : {};
 
   var reqPorClan = {};
+  var reqPorTag = {}; // §PF734: la fila del Directorio se ubica por el Tag de su clan, no por el nombre
+  var tagPorNombreBloque = {};
   var ordenClanes = [];
   bloque.forEach(function (b) {
     reqPorClan[b.clan] = b;
+    if (b.clanTag) { reqPorTag[_clanTagNorm_(b.clanTag)] = b; tagPorNombreBloque[b.clan] = _clanTagNorm_(b.clanTag); }
     ordenClanes.push(b.clan);
   });
 
@@ -6268,13 +6271,16 @@ function _webSorteoCalificados(token, idSorteoElegido, soloInfo) {
   var porClan = {};
   ordenClanes.forEach(function (c) { porClan[c] = []; });
 
+  var rosterVig = _rosterTernaVigente_(); // §PF734: como el documento de calificados (§PF632), quien ya salió de los clanes Terna no entra al sorteo
   for (var i = 0; i < dataDir.length; i++) {
     var fila = dataDir[i];
     if (String(fila[DC.ESTADO - 1] || '').trim() !== 'Activo') continue;
+    if (_yaNoEstaEnTerna_(rosterVig, fila[DC.TAG - 1])) continue;
 
-    var clan = String(fila[DC.CLAN - 1] || '').trim();
-    var req = reqPorClan[clan];
+    // §PF734: por el Tag del clan; antes, por nombre, un clan cuyo nombre del Directorio no calzaba con el de la API quedaba fuera entero sin aviso.
+    var req = reqPorTag[_clanTagDeFilaORespaldo_(fila[DC.CLAN_TAG - 1], fila[DC.CLAN - 1])];
     if (!req) continue; // clan sin fila de requisitos en "Sorteo": no participa
+    var clan = req.clan; // clave de porClan y nombre que se muestra
 
     var tag = String(fila[DC.TAG - 1] || '').trim();
     // Trofeos/Ataques/Barcos (FIX 11-sep-2026 y 12-sep-2026): promedio entre las semanas puntuales configuradas en SL.SEMANAS -- ver `semanalPorTag` arriba. [→ Contexto_Base_Web.md §37B318]
@@ -6314,7 +6320,7 @@ function _webSorteoCalificados(token, idSorteoElegido, soloInfo) {
 
   // Mismo orden de clanes que el resto del sitio (CFG.TERNA_TAGS), no el orden de filas de la hoja fuente (T_Lista/S_Lista). [→ Contexto_Base_Web.md §37B322]
   ordenClanes.sort(function (a, b) {
-    var tagA = _getClanTagByName(a), tagB = _getClanTagByName(b);
+    var tagA = tagPorNombreBloque[a] || _getClanTagByName(a), tagB = tagPorNombreBloque[b] || _getClanTagByName(b); // §PF734: el Tag del bloque; clan-por-nombre-ok: respaldo si el bloque no trae Tag
     var oA = CFG.TERNA_TAGS.indexOf(tagA), oB = CFG.TERNA_TAGS.indexOf(tagB);
     if (oA === -1) oA = 999;
     if (oB === -1) oB = 999;
@@ -6323,7 +6329,7 @@ function _webSorteoCalificados(token, idSorteoElegido, soloInfo) {
 
   var clanes = ordenClanes.map(function (c) {
     var lista = porClan[c].slice().sort(function (a, b) { return String(a.nombre).localeCompare(String(b.nombre)); });
-    return { nombre: c, clanTag: _getClanTagByName(c), calificados: lista }; // PF406: aditivo
+    return { nombre: c, clanTag: tagPorNombreBloque[c] || _getClanTagByName(c), calificados: lista }; // PF406: aditivo; §PF734: Tag del bloque; clan-por-nombre-ok: respaldo si el bloque no trae Tag
   });
 
   // idSorteo (FASE 10-sep-2026, consolidado sección 1, puntos 4 y 6): mismo valor para los 4 clanes de `bloque` (ver docblock de _getConfigMasRecienteCategoria(), 26_Torneos_Core.gs) -- se toma de cualquiera de sus elementos.… [→ Contexto_Base_Web.md §37B323]

@@ -305,6 +305,11 @@ function actualizarDocGanadoresTorneo(ctxParam) {
 
   // 3) De esos 3, solo quienes cumplen también los requisitos de [→ Contexto_Base_Web.md §28B024]
   var ctxReal = ctxParam || _getCtx();
+  // §PF734: como el documento de calificados (y Cambio de rango, §PF731): con la lectura de la API adelantada, sectionIndex no es confiable y los ataques de «la semana actual» saldrían de otra semana; se conserva el documento anterior.
+  if (ctxReal.periodIndexSospechoso) {
+    Logger.log('[GanadoresTorneo] ABORT: periodIndex sospechoso, no se reescribe el documento en esta corrida.');
+    return;
+  }
   var temporadaMostrar = _getTemporadaMostrarExtra(ss, ctxReal);
   var ctx = _clonarCtxParaTemporada(ctxReal, temporadaMostrar);
   // 17-oct-2026 (PF091): los datos de Guerra se leen UNA vez y se pasan a los dos helpers (antes cada uno los leía por su cuenta, ~20 s c/u); [→ Contexto_Base_Web.md §PF091]

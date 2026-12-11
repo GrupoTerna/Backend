@@ -298,9 +298,11 @@ function _evaluarCalificacionSorteo_(ctxParam) {
   if (necesitaTorneos) _medidorTermina_('Calificación del sorteo: contar los torneos', tMedS_);
 
   var reqPorClan = {};
+  var reqPorTag = {}; // §PF734: la fila del Directorio se ubica por el Tag de su clan, no por el nombre (como el Torneo desde PF409 y Cambio de rango desde PF731)
   var ordenClanes = [];
   bloque.forEach(function (b) {
     reqPorClan[b.clan] = b;
+    if (b.clanTag) reqPorTag[_clanTagNorm_(b.clanTag)] = b;
     ordenClanes.push(b.clan);
   });
 
@@ -334,9 +336,10 @@ function _evaluarCalificacionSorteo_(ctxParam) {
     if (String(fila[DC.ESTADO - 1] || '').trim() !== 'Activo') continue;
     if (_yaNoEstaEnTerna_(rosterVig, fila[DC.TAG - 1])) continue;
 
-    var clan = String(fila[DC.CLAN - 1] || '').trim();
-    var req = reqPorClan[clan];
+    // §PF734: antes se buscaba por el nombre del Directorio contra el de la API (_getNombreClanDump()); si no coincidían (乂, ™, nombre cambiado o la API caída, que deja el Tag como nombre), el clan entero quedaba fuera sin aviso.
+    var req = reqPorTag[_clanTagDeFilaORespaldo_(fila[DC.CLAN_TAG - 1], fila[DC.CLAN - 1])];
     if (!req) continue; // clan sin fila de requisitos: no participa, igual que en _webSorteoCalificados()
+    var clan = req.clan; // nombre del bloque: es la clave con que los documentos agrupan (ordenClanes)
 
     var tag = String(fila[DC.TAG - 1] || '').trim();
     var trofeos = (semanalPorTag[tag] && semanalPorTag[tag].trofeosProm) || 0;
