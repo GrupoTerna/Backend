@@ -603,7 +603,9 @@ function _sembrarNuevosDesdeDirectorio_(dirData) {
   res.candidatos = faltan.length;
   if (!faltan.length) return res;
 
+  var tMedSem_ = _medidorEmpieza_('Nuevos (siembra): semanas de guerra en Terna'); // §PF731b
   var mapaSemanas = _construirMapaSemanasGuerraTerna();
+  _medidorTermina_('Nuevos (siembra): semanas de guerra en Terna', tMedSem_, faltan.length + ' candidato(s)');
   var aSembrar = faltan.filter(function (tg) {
     return !_esEstablecidoEnTerna_(tg, mapaSemanas);
   });
@@ -1650,8 +1652,11 @@ function _cerrarSemanaActualNuevos() {
 function _leerBloquesFechaNuevos(sh) {
   var lastCol = sh.getLastColumn();
   var bloques = [];
+  if (lastCol < COL_INICIO_GRID_NUEVOS) return bloques;
+  // §PF731b (10-dic-2026): la fila de fechas se lee de una sola vez; antes era un getValue() por bloque (76 el 10-dic) en cada llamada.
+  var fila = sh.getRange(NUEVOS_FILA_FECHAS, COL_INICIO_GRID_NUEVOS, 1, lastCol - COL_INICIO_GRID_NUEVOS + 1).getValues()[0];
   for (var col = COL_INICIO_GRID_NUEVOS; col <= lastCol; col += GRID_BLOQUE_ANCHO_NUEVOS) {
-    var val = sh.getRange(NUEVOS_FILA_FECHAS, col).getValue();
+    var val = fila[col - COL_INICIO_GRID_NUEVOS];
     var d = (val instanceof Date && !isNaN(val.getTime())) ? val : null;
     bloques.push({ date: d, col: col });
   }
@@ -2577,6 +2582,7 @@ function _aplicarImportacionNuevos(candidatosPayload, opciones) {
   var sh = ss.getSheetByName(CFG.SHEETS.NUEVOS);
   if (!sh) return { ok: false, error: 'Hoja "Nuevos" no encontrada.', procesados: 0 };
 
+  var tMedAp_ = _medidorEmpieza_('Nuevos (importación): bloques de fecha, Directorio e inserción de filas'); // §PF731b
   // 1) FIX (09-ago-2026): en vez de recolectar TODAS las fechas del payload [→ Contexto_Base_Web.md §14B041]
   var fechasNecesarias = _seleccionarFechasNuevasNecesariasNuevos(sh, candidatosPayload);
   _asegurarBloquesParaFechas(sh, fechasNecesarias);
@@ -2608,6 +2614,9 @@ function _aplicarImportacionNuevos(candidatosPayload, opciones) {
 
   // FIX (13-ago-2026, pedido del usuario): "los nuevos se agregan al final [→ Contexto_Base_Web.md §14B043]
   var tagsNuevos = _insertarNuevosCandidatosOrdenadosPorClan(sh, candidatosPayload, tagAFila, dirPorTag);
+
+  _medidorTermina_('Nuevos (importación): bloques, Directorio e inserción', tMedAp_, tagsNuevos.length + ' fila(s) nueva(s)');
+  tMedAp_ = _medidorEmpieza_('Nuevos (importación): escribir las filas de los candidatos (' + candidatosPayload.length + ')');
 
   var procesados = 0, filasNuevas = tagsNuevos.length, celdasEscritas = 0, registrosOmitidos = 0;
   // FIX (06-ago-2026): errores individuales por candidato — ver comentario [→ Contexto_Base_Web.md §14B044]
@@ -2686,6 +2695,9 @@ function _aplicarImportacionNuevos(candidatosPayload, opciones) {
     }
   }
 
+  _medidorTermina_('Nuevos (importación): escribir las filas de los candidatos', tMedAp_);
+  tMedAp_ = _medidorEmpieza_('Nuevos (importación): migrar a histórico');
+
   // FASE 9 (Consolidado_Cambios_Pendientes_Guerra.md, punto 3): migra a [→ Contexto_Base_Web.md §14B052]
   try {
     var statsMigracion = _migrarNuevosAHistorico(candidatosPayload);
@@ -2705,8 +2717,13 @@ function _aplicarImportacionNuevos(candidatosPayload, opciones) {
       (errMigracion.message || errMigracion) + '). La importación de "Nuevos" continúa igual.');
   }
 
+  _medidorTermina_('Nuevos (importación): migrar a histórico', tMedAp_);
+  tMedAp_ = _medidorEmpieza_('Nuevos (importación): purgar establecidos');
+
   // FIX (14-ago-2026, pedido usuario): autolimpieza de candidatos ya [→ Contexto_Base_Web.md §14B053]
   _purgarNuevosEstablecidos(sh);
+  _medidorTermina_('Nuevos (importación): purgar establecidos', tMedAp_);
+  tMedAp_ = _medidorEmpieza_('Nuevos (importación): numeración, bordes, formatos y enlaces');
 
   var lastRowFinal = sh.getLastRow();
   if (lastRowFinal >= NUEVOS_FILA_DATOS_INICIO) {
@@ -2731,11 +2748,14 @@ function _aplicarImportacionNuevos(candidatosPayload, opciones) {
     _limpiarLinksAccidentalesEnHoja(sh, NUEVOS_FILA_HEADERS);
 
     // FIX (pedido usuario): antes, el formato numérico de la cuadrícula [→ Contexto_Base_Web.md §14B056]
+    _medidorTermina_('Nuevos (importación): numeración, bordes, formatos y enlaces', tMedAp_);
     _actualizarSemanaActualNuevos(sh);
     _reordenarFilasNuevosPorClanYNombre(sh);
+    tMedAp_ = _medidorEmpieza_('Nuevos (importación): formato condicional, orden de bloques y formato de la cuadrícula');
     _aplicarTodoFormatoCondicionalNuevos(sh);
     _ordenarBloquesFechaNuevos(sh);
     _actualizarFormatoGridNuevos(sh);
+    _medidorTermina_('Nuevos (importación): formato condicional, orden de bloques y cuadrícula', tMedAp_);
   }
 
   _ajustarFiltroNuevos_(sh); // §PF581: las filas agregadas al final quedan dentro del filtro
@@ -2933,6 +2953,8 @@ function _migrarNuevosAHistorico(candidatosPayload) {
     descartadosPorMembresia: 0, sinHistorialParaVerificar: 0, pausadasPorRestauracion: 0
   };
   if (!candidatosPayload || !candidatosPayload.length) return statsGlobal;
+  // §PF731b (10-dic-2026): sin ningún registro (la siembra desde el Directorio) no hay nada que migrar; no se leen la hoja Clan ni Historial_I/S.
+  if (!candidatosPayload.some(function (c) { return c && c.registros && c.registros.length; })) return statsGlobal;
 
   var ctxReal = _getCtx();
   var offsetRoyaleApi = _getTemporadaOffsetRoyaleApi();
