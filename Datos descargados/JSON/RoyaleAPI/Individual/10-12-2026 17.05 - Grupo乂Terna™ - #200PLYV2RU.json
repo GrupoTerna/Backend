@@ -1,0 +1,22 @@
+{
+  "tag": "#200PLYV2RU",
+  "backfillPerfilHecho": false,
+  "ultimaTemporadaCubierta": null,
+  "ultimaSemanaCubierta": null,
+  "fechaUltimaConsulta": "10/12/2026",
+  "registros": [
+    {
+      "temporadaInterna": 40,
+      "temporadaRoyaleAPI": 139,
+      "semana": 1,
+      "clan": "Grupo乂Terna™",
+      "ataques": 0,
+      "fame": 0,
+      "barcos": 0,
+      "fuente": "riverrace",
+      "cerrada": false,
+      "clanTag": "#GCRG8L00",
+      "comentario": ""
+    }
+  ]
+}
