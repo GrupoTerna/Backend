@@ -288,6 +288,13 @@ function _evaluarCalificacionSorteo_(ctxParam) {
     return null;
   }
 
+  // §PF736: como Cambio de rango, no se evalúa mientras alguna de las semanas del sorteo siga en curso (los promedios saldrían bajos). El documento queda como estaba.
+  var motivoPend_ = necesitaSemanas ? _motivoSemanasPendientesSorteo_(semanas, ctxReal) : '';
+  if (motivoPend_) {
+    Logger.log('[CalificacionSorteo] ABORT: ' + motivoPend_);
+    return null;
+  }
+
   var tMedS_ = _medidorEmpieza_('Calificación del sorteo: medallas, ataques y barcos de las semanas evaluadas'); // §PF630
   var semanalPorTag = (necesitaTrofeos || necesitaAtaques || necesitaBarcos)
     ? _getTrofeosYAtaquesSemanalesPorTag(semanas, ctxReal)

@@ -39,6 +39,7 @@ const sandbox = {
   _getClanTagByName: (n) => ({ 'Clan Dos': '#BBB' })[n] || '',
   _medallasExigidas_: (m) => m, _factorMedallasPorExentos_: () => 1, _ataquesCumplenRequisito: () => true,
   _medidorEmpieza_: () => 0, _medidorTermina_: () => {}, _ncFmtNum: (n) => String(n),
+  _motivoSemanasPendientesSorteo_: () => '', // §PF736: las semanas ya terminaron (su prueba está en prueba_sorteo_ingreso_tardio.js)
   _clanYaCruzoMetaEnPeriodo: () => false // §PF736: sin cruce de meta en esta prueba (la rebaja por ingreso tardío tiene la suya)
 };
 vm.createContext(sandbox);

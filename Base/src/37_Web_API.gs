@@ -6249,6 +6249,10 @@ function _webSorteoCalificados(token, idSorteoElegido, soloInfo) {
     return { ok: false, error: 'Falta configurar "Semanas" para este sorteo en la lista de sorteos (formato "T{temporada}_S{semana}", separadas por coma).' };
   }
 
+  // §PF736: el sorteo espera a que terminen sus semanas (como Cambio de rango); con alguna en curso los promedios saldrían bajos y quedaría fuera quien sí va a cumplir.
+  var motivoPend_ = necesitaSemanas ? _motivoSemanasPendientesSorteo_(semanas, ctxReal) : '';
+  if (motivoPend_) return { ok: false, error: motivoPend_ };
+
   // Trofeos/Ataques/Barcos: PROMEDIO entre las semanas puntuales configuradas (ver _getTrofeosYAtaquesSemanalesPorTag(), 28_Torneos_Docs.gs). Ya NO se usa el acumulado de toda la temporada… [→ Contexto_Base_Web.md §37B315]
   var semanalPorTag = (necesitaTrofeos || necesitaAtaques || necesitaBarcos)
     ? _getTrofeosYAtaquesSemanalesPorTag(semanas, ctxReal)

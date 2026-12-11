@@ -11,8 +11,16 @@ function extraer(nombre) {
   return src.slice(i, src.indexOf('\n}\n', i) + 3);
 }
 let cruce = {}; // 'S1' -> true: el clan cruzó la meta antes del domingo de esa semana
+const src26 = fs.readFileSync(path.join(__dirname, '..', 'Base', 'src', '26_Torneos_Core.gs'), 'utf8');
+function extraer26(nombre) {
+  const i = src26.indexOf('function ' + nombre + '(');
+  assert.ok(i >= 0, 'no está ' + nombre);
+  return src26.slice(i, src26.indexOf('\n}\n', i) + 3);
+}
 const sb = {
   Logger: { log: () => {} },
+  Utilities: { formatDate: (d) => d.toISOString().slice(0, 10) },
+  _getRangoFechasSemana: (temp, idx) => ({ inicio: new Date(Date.UTC(2026, 11, 3 + idx * 7)), fin: new Date(Date.UTC(2026, 11, 9 + idx * 7)) }),
   _clanYaCruzoMetaEnPeriodo: (clanTag, pIdx) => !!cruce['S' + Math.floor(pIdx / 7 + 1)],
   _clonarCtxParaTemporada: (c) => c,
   _totalesSemanaDesdeAcumulados: (sem) => ({ ataques: sem.ataques, fame: sem.fame }),
@@ -26,6 +34,8 @@ function semana(ataques, fame) { return { ataques, fame, dia_0: { ataques, punta
 vm.createContext(sb);
 ['_ajusteIngresoTardioSorteo_', '_ataquesCumplenRequisito', '_factorMedallasPorExentos_', '_medallasExigidas_', '_getTrofeosYAtaquesSemanalesPorTag']
   .forEach((f) => vm.runInContext(extraer(f), sb));
+['_semanasPendientesCR', '_textoSemanasPendientesCR'].forEach((f) => vm.runInContext(extraer26(f), sb));
+vm.runInContext(extraer('_motivoSemanasPendientesSorteo_'), sb);
 const semanas = [1, 2, 3].map((n) => ({ temporada: 39, semana: n }));
 const ctx = { temporada: 39 };
 const p = sb._getTrofeosYAtaquesSemanalesPorTag(semanas, ctx);
@@ -66,4 +76,16 @@ assert.strictEqual(sb._ajusteIngresoTardioSorteo_(undefined, semanas2, '#AAA', c
 sb._clanYaCruzoMetaEnPeriodo = () => { throw new Error('sin datos'); };
 assert.strictEqual(sb._ajusteIngresoTardioSorteo_(solo3, semanas2, '#AAA', ctx), solo3);
 
-console.log('OK: rebaja por ingreso tardío en el sorteo (ataques y medallas), 6 casos.');
+// 7) Semanas sin terminar (§PF736, punto 2): sectionIndex 1 = estamos en la semana 2; la 1 ya terminó y la 2 y la 3 no.
+sb._clanYaCruzoMetaEnPeriodo = () => false;
+const motivo = (c) => sb._motivoSemanasPendientesSorteo_(semanas, c);
+assert.strictEqual(motivo({ temporada: 39, sectionIndex: 3 }), '', 'sectionIndex 3: las 3 semanas ya terminaron, se evalúa');
+const enCurso = motivo({ temporada: 39, sectionIndex: 1 });
+assert.ok(/todavía no terminan/.test(enCurso) && /semana 2 de la Temporada 39/.test(enCurso) && /semana 3 de la Temporada 39/.test(enCurso) && !/semana 1 de la Temporada/.test(enCurso), enCurso);
+assert.ok(/termina el/.test(enCurso), 'dice cuándo termina');
+assert.ok(/no se puede confirmar/i.test(motivo({ temporada: 39, sectionIndex: 3, periodIndexSospechoso: true })), 'período sospechoso: se trata como pendiente');
+assert.strictEqual(sb._motivoSemanasPendientesSorteo_([], { temporada: 39, sectionIndex: 0 }), '', 'sin semanas no hay nada que esperar');
+assert.strictEqual(sb._motivoSemanasPendientesSorteo_(semanas, null), '', 'sin contexto no bloquea');
+assert.strictEqual(sb._motivoSemanasPendientesSorteo_([{ temporada: 38, semana: 5 }], { temporada: 39, sectionIndex: 0 }), '', 'una semana de una temporada anterior ya terminó');
+
+console.log('OK: sorteo con rebaja por ingreso tardío (ataques y medallas) y que espera a que terminen sus semanas, 13 casos.');

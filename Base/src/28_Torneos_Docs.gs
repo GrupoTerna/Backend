@@ -1138,6 +1138,27 @@ function _ajusteIngresoTardioSorteo_(p, semanas, clanTag, ctxReal) {
 }
 
 /**
+ * _motivoSemanasPendientesSorteo_(semanas, ctxReal) -- §PF736 (11-dic-2026, pedido de la usuaria: «sí», que el sorteo espere a que terminen sus semanas).
+ * El sorteo divide por TODAS las semanas configuradas: evaluarlo mientras alguna sigue en curso da promedios bajos y deja fuera a quien sí va a cumplir. Igual que Cambio de rango
+ * (_semanasPendientesCR()), no se evalúa hasta que todas hayan terminado. Devuelve '' si ya terminaron todas (o no hay semanas que mirar); si no, el texto del motivo, con la fecha en que
+ * termina cada una. Con el período de la API sospechoso (§PF731, ver _getCtx()) no se sabe qué semanas terminaron y se trata como pendiente. Nunca lanza error: ante una falla devuelve ''.
+ */
+function _motivoSemanasPendientesSorteo_(semanas, ctxReal) {
+  try {
+    if (!semanas || !semanas.length || !ctxReal) return '';
+    var pendientes = _semanasPendientesCR(semanas, ctxReal);
+    if (!pendientes.length) return '';
+    if (ctxReal.periodIndexSospechoso) {
+      return 'No se puede confirmar en qué semana de guerra estamos (la lectura de la API parece adelantada), así que no se sabe si ya terminaron las semanas del sorteo. Inténtalo de nuevo en unos minutos.';
+    }
+    return 'El sorteo evalúa semanas que todavía no terminan (' + _textoSemanasPendientesCR(pendientes) + '). Con la semana en curso los promedios salen bajos y quedaría fuera quien sí va a cumplir: se podrá evaluar cuando terminen.';
+  } catch (e) {
+    Logger.log('[Sorteo] No se pudo comprobar si las semanas ya terminaron: ' + e.message);
+    return '';
+  }
+}
+
+/**
  * _notaMedallasRebajadas_(qty, factor) [→ Contexto_Base_Web.md §PF640]
  * Texto para los avisos: '' sin rebaja; con rebaja, ', rebajado a N por domingo opcional'.
  */
