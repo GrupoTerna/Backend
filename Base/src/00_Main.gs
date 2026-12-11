@@ -34,9 +34,11 @@ var PASOS_RUNGUERRARAPIDO = [
     catch (eNuevos1a) { Logger.log('[PASOS_RUNGUERRARAPIDO] _refrescarColumnasFijasNuevos_Paso1a_Formato() falló: ' + eNuevos1a.message); }
   },
   function () {
-    try { _refrescarColumnasFijasNuevos_Paso1b_PurgadoYAltas(); }
-    catch (eNuevos1b) { Logger.log('[PASOS_RUNGUERRARAPIDO] _refrescarColumnasFijasNuevos_Paso1b_PurgadoYAltas() falló: ' + eNuevos1b.message); }
+    try { _refrescarColumnasFijasNuevos_Paso1b_Purgado(); }
+    catch (eNuevos1b) { Logger.log('[PASOS_RUNGUERRARAPIDO] _refrescarColumnasFijasNuevos_Paso1b_Purgado() falló: ' + eNuevos1b.message); }
   },
+  // §PF731b: la siembra de ingresos es un paso propio; devuelve false (sigue en otra tanda) si hay candidatos y no queda tiempo.
+  function () { return _runGuerraRapidoPasoAltasNuevos_(); },
   function () {
     try { _refrescarColumnasFijasNuevos_Paso2_ColumnasFijas(); }
     catch (eNuevos2) { Logger.log('[PASOS_RUNGUERRARAPIDO] _refrescarColumnasFijasNuevos_Paso2_ColumnasFijas() falló: ' + eNuevos2.message); }
@@ -62,7 +64,8 @@ var NOMBRES_PASOS_RUNGUERRARAPIDO = [
   'Clanes: cargar los datos básicos de los clanes, sin /players (de la API, o de lo ya guardado si se corre sin API) → datos de clanes cargados',
   'Hoja Directorio: actualizar → hoja Directorio al día',
   'Nuevos (formato de los encabezados): reaplicar → filas 1 a 3 de Nuevos con su formato',
-  'Nuevos (purgado y altas): leer el Directorio, purgar y agregar los ingresos recientes → hoja Nuevos purgada y con sus ingresos',
+  'Nuevos (purgado): leer el Directorio y purgar → hoja Nuevos sin establecidos ni expulsados',
+  'Nuevos (altas): agregar los ingresos recientes del Directorio → hoja Nuevos con sus ingresos',
   'Nuevos (columnas fijas): refrescar → columnas fijas de Nuevos al día',
   'Nuevos (orden y formato condicional): aplicar → hoja Nuevos ordenada y con su formato condicional',
   'Hoja Guerra: actualizar → hoja Guerra al día (puede necesitar varias tandas)',
@@ -72,6 +75,37 @@ var NOMBRES_PASOS_RUNGUERRARAPIDO = [
   'Hoja Mensajes: generar a partir de Pendientes → hoja Mensajes al día',
   'Menú dinámico: actualizar las entradas Dinámico → menú al día',
 ];
+
+// §PF731b: presupuesto por paso (mismo orden que PASOS_RUNGUERRARAPIDO; 0 = sin presupuesto). Solo la siembra de «Nuevos» (paso 5) lo declara.
+var PRESUPUESTOS_PASOS_RUNGUERRARAPIDO = [0, 0, 0, 0, 130 * 1000];
+
+/**
+ * _runGuerraRapidoPasoAltasNuevos_() - §PF731b. Siembra de «Nuevos». Si hay ingresos por agregar y la tanda ya no tiene margen, devuelve false para que corra en la siguiente;
+ * solo se aplaza una vez (la marca <ID>_REINTENTO del motor indica que ya se aplazó), así siempre hay avance.
+ */
+function _runGuerraRapidoPasoAltasNuevos_() {
+  try {
+    var props = PropertiesService.getScriptProperties();
+    var yaAplazado = props.getProperty('RUNGUERRARAPIDO_REINTENTO') === '1';
+    // Al reintentar el mismo paso, el motor no reconstruye el cache de clanes.
+    if (typeof CACHE_CLAN_DATA === 'undefined' || CACHE_CLAN_DATA === null) {
+      if (props.getProperty('RUNGUERRARAPIDO_SIN_API') === '1') _fetchClanesBasicoSinApi();
+      else capturarApiClanes_(CFG.CLANES_PROGRESO_MAX_EDAD_MS, 'tandas');
+    }
+    var res = _refrescarColumnasFijasNuevos_Paso1c_Altas({
+      puedeAplazar: function () {
+        if (yaAplazado || !INICIO_TANDA_MS_) return false;
+        return (Date.now() - INICIO_TANDA_MS_) + NUEVOS_SIEMBRA_RESERVA_MS > CFG.RUNGUERRARAPIDO_PRESUPUESTO_MS + CFG.TANDA_HOLGURA_PASO_MS;
+      }
+    });
+    if (res && res.aplazado) {
+      _anotarProgresoPaso_('siembra de Nuevos aplazada a la próxima tanda', 0);
+      return false;
+    }
+  } catch (e) {
+    Logger.log('[PASOS_RUNGUERRARAPIDO] La siembra de Nuevos falló: ' + e.message);
+  }
+}
 
 // PF311 parte B (31-oct-2026): cadena por tandas de la corrida horaria completa de runGuerra() (fuera de la ventana de las 4 a 5 a. m.; la ventana ligera no la usa). Antes era una sola ejecución de 6 min más una cola aparte
 // (_continuarRunGuerra, PF143) y se cortaba a los 361 s en 12 corridas del 24 al 31-oct. Se inicia desde runGuerra() con CFG.RUNGUERRA_POR_TANDAS y sigue en _continuarRunGuerraCadena(). [→ Contexto_Base_Web.md §PF311]
@@ -1052,7 +1086,7 @@ function _continuarRunGuerraRapido() {
   // SUPRIMIR_PLAYERS_TEMPORAL es una variable global en memoria (no se [→ Contexto_Base_Web.md §B096]
   SUPRIMIR_PLAYERS_TEMPORAL = true;
   try {
-    var completo = _ejecutarPorTandas('RUNGUERRARAPIDO', PASOS_RUNGUERRARAPIDO, CFG.RUNGUERRARAPIDO_PRESUPUESTO_MS, '_continuarRunGuerraRapido', NOMBRES_PASOS_RUNGUERRARAPIDO);
+    var completo = _ejecutarPorTandas('RUNGUERRARAPIDO', PASOS_RUNGUERRARAPIDO, CFG.RUNGUERRARAPIDO_PRESUPUESTO_MS, '_continuarRunGuerraRapido', NOMBRES_PASOS_RUNGUERRARAPIDO, PRESUPUESTOS_PASOS_RUNGUERRARAPIDO);
     if (completo) {
       SUPRIMIR_PLAYERS_TEMPORAL = false;
       // Version programada: se marca la captura como procesada (salvo que Pendientes haya abortado por falta de

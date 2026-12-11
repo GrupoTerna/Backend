@@ -90,6 +90,8 @@ var NUEVOS_RESTORE_SUBLOTE_MIN_MS = 150 * 1000; // §PF604: lo mínimo que se su
 
 // §PF575 (24-nov-2026): tope de miembros nuevos del Directorio que _sembrarNuevosDesdeDirectorio_() agrega a «Nuevos» en UNA corrida. Cada candidato nuevo cuesta como uno del botón de Nuevos (decenas de segundos por lote de 8, §PF311); lo que pasa del tope queda para la corrida siguiente.
 var NUEVOS_SEMBRAR_MAX_POR_CORRIDA = 8;
+// §PF731b (10-dic-2026): tiempo que se reserva para sembrar antes de empezar (128,9 s medidos el 10-dic).
+var NUEVOS_SIEMBRA_RESERVA_MS = 130 * 1000;
 
 // §PF580 (24-nov-2026): los tags ya «establecidos» se guardan en CacheService para las peticiones sueltas de Tampermonkey (lista de candidatos y lista de la Corrección de Guerra), que antes leían la hoja Guerra y el CSV cada vez. _csvCacheBorrar_('Backup_Guerra.csv') (05_Backup_CSV.gs) la borra. La purga y la siembra NO leen esta caché: arman el mapa fresco.
 var NUEVOS_ESTABLECIDOS_CACHE_KEY = 'NUEVOS_ESTABLECIDOS_v1';
@@ -493,7 +495,8 @@ function _refrescarColumnasFijasNuevos() {
  */
 function _refrescarColumnasFijasNuevos_Paso1_FormatoYPurgado() {
   _refrescarColumnasFijasNuevos_Paso1a_Formato();
-  _refrescarColumnasFijasNuevos_Paso1b_PurgadoYAltas();
+  _refrescarColumnasFijasNuevos_Paso1b_Purgado();
+  _refrescarColumnasFijasNuevos_Paso1c_Altas();
 }
 
 /**
@@ -512,10 +515,10 @@ function _refrescarColumnasFijasNuevos_Paso1a_Formato() {
 }
 
 /**
- * _refrescarColumnasFijasNuevos_Paso1b_PurgadoYAltas() - segunda mitad del Paso1 (§PF704): lee el Directorio, purga establecidos y expulsados, restaura desde el CSV
- * si hace falta y agrega los ingresos recientes (§PF575). Es independiente de Paso1a: si Paso1a falla, esta mitad puede correr igual. [→ Contexto_Base_Web.md §PF704]
+ * _refrescarColumnasFijasNuevos_Paso1b_Purgado() - segunda parte del Paso1 (§PF704): lee el Directorio, purga establecidos y expulsados, restaura desde el CSV
+ * si hace falta. Es independiente de Paso1a: si Paso1a falla, esta parte puede correr igual. [→ Contexto_Base_Web.md §PF704]
  */
-function _refrescarColumnasFijasNuevos_Paso1b_PurgadoYAltas() {
+function _refrescarColumnasFijasNuevos_Paso1b_Purgado() {
   var ss = _getSs();
   var sh = ss.getSheetByName(CFG.SHEETS.NUEVOS);
   if (!sh) return;
@@ -556,16 +559,31 @@ function _refrescarColumnasFijasNuevos_Paso1b_PurgadoYAltas() {
     }
   }
 
+}
+
+/**
+ * _refrescarColumnasFijasNuevos_Paso1c_Altas(opciones) - tercera parte del Paso1 (§PF731b): agrega los ingresos recientes (§PF575). Va aparte del purgado para que runGuerraRapido la mida
+ * y la aplace sola. opciones.puedeAplazar(): si devuelve true y hay candidatos, no se siembra y devuelve { aplazado: true }. [→ Contexto_Base_Web.md §PF704]
+ */
+function _refrescarColumnasFijasNuevos_Paso1c_Altas(opciones) {
+  var ss = _getSs();
+  if (!ss.getSheetByName(CFG.SHEETS.NUEVOS)) return null;
+
   // §PF575 (24-nov-2026): los ingresos recientes del Directorio que todavía no tienen fila en «Nuevos» se agregan aquí, sin esperar a Tampermonkey. No se siembra mientras una restauración desde el CSV siga a medias. Un fallo no corta el refresco.
   try {
     if (!_hayRestauracionNuevosPendiente()) {
+      var tMedN1f_ = _medidorEmpieza_('Nuevos (altas): leer el Directorio');
+      var dirData = _leerDirectorioFisicoComoDC(ss);
+      _medidorTermina_('Nuevos (altas): leer el Directorio', tMedN1f_, dirData.length + ' fila(s)');
       var tMedN1e_ = _medidorEmpieza_('Nuevos (formato y purgado): agregar los ingresos recientes del Directorio'); // §PF630
-      _sembrarNuevosDesdeDirectorio_(dirData);
+      var resSiembra = _sembrarNuevosDesdeDirectorio_(dirData, opciones);
       _medidorTermina_('Nuevos (formato y purgado): agregar ingresos recientes', tMedN1e_);
+      return resSiembra;
     }
   } catch (eSembrar) {
     Logger.log('[Nuevos-RoyaleAPI] AVISO: _sembrarNuevosDesdeDirectorio_() falló (' + (eSembrar.message || eSembrar) + '). El refresco de «Nuevos» continúa.');
   }
+  return null;
 }
 
 /**
@@ -580,13 +598,15 @@ function _refrescarColumnasFijasNuevos_Paso1b_PurgadoYAltas() {
  * función borra la cuadrícula de la fila, así que nunca se le pasa un tag que ya está en la hoja.
  * dirData: filas del Directorio en formato DC (las que Paso1 ya leyó). Devuelve { candidatos, establecidos, sembrados, pendientes }.
  */
-function _sembrarNuevosDesdeDirectorio_(dirData) {
+function _sembrarNuevosDesdeDirectorio_(dirData, opciones) {
   var res = { candidatos: 0, establecidos: 0, sembrados: 0, pendientes: 0 };
   if (!dirData || !dirData.length) return res;
   var ss = _getSs();
   if (!ss.getSheetByName(CFG.SHEETS.NUEVOS)) return res;
 
+  var tMedTags_ = _medidorEmpieza_('Nuevos (siembra): leer los tags de la hoja Nuevos'); // §PF731b
   var tagsEnHoja = _obtenerTagsEnHojaNuevos(ss);
+  _medidorTermina_('Nuevos (siembra): leer los tags de la hoja Nuevos', tMedTags_);
   var hoy = new Date();
   var faltan = [];
   var vistos = {};
@@ -614,6 +634,11 @@ function _sembrarNuevosDesdeDirectorio_(dirData) {
 
   var lote = aSembrar.slice(0, NUEVOS_SEMBRAR_MAX_POR_CORRIDA);
   res.pendientes = aSembrar.length - lote.length;
+  if (opciones && opciones.puedeAplazar && opciones.puedeAplazar()) {
+    res.aplazado = true;
+    Logger.log('[Nuevos-RoyaleAPI] Siembra aplazada a la próxima tanda: ' + lote.length + ' ingreso(s) por agregar y no queda tiempo suficiente en esta.');
+    return res;
+  }
   var r = _aplicarImportacionNuevos(lote.map(function (tg) { return { tag: tg, registros: [] }; }), { sinSnapshot: true });
   if (!r || !r.ok) {
     Logger.log('[Nuevos-RoyaleAPI] _sembrarNuevosDesdeDirectorio_(): no se pudo escribir en «Nuevos» (' + ((r && r.error) || 'respuesta inválida') + ').');
@@ -2750,7 +2775,9 @@ function _aplicarImportacionNuevos(candidatosPayload, opciones) {
     // FIX (pedido usuario): antes, el formato numérico de la cuadrícula [→ Contexto_Base_Web.md §14B056]
     _medidorTermina_('Nuevos (importación): numeración, bordes, formatos y enlaces', tMedAp_);
     _actualizarSemanaActualNuevos(sh);
+    tMedAp_ = _medidorEmpieza_('Nuevos (importación): reordenar las filas'); // §PF731b
     _reordenarFilasNuevosPorClanYNombre(sh);
+    _medidorTermina_('Nuevos (importación): reordenar las filas', tMedAp_);
     tMedAp_ = _medidorEmpieza_('Nuevos (importación): formato condicional, orden de bloques y formato de la cuadrícula');
     _aplicarTodoFormatoCondicionalNuevos(sh);
     _ordenarBloquesFechaNuevos(sh);
@@ -2758,7 +2785,9 @@ function _aplicarImportacionNuevos(candidatosPayload, opciones) {
     _medidorTermina_('Nuevos (importación): formato condicional, orden de bloques y cuadrícula', tMedAp_);
   }
 
+  tMedAp_ = _medidorEmpieza_('Nuevos (importación): ajustar el filtro');
   _ajustarFiltroNuevos_(sh); // §PF581: las filas agregadas al final quedan dentro del filtro
+  _medidorTermina_('Nuevos (importación): ajustar el filtro', tMedAp_);
 
   Logger.log('[Nuevos-RoyaleAPI] Procesados: ' + procesados + ', filas nuevas: ' + filasNuevas +
     ', celdas escritas: ' + celdasEscritas + ', registros omitidos (fecha inválida): ' + registrosOmitidos +
