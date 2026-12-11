@@ -528,6 +528,7 @@ function _juAdminAutorizado_(token) {
 
 /**
  * _webAdminFaltas(token, params) — params.temporada (opcional; por defecto la más reciente con faltas).
+ * params.soloPermisos === '1' (§PF737, aditivo): no arma las faltas (`faltas` sale vacío); lo usa la tarjeta «No pedir celular» de la web, que ya no comparte carga con «Faltas».
  * Devuelve { ok, temporada, temporadas, clanes: [{ tag, nombre }], faltas: [...], miembros: [{ tag, nombre, clanTag, sinCelular, motivo, tieneContacto }] }.
  * Solo cuentas activas en un clan Terna.
  */
@@ -543,13 +544,14 @@ function _webAdminFaltas(token, params) {
   var temporada = Number(params && params.temporada) || lista[0] || 0;
   var permisos = {};
   var faltas = [];
+  var soloPermisos = !!params && String(params.soloPermisos) === '1'; // §PF737
   filas.forEach(function (r) {
     var tag = String(r[JU.TAG - 1]).trim();
     if (String(r[JU.TIPO - 1]) === JU_TIPO_CELULAR) {
       if (String(r[JU.DECISION - 1]) === JU_JUSTIFICADO) permisos[tag] = String(r[JU.MOTIVO - 1] || '');
       return;
     }
-    if (Number(r[JU.TEMPORADA - 1]) !== temporada || !activos[tag]) return;
+    if (soloPermisos || Number(r[JU.TEMPORADA - 1]) !== temporada || !activos[tag]) return;
     var fecha = r[JU.FECHA - 1];
     faltas.push({
       tag: tag, nombre: String(r[JU.NOMBRE - 1]), clanTag: String(r[JU.CLAN_TAG - 1]), temporada: temporada,
