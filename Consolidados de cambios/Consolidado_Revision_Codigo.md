@@ -18,7 +18,7 @@
 
 | ID | Sección | Alcance | Tamaño | Estado | Revisada | Hallazgos |
 |---|---|---|---|---|---|---|
-| **B01** | Núcleo, configuración y activadores | `00_Main.gs`, `01_Config_Global.gs`, `08_Activadores.gs` | 4.910 líneas · 279 KB | Pendiente | — | — |
+| **B01** | Núcleo, configuración y activadores | `00_Main.gs`, `01_Config_Global.gs`, `08_Activadores.gs` | 4.910 líneas · 279 KB | Revisada (dirigida) | 11-dic-2026. Leído entero: `08_Activadores.gs`. Leído por partes: `00_Main.gs` (86-108, 770-875, 990-1030, 1415-1430, 2270-2400, 3085-3143) y `01_Config_Global.gs` (1478-1500); patrones de riesgo en los 3 archivos | H-001 a H-004 |
 | **B02** | Hojas, formato y respaldo CSV | `02_Setup_Hojas.gs`, `03_Indice_Sheet.gs`, `04_Formato_Comun.gs`, `05_Backup_CSV.gs` | 6.646 líneas · 359 KB | Pendiente | — | — |
 | **B03** | API Clash Royale, battlelogs y clan | `06_Battlelogs_Siembra.gs`, `07_Battlelogs_Hoja.gs`, `09_API_ClashRoyale.gs`, `10_ClanSheet.gs`, `12_Players_Links.gs` | 5.404 líneas · 238 KB | Pendiente | — | — |
 | **B04** | Roster: directorio, inactivos, nuevos, infiltrados, contactos | `11_DirectorioSheet.gs`, `13_Inactivos_Vetados.gs`, `14_Nuevos_RoyaleAPI.gs`, `15_DeteccionInfiltrados.gs`, `16_ContactsSync.gs` | 9.454 líneas · 499 KB | Pendiente | — | — |
@@ -125,19 +125,28 @@
 - Accesibilidad básica (etiquetas, contraste, foco), rendimiento (tamaño de imágenes, bucles pesados) y coherencia con `sw.js` (versión y archivos cacheados).
 - Comprobación en móvil: primero en Chromium emulando celular (skill 7, paso 6); se anota como «navegador emulado».
 
+**Profundidad.** La revisión es **dirigida por riesgo**, no línea por línea (`Base` solo pesa 5,5 MB): primero los patrones automáticos, luego se lee a fondo lo que toca datos, candados, activadores, la web pública y lo destructivo. Cada fila de la sección 2 dice **qué se leyó y qué no**; si quedó algo sin leer, está dicho ahí, y una sesión posterior puede profundizar esa sección (estado **«Profundizar»**). Un «no se encontró nada» solo vale para lo que la fila dice que se leyó.
+
 **Criterio de corrección.** Esta revisión **busca y registra**. Solo se corrige en la misma tanda lo que sea un error evidente, de bajo riesgo y verificable, y cada corrección va en su propio commit (skill 0.2), con su verificación. Todo lo demás queda como hallazgo «pendiente de definir o contestar» (regla 3) y, al cerrar la revisión, pasa a `Pendientes.md` con su `§PF` (regla 12).
 
 **Severidad:** **Alta** (puede perder o corromper datos, exponer datos personales o romper un flujo principal) · **Media** (falla en casos límite, rendimiento o cuota) · **Baja** (mantenimiento, legibilidad, código muerto) · **Mejora** (oportunidad sin falla actual).
 
 ## 4. Hallazgos
 
-*(Aún sin hallazgos: la revisión empieza después de registrar las secciones.)*
-
 | ID | Sección | Severidad | Archivo · función o bloque | Qué se encontró | Estado |
 |---|---|---|---|---|---|
+| H-001 | B01 | Media | `08_Activadores.gs` · `ACTIVADORES_CONFIG` y todos los `ScriptApp.newTrigger` (`00_Main.gs`, `15`, `26`, `37`, `41`, `47`, `57`) | Hay **17 activadores permanentes activos** (los de `ACTIVADORES_CONFIG` con `activo: true`) y Apps Script permite **20 por proyecto y usuario** (tabla de cuotas de Google). Quedan 3 de margen para los dinámicos: torneo en vivo (`26`), continuaciones de tandas, reintentos diarios, índice de clanes externos, manuales, actualizar roster, reenumeración y reconstrucción. Ningún sitio cuenta los activadores antes de crear uno ni avisa al acercarse al tope. No está documentado en `Contexto_Base_Web.md` (se buscó «límite de 20», «20 activadores», «demasiados activadores»). **No se pudo comprobar cuántos hay instalados hoy en el proyecto real.** Idea: un helper que cuente `ScriptApp.getProjectTriggers().length` y deje un aviso en el log (y en `verDiagnostico…`) al pasar de 17. | Pendiente de definir o contestar |
+| H-002 | B01 | Media | `00_Main.gs` · `demolerTodoElSpreadsheet()` | Borra **todas** las hojas (`ss.deleteSheet`) sin pedir confirmación y **sin tomar el candado de ejecución** (`_adquirirLockEjecucion`). Como `runGuerra` corre cada 5 minutos, una demolición manual puede cruzarse con una captura en curso. Solo respalda el Índice (`respaldarIndiceYProtegidasCSV`); el resto depende de los CSV de Drive. Solo se puede lanzar desde el editor (ningún menú ni endpoint la llama). Idea: exigir una confirmación escrita (`Browser.inputBox` o una propiedad temporal) y tomar el candado antes de borrar. | Pendiente de definir o contestar |
+| H-003 | B01 | Media (confianza baja) | `00_Main.gs` · `onEditTrigger(e)` (línea 3103) | Obtiene la hoja con `e.source.getActiveSheet()`. En un activador instalable, la hoja activa puede no ser la editada (edición de otro usuario al mismo tiempo o por API); lo documentado como fiable es `e.range.getSheet()`. Si no coincide, las sincronizaciones Razón↔Vetados, Admin/Cat_disp y Justificaciones no corren y no queda rastro. **No se probó en Apps Script real ni se vio un fallo concreto.** | Pendiente de definir o contestar |
+| H-004 | B01 | Baja | `08_Activadores.gs` · `_crearActivador_` (caso `'semanal'`) | Si un día de `ACTIVADORES_CONFIG` es inválido, `_ACTIVADORES_DIAS_[c.dia] \|\| MONDAY` lo instala **en lunes sin avisar**. Mejor lanzar error como en el caso `default`. | Pendiente de definir o contestar |
+| H-005 | B17 (hallado en el escaneo global) | Media (a confirmar si es alcanzable) | `44_BotWhatsApp.gs` · `_respuestaInfoMi(tag)` (línea 1443) | Si `tag` viene vacío devuelve al usuario el texto «No encontré una cuenta asociada a tu número. **(TODO: manejar este caso)**», es decir, un pendiente interno en un mensaje real de WhatsApp. Lo llama la categoría «Información sobre mí» con `estado.tag` (línea 909). Falta comprobar si `estado.tag` puede estar vacío en ese punto del flujo. | Pendiente de definir o contestar |
+| H-006 | B22 (global) | Baja | Varias (`17`, `18`, `20`, `22`, `40`, `42`, `43`, `45`, `46`, `48`, `49`, `56`, `59`) | 33 funciones de nivel superior no se nombran en ningún otro lugar del repo. La mayoría son herramientas manuales del editor (`...Informe`, `...Aplicar`, `test...`), no código muerto. A confirmar con la usuaria solo: `_vcrrResumenJugadorSemana_` (`59`) y `_probarCentradoControl` (`22`), que por su nombre parecen ayudas internas sin llamadas. | Pendiente de definir o contestar |
+
+*Resultado de los chequeos globales de `Base` (11-dic-2026): `validar_proyecto_gs.js` da OK (sintaxis, `appsscript.json`, secretos); **0 funciones de nivel superior duplicadas** en 2.796; los 15 `UrlFetchApp.fetch` llevan `muteHttpExceptions`; los candados están balanceados (el aparente desbalance de `50_Publicar_Guerra.gs` era un comentario); 55 `catch` vacíos, los de `00` y `01` revisados: todos son limpieza o formato sin efecto en los datos.*
 
 ## 5. Bitácora de avance
 
 | Fecha (Lima) | Sección | Qué se hizo | Commit |
 |---|---|---|---|
 | 11-dic-2026 | — | Se definieron las 38 secciones del backend y del frontend y se creó este registro. | (este commit) |
+| 11-dic-2026 | B01 | Revisada (dirigida). Chequeos globales de `Base` y lectura de activadores, candados, continuaciones, `demolerTodoElSpreadsheet` y `onEditTrigger`. 6 hallazgos (H-001 a H-006). | (este commit) |
