@@ -188,31 +188,63 @@ function repararFormatoEncabezadosNuevos() {
     .setHorizontalAlignment('center');
 
   // 5) Cuadrícula del historial: se recorre TODO el ancho real actual [→ Contexto_Base_Web.md §14B023]
+  // §PF731b (10-dic-2026): antes cada bloque (76 el 10-dic) hacía unas 15 llamadas a la hoja y el paso tardó 87 s (227 s el 8-dic, §PF704 punto 9a). Ahora las filas 2 y 3 se
+  // leen, se escriben y se formatean de una vez para toda la cuadrícula; si las combinaciones de la fila 2 ya son exactamente una por bloque, ni se deshacen ni se rehacen.
   var numBloques = Math.round((lastCol - COL_INICIO_GRID_NUEVOS + 1) / GRID_BLOQUE_ANCHO_NUEVOS);
   var bloqueHeaders = ['Clan', 'Ataques', 'Fame', 'Barcos'];
 
-  for (var b = 0; b < numBloques; b++) {
-    var colBloque = COL_INICIO_GRID_NUEVOS + b * GRID_BLOQUE_ANCHO_NUEVOS;
+  if (numBloques > 0) {
+    var anchoGridEnc = numBloques * GRID_BLOQUE_ANCHO_NUEVOS;
+    var rangoFechasEnc = sh.getRange(NUEVOS_FILA_FECHAS, COL_INICIO_GRID_NUEVOS, 1, anchoGridEnc);
+    var rangoHeadersEnc = sh.getRange(NUEVOS_FILA_HEADERS, COL_INICIO_GRID_NUEVOS, 1, anchoGridEnc);
 
-    // Fila 2 (fecha): se relee el valor actual de la celda ANTES de tocar [→ Contexto_Base_Web.md §14B024]
-    var valorFechaActual = sh.getRange(NUEVOS_FILA_FECHAS, colBloque).getValue();
-    sh.getRange(NUEVOS_FILA_FECHAS, colBloque, 1, GRID_BLOQUE_ANCHO_NUEVOS).breakApart();
-    sh.getRange(NUEVOS_FILA_FECHAS, colBloque, 1, GRID_BLOQUE_ANCHO_NUEVOS).merge()
-      .setValue(valorFechaActual)
+    // ¿Ya hay exactamente una combinación por bloque y ninguna otra? Entonces la fila 2 ya está como la dejaría este código y no se toca.
+    var combinadasEnc = rangoFechasEnc.getMergedRanges();
+    var colsCombinadasEnc = {};
+    var combinadasExactas = 0;
+    for (var m = 0; m < combinadasEnc.length; m++) {
+      var mr = combinadasEnc[m];
+      var colMr = mr.getColumn();
+      if (mr.getRow() === NUEVOS_FILA_FECHAS && mr.getNumRows() === 1 && mr.getNumColumns() === GRID_BLOQUE_ANCHO_NUEVOS &&
+          (colMr - COL_INICIO_GRID_NUEVOS) % GRID_BLOQUE_ANCHO_NUEVOS === 0 && !colsCombinadasEnc[colMr]) {
+        colsCombinadasEnc[colMr] = true;
+        combinadasExactas++;
+      }
+    }
+    var fechasYaCombinadas = (combinadasEnc.length === numBloques && combinadasExactas === numBloques);
+
+    if (!fechasYaCombinadas) {
+      // Fila 2 (fecha): se lee el valor actual de la primera celda de cada bloque ANTES de tocar [→ Contexto_Base_Web.md §14B024]
+      var valoresFechasAntes = rangoFechasEnc.getValues()[0];
+      rangoFechasEnc.breakApart();
+      var fechasFila = [];
+      for (var b = 0; b < numBloques; b++) {
+        for (var k = 0; k < GRID_BLOQUE_ANCHO_NUEVOS; k++) {
+          fechasFila.push(k === 0 ? valoresFechasAntes[b * GRID_BLOQUE_ANCHO_NUEVOS] : ''); // al combinar solo se conserva la celda superior izquierda
+        }
+      }
+      rangoFechasEnc.setValues([fechasFila]);
+      for (var b2 = 0; b2 < numBloques; b2++) {
+        sh.getRange(NUEVOS_FILA_FECHAS, COL_INICIO_GRID_NUEVOS + b2 * GRID_BLOQUE_ANCHO_NUEVOS, 1, GRID_BLOQUE_ANCHO_NUEVOS).merge();
+      }
+    }
+    rangoFechasEnc
       .setBackground(CFG.COLORES.HEADER_BG)
       .setFontColor(CFG.COLORES.HEADER_FG)
       .setFontWeight('bold')
       .setHorizontalAlignment('center')
       .setVerticalAlignment('middle');
 
-    // Fila 3 (Clan/Ataques/Fame/Barcos): se reescriben los mismos 4
-    // textos de siempre y se reaplica el formato.
-    sh.getRange(NUEVOS_FILA_HEADERS, colBloque, 1, GRID_BLOQUE_ANCHO_NUEVOS).setValues([bloqueHeaders])
+    // Fila 3 (Clan/Ataques/Fame/Barcos): se reescriben los mismos 4 textos de siempre y se reaplica el formato.
+    var headersFila = [];
+    for (var b3 = 0; b3 < numBloques; b3++) headersFila = headersFila.concat(bloqueHeaders);
+    rangoHeadersEnc.setValues([headersFila])
       .setBackground(CFG.COLORES.HEADER_BG)
       .setFontColor(CFG.COLORES.HEADER_FG)
       .setFontWeight('bold')
       .setHorizontalAlignment('center');
   }
+
 
   // 6) Título general de fila 1 sobre TODA la cuadrícula actual (no solo
   //    los primeros 5 bloques) — mismo criterio que _reajustarTituloGridNuevos().
