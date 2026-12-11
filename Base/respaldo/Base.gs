@@ -36,7 +36,7 @@ AVISO PARA CUALQUIER IA O PERSONA QUE EDITE ESTE PROYECTO:
    y es más difícil de manejar en archivos largos.
 */
 
-/* CÓDIGO CONSOLIDADO GENERADO EL 10/12/2026 00:56:53 */
+/* CÓDIGO CONSOLIDADO GENERADO EL 11/12/2026 00:12:01 */
 
 
 
@@ -77,9 +77,11 @@ var PASOS_RUNGUERRARAPIDO = [
     catch (eNuevos1a) { Logger.log('[PASOS_RUNGUERRARAPIDO] _refrescarColumnasFijasNuevos_Paso1a_Formato() falló: ' + eNuevos1a.message); }
   },
   function () {
-    try { _refrescarColumnasFijasNuevos_Paso1b_PurgadoYAltas(); }
-    catch (eNuevos1b) { Logger.log('[PASOS_RUNGUERRARAPIDO] _refrescarColumnasFijasNuevos_Paso1b_PurgadoYAltas() falló: ' + eNuevos1b.message); }
+    try { _refrescarColumnasFijasNuevos_Paso1b_Purgado(); }
+    catch (eNuevos1b) { Logger.log('[PASOS_RUNGUERRARAPIDO] _refrescarColumnasFijasNuevos_Paso1b_Purgado() falló: ' + eNuevos1b.message); }
   },
+  // §PF731b: la siembra de ingresos es un paso propio; devuelve false (sigue en otra tanda) si hay candidatos y no queda tiempo.
+  function () { return _runGuerraRapidoPasoAltasNuevos_(); },
   function () {
     try { _refrescarColumnasFijasNuevos_Paso2_ColumnasFijas(); }
     catch (eNuevos2) { Logger.log('[PASOS_RUNGUERRARAPIDO] _refrescarColumnasFijasNuevos_Paso2_ColumnasFijas() falló: ' + eNuevos2.message); }
@@ -105,7 +107,8 @@ var NOMBRES_PASOS_RUNGUERRARAPIDO = [
   'Clanes: cargar los datos básicos de los clanes, sin /players (de la API, o de lo ya guardado si se corre sin API) → datos de clanes cargados',
   'Hoja Directorio: actualizar → hoja Directorio al día',
   'Nuevos (formato de los encabezados): reaplicar → filas 1 a 3 de Nuevos con su formato',
-  'Nuevos (purgado y altas): leer el Directorio, purgar y agregar los ingresos recientes → hoja Nuevos purgada y con sus ingresos',
+  'Nuevos (purgado): leer el Directorio y purgar → hoja Nuevos sin establecidos ni expulsados',
+  'Nuevos (altas): agregar los ingresos recientes del Directorio → hoja Nuevos con sus ingresos',
   'Nuevos (columnas fijas): refrescar → columnas fijas de Nuevos al día',
   'Nuevos (orden y formato condicional): aplicar → hoja Nuevos ordenada y con su formato condicional',
   'Hoja Guerra: actualizar → hoja Guerra al día (puede necesitar varias tandas)',
@@ -115,6 +118,37 @@ var NOMBRES_PASOS_RUNGUERRARAPIDO = [
   'Hoja Mensajes: generar a partir de Pendientes → hoja Mensajes al día',
   'Menú dinámico: actualizar las entradas Dinámico → menú al día',
 ];
+
+// §PF731b: presupuesto por paso (mismo orden que PASOS_RUNGUERRARAPIDO; 0 = sin presupuesto). Solo la siembra de «Nuevos» (paso 5) lo declara.
+var PRESUPUESTOS_PASOS_RUNGUERRARAPIDO = [0, 0, 0, 0, 130 * 1000];
+
+/**
+ * _runGuerraRapidoPasoAltasNuevos_() - §PF731b. Siembra de «Nuevos». Si hay ingresos por agregar y la tanda ya no tiene margen, devuelve false para que corra en la siguiente;
+ * solo se aplaza una vez (la marca <ID>_REINTENTO del motor indica que ya se aplazó), así siempre hay avance.
+ */
+function _runGuerraRapidoPasoAltasNuevos_() {
+  try {
+    var props = PropertiesService.getScriptProperties();
+    var yaAplazado = props.getProperty('RUNGUERRARAPIDO_REINTENTO') === '1';
+    // Al reintentar el mismo paso, el motor no reconstruye el cache de clanes.
+    if (typeof CACHE_CLAN_DATA === 'undefined' || CACHE_CLAN_DATA === null) {
+      if (props.getProperty('RUNGUERRARAPIDO_SIN_API') === '1') _fetchClanesBasicoSinApi();
+      else capturarApiClanes_(CFG.CLANES_PROGRESO_MAX_EDAD_MS, 'tandas');
+    }
+    var res = _refrescarColumnasFijasNuevos_Paso1c_Altas({
+      puedeAplazar: function () {
+        if (yaAplazado || !INICIO_TANDA_MS_) return false;
+        return (Date.now() - INICIO_TANDA_MS_) + NUEVOS_SIEMBRA_RESERVA_MS > CFG.RUNGUERRARAPIDO_PRESUPUESTO_MS + CFG.TANDA_HOLGURA_PASO_MS;
+      }
+    });
+    if (res && res.aplazado) {
+      _anotarProgresoPaso_('siembra de Nuevos aplazada a la próxima tanda', 0);
+      return false;
+    }
+  } catch (e) {
+    Logger.log('[PASOS_RUNGUERRARAPIDO] La siembra de Nuevos falló: ' + e.message);
+  }
+}
 
 // PF311 parte B (31-oct-2026): cadena por tandas de la corrida horaria completa de runGuerra() (fuera de la ventana de las 4 a 5 a. m.; la ventana ligera no la usa). Antes era una sola ejecución de 6 min más una cola aparte
 // (_continuarRunGuerra, PF143) y se cortaba a los 361 s en 12 corridas del 24 al 31-oct. Se inicia desde runGuerra() con CFG.RUNGUERRA_POR_TANDAS y sigue en _continuarRunGuerraCadena(). [→ Contexto_Base_Web.md §PF311]
@@ -1095,7 +1129,7 @@ function _continuarRunGuerraRapido() {
   // SUPRIMIR_PLAYERS_TEMPORAL es una variable global en memoria (no se [→ Contexto_Base_Web.md §B096]
   SUPRIMIR_PLAYERS_TEMPORAL = true;
   try {
-    var completo = _ejecutarPorTandas('RUNGUERRARAPIDO', PASOS_RUNGUERRARAPIDO, CFG.RUNGUERRARAPIDO_PRESUPUESTO_MS, '_continuarRunGuerraRapido', NOMBRES_PASOS_RUNGUERRARAPIDO);
+    var completo = _ejecutarPorTandas('RUNGUERRARAPIDO', PASOS_RUNGUERRARAPIDO, CFG.RUNGUERRARAPIDO_PRESUPUESTO_MS, '_continuarRunGuerraRapido', NOMBRES_PASOS_RUNGUERRARAPIDO, PRESUPUESTOS_PASOS_RUNGUERRARAPIDO);
     if (completo) {
       SUPRIMIR_PLAYERS_TEMPORAL = false;
       // Version programada: se marca la captura como procesada (salvo que Pendientes haya abortado por falta de
@@ -12358,6 +12392,12 @@ var _clanesBasicoDesdeApiEnEstaEjecucion = false;
 
 var CLANES_INFO_RESPALDO = [];
 
+// §PF731 (10-dic-2026): hora (_ts, ms) del checkpoint del que salieron los rosters de CLANES_INFO_RESPALDO (0 = sin respaldo o sin hora). Cambio de rango la usa para no confiar en un roster de respaldo viejo.
+var CLANES_INFO_RESPALDO_TS = 0;
+
+// §PF731: _ts del último checkpoint leído por _cargarProgresoClanesSinEdad() (0 = sin hora). Solo lo copia _fetchClanesBasico() a CLANES_INFO_RESPALDO_TS.
+var _CLANES_RESPALDO_TS_LEIDO = 0;
+
 var _jsonClanesEscritosEnEstaEjecucion = false;
 
 var _jsonClanesUltimoTotal = 0;
@@ -14362,6 +14402,7 @@ function _fetchClanesBasico(maxEdadMs) {
   CLANES_SIN_RIVERRACE = [];
   CLANES_SIN_GUERRA = [];     // §PF379
   CLANES_INFO_RESPALDO = [];  // PF091
+  CLANES_INFO_RESPALDO_TS = 0;  // §PF731
   var huboFallbackInfo = false;
   // FIX (02-oct-2026): último checkpoint conocido (sin importar su edad) como
   // respaldo SOLO para /clans/{tag} (roster) cuando la API falla.
@@ -14420,7 +14461,7 @@ function _fetchClanesBasico(maxEdadMs) {
       }
     } else {
       // API falló para este clan. FIX (02-oct-2026): antes el clan quedaba [→ Contexto_Base_Web.md §09B096]
-      if (respaldoClanes === null) respaldoClanes = _cargarProgresoClanesSinEdad() || {};
+      if (respaldoClanes === null) { respaldoClanes = _cargarProgresoClanesSinEdad() || {}; CLANES_INFO_RESPALDO_TS = _CLANES_RESPALDO_TS_LEIDO; } // §PF731: hora del respaldo
       var prev = respaldoClanes[tag];
       if (prev && prev.info) {
         CACHE_CLAN_DATA[tag] = { info: prev.info, members: prev.members || [], riverrace: riverrace };
@@ -14601,6 +14642,7 @@ function _cargarProgresoClanesSinEdad() {
     var files = folder.getFilesByName(CLANES_PROGRESO_FILE);
     if (!files.hasNext()) return null;
     var parsed = JSON.parse(files.next().getBlob().getDataAsString('UTF-8'));
+    _CLANES_RESPALDO_TS_LEIDO = (parsed && Number(parsed._ts)) || 0; // §PF731
     return (parsed && parsed.clanes) ? parsed.clanes : null;
   } catch (e) {
     Logger.log('[API] Error cargando respaldo de clanes: ' + e.message);
@@ -20545,6 +20587,8 @@ var NUEVOS_RESTORE_SUBLOTE_MIN_MS = 150 * 1000; // §PF604: lo mínimo que se su
 
 // §PF575 (24-nov-2026): tope de miembros nuevos del Directorio que _sembrarNuevosDesdeDirectorio_() agrega a «Nuevos» en UNA corrida. Cada candidato nuevo cuesta como uno del botón de Nuevos (decenas de segundos por lote de 8, §PF311); lo que pasa del tope queda para la corrida siguiente.
 var NUEVOS_SEMBRAR_MAX_POR_CORRIDA = 8;
+// §PF731b (10-dic-2026): tiempo que se reserva para sembrar antes de empezar (128,9 s medidos el 10-dic).
+var NUEVOS_SIEMBRA_RESERVA_MS = 130 * 1000;
 
 // §PF580 (24-nov-2026): los tags ya «establecidos» se guardan en CacheService para las peticiones sueltas de Tampermonkey (lista de candidatos y lista de la Corrección de Guerra), que antes leían la hoja Guerra y el CSV cada vez. _csvCacheBorrar_('Backup_Guerra.csv') (05_Backup_CSV.gs) la borra. La purga y la siembra NO leen esta caché: arman el mapa fresco.
 var NUEVOS_ESTABLECIDOS_CACHE_KEY = 'NUEVOS_ESTABLECIDOS_v1';
@@ -20643,31 +20687,63 @@ function repararFormatoEncabezadosNuevos() {
     .setHorizontalAlignment('center');
 
   // 5) Cuadrícula del historial: se recorre TODO el ancho real actual [→ Contexto_Base_Web.md §14B023]
+  // §PF731b (10-dic-2026): antes cada bloque (76 el 10-dic) hacía unas 15 llamadas a la hoja y el paso tardó 87 s (227 s el 8-dic, §PF704 punto 9a). Ahora las filas 2 y 3 se
+  // leen, se escriben y se formatean de una vez para toda la cuadrícula; si las combinaciones de la fila 2 ya son exactamente una por bloque, ni se deshacen ni se rehacen.
   var numBloques = Math.round((lastCol - COL_INICIO_GRID_NUEVOS + 1) / GRID_BLOQUE_ANCHO_NUEVOS);
   var bloqueHeaders = ['Clan', 'Ataques', 'Fame', 'Barcos'];
 
-  for (var b = 0; b < numBloques; b++) {
-    var colBloque = COL_INICIO_GRID_NUEVOS + b * GRID_BLOQUE_ANCHO_NUEVOS;
+  if (numBloques > 0) {
+    var anchoGridEnc = numBloques * GRID_BLOQUE_ANCHO_NUEVOS;
+    var rangoFechasEnc = sh.getRange(NUEVOS_FILA_FECHAS, COL_INICIO_GRID_NUEVOS, 1, anchoGridEnc);
+    var rangoHeadersEnc = sh.getRange(NUEVOS_FILA_HEADERS, COL_INICIO_GRID_NUEVOS, 1, anchoGridEnc);
 
-    // Fila 2 (fecha): se relee el valor actual de la celda ANTES de tocar [→ Contexto_Base_Web.md §14B024]
-    var valorFechaActual = sh.getRange(NUEVOS_FILA_FECHAS, colBloque).getValue();
-    sh.getRange(NUEVOS_FILA_FECHAS, colBloque, 1, GRID_BLOQUE_ANCHO_NUEVOS).breakApart();
-    sh.getRange(NUEVOS_FILA_FECHAS, colBloque, 1, GRID_BLOQUE_ANCHO_NUEVOS).merge()
-      .setValue(valorFechaActual)
+    // ¿Ya hay exactamente una combinación por bloque y ninguna otra? Entonces la fila 2 ya está como la dejaría este código y no se toca.
+    var combinadasEnc = rangoFechasEnc.getMergedRanges();
+    var colsCombinadasEnc = {};
+    var combinadasExactas = 0;
+    for (var m = 0; m < combinadasEnc.length; m++) {
+      var mr = combinadasEnc[m];
+      var colMr = mr.getColumn();
+      if (mr.getRow() === NUEVOS_FILA_FECHAS && mr.getNumRows() === 1 && mr.getNumColumns() === GRID_BLOQUE_ANCHO_NUEVOS &&
+          (colMr - COL_INICIO_GRID_NUEVOS) % GRID_BLOQUE_ANCHO_NUEVOS === 0 && !colsCombinadasEnc[colMr]) {
+        colsCombinadasEnc[colMr] = true;
+        combinadasExactas++;
+      }
+    }
+    var fechasYaCombinadas = (combinadasEnc.length === numBloques && combinadasExactas === numBloques);
+
+    if (!fechasYaCombinadas) {
+      // Fila 2 (fecha): se lee el valor actual de la primera celda de cada bloque ANTES de tocar [→ Contexto_Base_Web.md §14B024]
+      var valoresFechasAntes = rangoFechasEnc.getValues()[0];
+      rangoFechasEnc.breakApart();
+      var fechasFila = [];
+      for (var b = 0; b < numBloques; b++) {
+        for (var k = 0; k < GRID_BLOQUE_ANCHO_NUEVOS; k++) {
+          fechasFila.push(k === 0 ? valoresFechasAntes[b * GRID_BLOQUE_ANCHO_NUEVOS] : ''); // al combinar solo se conserva la celda superior izquierda
+        }
+      }
+      rangoFechasEnc.setValues([fechasFila]);
+      for (var b2 = 0; b2 < numBloques; b2++) {
+        sh.getRange(NUEVOS_FILA_FECHAS, COL_INICIO_GRID_NUEVOS + b2 * GRID_BLOQUE_ANCHO_NUEVOS, 1, GRID_BLOQUE_ANCHO_NUEVOS).merge();
+      }
+    }
+    rangoFechasEnc
       .setBackground(CFG.COLORES.HEADER_BG)
       .setFontColor(CFG.COLORES.HEADER_FG)
       .setFontWeight('bold')
       .setHorizontalAlignment('center')
       .setVerticalAlignment('middle');
 
-    // Fila 3 (Clan/Ataques/Fame/Barcos): se reescriben los mismos 4
-    // textos de siempre y se reaplica el formato.
-    sh.getRange(NUEVOS_FILA_HEADERS, colBloque, 1, GRID_BLOQUE_ANCHO_NUEVOS).setValues([bloqueHeaders])
+    // Fila 3 (Clan/Ataques/Fame/Barcos): se reescriben los mismos 4 textos de siempre y se reaplica el formato.
+    var headersFila = [];
+    for (var b3 = 0; b3 < numBloques; b3++) headersFila = headersFila.concat(bloqueHeaders);
+    rangoHeadersEnc.setValues([headersFila])
       .setBackground(CFG.COLORES.HEADER_BG)
       .setFontColor(CFG.COLORES.HEADER_FG)
       .setFontWeight('bold')
       .setHorizontalAlignment('center');
   }
+
 
   // 6) Título general de fila 1 sobre TODA la cuadrícula actual (no solo
   //    los primeros 5 bloques) — mismo criterio que _reajustarTituloGridNuevos().
@@ -20916,7 +20992,8 @@ function _refrescarColumnasFijasNuevos() {
  */
 function _refrescarColumnasFijasNuevos_Paso1_FormatoYPurgado() {
   _refrescarColumnasFijasNuevos_Paso1a_Formato();
-  _refrescarColumnasFijasNuevos_Paso1b_PurgadoYAltas();
+  _refrescarColumnasFijasNuevos_Paso1b_Purgado();
+  _refrescarColumnasFijasNuevos_Paso1c_Altas();
 }
 
 /**
@@ -20935,10 +21012,10 @@ function _refrescarColumnasFijasNuevos_Paso1a_Formato() {
 }
 
 /**
- * _refrescarColumnasFijasNuevos_Paso1b_PurgadoYAltas() - segunda mitad del Paso1 (§PF704): lee el Directorio, purga establecidos y expulsados, restaura desde el CSV
- * si hace falta y agrega los ingresos recientes (§PF575). Es independiente de Paso1a: si Paso1a falla, esta mitad puede correr igual. [→ Contexto_Base_Web.md §PF704]
+ * _refrescarColumnasFijasNuevos_Paso1b_Purgado() - segunda parte del Paso1 (§PF704): lee el Directorio, purga establecidos y expulsados, restaura desde el CSV
+ * si hace falta. Es independiente de Paso1a: si Paso1a falla, esta parte puede correr igual. [→ Contexto_Base_Web.md §PF704]
  */
-function _refrescarColumnasFijasNuevos_Paso1b_PurgadoYAltas() {
+function _refrescarColumnasFijasNuevos_Paso1b_Purgado() {
   var ss = _getSs();
   var sh = ss.getSheetByName(CFG.SHEETS.NUEVOS);
   if (!sh) return;
@@ -20979,16 +21056,31 @@ function _refrescarColumnasFijasNuevos_Paso1b_PurgadoYAltas() {
     }
   }
 
+}
+
+/**
+ * _refrescarColumnasFijasNuevos_Paso1c_Altas(opciones) - tercera parte del Paso1 (§PF731b): agrega los ingresos recientes (§PF575). Va aparte del purgado para que runGuerraRapido la mida
+ * y la aplace sola. opciones.puedeAplazar(): si devuelve true y hay candidatos, no se siembra y devuelve { aplazado: true }. [→ Contexto_Base_Web.md §PF704]
+ */
+function _refrescarColumnasFijasNuevos_Paso1c_Altas(opciones) {
+  var ss = _getSs();
+  if (!ss.getSheetByName(CFG.SHEETS.NUEVOS)) return null;
+
   // §PF575 (24-nov-2026): los ingresos recientes del Directorio que todavía no tienen fila en «Nuevos» se agregan aquí, sin esperar a Tampermonkey. No se siembra mientras una restauración desde el CSV siga a medias. Un fallo no corta el refresco.
   try {
     if (!_hayRestauracionNuevosPendiente()) {
+      var tMedN1f_ = _medidorEmpieza_('Nuevos (altas): leer el Directorio');
+      var dirData = _leerDirectorioFisicoComoDC(ss);
+      _medidorTermina_('Nuevos (altas): leer el Directorio', tMedN1f_, dirData.length + ' fila(s)');
       var tMedN1e_ = _medidorEmpieza_('Nuevos (formato y purgado): agregar los ingresos recientes del Directorio'); // §PF630
-      _sembrarNuevosDesdeDirectorio_(dirData);
+      var resSiembra = _sembrarNuevosDesdeDirectorio_(dirData, opciones);
       _medidorTermina_('Nuevos (formato y purgado): agregar ingresos recientes', tMedN1e_);
+      return resSiembra;
     }
   } catch (eSembrar) {
     Logger.log('[Nuevos-RoyaleAPI] AVISO: _sembrarNuevosDesdeDirectorio_() falló (' + (eSembrar.message || eSembrar) + '). El refresco de «Nuevos» continúa.');
   }
+  return null;
 }
 
 /**
@@ -21003,13 +21095,15 @@ function _refrescarColumnasFijasNuevos_Paso1b_PurgadoYAltas() {
  * función borra la cuadrícula de la fila, así que nunca se le pasa un tag que ya está en la hoja.
  * dirData: filas del Directorio en formato DC (las que Paso1 ya leyó). Devuelve { candidatos, establecidos, sembrados, pendientes }.
  */
-function _sembrarNuevosDesdeDirectorio_(dirData) {
+function _sembrarNuevosDesdeDirectorio_(dirData, opciones) {
   var res = { candidatos: 0, establecidos: 0, sembrados: 0, pendientes: 0 };
   if (!dirData || !dirData.length) return res;
   var ss = _getSs();
   if (!ss.getSheetByName(CFG.SHEETS.NUEVOS)) return res;
 
+  var tMedTags_ = _medidorEmpieza_('Nuevos (siembra): leer los tags de la hoja Nuevos'); // §PF731b
   var tagsEnHoja = _obtenerTagsEnHojaNuevos(ss);
+  _medidorTermina_('Nuevos (siembra): leer los tags de la hoja Nuevos', tMedTags_);
   var hoy = new Date();
   var faltan = [];
   var vistos = {};
@@ -21026,7 +21120,9 @@ function _sembrarNuevosDesdeDirectorio_(dirData) {
   res.candidatos = faltan.length;
   if (!faltan.length) return res;
 
+  var tMedSem_ = _medidorEmpieza_('Nuevos (siembra): semanas de guerra en Terna'); // §PF731b
   var mapaSemanas = _construirMapaSemanasGuerraTerna();
+  _medidorTermina_('Nuevos (siembra): semanas de guerra en Terna', tMedSem_, faltan.length + ' candidato(s)');
   var aSembrar = faltan.filter(function (tg) {
     return !_esEstablecidoEnTerna_(tg, mapaSemanas);
   });
@@ -21035,6 +21131,11 @@ function _sembrarNuevosDesdeDirectorio_(dirData) {
 
   var lote = aSembrar.slice(0, NUEVOS_SEMBRAR_MAX_POR_CORRIDA);
   res.pendientes = aSembrar.length - lote.length;
+  if (opciones && opciones.puedeAplazar && opciones.puedeAplazar()) {
+    res.aplazado = true;
+    Logger.log('[Nuevos-RoyaleAPI] Siembra aplazada a la próxima tanda: ' + lote.length + ' ingreso(s) por agregar y no queda tiempo suficiente en esta.');
+    return res;
+  }
   var r = _aplicarImportacionNuevos(lote.map(function (tg) { return { tag: tg, registros: [] }; }), { sinSnapshot: true });
   if (!r || !r.ok) {
     Logger.log('[Nuevos-RoyaleAPI] _sembrarNuevosDesdeDirectorio_(): no se pudo escribir en «Nuevos» (' + ((r && r.error) || 'respuesta inválida') + ').');
@@ -22073,8 +22174,11 @@ function _cerrarSemanaActualNuevos() {
 function _leerBloquesFechaNuevos(sh) {
   var lastCol = sh.getLastColumn();
   var bloques = [];
+  if (lastCol < COL_INICIO_GRID_NUEVOS) return bloques;
+  // §PF731b (10-dic-2026): la fila de fechas se lee de una sola vez; antes era un getValue() por bloque (76 el 10-dic) en cada llamada.
+  var fila = sh.getRange(NUEVOS_FILA_FECHAS, COL_INICIO_GRID_NUEVOS, 1, lastCol - COL_INICIO_GRID_NUEVOS + 1).getValues()[0];
   for (var col = COL_INICIO_GRID_NUEVOS; col <= lastCol; col += GRID_BLOQUE_ANCHO_NUEVOS) {
-    var val = sh.getRange(NUEVOS_FILA_FECHAS, col).getValue();
+    var val = fila[col - COL_INICIO_GRID_NUEVOS];
     var d = (val instanceof Date && !isNaN(val.getTime())) ? val : null;
     bloques.push({ date: d, col: col });
   }
@@ -23000,6 +23104,7 @@ function _aplicarImportacionNuevos(candidatosPayload, opciones) {
   var sh = ss.getSheetByName(CFG.SHEETS.NUEVOS);
   if (!sh) return { ok: false, error: 'Hoja "Nuevos" no encontrada.', procesados: 0 };
 
+  var tMedAp_ = _medidorEmpieza_('Nuevos (importación): bloques de fecha, Directorio e inserción de filas'); // §PF731b
   // 1) FIX (09-ago-2026): en vez de recolectar TODAS las fechas del payload [→ Contexto_Base_Web.md §14B041]
   var fechasNecesarias = _seleccionarFechasNuevasNecesariasNuevos(sh, candidatosPayload);
   _asegurarBloquesParaFechas(sh, fechasNecesarias);
@@ -23031,6 +23136,9 @@ function _aplicarImportacionNuevos(candidatosPayload, opciones) {
 
   // FIX (13-ago-2026, pedido del usuario): "los nuevos se agregan al final [→ Contexto_Base_Web.md §14B043]
   var tagsNuevos = _insertarNuevosCandidatosOrdenadosPorClan(sh, candidatosPayload, tagAFila, dirPorTag);
+
+  _medidorTermina_('Nuevos (importación): bloques, Directorio e inserción', tMedAp_, tagsNuevos.length + ' fila(s) nueva(s)');
+  tMedAp_ = _medidorEmpieza_('Nuevos (importación): escribir las filas de los candidatos (' + candidatosPayload.length + ')');
 
   var procesados = 0, filasNuevas = tagsNuevos.length, celdasEscritas = 0, registrosOmitidos = 0;
   // FIX (06-ago-2026): errores individuales por candidato — ver comentario [→ Contexto_Base_Web.md §14B044]
@@ -23109,6 +23217,9 @@ function _aplicarImportacionNuevos(candidatosPayload, opciones) {
     }
   }
 
+  _medidorTermina_('Nuevos (importación): escribir las filas de los candidatos', tMedAp_);
+  tMedAp_ = _medidorEmpieza_('Nuevos (importación): migrar a histórico');
+
   // FASE 9 (Consolidado_Cambios_Pendientes_Guerra.md, punto 3): migra a [→ Contexto_Base_Web.md §14B052]
   try {
     var statsMigracion = _migrarNuevosAHistorico(candidatosPayload);
@@ -23128,8 +23239,13 @@ function _aplicarImportacionNuevos(candidatosPayload, opciones) {
       (errMigracion.message || errMigracion) + '). La importación de "Nuevos" continúa igual.');
   }
 
+  _medidorTermina_('Nuevos (importación): migrar a histórico', tMedAp_);
+  tMedAp_ = _medidorEmpieza_('Nuevos (importación): purgar establecidos');
+
   // FIX (14-ago-2026, pedido usuario): autolimpieza de candidatos ya [→ Contexto_Base_Web.md §14B053]
   _purgarNuevosEstablecidos(sh);
+  _medidorTermina_('Nuevos (importación): purgar establecidos', tMedAp_);
+  tMedAp_ = _medidorEmpieza_('Nuevos (importación): numeración, bordes, formatos y enlaces');
 
   var lastRowFinal = sh.getLastRow();
   if (lastRowFinal >= NUEVOS_FILA_DATOS_INICIO) {
@@ -23154,14 +23270,21 @@ function _aplicarImportacionNuevos(candidatosPayload, opciones) {
     _limpiarLinksAccidentalesEnHoja(sh, NUEVOS_FILA_HEADERS);
 
     // FIX (pedido usuario): antes, el formato numérico de la cuadrícula [→ Contexto_Base_Web.md §14B056]
+    _medidorTermina_('Nuevos (importación): numeración, bordes, formatos y enlaces', tMedAp_);
     _actualizarSemanaActualNuevos(sh);
+    tMedAp_ = _medidorEmpieza_('Nuevos (importación): reordenar las filas'); // §PF731b
     _reordenarFilasNuevosPorClanYNombre(sh);
+    _medidorTermina_('Nuevos (importación): reordenar las filas', tMedAp_);
+    tMedAp_ = _medidorEmpieza_('Nuevos (importación): formato condicional, orden de bloques y formato de la cuadrícula');
     _aplicarTodoFormatoCondicionalNuevos(sh);
     _ordenarBloquesFechaNuevos(sh);
     _actualizarFormatoGridNuevos(sh);
+    _medidorTermina_('Nuevos (importación): formato condicional, orden de bloques y cuadrícula', tMedAp_);
   }
 
+  tMedAp_ = _medidorEmpieza_('Nuevos (importación): ajustar el filtro');
   _ajustarFiltroNuevos_(sh); // §PF581: las filas agregadas al final quedan dentro del filtro
+  _medidorTermina_('Nuevos (importación): ajustar el filtro', tMedAp_);
 
   Logger.log('[Nuevos-RoyaleAPI] Procesados: ' + procesados + ', filas nuevas: ' + filasNuevas +
     ', celdas escritas: ' + celdasEscritas + ', registros omitidos (fecha inválida): ' + registrosOmitidos +
@@ -23356,6 +23479,8 @@ function _migrarNuevosAHistorico(candidatosPayload) {
     descartadosPorMembresia: 0, sinHistorialParaVerificar: 0, pausadasPorRestauracion: 0
   };
   if (!candidatosPayload || !candidatosPayload.length) return statsGlobal;
+  // §PF731b (10-dic-2026): sin ningún registro (la siembra desde el Directorio) no hay nada que migrar; no se leen la hoja Clan ni Historial_I/S.
+  if (!candidatosPayload.some(function (c) { return c && c.registros && c.registros.length; })) return statsGlobal;
 
   var ctxReal = _getCtx();
   var offsetRoyaleApi = _getTemporadaOffsetRoyaleApi();
@@ -47873,7 +47998,7 @@ function _ascensoPuedeAdelantarse_(pendientes, ctxReal) {
  * §PF696: se evalúa la temporada que la hoja está mostrando (`ctxMostrado`, el de updateControlSheet() o actualizarControl2(); sin él, la real) con la corrida de esa temporada
  * (`filasCR` = _getFilasCRParaTemporada_(); si no se pasa, se busca aquí). Si esa temporada no tiene corrida, con los criterios de la vigente. Además aplica el filtro de presencia de
  * Cambio de rango (_bloqueDescensoDesdeSemanasCompletas(): sin semanas reconstruidas sin actividad, anteriores a Fecha_ing o de cuando Historial_I/S dice que no estaba en Terna;
- * el divisor son solo las semanas contadas). Quien no se puede evaluar todavía no sale en el mapa (celda vacía): semanas sin terminar (salvo _ascensoPuedeAdelantarse_()), sin ninguna semana
+ * la suma exigida es la de TODAS las semanas de la corrida, §PF732). Quien no se puede evaluar todavía no sale en el mapa (celda vacía): semanas sin terminar (salvo _ascensoPuedeAdelantarse_()), sin ninguna semana
  * contada, Líder, sin corrida o requisitos incoherentes. Un error se registra y deja la columna vacía, sin detener la hoja.
  */
 function _getAscensoPorTag_(jugadores, ctxMostrado, filasCR) {
@@ -47909,6 +48034,11 @@ function _getAscensoPorTag_(jugadores, ctxMostrado, filasCR) {
     // §PF696: como en Cambio de rango, a quien ya cambió de rango en la corrida no se lo evalúa. Con 'vigente-criterios' la corrida es de otra temporada y sus cambios no aplican.
     var cambiosCR = filas.origen === 'vigente-criterios' ? {} : _leerCambiosDeCorridaCR_(filaAsc.idFila);
 
+    // §PF731 (10-dic-2026): con «Miembro activo» encendido y el roster de la familia dudoso (un clan sin roster o con un respaldo de más de 3 h), a quien el resultado le cambia
+    // según sea o no miembro vigente se le deja la celda vacía, en vez de un «Sí» o «No» que puede ser falso. Ver _rosterFamiliaNoConfiableCR_() (26_Torneos_Core.gs).
+    var rosterDudoso = filaAsc.miembroActivo.activo ? _rosterFamiliaNoConfiableCR_().mensaje : '';
+    var sinDecidirPorRoster = 0;
+
     for (var i = 0; i < jugadores.length; i++) {
       var jug = jugadores[i];
       var tag = String(jug[DC.TAG - 1] || '').trim();
@@ -47929,14 +48059,17 @@ function _getAscensoPorTag_(jugadores, ctxMostrado, filasCR) {
       if (!bloquePresencia) continue;
 
       var bloque = filaAsc.porClan[idxClan];
-      var promedios = _getPromediosCRParaJugador(tag, filaAsc.semanas, ctxReal, porTag, bloquePresencia);
+      var promedios = _promediosAscensoCompletosCR_(_getPromediosCRParaJugador(tag, filaAsc.semanas, ctxReal, porTag, bloquePresencia), bloquePresencia, filaAsc.semanas, String(jug[DC.CLAN_TAG - 1] || '').trim(), ctxReal); // §PF732: suma completa de la corrida
       var vigente = filaAsc.miembroActivo.activo ? _esMiembroVigenteEnClanesFamilia(tag) : false;
       var cumple = _cumpleRequisitoCR(bloque.minCR[rolKey], bloque.ataques[rolKey], filaAsc.barcos, filaAsc.miembroActivo, filaAsc.whatsapp,
         promedios, vigente, String(jug[DC.WSP_G - 1] || '').trim());
+      if (rosterDudoso && cumple !== _cumpleRequisitoCR(bloque.minCR[rolKey], bloque.ataques[rolKey], filaAsc.barcos, filaAsc.miembroActivo, filaAsc.whatsapp,
+        promedios, !vigente, String(jug[DC.WSP_G - 1] || '').trim())) { sinDecidirPorRoster++; continue; } // §PF731: depende del roster dudoso
       // Colíder del clan principal que ya es admin: Cambio de rango no le propone nada.
       if (cumple && rolKey === 'colider' && idxClan === 0 && _esAdminEnDirectorioCR(jug[DC.ADMIN - 1])) cumple = false;
       resultado[tag] = cumple ? 'Sí' : 'No';
     }
+    if (sinDecidirPorRoster) Logger.log('[Ascenso] ' + sinDecidirPorRoster + ' celda(s) quedan vacías porque dependen de «Miembro activo»: ' + rosterDudoso);
   } catch (e) {
     Logger.log('[Ascenso] No se pudo calcular la columna Ascenso: ' + e.message);
     return {};
@@ -50800,7 +50933,7 @@ function _anotarMotivosAtaquesCompletosCR_(sh, nuevosRegistros, dirData) {
     (dirData || []).forEach(function (d) { wspPorTag[cleanTag(d[DC.TAG - 1])] = String(d[DC.WSP_G - 1] || '').trim(); });
     var ventanasHist = _ventanasHistorialParaDescensoCR_();
     var ctxReal = _getCtx();
-    var cache = {}, anotados = 0;
+    var cache = {}, anotados = 0, sinDecidirPorRoster = 0, rosterDudoso = null;
     candidatos.forEach(function (c) {
       var parId = '';
       pares.forEach(function (p) { if (_inicioVentanaCR_(p.dia) <= c.dia) parId = p.idAscenso; });
@@ -50818,19 +50951,31 @@ function _anotarMotivosAtaquesCompletosCR_(sh, nuevosRegistros, dirData) {
       var celdaIng = dirFila ? dirFila[DC.FECHA_ING - 1] : null;
       var fechaIngreso = (celdaIng instanceof Date && !isNaN(celdaIng.getTime())) ? celdaIng : null;
       var blq = _bloqueDescensoDesdeSemanasCompletas((info.porTag[c.tag] || {}).semanasCompletas, fechaIngreso, c.tag, ventanasHist);
-      var prom = blq ? _getPromediosCRParaJugador(c.tag, info.fila.semanas, ctxReal, info.porTag, blq) : null;
+      var prom = blq ? _promediosAscensoCompletosCR_(_getPromediosCRParaJugador(c.tag, info.fila.semanas, ctxReal, info.porTag, blq), blq, info.fila.semanas, c.clanTag, ctxReal) : null; // §PF732
       var motivos = [];
       var ataques = _ncMotivoAtaquesCompletos_(prom, info.semanasTemporada);
       if (ataques) motivos.push(ataques);
       if (c.esNuevo && dirFila && _esAdminEnDirectorioCR(dirFila[DC.ADMIN - 1])) motivos.push(marcaAdmin);
       if (!motivos.length) return;
       var miembroVigente = (prom && info.fila.miembroActivo.activo) ? _esMiembroVigenteEnClanesFamilia(c.tag) : false;
+      var cumpleCon = function (mv) { return _cumpleRequisitoCR(bloque.minCR[rolKey], bloque.ataques[rolKey], info.fila.barcos, info.fila.miembroActivo, info.fila.whatsapp, prom, mv, wspPorTag[cleanTag(c.tag)] || ''); };
+      // §PF731 (10-dic-2026): con «Miembro activo» encendido y el roster dudoso (_rosterFamiliaNoConfiableCR_(), 26_Torneos_Core.gs), si cumplir o no depende de ser miembro vigente no se anota nada:
+      // el motivo de ataques completos se reintenta en las próximas corridas (filas de los últimos 3 días). El de admin solo se toma al crear el registro, así que en ese caso se pierde (queda en el registro).
+      if (prom && info.fila.miembroActivo.activo) {
+        if (rosterDudoso === null) rosterDudoso = _rosterFamiliaNoConfiableCR_().mensaje;
+        if (rosterDudoso && cumpleCon(miembroVigente) !== cumpleCon(!miembroVigente)) {
+          sinDecidirPorRoster++;
+          if (c.esNuevo && motivos.indexOf(marcaAdmin) >= 0) Logger.log('[Ascensos] ' + c.tag + ': no se anota «' + marcaAdmin + '» porque no se sabe si cumplía «Miembro activo».');
+          return;
+        }
+      }
       // Sin ninguna semana contada también es excepción (igual que en los documentos).
-      if (prom && _cumpleRequisitoCR(bloque.minCR[rolKey], bloque.ataques[rolKey], info.fila.barcos, info.fila.miembroActivo, info.fila.whatsapp, prom, miembroVigente, wspPorTag[cleanTag(c.tag)] || '')) return; // cumplía: no es excepción
+      if (prom && cumpleCon(miembroVigente)) return; // cumplía: no es excepción
       c.guardar((c.comentario ? c.comentario + ' | ' : '') + 'Motivo de la excepción: ' + motivos.join('; ') + '.');
       anotados++;
     });
     if (anotados) Logger.log('[Ascensos] Motivo de la excepción anotado en ' + anotados + ' ascenso(s).');
+    if (sinDecidirPorRoster) Logger.log('[Ascensos] ' + sinDecidirPorRoster + ' ascenso(s) sin anotar porque dependen de «Miembro activo»: ' + rosterDudoso);
     return anotados;
   } catch (e) {
     Logger.log('[Ascensos] No se pudo anotar el motivo de las excepciones: ' + e.message);
@@ -50988,6 +51133,22 @@ function _rolDeRangoCR_(rango) {
 }
 
 /**
+ * _ajustarIncumpleRosterDudosoCR_(x, glob, incumpleCon, mv, roster) -- §PF731 (10-dic-2026, revisión del riesgo 1).
+ * Para _explicarAltasCR_() y _explicarBajasCR_(): con «Miembro activo» encendido, si la lista de requisitos incumplidos cambia según la cuenta sea o no miembro vigente y el roster de la familia
+ * es dudoso (_rosterFamiliaNoConfiableCR_(), 26_Torneos_Core.gs), deja en x.incumple solo lo que incumple en los dos casos y explica en x.requisitoNota por qué «Miembro activo» no se evaluó.
+ * incumpleCon(mv) recalcula la lista; roster = { mensaje: null } compartido en la llamada, para consultar el roster una sola vez y solo si hace falta.
+ */
+function _ajustarIncumpleRosterDudosoCR_(x, glob, incumpleCon, mv, roster) {
+  if (!glob.miembroActivo || !glob.miembroActivo.activo) return;
+  var otro = incumpleCon(!mv);
+  if (JSON.stringify(otro) === JSON.stringify(x.incumple)) return; // el resultado no depende de ser miembro vigente
+  if (roster.mensaje === null) roster.mensaje = _rosterFamiliaNoConfiableCR_().mensaje;
+  if (!roster.mensaje) return;
+  x.incumple = x.incumple.filter(function (m) { return otro.indexOf(m) >= 0; });
+  x.requisitoNota = '«Miembro activo» no se pudo evaluar: ' + roster.mensaje;
+}
+
+/**
  * _explicarAltasCR_(altas, v, par, ctxReal, dir) [→ Contexto_Base_Web.md §PF286]
  * Parte de _explicarExcepcionalesCR_() para Ascenso y Ascenso de clan: contra los requisitos de Ascenso del par. `Miembro activo` y `WhatsApp` se miden con el dato de hoy.
  */
@@ -50996,8 +51157,10 @@ function _explicarAltasCR_(altas, v, par, ctxReal, dir) {
   var semanas = par.filaAscenso.semanas;
   if (!semanas || !semanas.length) { nota('No se pudo evaluar: el par ' + v.parId + ' no tiene semanas.'); return; }
   if (_semanasPendientesCR(semanas, ctxReal).length) { nota('No se pudo evaluar: las semanas del par ' + v.parId + ' todavía no terminan.'); return; }
-  var porTag = _getTrofeosYAtaquesSemanalesPorTag(semanas, ctxReal, true, false);
+  var porTag = _getTrofeosYAtaquesSemanalesPorTag(semanas, ctxReal, true, true); // §PF732: con el detalle de semanas completas, para el filtro de presencia y la suma completa
+  var ventanas = _ventanasHistorialParaDescensoCR_();
   var glob = { barcos: par.filaAscenso.barcos, miembroActivo: par.filaAscenso.miembroActivo, whatsapp: par.filaAscenso.whatsapp };
+  var roster = { mensaje: null }; // §PF731: se consulta solo si hace falta (_ajustarIncumpleRosterDudosoCR_)
   var porClan = {};
   par.filaAscenso.porClan.forEach(function (b) { porClan[b.clan] = b; });
   altas.forEach(function (x) {
@@ -51007,11 +51170,16 @@ function _explicarAltasCR_(altas, v, par, ctxReal, dir) {
     if (!bloque) { x.requisitoNota = 'No se pudo evaluar: el clan «' + x.clan + '» no figura en el par ' + v.parId + '.'; return; }
     var sinDatos = _notaSinDatosGuerraCR_(porTag, x.tag, semanas);
     if (sinDatos) { x.requisitoNota = sinDatos; return; }
-    var prom = _getPromediosCRParaJugador(x.tag, semanas, ctxReal, porTag);
+    var dA = dir[x.tag] || {};
+    var blqA = _bloqueDescensoDesdeSemanasCompletas((porTag[x.tag] || {}).semanasCompletas, dA.ing || null, x.tag, ventanas);
+    if (!blqA) { x.requisitoNota = 'Ninguna de sus semanas cuenta (no tuvo la semana completa): con los datos del par no había nada que evaluar para Ascenso.'; return; }
+    // §PF732: igual que _calcularPropuestasCambioRango(): el Ascenso exige la suma completa de la corrida, sin rebaja por ingreso tardío.
+    var prom = _promediosAscensoCompletosCR_(_getPromediosCRParaJugador(x.tag, semanas, ctxReal, porTag, blqA), blqA, semanas, x.clanTag, ctxReal);
     var mv = (glob.miembroActivo && glob.miembroActivo.activo) ? _esMiembroVigenteEnClanesFamilia(x.tag) : false;
     x.incumple = _requisitosIncumplidosCR_(bloque, rolKey, glob, prom, mv, (dir[x.tag] || {}).wsp);
+    _ajustarIncumpleRosterDudosoCR_(x, glob, function (mvAlt) { return _requisitosIncumplidosCR_(bloque, rolKey, glob, prom, mvAlt, (dir[x.tag] || {}).wsp); }, mv, roster);
     x.evaluadoContra = 'Ascenso ' + v.parId + ', ' + _ncNombreRol(rolKey) + ' de ' + x.clan;
-    if (!x.incumple.length) x.requisitoNota = 'Con los datos de hoy cumplía todos los requisitos de Ascenso del par; revisa por qué la evaluación no lo propuso.';
+    if (!x.incumple.length && !x.requisitoNota) x.requisitoNota = 'Con los datos de hoy cumplía todos los requisitos de Ascenso del par; revisa por qué la evaluación no lo propuso.';
   });
 }
 
@@ -51031,6 +51199,7 @@ function _explicarBajasCR_(bajas, v, par, ctxReal, dir) {
   var minG = mapasMinG.byNombre;
   var minGPorTag = mapasMinG.byTag;
   var glob = { barcos: par.filaDescenso.barcos, miembroActivo: par.filaDescenso.miembroActivo, whatsapp: par.filaDescenso.whatsapp };
+  var roster = { mensaje: null }; // §PF731: se consulta solo si hace falta (_ajustarIncumpleRosterDudosoCR_)
   var porClan = {};
   par.filaDescenso.porClan.forEach(function (b) { porClan[b.clan] = b; });
   bajas.forEach(function (x) {
@@ -51046,13 +51215,14 @@ function _explicarBajasCR_(bajas, v, par, ctxReal, dir) {
     var prom = _getPromediosCRParaJugador(x.tag, semanas, ctxReal, porTag, blq);
     var mv = (glob.miembroActivo && glob.miembroActivo.activo) ? _esMiembroVigenteEnClanesFamilia(x.tag) : false;
     x.incumple = _requisitosIncumplidosCR_(bloque, rolKey, glob, prom, mv, d.wsp);
+    _ajustarIncumpleRosterDudosoCR_(x, glob, function (mvAlt) { return _requisitosIncumplidosCR_(bloque, rolKey, glob, prom, mvAlt, d.wsp); }, mv, roster);
     x.evaluadoContra = 'Descenso ' + par.idD + ', ' + _ncNombreRol(rolKey) + ' de ' + x.clan;
     if (x.tipo === 'Expulsión') {
       var tagClanBaja = String(x.clanTag || '').trim().toUpperCase();
       var mg = (tagClanBaja && minGPorTag[tagClanBaja] !== undefined) ? minGPorTag[tagClanBaja] : ((minG[x.clan] !== undefined) ? minG[x.clan] : CFG.MIN_G_DEFAULT);
       var fameC = _fameContableCR_(prom), notaMg = _notaMedallasRebajadas_(mg, _factorMedallasPorExentos_(prom)); // §PF695
       if (!_alcanzaMinGCR_(prom, mg)) x.incumple.push('Medallas promedio ' + _ncFmtNum(fameC) + ', por debajo de Min_G (' + mg + notaMg + ')');
-      else x.requisitoNota = 'Alcanzaba Min_G (' + mg + notaMg + ', con ' + _ncFmtNum(fameC) + ' medallas promedio): con los datos del par correspondía Descenso, no Expulsión.';
+      else x.requisitoNota = (x.requisitoNota ? x.requisitoNota + ' ' : '') + 'Alcanzaba Min_G (' + mg + notaMg + ', con ' + _ncFmtNum(fameC) + ' medallas promedio): con los datos del par correspondía Descenso, no Expulsión.';
     }
     if (!x.incumple.length && !x.requisitoNota) {
       x.requisitoNota = 'Con los datos del par cumplía los requisitos de Descenso: no correspondía ' + (x.tipo === 'Expulsión' ? 'expulsar' : 'degradar') + '.';
@@ -51072,6 +51242,7 @@ function _leerCuentasDirectorioParaCR_(tags) {
     out[tag] = {
       activo: String(fila[DC.ESTADO - 1] || '').trim() === 'Activo',
       clan: String(fila[DC.CLAN - 1] || '').trim(),
+      clanTag: String(fila[DC.CLAN_TAG - 1] || '').trim(), // §PF731: para comparar el clan por Tag en _decidirPropuestaCRRealizada_()
       rango: String(fila[DC.RANGO - 1] || '').trim(),
       admin: _esAdminEnDirectorioCR(fila[DC.ADMIN - 1]),
       enInactivos: false
@@ -51087,7 +51258,7 @@ function _leerCuentasDirectorioParaCR_(tags) {
         shInact.getRange(2, 1, shInact.getLastRow() - 1, INACTIVOS_TOTAL_COLS).getValues().forEach(function (fila) {
           var clave = faltan[cleanTag(String(fila[IC.TAG - 1] || '').trim())];
           if (!clave || out[clave]) return;
-          out[clave] = { activo: false, clan: String(fila[IC.CLAN - 1] || '').trim(), rango: '', admin: false, enInactivos: true };
+          out[clave] = { activo: false, clan: String(fila[IC.CLAN - 1] || '').trim(), clanTag: String(fila[IC.CLAN_TAG - 1] || '').trim(), rango: '', admin: false, enInactivos: true };
         });
       }
     } catch (eInact) {
@@ -51110,7 +51281,14 @@ function _leerCuentasDirectorioParaCR_(tags) {
  */
 function _decidirPropuestaCRRealizada_(prop, cuenta) {
   function norm(t) { return String(t || '').trim().toLowerCase(); }
-  var activaEnClan = !!(cuenta && cuenta.activo && norm(cuenta.clan) === norm(prop.clan));
+  function normTag(t) { return String(t || '').trim().toUpperCase().replace(/^#/, ''); }
+  // §PF731 (10-dic-2026): el clan se compara por Tag cuando la propuesta y la cuenta lo traen; el nombre queda de respaldo (filas viejas sin Clan_Tag). Con el nombre, un clan renombrado
+  // hacía que un Ascenso o una Degradación ya aplicados no se marcaran y salía la nota falsa «La cuenta se movió del clan A al clan A'».
+  function mismoClan(nombreA, tagA, nombreB, tagB) {
+    if (normTag(tagA) && normTag(tagB)) return normTag(tagA) === normTag(tagB);
+    return norm(nombreA) === norm(nombreB); // clan-por-nombre-ok: respaldo sin Clan_Tag
+  }
+  var activaEnClan = !!(cuenta && cuenta.activo && mismoClan(cuenta.clan, cuenta.clanTag, prop.clan, prop.clanTag));
   var idxActual = cuenta ? RANGO_ORDEN.indexOf(cuenta.rango) : -1;
   var idxPropuesto = RANGO_ORDEN.indexOf(prop.rango2);
   var no = { realizada: false, motivo: '', nota: '' };
@@ -51143,7 +51321,13 @@ function _decidirPropuestaCRRealizada_(prop, cuenta) {
     var m = String(prop.comentario || '').match(/Sube al clan (.+?) como miembro\./);
     if (!m) { no.nota = 'No pude leer el clan de destino del comentario: marca a mano cuando se aplique.'; return no; }
     var destino = m[1];
-    return (cuenta && cuenta.activo && norm(cuenta.clan) === norm(destino)) ? { realizada: true, motivo: 'la cuenta ya está en el clan ' + destino, nota: '' } : no;
+    // §PF731: el destino del comentario es el nombre de CR_Lista, que puede no coincidir con el del Directorio. También vale el Tag: el clan de destino es el anterior al de origen en CFG.TERNA_TAGS
+    // (el mismo orden con que _calcularPropuestasCambioRango() elige el destino).
+    var tags = (typeof CFG !== 'undefined' && CFG.TERNA_TAGS) ? CFG.TERNA_TAGS.map(normTag) : [];
+    var idxOrigen = tags.indexOf(normTag(prop.clanTag));
+    var tagDestino = idxOrigen > 0 ? tags[idxOrigen - 1] : '';
+    var enDestino = !!(cuenta && cuenta.activo && ((tagDestino && normTag(cuenta.clanTag) === tagDestino) || norm(cuenta.clan) === norm(destino))); // clan-por-nombre-ok: respaldo sin Clan_Tag
+    return enDestino ? { realizada: true, motivo: 'la cuenta ya está en el clan ' + destino, nota: '' } : no;
   }
   return no;
 }
@@ -55339,7 +55523,9 @@ function _getRequisitosCambioRangoBloqueCategoria(nombreCategoria) {
  * _esMiembroVigenteEnClanesFamilia(tag) [→ Contexto_Base_Web.md §26B036]
  */
 function _esMiembroVigenteEnClanesFamilia(tag) {
-  var tagNorm = String(tag || '').trim();
+  // §PF731 (10-dic-2026): el Tag se compara sin «#», sin espacios y en mayúsculas (cleanTag), de los dos lados. Antes era una comparación exacta: un Tag del Directorio escrito a mano en minúsculas o sin «#»
+  // salía «no es miembro» y, con «Miembro activo» encendido, Cambio de rango proponía bajarlo aunque siguiera en el clan.
+  var tagNorm = cleanTag(String(tag || '').trim());
   if (!tagNorm) return false;
 
   capturarApiClanes_(CFG.CLANES_PROGRESO_MAX_EDAD_MS, 'Torneos_Core');
@@ -55349,7 +55535,7 @@ function _esMiembroVigenteEnClanesFamilia(tag) {
     var cd = CACHE_CLAN_DATA[CFG.TERNA_TAGS[i]];
     if (!cd || !cd.members) continue;
     for (var j = 0; j < cd.members.length; j++) {
-      if (String(cd.members[j].tag || '').trim() === tagNorm) return true;
+      if (cleanTag(String(cd.members[j].tag || '').trim()) === tagNorm) return true;
     }
   }
   return false;
@@ -55359,7 +55545,7 @@ function _esMiembroVigenteEnClanesFamilia(tag) {
  * _clanesFamiliaSinRoster_() -- §PF731 (10-dic-2026).
  * Tags de CFG.TERNA_TAGS que NO tienen roster en CACHE_CLAN_DATA (la API falló para ese clan y tampoco hay checkpoint de respaldo, o no hay datos de clanes). Para esos clanes
  * _esMiembroVigenteEnClanesFamilia() daría «no» a todos sus miembros y, con el requisito «Miembro activo» encendido, Cambio de rango propondría Descensos masivos. Con respaldo
- * el clan sí tiene roster (puede estar viejo; eso no se detecta aquí). Devuelve [] si todos los clanes tienen roster. Solo lee (puede pedir la captura de clanes, igual que _esMiembroVigenteEnClanesFamilia()).
+ * el clan sí tiene roster (puede estar viejo: eso lo mira _rosterFamiliaNoConfiableCR_()). Devuelve [] si todos los clanes tienen roster. Solo lee (puede pedir la captura de clanes, igual que _esMiembroVigenteEnClanesFamilia()).
  */
 function _clanesFamiliaSinRoster_() {
   capturarApiClanes_(CFG.CLANES_PROGRESO_MAX_EDAD_MS, 'Torneos_Core');
@@ -55369,6 +55555,47 @@ function _clanesFamiliaSinRoster_() {
     if (!cd || !Array.isArray(cd.members)) faltan.push(CFG.TERNA_TAGS[i]);
   }
   return faltan;
+}
+
+/**
+ * _rosterFamiliaNoConfiableCR_() -- §PF731 (10-dic-2026, revisión del riesgo 1).
+ * ¿Se puede confiar en el roster de los clanes de la familia para el requisito «Miembro activo»? Devuelve { sinRoster: [tags], viejos: [{ tag, edadMin }], mensaje }.
+ * - sinRoster: lo de _clanesFamiliaSinRoster_() (API caída y sin respaldo).
+ * - viejos: clanes cuyo roster salió del checkpoint de respaldo (CLANES_INFO_RESPALDO, 09_API_ClashRoyale.gs) o de una lectura sin API (CLANES_SIN_API_TS_CARGADO), con más de
+ *   CLANES_SIN_API_MAX_EDAD_MS (3 h, el mismo límite que ya aceptan las lecturas sin API) o sin hora conocida. Con un roster viejo, quien entró después sale «no» y quien se fue sale «sí».
+ * - mensaje: '' si todo es confiable; si no, el texto para el aviso o el registro.
+ * Basta un clan dudoso para que el dato de cualquier jugador sea dudoso: pudo moverse a ese clan. Solo lee (pide la captura de clanes, igual que _esMiembroVigenteEnClanesFamilia()).
+ */
+function _rosterFamiliaNoConfiableCR_() {
+  var sinRoster = _clanesFamiliaSinRoster_();
+  var maxEdad = (typeof CLANES_SIN_API_MAX_EDAD_MS === 'number') ? CLANES_SIN_API_MAX_EDAD_MS : 3 * 60 * 60 * 1000;
+  var respaldo = (typeof CLANES_INFO_RESPALDO !== 'undefined' && CLANES_INFO_RESPALDO) ? CLANES_INFO_RESPALDO : [];
+  var tsRespaldo = (typeof CLANES_INFO_RESPALDO_TS === 'number') ? CLANES_INFO_RESPALDO_TS : 0;
+  // Lectura sin API: todo el cache salió del checkpoint (CLANES_SIN_API_TS_CARGADO > 0 y no hubo consulta nueva en esta ejecución).
+  var tsSinApi = (typeof _clanesBasicoDesdeApiEnEstaEjecucion !== 'undefined' && !_clanesBasicoDesdeApiEnEstaEjecucion &&
+    typeof CLANES_SIN_API_TS_CARGADO === 'number') ? CLANES_SIN_API_TS_CARGADO : 0;
+  var ahora = Date.now(), viejos = [];
+  for (var i = 0; i < CFG.TERNA_TAGS.length; i++) {
+    var tag = CFG.TERNA_TAGS[i];
+    if (sinRoster.indexOf(tag) >= 0) continue;
+    var ts;
+    if (respaldo.indexOf(tag) >= 0) ts = tsRespaldo;
+    else if (tsSinApi > 0) ts = tsSinApi;
+    else continue; // roster de esta captura (o del checkpoint de menos de CLANES_PROGRESO_MAX_EDAD_MS)
+    var edad = ts > 0 ? ahora - ts : Infinity;
+    if (edad > maxEdad) viejos.push({ tag: tag, edadMin: ts > 0 ? Math.round(edad / 60000) : null });
+  }
+  var partes = [];
+  if (sinRoster.length) partes.push('no hay datos actuales de la API para ' + (sinRoster.length === 1 ? 'el clan ' : 'los clanes ') + sinRoster.join(', ') + ' (ni respaldo)');
+  if (viejos.length) {
+    partes.push('el roster de ' + viejos.map(function (v) {
+      if (v.edadMin === null) return v.tag + ' es un respaldo sin hora conocida';
+      return v.tag + ' es un respaldo de hace ' + (v.edadMin >= 120 ? Math.floor(v.edadMin / 60) + ' h' : v.edadMin + ' min');
+    }).join(' y el de ') + ' (máximo aceptado: ' + Math.round(maxEdad / 3600000) + ' h)');
+  }
+  var mensaje = partes.length ? (partes.join('; ').charAt(0).toUpperCase() + partes.join('; ').slice(1) +
+    ', así que no se puede saber bien quién sigue en el clan y el requisito «Miembro activo» podría dar un resultado equivocado. Vuelve a intentarlo en un rato.') : '';
+  return { sinRoster: sinRoster, viejos: viejos, mensaje: mensaje };
 }
 
 /**
@@ -55477,6 +55704,13 @@ function _validarCoherenciaCRLista(filaAscenso, filaDescenso) {
         errores.push(
           bloqueAsc.clan + ' / ' + ETIQUETAS_ROL[rol] + ': Ataques de Ascenso (' + atqAsc.qty +
           ') es MENOR que el de Descenso (' + atqDesc.qty + ') -- Ascenso debe ser \u2265 Descenso.'
+        );
+      }
+      // §PF731 punto 8c (10-dic-2026, decisión de la usuaria: «que se rechace»): un clan y rango con Min_CR y Ataques apagados en las dos filas no se puede guardar. Sin esos dos criterios todos los
+      // de ese clan y rango cumplirían el Ascenso y nadie podría descender (Barcos, Miembro activo y WhatsApp solo filtran).
+      if (!minAsc.activo && !atqAsc.activo && !minDesc.activo && !atqDesc.activo) {
+        errores.push(
+          bloqueAsc.clan + ' / ' + ETIQUETAS_ROL[rol] + ': Min_CR y Ataques están apagados en Ascenso y en Descenso -- activa al menos uno de los dos; sin ellos todos cumplirían el Ascenso y nadie podría descender.'
         );
       }
     });
@@ -55692,8 +55926,53 @@ function _bloqueDescensoDesdeSemanasCompletas(semanasCompletas, fechaIngreso, ta
   cont.forEach(function (w) { sT += w.trofeos; sA += w.ataques; sB += w.barcos; sE += w.exentos; sAO += (w.ataquesOpc || 0); sFO += (w.fameOpc || 0); }); // PF641: sAO y sFO = lo hecho en días opcionales
   return {
     trofeosProm: sT / n, trofeosSuma: sT, ataquesProm: sA / n, barcosProm: sB / n, barcosSuma: sB,
-    ataquesSuma: sA, ataquesExentos: sE, ataquesEnOpcionales: sAO, fameEnOpcionales: sFO, semanasEval: n
+    ataquesSuma: sA, ataquesExentos: sE, ataquesEnOpcionales: sAO, fameEnOpcionales: sFO, semanasEval: n,
+    semanasContadasClaves: cont.map(function (w) { return 'T' + w.temporada + '_S' + w.semana; }) // §PF732: el Ascenso necesita saber cuáles semanas NO contaron
   };
+}
+
+/**
+ * _promediosAscensoCompletosCR_(prom, bloque, semanasCorrida, clanTag, ctxReal) -- §PF732 (11-dic-2026, pedido de la usuaria).
+ * El ASCENSO exige siempre la SUMA de todas las semanas de la corrida, sin importar cuándo ingresó la cuenta: con ingreso tardío no se le pide menos. La facilidad que sí tiene es que puede
+ * aprovechar las semanas en que estuvo si con ellas llega a la suma completa. Por eso, sobre los promedios con filtro de presencia (`prom`, de _getPromediosCRParaJugador() con `bloque` de
+ * _bloqueDescensoDesdeSemanasCompletas()) se deja `semanasEval` en el total de semanas de la corrida y, por cada semana NO contada, se suma 4 a `ataquesExentos` si el clan actual de la cuenta
+ * (`clanTag`) cruzó la meta antes del domingo de esa semana (la exigencia de esa semana es 12, no 16: misma regla que ya aplica a quien sí estuvo). Ej. T39 con cruce solo en S3: 16+16+12+16+16 = 76 para todos.
+ * El DESCENSO no usa esto: sigue contando solo las semanas de la cuenta (quien lleva menos tiempo no baja por no llegar a una suma que no tuvo tiempo de alcanzar). Devuelve una copia; guarda en
+ * `semanasContadas` las semanas que sí contaron. Los promedios mostrados (`ataquesProm`, `fameProm`, `barcosProm`) pasan a ser suma / semanas de la corrida; los cálculos usan las sumas.
+ * Sin `prom` o sin `bloque` devuelve `prom` tal cual.
+ */
+function _promediosAscensoCompletosCR_(prom, bloque, semanasCorrida, clanTag, ctxReal) {
+  if (!prom || !bloque) return prom;
+  var semanas = semanasCorrida || [];
+  var total = semanas.length;
+  if (!(total > 0)) return prom;
+  var contadas = {};
+  (bloque.semanasContadasClaves || []).forEach(function (k) { contadas[k] = true; });
+  var extraExentos = 0;
+  semanas.forEach(function (s) {
+    if (contadas['T' + s.temporada + '_S' + s.semana]) return;
+    if (!clanTag) return;
+    var esVigente = !!ctxReal && String(s.temporada) === String(ctxReal.temporada);
+    if (_clanYaCruzoMetaEnPeriodo(clanTag, (Number(s.semana) - 1) * 7 + 6, s.temporada, esVigente)) extraExentos += 4;
+  });
+  var q = {};
+  for (var k in prom) q[k] = prom[k];
+  q.semanasContadas = Number(prom.semanasEval) || 0;
+  q.semanasEval = total;
+  q.ataquesExentos = (Number(prom.ataquesExentos) || 0) + extraExentos;
+  q.ataquesProm = (Number(prom.ataquesSuma) || 0) / total;
+  q.fameProm = (Number(prom.fameSuma) || 0) / total;
+  q.barcosProm = (Number(prom.barcosSuma) || 0) / total;
+  return q;
+}
+
+/**
+ * _notaSemanasAscensoCR_(prom, total) -- §PF732. Aviso del detalle de una propuesta de Ascenso cuando la cuenta solo tuvo parte de las semanas: se le exige la suma completa.
+ */
+function _notaSemanasAscensoCR_(prom, total) {
+  var c = Number(prom && prom.semanasContadas) || 0;
+  if (!(c > 0) || c >= total) return '';
+  return ' Semanas contadas: ' + c + ' de ' + total + ' (ingresó después del inicio de la corrida o no estuvo en todas). Para el Ascenso se exige la suma completa de las ' + total + ' semanas, sin rebaja por ingreso tardío.';
 }
 
 /**
@@ -55777,15 +56056,12 @@ function _calcularPropuestasCambioRango(idAscenso, idDescenso) {
     };
   }
 
-  // §PF731 (10-dic-2026): con «Miembro activo» encendido, un clan sin roster (API caída y sin respaldo) dejaría sin «miembro vigente» a todos sus jugadores y saldrían Descensos masivos. No se calcula nada.
+  // §PF731 (10-dic-2026): con «Miembro activo» encendido, un clan sin roster (API caída y sin respaldo) dejaría sin «miembro vigente» a todos sus jugadores y saldrían Descensos masivos.
+  // Revisión del mismo día: tampoco se calcula con un roster de respaldo de más de 3 h (quien entró después saldría «no» y quien se fue, «sí»). Ver _rosterFamiliaNoConfiableCR_().
   if ((filaAscenso.miembroActivo && filaAscenso.miembroActivo.activo) || (filaDescenso.miembroActivo && filaDescenso.miembroActivo.activo)) {
-    var clanesSinRoster = _clanesFamiliaSinRoster_();
-    if (clanesSinRoster.length) {
-      return {
-        ok: false,
-        error: 'No hay datos actuales de la API para ' + (clanesSinRoster.length === 1 ? 'el clan ' : 'los clanes ') + clanesSinRoster.join(', ') + ' (ni respaldo), así que no se puede saber quién sigue en el clan y el requisito «Miembro activo» daría «no» a todos sus jugadores. Vuelve a intentarlo en un rato.',
-        propuestas: []
-      };
+    var rosterCR = _rosterFamiliaNoConfiableCR_();
+    if (rosterCR.mensaje) {
+      return { ok: false, error: rosterCR.mensaje, propuestas: [] };
     }
   }
 
@@ -55904,13 +56180,15 @@ function _calcularPropuestasCambioRango(idAscenso, idDescenso) {
     var fechaIng = fila[DC.FECHA_ING - 1];
     var ingreso = (fechaIng instanceof Date && !isNaN(fechaIng.getTime())) ? fechaIng : null;
     var wsp = String(fila[DC.WSP_G - 1] || '').trim();
-    var esAdminPrincipal = rolKey === 'colider' && String(fila[DC.CLAN - 1] || '').trim() === ordenClanesCR[0] && _esAdminEnDirectorioCR(fila[DC.ADMIN - 1]); // clan-por-nombre-ok: mismo orden y nombres que porClan de CR_Lista, como el resto de esta función
-    function promedios(fila_, porTag) {
+    // §PF731 (10-dic-2026): el clan principal se reconoce por el bloque ya ubicado por Tag (índice 0 de porClan), no por el nombre del Directorio.
+    var esAdminPrincipal = rolKey === 'colider' && filaAscenso.porClan.indexOf(bloqueAsc) === 0 && _esAdminEnDirectorioCR(fila[DC.ADMIN - 1]);
+    function promedios(fila_, porTag, esAscenso) {
       var blq = _bloqueDescensoDesdeSemanasCompletas((porTag[tag] || {}).semanasCompletas, ingreso, tag, ventanasHist);
-      return blq ? _getPromediosCRParaJugador(tag, fila_.semanas, ctxReal, porTag, blq) : null;
+      var pr = blq ? _getPromediosCRParaJugador(tag, fila_.semanas, ctxReal, porTag, blq) : null;
+      return esAscenso ? _promediosAscensoCompletosCR_(pr, blq, fila_.semanas, String(fila[DC.CLAN_TAG - 1] || '').trim(), ctxReal) : pr; // §PF732: el Ascenso exige la suma completa
     }
     var pDesc = bloqueDesc ? promedios(filaDescenso, porTagDescenso) : null;
-    var pAsc = bloqueAsc ? promedios(filaAscenso, porTagAscenso) : null;
+    var pAsc = bloqueAsc ? promedios(filaAscenso, porTagAscenso, true) : null;
     function cumple(fila_, bloque, p, extra) {
       var q = {};
       for (var k in p) q[k] = p[k];
@@ -55940,13 +56218,19 @@ function _calcularPropuestasCambioRango(idAscenso, idDescenso) {
   // _getFilaCRListaPorId() ya arma porClan en ese orden, asi que no hace falta otra consulta.
   var ordenClanesCR = filaAscenso.porClan.map(function (b) { return b.clan; });
 
+  // §PF731 (10-dic-2026): igual que los documentos de Cambio de rango (_evaluarCambioRango_(), 29_Docs_NoCalificados.gs, PF632): el Directorio solo se actualiza con runUpdate() o runGuerraRapido(), así que
+  // quien ya salió de los clanes Terna puede seguir «Activo» ahí. Sin este corte salía una Expulsión o una Degradación de alguien que ya no está (y, si cumplía, un Ascenso que nadie puede aplicar).
+  // Solo corta si se conocen los miembros de todos los clanes y el Tag no está en ninguno; las cuentas ocultas a mano no cuentan como salidas (_yaNoEstaEnTerna_()).
+  var rosterVigCR = _rosterTernaVigente_();
+  var salidosCR = 0;
   for (var i = 0; i < dataDir.length; i++) {
     var fila = dataDir[i];
     if (String(fila[DC.ESTADO - 1] || '').trim() !== 'Activo') continue;
+    if (_yaNoEstaEnTerna_(rosterVigCR, fila[DC.TAG - 1])) { salidosCR++; continue; }
 
     var clan = String(fila[DC.CLAN - 1] || '').trim();
     var clanTagFilaCR = String(fila[DC.CLAN_TAG - 1] || '').trim(); // §PF417 (tanda 6f): clanTag aditivo en las propuestas
-    var clanTagDir = cleanTag(fila[DC.CLAN_TAG - 1]); // §PF731
+    var clanTagDir = cleanTag(String(fila[DC.CLAN_TAG - 1] || '').trim()); // §PF731
     var bloqueAsc  = porClanTagAscenso[clanTagDir]  || porClanAscenso[clan]; // clan-por-nombre-ok: respaldo cuando la fila no trae Clan_Tag o su Tag no es de la corrida
     var bloqueDesc = porClanTagDescenso[clanTagDir] || porClanDescenso[clan]; // clan-por-nombre-ok: respaldo, igual que arriba
     if (!bloqueAsc && !bloqueDesc) {
@@ -55955,7 +56239,7 @@ function _calcularPropuestasCambioRango(idAscenso, idDescenso) {
     }
 
     var rangoActual = String(fila[DC.RANGO - 1] || '').trim();
-    var listaCambios = cambiosCR[cleanTag(fila[DC.TAG - 1])]; // §PF696
+    var listaCambios = cambiosCR[cleanTag(String(fila[DC.TAG - 1] || '').trim())]; // §PF696; §PF731: con trim, igual que las claves de _cambiosDeCorridaDesdeRegistros_()
     if (listaCambios) {
       cambiosEnCorrida.push({ tag: String(fila[DC.TAG - 1] || '').trim(), nombre: String(fila[DC.NOMBRE - 1] || '').trim(), clan: clan, clanTag: clanTagFilaCR,
         rangoActual: rangoActual, cambios: _resumenCambiosCR_(listaCambios).texto });
@@ -56031,7 +56315,7 @@ function _calcularPropuestasCambioRango(idAscenso, idDescenso) {
       // no cuentan las semanas reconstruidas sin actividad, anteriores a Fecha_ing o de cuando Historial_I/S dice que no estaba en Terna, y el promedio se divide solo entre las semanas contadas.
       // Sin ninguna semana contada (no estaba, o es nuevo) no se propone nada.
       var blqAsc = _bloqueDescensoDesdeSemanasCompletas((porTagAscenso[tag] || {}).semanasCompletas, fechaIngreso, tag, ventanasHist);
-      var promAsc = blqAsc ? _getPromediosCRParaJugador(tag, filaAscenso.semanas, ctxReal, porTagAscenso, blqAsc) : null;
+      var promAsc = blqAsc ? _promediosAscensoCompletosCR_(_getPromediosCRParaJugador(tag, filaAscenso.semanas, ctxReal, porTagAscenso, blqAsc), blqAsc, filaAscenso.semanas, clanTagFilaCR, ctxReal) : null; // §PF732: suma completa de la corrida, sin rebaja por ingreso tardío
       // Ver comentario equivalente en el bloque de Descenso, justo arriba.
       var miembroVigenteAsc = (promAsc && filaAscenso.miembroActivo.activo) ? miembroVigenteCache(tag) : false;
       if (promAsc && _cumpleRequisitoCR(reqMinCRAsc, reqAtaquesAsc, filaAscenso.barcos, filaAscenso.miembroActivo, filaAscenso.whatsapp, promAsc, miembroVigenteAsc, wspG)) {
@@ -56041,7 +56325,9 @@ function _calcularPropuestasCambioRango(idAscenso, idDescenso) {
         if (rolKey !== 'colider') {
           tiposAsc.push('Ascenso');
         } else {
-          var idxClanAsc = ordenClanesCR.indexOf(clan);
+          // §PF731 (10-dic-2026): la posición del clan sale del bloque ya ubicado por Tag; con el nombre, un clan cuyo nombre del Directorio no coincide con el de CR_Lista daba -1
+          // y el colíder de cantera salía «Elegible Admin» en vez de «Ascenso de clan».
+          var idxClanAsc = filaAscenso.porClan.indexOf(bloqueAsc);
           if (idxClanAsc > 0) { tiposAsc.push('AscensoClan'); clanDestinoAsc = ordenClanesCR[idxClanAsc - 1]; }
           // 28-sep-2026 (correccion de la usuaria): la cantera SOLO sube de clan; 'EligibleAdmin' queda
           // solo para el colider del clan principal (o de un clan que no esta en el orden de CR_Lista).
@@ -56055,7 +56341,7 @@ function _calcularPropuestasCambioRango(idAscenso, idDescenso) {
           clanTag: clanTagFilaCR,
           rangoActual: rangoActual,
           tipoPropuesta: tipoPropuesta,
-          detalle: _detalleRequisitoCR(tipoPropuesta, rolKey, reqMinCRAsc, reqAtaquesAsc, filaAscenso.barcos, filaAscenso.miembroActivo, filaAscenso.whatsapp, promAsc, miembroVigenteAsc, wspG) + _notaSemanasContadasCR(promAsc.semanasEval, filaAscenso.semanas.length), // §PF696
+          detalle: _detalleRequisitoCR(tipoPropuesta, rolKey, reqMinCRAsc, reqAtaquesAsc, filaAscenso.barcos, filaAscenso.miembroActivo, filaAscenso.whatsapp, promAsc, miembroVigenteAsc, wspG) + _notaSemanasAscensoCR_(promAsc, filaAscenso.semanas.length), // §PF696; §PF732
           // FASE 8 -- ver comentario equivalente en el bloque de Descenso,
           // justo arriba en esta misma función.
           ataquesProm: promAsc.ataquesProm,
@@ -56090,6 +56376,7 @@ function _calcularPropuestasCambioRango(idAscenso, idDescenso) {
   if (adelanto) resultado.puedenCambiar = puedenCambiar; // §PF696, punto 5 (aditivo)
   if (adelanto) resultado.adelantoColiseo = true; // §PF696, punto 5, campo aditivo: hoy solo se evaluó a quien ya hizo sus 4 ataques del domingo
   // §PF731 (campo aditivo `avisos`): jugadores activos del Directorio sin Clan_Tag cuyo clan no calza por nombre con ninguno de la corrida; no se evaluaron.
+  if (salidosCR) Logger.log('[CambioRango] ' + salidosCR + ' jugador(es) «Activo» del Directorio ya no están en ningún clan Terna según la API: no se evaluaron.');
   var nombresSinBloque = Object.keys(clanesSinBloque);
   if (nombresSinBloque.length) {
     var totalSinBloque = nombresSinBloque.reduce(function (acc, n) { return acc + clanesSinBloque[n]; }, 0);
@@ -61486,11 +61773,12 @@ function _evaluarCambioRango_(idAscenso, idDescenso) {
     return null;
   }
 
-  // §PF731 (10-dic-2026): mismo corte que _calcularPropuestasCambioRango(): con «Miembro activo» encendido, un clan sin roster (API caída y sin respaldo) daría «no» a todos sus jugadores.
+  // §PF731 (10-dic-2026): mismo corte que _calcularPropuestasCambioRango(): con «Miembro activo» encendido, un clan sin roster (API caída y sin respaldo) o con un roster de respaldo
+  // de más de 3 h daría un «miembro vigente» equivocado. Ver _rosterFamiliaNoConfiableCR_() (26_Torneos_Core.gs).
   if ((filaAscenso.miembroActivo && filaAscenso.miembroActivo.activo) || (filaDescenso.miembroActivo && filaDescenso.miembroActivo.activo)) {
-    var clanesSinRoster_ = _clanesFamiliaSinRoster_();
-    if (clanesSinRoster_.length) {
-      Logger.log('[CambioRango-Doc] ABORT: sin datos de la API (ni respaldo) para ' + clanesSinRoster_.join(', ') + '; el requisito «Miembro activo» daría «no» a todos sus jugadores.');
+    var rosterCR_ = _rosterFamiliaNoConfiableCR_();
+    if (rosterCR_.mensaje) {
+      Logger.log('[CambioRango-Doc] ABORT: ' + rosterCR_.mensaje);
       return null;
     }
   }
@@ -61572,7 +61860,7 @@ function _evaluarCambioRango_(idAscenso, idDescenso) {
     if (_yaNoEstaEnTerna_(rosterVig, fila[DC.TAG - 1])) continue;
 
     var clan = String(fila[DC.CLAN - 1] || '').trim();
-    var clanTagDir = cleanTag(fila[DC.CLAN_TAG - 1]); // §PF731
+    var clanTagDir = cleanTag(String(fila[DC.CLAN_TAG - 1] || '').trim()); // §PF731
     var bloqueAsc  = porClanTagAscenso[clanTagDir]  || porClanAscenso[clan]; // clan-por-nombre-ok: respaldo cuando la fila no trae Clan_Tag o su Tag no es de la corrida
     var bloqueDesc = porClanTagDescenso[clanTagDir] || porClanDescenso[clan]; // clan-por-nombre-ok: respaldo, igual que arriba
     if (!bloqueAsc && !bloqueDesc) {
@@ -61597,10 +61885,13 @@ function _evaluarCambioRango_(idAscenso, idDescenso) {
     var fechaIngreso = (fechaIngCelda instanceof Date && !isNaN(fechaIngCelda.getTime())) ? fechaIngCelda : null;
     // §PF696 (8-dic-2026): el Ascenso lleva el mismo filtro de presencia que el Descenso y que admin (_calcularPropuestasCambioRango()); sin ninguna semana contada no se evalúa el Ascenso.
     var blqAsc = bloqueAsc ? _bloqueDescensoDesdeSemanasCompletas((porTagAscenso[tag] || {}).semanasCompletas, fechaIngreso, tag, ventanasHist) : null;
-    var promAsc = blqAsc ? _getPromediosCRParaJugador(tag, filaAscenso.semanas, ctxReal, porTagAscenso, blqAsc) : null;
+    var promAsc = blqAsc ? _promediosAscensoCompletosCR_(_getPromediosCRParaJugador(tag, filaAscenso.semanas, ctxReal, porTagAscenso, blqAsc), blqAsc, filaAscenso.semanas, String(fila[DC.CLAN_TAG - 1] || '').trim(), ctxReal) : null; // §PF732: suma completa de la corrida
     var blqDesc = bloqueDesc ? _bloqueDescensoDesdeSemanasCompletas((porTagDescenso[tag] || {}).semanasCompletas, fechaIngreso, tag, ventanasHist) : null;
     var promDesc = blqDesc ? _getPromediosCRParaJugador(tag, filaDescenso.semanas, ctxReal, porTagDescenso, blqDesc) : null;
-    var idxClanDoc = ordenClanesCR.indexOf(clan);
+    // §PF731 (10-dic-2026): la posición del clan y su nombre en los documentos salen del bloque ya ubicado por Tag (porClan sigue el mismo orden en Ascenso y Descenso), no del nombre
+    // del Directorio: con un nombre distinto al de CR_Lista, el colíder de cantera perdía su clan destino y el jugador quedaba al final del documento, fuera de su clan.
+    var idxClanDoc = bloqueAsc ? filaAscenso.porClan.indexOf(bloqueAsc) : filaDescenso.porClan.indexOf(bloqueDesc);
+    var clanDoc = (idxClanDoc >= 0 && ordenClanesCR[idxClanDoc]) ? ordenClanesCR[idxClanDoc] : clan;
     var ctxVeredicto = {
       globAsc:  { barcos: filaAscenso.barcos,  miembroActivo: filaAscenso.miembroActivo,  whatsapp: filaAscenso.whatsapp },
       globDesc: { barcos: filaDescenso.barcos, miembroActivo: filaDescenso.miembroActivo, whatsapp: filaDescenso.whatsapp },
@@ -61634,7 +61925,7 @@ function _evaluarCambioRango_(idAscenso, idDescenso) {
 
     evaluados.push({
       nombre: String(fila[DC.NOMBRE - 1] || ''),
-      clan: clan,
+      clan: clanDoc, // §PF731: nombre del clan como en CR_Lista (agrupa y ordena los documentos)
       tag: tag,
       rangoActual: rangoActual,
       rolKey: rolKey,
@@ -61856,7 +62147,8 @@ function _ncVeredictoDescensoEfectuado_(cambio, rolKey, bloque, prom) {
  */
 function _ncMotivoAtaquesCompletos_(prom, semanasTemporada) {
   var n = Number(semanasTemporada) || 0;
-  if (!prom || !(n > 0) || Number(prom.semanasEval) !== n) return '';
+  var contadas = (prom && prom.semanasContadas !== undefined) ? Number(prom.semanasContadas) : Number(prom && prom.semanasEval); // §PF732: con el Ascenso de suma completa, semanasEval es el total de la corrida y las contadas van aparte
+  if (!prom || !(n > 0) || contadas !== n) return '';
   var exentos = Number(prom.ataquesExentos) || 0;
   var hechos = Math.max(0, (Number(prom.ataquesSuma) || 0) - (Number(prom.ataquesEnOpcionales) || 0)) + exentos;
   var total = 16 * n;
