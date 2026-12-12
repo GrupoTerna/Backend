@@ -1,0 +1,45 @@
+name: Backend - Pruebas en Node
+
+# Corre las pruebas prueba*.js de «Consolidados de cambios» (§PF742). Solo valida; nunca hace commits.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "Base/**"
+      - "Generador/**"
+      - "Contactos_Secundario/**"
+      - "Tampermonkey/**"
+      - "Consolidados de cambios/**"
+      - ".github/workflows/pruebas-ci.yml"
+  pull_request:
+    paths:
+      - "Base/**"
+      - "Generador/**"
+      - "Contactos_Secundario/**"
+      - "Tampermonkey/**"
+      - "Consolidados de cambios/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pruebas-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: "24"
+
+      - name: Instalar jsdom (lo pide prueba_tampermonkey_lecturas)
+        run: npm install --no-save --no-package-lock --ignore-scripts jsdom@31.2.0
+
+      - name: Correr las pruebas
+        run: bash "Consolidados de cambios/correr_pruebas.sh"

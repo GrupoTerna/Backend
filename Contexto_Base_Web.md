@@ -13493,4 +13493,4 @@ Se tomó cada falla corregida en `§PF730`, `§PF731` y `§PF732` y se buscó la
 
 1. **Causa.** Ninguna de las fallas era del código de `Base`: a las simulaciones les faltaban funciones o variables agregadas después (`_promediosAscensoCompletosCR_`, `_tagsRosterViejos_`, `_medidorEmpieza_`, `_latidoCrear_`), una buscaba un texto anterior a `§PF732` y otra exigía exactamente Tampermonkey 3.47. `prueba_tampermonkey_lecturas` solo necesitaba `jsdom`.
 2. **Uso.** `bash "Consolidados de cambios/correr_pruebas.sh"` corre todas: 42 de 42 el 12-dic (con `jsdom` instalado).
-3. **Falta.** El CI no las corre, por eso se desactualizaron sin que se notara. Agregar el paso exige tocar `.github/workflows/`, y el token de la plantilla no trae el permiso «Workflows».
+3. **En GitHub.** El workflow `.github/workflows/pruebas-ci.yml` las corre en cada subida a `main` que toque `Base`, `Generador`, `Contactos_Secundario`, `Tampermonkey` o `Consolidados de cambios` (antes no se corrían solas y por eso se desactualizaron).
