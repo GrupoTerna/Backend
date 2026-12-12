@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Familia Terna - Corrección de Guerra + Miembros Nuevos + Verificar Semana (RoyaleAPI)
 // @namespace    familia-terna-correccion-guerra
-// @version      3.48
-// @description  Corrección de guerra (Ataques/Fame/Barcos de clanes Terna), detección de miembros nuevos (historial en otro clan) y verificación de la semana en curso contra /war/race (cuarto flujo independiente, deja discrepancias pendientes de aprobación manual) desde RoyaleAPI. Corrección de guerra: PRIMERO lee las 4 páginas "War Log" (fuente principal, con Barcos, sin pegar nada a mano), usa "War Analytics" SOLO de respaldo para los clanes cuyo Log no cargó, y SOLO para los jugadores que sigan sin cubrirse recurre al método anterior (perfil por perfil). v2.3: los tokens ya no van escritos en el script; se guardan en Tampermonkey (botón 🔑 del panel) y un 401 del backend se reporta como tal. v2.4: los tokens se piden en un formulario dentro de la página (no se cierra al cambiar de pestaña) y los 3 botones muestran «Cargando». v2.5: si Cloudflare pide verificación, el proceso se queda en espera (sin recargar ni saltar jugadores), te avisa con notificación/sonido/título parpadeante y continúa solo al resolverla. v2.6: un 401 ya no borra el token guardado (un solo rechazo puntual dejaba todos los envíos siguientes con token vacío), los lotes que fallan se conservan en cola en vez de perderse, y tras repetidos rechazos/fallos el proceso se pausa solo en vez de seguir sin poder guardar. v2.7: botón 🩺 que prueba la URL y cada token (sin tocar datos) y limpia lo que se pega en el formulario de tokens (comillas, «NOMBRE=», espacios invisibles). v2.8 (pedido usuario): el panel ahora se puede redimensionar a voluntad arrastrando su esquina inferior derecha (como cualquier ventana), y el tamaño elegido se recuerda entre páginas aunque el script navegue constantemente. Además, la verificación de Cloudflare ya NO reproduce sonido ni muestra notificación de escritorio — el aviso queda solo en el título de la pestaña (parpadeante) y el banner rojo en pantalla. v2.9 (pedido usuario, Fase 15a del plan): el Log pasa a ser la fuente principal y Analytics queda solo de respaldo (se visita únicamente si el Log de algún clan no cargó); si un jugador aparece en el Log de 2 o más clanes Terna la misma semana, ataques/fame/barcos se SUMAN antes de enviarlos (antes la segunda fila pisaba a la primera); y el Perfil ya no reenvía semanas que Log/Analytics aportaron en la misma corrida. v3.0 (pedido usuario, Fase 15 tanda 2): el script DEJA DE SUMAR entre clanes; cada fila de Log/Analytics se envía por separado con su clanTag (una fila por jugador, semana y clan) y el backend hace la suma para Control/Control_2. Las filas del Perfil siguen saliendo sin clanTag. v3.1 (pedido usuaria, Verificar semana en curso sin respuesta): ese botón ya no pide la lista completa de jugadores (pide solo los clanes, modo=clanes) y su envío final tiene un tiempo máximo con aviso en el panel. [→ Contexto_Base_Web.md §PF041] v3.2 (pedido usuaria, formato ancho de Correcciones_Guerra.csv, §PF164): cada fila del Perfil sale marcada con fuente:'perfil' (el backend guarda así de dónde salió la columna RoyaleAPI: «perfil» o «desconocido»), y al iniciar la Corrección de Guerra se puede FORZAR la lectura del perfil de ciertos jugadores (las cuentas con varios clanes o los tags que se escriban): se visita su perfil aunque Log/Analytics ya los cubrieran y se reenvían TODAS sus semanas, aunque ya estén guardadas, para llenar de verdad la columna RoyaleAPI. v3.4 (pedido usuaria, 24-oct-2026, §PF234): cuarto botón «Corrección de jugadores elegidos»: escribes los tags y lee la semana en curso (River Race), el Log, Analytics y el perfil, pero guarda y envía SOLO a esos jugadores; al final lista las diferencias entre fuentes. Antes, forzar perfiles solo cambiaba la fase de Perfiles y el Log y Analytics enviaban a toda la comunidad. v3.5 (pedido usuaria, 25-oct-2026, §PF236): cuando se visita un perfil se envían TODAS sus filas (ya no se descartan las semanas cubiertas por Log/Analytics ni las ya guardadas) y el backend decide qué conserva: una fila igual a la guardada no se reescribe. v3.6 (pedido usuaria, 25-oct-2026, §PF237): el panel muestra «REVISAR PERFIL» cuando el backend reemplaza un valor del perfil ya guardado por otro distinto (antes/ahora), y el perfil ya no envía la semana en curso. v3.8 (pedido usuaria, 25-oct-2026, §PF243): el botón de miembros nuevos manda TODO lo que lee de cada perfil visitado (las semanas del perfil de todos los candidatos, no solo de los que cuentan como nuevos) y el backend decide qué guarda en la hoja «Nuevos» y qué en Correcciones_Guerra.csv; el panel muestra cuántas filas del perfil se aplicaron, cuántas estaban sin cambios y los avisos «REVISAR PERFIL». v3.15 (pedido usuaria, 30-oct-2026, §PF303): los cuatro botones del panel se ordenan de arriba abajo: Verificar Semana en Curso, miembros nuevos, jugadores elegidos y Corrección de Guerra completa. v3.20 (pedido usuaria, 2-nov-2026, §PF341): el perfil que visitan «Miembros nuevos» y «Corrección de jugadores elegidos» también se envía a los JSON individuales (Histórico de Guerra), incluso el de quien ya no está en los clanes Terna (solo en su JSON individual); «Miembros nuevos» ahora pide también el token del Histórico de Guerra. v3.21: el histórico de Guerra (JSON individual) manda el tag del clan en todas las filas, también las del Log, Analytics y River Race. v3.22: el nombre del clan de las filas del perfil sale limpio (sin la fecha pegada) también en las de clanes Terna. v3.24 (pedido usuaria, 4-nov-2026, §PF363): el botón «Corrección de Guerra» ya no abre el cuadro de perfiles a forzar (VARIOS o tags): trabaja con todos los jugadores; elegir perfiles es cosa de «Corrección de jugadores elegidos». v3.23 (pedido usuaria, 4-nov-2026, §PF362): al leer el Log de cada clan, los botones «Corrección de Guerra» y «Corrección de jugadores elegidos» también leen la tabla resumen de arriba (puesto, barcos, cambio de trofeos y trofeos finales de cada semana de cada temporada) y la envían al backend, que la guarda en Trofeos_Guerra_RoyaleAPI.csv y la compara con Guerra_Logs. v3.27 (§PF474): «Verificar Semana en Curso» manda el Tag de cada clan (clanTag) junto con el nombre en cada jugador, para que el backend compare cada clan contra lo que Guerra tiene de ESE clan y deje la diferencia con el clan al que corresponde. v3.34 (§PF507): si al visitar un perfil RoyaleAPI responde con la página 404 «Player tag … not found» (cuenta baneada o tag sin ningún registro), el script lo detecta de inmediato, manda el tag al backend (Tags_Sin_Perfil en Drive) y pasa al siguiente jugador, en lugar de esperar el botón, reintentar tres veces y saltarlo sin dejar marca. v3.39 (pedido usuaria, 24-nov-2026, §PF576): la Corrección de Guerra sin backfill también visita el perfil de los ingresos recientes y de quienes siguen en la hoja «Nuevos» (campo nuevosParaPerfil de la lista del backend), aunque Log o Analytics ya los cubran, para que la hoja «Nuevos» reciba su historial.
+// @version      3.49
+// @description  Corrección de guerra (Ataques/Fame/Barcos de clanes Terna), detección de miembros nuevos (historial en otro clan) y verificación de la semana en curso contra /war/race (cuarto flujo independiente, deja discrepancias pendientes de aprobación manual) desde RoyaleAPI. Corrección de guerra: PRIMERO lee las 4 páginas "War Log" (fuente principal, con Barcos, sin pegar nada a mano), usa "War Analytics" SOLO de respaldo para los clanes cuyo Log no cargó, y SOLO para los jugadores que sigan sin cubrirse recurre al método anterior (perfil por perfil). v2.3: los tokens ya no van escritos en el script; se guardan en Tampermonkey (botón 🔑 del panel) y un 401 del backend se reporta como tal. v2.4: los tokens se piden en un formulario dentro de la página (no se cierra al cambiar de pestaña) y los 3 botones muestran «Cargando». v2.5: si Cloudflare pide verificación, el proceso se queda en espera (sin recargar ni saltar jugadores), te avisa con notificación/sonido/título parpadeante y continúa solo al resolverla. v2.6: un 401 ya no borra el token guardado (un solo rechazo puntual dejaba todos los envíos siguientes con token vacío), los lotes que fallan se conservan en cola en vez de perderse, y tras repetidos rechazos/fallos el proceso se pausa solo en vez de seguir sin poder guardar. v2.7: botón 🩺 que prueba la URL y cada token (sin tocar datos) y limpia lo que se pega en el formulario de tokens (comillas, «NOMBRE=», espacios invisibles). v2.8 (pedido usuario): el panel ahora se puede redimensionar a voluntad arrastrando su esquina inferior derecha (como cualquier ventana), y el tamaño elegido se recuerda entre páginas aunque el script navegue constantemente. Además, la verificación de Cloudflare ya NO reproduce sonido ni muestra notificación de escritorio — el aviso queda solo en el título de la pestaña (parpadeante) y el banner rojo en pantalla. v2.9 (pedido usuario, Fase 15a del plan): el Log pasa a ser la fuente principal y Analytics queda solo de respaldo (se visita únicamente si el Log de algún clan no cargó); si un jugador aparece en el Log de 2 o más clanes Terna la misma semana, ataques/fame/barcos se SUMAN antes de enviarlos (antes la segunda fila pisaba a la primera); y el Perfil ya no reenvía semanas que Log/Analytics aportaron en la misma corrida. v3.0 (pedido usuario, Fase 15 tanda 2): el script DEJA DE SUMAR entre clanes; cada fila de Log/Analytics se envía por separado con su clanTag (una fila por jugador, semana y clan) y el backend hace la suma para Control/Control_2. Las filas del Perfil siguen saliendo sin clanTag. v3.1 (pedido usuaria, Verificar semana en curso sin respuesta): ese botón ya no pide la lista completa de jugadores (pide solo los clanes, modo=clanes) y su envío final tiene un tiempo máximo con aviso en el panel. [→ Contexto_Base_Web.md §PF041] v3.2 (pedido usuaria, formato ancho de Correcciones_Guerra.csv, §PF164): cada fila del Perfil sale marcada con fuente:'perfil' (el backend guarda así de dónde salió la columna RoyaleAPI: «perfil» o «desconocido»), y al iniciar la Corrección de Guerra se puede FORZAR la lectura del perfil de ciertos jugadores (las cuentas con varios clanes o los tags que se escriban): se visita su perfil aunque Log/Analytics ya los cubrieran y se reenvían TODAS sus semanas, aunque ya estén guardadas, para llenar de verdad la columna RoyaleAPI. v3.4 (pedido usuaria, 24-oct-2026, §PF234): cuarto botón «Corrección de jugadores elegidos»: escribes los tags y lee la semana en curso (River Race), el Log, Analytics y el perfil, pero guarda y envía SOLO a esos jugadores; al final lista las diferencias entre fuentes. Antes, forzar perfiles solo cambiaba la fase de Perfiles y el Log y Analytics enviaban a toda la comunidad. v3.5 (pedido usuaria, 25-oct-2026, §PF236): cuando se visita un perfil se envían TODAS sus filas (ya no se descartan las semanas cubiertas por Log/Analytics ni las ya guardadas) y el backend decide qué conserva: una fila igual a la guardada no se reescribe. v3.6 (pedido usuaria, 25-oct-2026, §PF237): el panel muestra «REVISAR PERFIL» cuando el backend reemplaza un valor del perfil ya guardado por otro distinto (antes/ahora), y el perfil ya no envía la semana en curso. v3.8 (pedido usuaria, 25-oct-2026, §PF243): el botón de miembros nuevos manda TODO lo que lee de cada perfil visitado (las semanas del perfil de todos los candidatos, no solo de los que cuentan como nuevos) y el backend decide qué guarda en la hoja «Nuevos» y qué en Correcciones_Guerra.csv; el panel muestra cuántas filas del perfil se aplicaron, cuántas estaban sin cambios y los avisos «REVISAR PERFIL». v3.15 (pedido usuaria, 30-oct-2026, §PF303): los cuatro botones del panel se ordenan de arriba abajo: Verificar Semana en Curso, miembros nuevos, jugadores elegidos y Corrección de Guerra completa. v3.20 (pedido usuaria, 2-nov-2026, §PF341): el perfil que visitan «Miembros nuevos» y «Corrección de jugadores elegidos» también se envía a los JSON individuales (Histórico de Guerra), incluso el de quien ya no está en los clanes Terna (solo en su JSON individual); «Miembros nuevos» ahora pide también el token del Histórico de Guerra. v3.21: el histórico de Guerra (JSON individual) manda el tag del clan en todas las filas, también las del Log, Analytics y River Race. v3.22: el nombre del clan de las filas del perfil sale limpio (sin la fecha pegada) también en las de clanes Terna. v3.24 (pedido usuaria, 4-nov-2026, §PF363): el botón «Corrección de Guerra» ya no abre el cuadro de perfiles a forzar (VARIOS o tags): trabaja con todos los jugadores; elegir perfiles es cosa de «Corrección de jugadores elegidos». v3.23 (pedido usuaria, 4-nov-2026, §PF362): al leer el Log de cada clan, los botones «Corrección de Guerra» y «Corrección de jugadores elegidos» también leen la tabla resumen de arriba (puesto, barcos, cambio de trofeos y trofeos finales de cada semana de cada temporada) y la envían al backend, que la guarda en Trofeos_Guerra_RoyaleAPI.csv y la compara con Guerra_Logs. v3.27 (§PF474): «Verificar Semana en Curso» manda el Tag de cada clan (clanTag) junto con el nombre en cada jugador, para que el backend compare cada clan contra lo que Guerra tiene de ESE clan y deje la diferencia con el clan al que corresponde. v3.34 (§PF507): si al visitar un perfil RoyaleAPI responde con la página 404 «Player tag … not found» (cuenta baneada o tag sin ningún registro), el script lo detecta de inmediato, manda el tag al backend (Tags_Sin_Perfil en Drive) y pasa al siguiente jugador, en lugar de esperar el botón, reintentar tres veces y saltarlo sin dejar marca. v3.39 (pedido usuaria, 24-nov-2026, §PF576): la Corrección de Guerra sin backfill también visita el perfil de los ingresos recientes y de quienes siguen en la hoja «Nuevos» (campo nuevosParaPerfil de la lista del backend), aunque Log o Analytics ya los cubran, para que la hoja «Nuevos» reciba su historial. v3.49 (§PF666): si RoyaleAPI responde con su página de mantenimiento (error 502 de Cloudflare, «Sorry, we are in maintenance right now»), el script la reconoce: no cuenta ese tiempo contra la espera, muestra un aviso rojo, recarga la página cada 20 s hasta 10 min y, si no vuelve, deja en el registro que fue mantenimiento y no que «no cargó la tabla».
 // @author       Familia Terna
 // @match        https://royaleapi.com/*
 // @icon         https://royaleapi.com/favicon.ico
@@ -531,6 +531,9 @@
   var LOTE_HISTORIAL_MAX_JUGADORES_POR_ENVIO = 150;
 
   var CLOUDFLARE_WAIT_MS = 15000;
+  var MANT_RECARGA_MS = 20000;      // v3.49 (§PF666): con la página de mantenimiento de RoyaleAPI en pantalla, se recarga cada tanto
+  var MANT_MAX_MS = 600000;         // v3.49 (§PF666): tiempo máximo (10 min) esperando que RoyaleAPI salga del mantenimiento; después se sigue como antes (se salta el clan o jugador)
+  var MANT_OLVIDO_MS = 1800000;     // v3.49 (§PF666): si pasan 30 min sin ver el mantenimiento, el conteo empieza de cero
   var TABLE_WAIT_MS = 12000;
   var POLL_INTERVAL_MS = 400;
   var PAUSA_ENTRE_JUGADORES_MS = 1500;
@@ -1238,7 +1241,7 @@
     if (cg && cg.estado === 'corriendo') { est = cg; guardarFn = guardarEstado; clave = ['cg', cg.fase, cg.riverraceIndiceClan, cg.logIndiceClan, cg.analyticsIndiceClan, cg.indice].join('|'); }
     else if (nv && nv.estado === 'corriendo') { est = nv; guardarFn = guardarEstadoNuevos; clave = 'nuevos|' + nv.indice; }
     else if (rc && (rc.estado === 'corriendo' || rc.enviandoDesde > 0)) { est = rc; guardarFn = guardarEstadoRace; clave = 'race|' + rc.raceIndiceClan; }
-    if (!est || _cfEnDesafio || hayDesafioCloudflare() || document.getElementById('cg-tokens-overlay')) { _ultimoAvanceMs = Date.now(); return; }
+    if (!est || _cfEnDesafio || hayDesafioCloudflare() || hayMantenimientoRoyaleAPI() || document.getElementById('cg-tokens-overlay')) { _ultimoAvanceMs = Date.now(); return; }
     if (Date.now() - _ultimoAvanceMs < VIGIA_SIN_AVANCE_MS) return;
     var previo = null;
     try { previo = JSON.parse(GM_getValue('cg_vigia_v1', 'null')); } catch (e) { previo = null; }
@@ -1640,7 +1643,7 @@
     var hijos = document.body.children;
     for (var i = 0; i < hijos.length; i++) {
       var c = hijos[i];
-      if (c.id === 'cg-panel' || c.id === 'cg-tokens-overlay' || c.id === 'cg-cf-banner') continue;
+      if (c.id === 'cg-panel' || c.id === 'cg-tokens-overlay' || c.id === 'cg-cf-banner' || c.id === 'cg-mant-banner') continue;
       total += ' ' + (c.innerText || '');
       if (total.length > limite) return null;
     }
@@ -1714,6 +1717,78 @@
     if (b && b.parentNode) b.parentNode.removeChild(b);
   }
 
+  // -------------------------------------------------------------------------
+  // MANTENIMIENTO / ERROR 5xx DE ROYALEAPI (v3.49, §PF666; pedido usuaria, 11-dic-2026)
+  // Qué pasaba: en algunas consultas RoyaleAPI respondía con su página «Error - RoyaleAPI» (Cloudflare 502 «Bad gateway» y el texto «Sorry, we are in
+  // maintenance right now») y en otras con el perfil normal. El script no la reconocía: esperar() vencía a los 12-15 s como si la tabla fuera lenta y el
+  // clan o jugador se saltaba con «no cargó la tabla», sin decir que era mantenimiento. Ahora esperar() la reconoce (hayMantenimientoRoyaleAPI), no cuenta
+  // ese tiempo contra el límite, avisa con un banner rojo, recarga la página cada MANT_RECARGA_MS y solo se rinde pasados MANT_MAX_MS desde la primera vez
+  // que la vio (el conteo se guarda en GM porque la recarga reinicia el script). Al rendirse, esperar() devuelve null como siempre y el registro dice que
+  // fue mantenimiento (_sufijoMantenimiento()). No confundir con la verificación de Cloudflare (hayDesafioCloudflare): esa necesita a una persona; esta no.
+  // -------------------------------------------------------------------------
+  var _mantVencido = false;   // true si la última esperar() terminó porque RoyaleAPI siguió en mantenimiento
+
+  /**
+   * hayMantenimientoRoyaleAPI()
+   * true si la página actual es la de mantenimiento o un error 5xx de Cloudflare/RoyaleAPI. Solo se mira el texto de páginas cortas (una página real
+   * pasa de 3000 caracteres y _textoBodySinPanel devuelve null). Dos señales: el texto «we are in maintenance», o el bloque .cf-error-details con clase
+   * cf-error-5xx (502, 503, 504, 520 a 526). No incluye los errores 1xxx de Cloudflare (1015, 1020: bloqueos), que recargar no arregla.
+   * Verificado con el HTML guardado de la página (mantenimiento.txt, 10-dic-2026): título «Error - RoyaleAPI - Clash Royale Analytics», div.cf-error-details.cf-error-502.
+   */
+  function hayMantenimientoRoyaleAPI() {
+    try {
+      if (hayDesafioCloudflare()) return false;
+      var texto = _textoBodySinPanel(3000);
+      if (texto === null) return false;
+      if (/we are in maintenance/i.test(texto)) return true;
+      if (document.querySelector('.cf-error-details[class*="cf-error-5"]') && /^\s*error\b/i.test(document.title || '')) return true;
+    } catch (e) { /* nunca romper el flujo por una falla de detección */ }
+    return false;
+  }
+
+  /**
+   * _pasoMantenimiento()
+   * Anota (en GM, para sobrevivir a la recarga) desde cuándo se ve el mantenimiento y devuelve los milisegundos transcurridos desde la primera vez.
+   */
+  function _pasoMantenimiento() {
+    var ahora = Date.now(), m = null;
+    try { m = JSON.parse(GM_getValue('cg_mant_v1', 'null')); } catch (e) { m = null; }
+    if (!m || !m.ultimo || ahora - m.ultimo > MANT_OLVIDO_MS) m = { desde: ahora, ultimo: ahora };
+    m.ultimo = ahora;
+    try { GM_setValue('cg_mant_v1', JSON.stringify(m)); } catch (e) {}
+    return ahora - m.desde;
+  }
+
+  function _olvidarMantenimiento() {
+    try { if (GM_getValue('cg_mant_v1', '')) GM_deleteValue('cg_mant_v1'); } catch (e) {}
+  }
+
+  function _avisarMantenimiento(textoAviso) {
+    if (!document.body) return;
+    var b = document.getElementById('cg-mant-banner');
+    if (!b) {
+      b = document.createElement('div');
+      b.id = 'cg-mant-banner';
+      b.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:1000001;background:#b36b00;color:#fff;' +
+        'font:bold 14px/1.4 monospace;text-align:center;padding:10px;';
+      document.body.appendChild(b);
+    }
+    b.textContent = textoAviso;
+  }
+
+  function _terminarAvisoMantenimiento() {
+    var b = document.getElementById('cg-mant-banner');
+    if (b && b.parentNode) b.parentNode.removeChild(b);
+  }
+
+  /**
+   * _sufijoMantenimiento()
+   * Texto para agregar al final de los avisos «no cargó la tabla…»: dice que la causa fue el mantenimiento de RoyaleAPI. Vacío si no lo fue.
+   */
+  function _sufijoMantenimiento() {
+    return _mantVencido ? ' [RoyaleAPI estaba en mantenimiento (error 5xx) y no volvió en ' + Math.round(MANT_MAX_MS / 60000) + ' min: no es una tabla lenta]' : '';
+  }
+
   /**
    * esperar(condicionFn, timeoutMs)
    * Igual que antes (resuelve con el valor de condicionFn o null al vencer
@@ -1726,10 +1801,12 @@
     return new Promise(function (resolve) {
       var desde = Date.now(); // v3.46 (§PF601): se mide con el reloj; en una pestaña en segundo plano los intervalos se frenan y contar vueltas alargaba la espera
       var venciaDesafio = false;
+      var mantDesde = 0;  // v3.49 (§PF666): desde cuándo se ve el mantenimiento en ESTA página (0 = no se ve)
+      _mantVencido = false;
       var iv = setInterval(function () {
         var r;
         try { r = condicionFn(); } catch (e) { r = null; }
-        if (r) { _terminarAvisoCloudflare(); clearInterval(iv); resolve(r); return; }
+        if (r) { _terminarAvisoCloudflare(); _terminarAvisoMantenimiento(); _olvidarMantenimiento(); clearInterval(iv); resolve(r); return; }
 
         if (hayDesafioCloudflare()) {
           venciaDesafio = true;
@@ -1740,6 +1817,28 @@
           venciaDesafio = false;
           desde = Date.now();
           _terminarAvisoCloudflare();
+        }
+
+        // v3.49 (§PF666): página de mantenimiento / error 5xx de RoyaleAPI. El tiempo no cuenta contra el timeout; se recarga cada MANT_RECARGA_MS hasta MANT_MAX_MS.
+        if (hayMantenimientoRoyaleAPI()) {
+          var transcurrido = _pasoMantenimiento();
+          if (transcurrido >= MANT_MAX_MS) {
+            _mantVencido = true;
+            _terminarAvisoMantenimiento();
+            clearInterval(iv);
+            resolve(null);
+            return;
+          }
+          if (!mantDesde) mantDesde = Date.now();
+          var faltaRecarga = Math.max(0, Math.round((MANT_RECARGA_MS - (Date.now() - mantDesde)) / 1000));
+          _avisarMantenimiento('⚠ RoyaleAPI está en mantenimiento (error 5xx). El proceso espera: se recarga la página en ' + faltaRecarga + ' s (lleva ' + Math.round(transcurrido / 1000) + ' s de ' + Math.round(MANT_MAX_MS / 1000) + ' s).');
+          if (Date.now() - mantDesde >= MANT_RECARGA_MS) { clearInterval(iv); location.reload(); }
+          return;
+        }
+        if (mantDesde) {
+          mantDesde = 0;
+          desde = Date.now();
+          _terminarAvisoMantenimiento();
         }
 
         if (Date.now() - desde >= timeoutMs) { clearInterval(iv); resolve(null); }
@@ -2651,7 +2750,7 @@
 
     var hayTabla = await esperar(function () { return document.querySelector('table'); }, LOG_TABLE_WAIT_MS);
     if (!hayTabla) {
-      log(estado, '  ⚠ No cargó ninguna tabla de Log para ' + tagClan + ' a tiempo. Se salta este clan (sus jugadores quedan cubiertos por Analytics si ya lo estaban, o por el método de perfil).');
+      log(estado, '  ⚠ No cargó ninguna tabla de Log para ' + tagClan + ' a tiempo. Se salta este clan (sus jugadores quedan cubiertos por Analytics si ya lo estaban, o por el método de perfil).' + _sufijoMantenimiento());
       estado.logTotalClanesError++;
       estado.logIndiceClan++;
       guardarEstado(estado);
@@ -2984,7 +3083,7 @@
 
     var tabla = await esperar(buscarTablaRiverRace, TABLE_WAIT_MS);
     if (!tabla) {
-      log(estado, '  ⚠ No cargó la tabla de River Race para ' + tagClan + ' a tiempo. Se salta este clan (la semana en curso de sus jugadores queda sin dato provisional hasta la próxima corrida).');
+      log(estado, '  ⚠ No cargó la tabla de River Race para ' + tagClan + ' a tiempo. Se salta este clan (la semana en curso de sus jugadores queda sin dato provisional hasta la próxima corrida).' + _sufijoMantenimiento());
       estado.riverraceTotalClanesError++;
       estado.riverraceIndiceClan++;
       guardarEstado(estado);
@@ -3432,7 +3531,7 @@
     }
     var boton = espera;
     if (!boton) {
-      log(estado, '⚠ No apareció el botón "Clan Wars 2 History" a tiempo. Reintentando esta página...');
+      log(estado, '⚠ No apareció el botón "Clan Wars 2 History" a tiempo. Reintentando esta página...' + _sufijoMantenimiento());
       estado.intentosPaginaActual = (estado.intentosPaginaActual || 0) + 1;
       guardarEstado(estado);
       if (estado.intentosPaginaActual >= 3) {
@@ -3451,7 +3550,7 @@
     boton.click();
     var tabla = await esperar(buscarTablaClanWars2, TABLE_WAIT_MS);
     if (!tabla) {
-      log(estado, '⚠ La tabla de Clan Wars 2 History no cargó para ' + jugador.tag + '. Se salta este jugador.');
+      log(estado, '⚠ La tabla de Clan Wars 2 History no cargó para ' + jugador.tag + '. Se salta este jugador.' + _sufijoMantenimiento());
       estado.indice++;
       guardarEstado(estado);
       setTimeout(function () { irAlSiguientePerfil(estado); }, PAUSA_ENTRE_JUGADORES_MS);
@@ -3651,7 +3750,7 @@
     }
     var boton = espera;
     if (!boton) {
-      logNuevos(estado, '⚠ No apareció el botón "Clan Wars 2 History" a tiempo. Reintentando esta página...');
+      logNuevos(estado, '⚠ No apareció el botón "Clan Wars 2 History" a tiempo. Reintentando esta página...' + _sufijoMantenimiento());
       estado.intentosPaginaActual = (estado.intentosPaginaActual || 0) + 1;
       guardarEstadoNuevos(estado);
       if (estado.intentosPaginaActual >= 3) {
@@ -3670,7 +3769,7 @@
     boton.click();
     var tabla = await esperar(buscarTablaClanWars2, TABLE_WAIT_MS);
     if (!tabla) {
-      logNuevos(estado, '⚠ La tabla de historial no cargó para ' + candidato.tag + '. Se salta.');
+      logNuevos(estado, '⚠ La tabla de historial no cargó para ' + candidato.tag + '. Se salta.' + _sufijoMantenimiento());
       estado.indice++;
       guardarEstadoNuevos(estado);
       setTimeout(function () { irAlSiguienteCandidato(estado); }, PAUSA_ENTRE_JUGADORES_MS);
@@ -4036,7 +4135,7 @@
 
     var tabla = await esperar(buscarTablaRace, TABLE_WAIT_MS);
     if (!tabla) {
-      logRace(estado, '  ⚠ No cargó la tabla de River Race para ' + tagClan + ' a tiempo. Se salta este clan.');
+      logRace(estado, '  ⚠ No cargó la tabla de River Race para ' + tagClan + ' a tiempo. Se salta este clan.' + _sufijoMantenimiento());
       estado.raceTotalClanesError++;
       estado.raceIndiceClan++;
       guardarEstadoRace(estado);
