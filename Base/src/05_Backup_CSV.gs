@@ -2438,7 +2438,9 @@ function _syncUnaAcumulativaCSV(item, forzar) {
 
   // PROTECCIÓN DE FECHAS (28-sep-2026, extendida a todas las hojas con Fecha): [→ Contexto_Base_Web.md §05B113]
   var protegerFechasItem = !!(item.hasFecha && item.protegerFechas !== false);
+  var tMedProtFechas_ = null; // §PF743: el 8-dic Guerra_Logs tardó 65 s con 1080 filas sin cambios y el 11-dic pasó de 230 s sin una línea; se mide cada fase
   if (permitirEscritura && protegerFechasItem && csvExistente && sheetRows >= 2) {
+    tMedProtFechas_ = _medidorEmpieza_('[Backup] ' + item.fileName + ': comprobar las fechas contra el CSV (' + (sheetRows - 1) + ' fila(s) de la hoja)');
     try {
       var fechaIdxProt = (item.fechaCol || 2) - 1;
       var filasHojaProt = sheetRows - 1;
@@ -2489,11 +2491,16 @@ function _syncUnaAcumulativaCSV(item, forzar) {
                  ': no se pudo comprobar las fechas (' + eProt.message + ').');
       return;
     }
+    _medidorTermina_('[Backup] ' + item.fileName + ': comprobar las fechas contra el CSV (' + (sheetRows - 1) + ' fila(s) de la hoja)', tMedProtFechas_);
   }
 
   if (permitirEscritura) {
+    var tMedExtraer_ = _medidorEmpieza_('[Backup] ' + item.fileName + ': leer la hoja (' + (sheetRows - 1) + ' fila(s) x ' + item.numCols + ' col.)');
     var data = _extraerValoresConLinksReales(sh, sheetRows, item.numCols, item.fechaColConHoraForzada);
+    _medidorTermina_('[Backup] ' + item.fileName + ': leer la hoja (' + (sheetRows - 1) + ' fila(s) x ' + item.numCols + ' col.)', tMedExtraer_);
+    var tMedGuardar_ = _medidorEmpieza_('[Backup] ' + item.fileName + ': codificar y guardar en Drive');
     _saveCSVToDrive(item.fileName, _encodeCSV(data));
+    _medidorTermina_('[Backup] ' + item.fileName + ': codificar y guardar en Drive', tMedGuardar_);
     Logger.log('[Backup] ' + item.fileName + ' sincronizado (' + (sheetRows - 1) + ' registros).');
   } else {
     Logger.log('[ALERTA PROTECCIÓN] SKIP sobreescritura de ' + item.fileName +
