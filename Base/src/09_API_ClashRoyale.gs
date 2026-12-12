@@ -162,6 +162,7 @@ var _PLAYERS_DRIVE_INDEX_POR_TAG = null; // { playerTag: DriveFile } — TODOS l
 
 // CAMBIO 08-oct-2026 (rendimiento): antes cada llamada hacía _leerArenaCSV() (leer y parsear Backup_Arena.csv de Drive, ~750 ms) y el roster la llama una vez por miembro (~90 s). Ahora el catálogo se resuelve UNA vez por ejecución a un índice rawName -> texto final (mismo criterio de siempre: primera fila con ese RawName; Nombre, si no Name, + ' (Nombre_2)'; sin base, el rawName). _guardarArenaCSV() lo invalida, así una ejecución que agrega arenas nuevas ve el catálogo actualizado.
 var _ARENA_INDICE_MEMO = null;
+var _ARENA_CSV_MEMO = null; // H-017: catálogo ya convertido, para _obtenerArenaCompletaDesdeCatalogo()
 
 // LECTURA DEL CHECKPOINT DE CLANES SIN LLAMAR A LA API (05-oct-2026, pedido usuario) [→ Contexto_Base_Web.md §09B106]
 // Edad maxima aceptada por las lecturas SIN API. Por encima de este valor se considera que la captura de [→ Contexto_Base_Web.md §09B107]
@@ -1817,6 +1818,7 @@ function _guardarArenaCSV(headers, rows) {
   });
   for (var i = 0; i < rows.length; i++) rows[i][0] = i + 1;
   _saveCSVToDrive('Backup_Arena.csv', _encodeCSV([headers].concat(rows)));
+  _ARENA_CSV_MEMO = null; // H-017
   _ARENA_INDICE_MEMO = null; // 08-oct-2026: el catálogo cambió; _resolverArenaDesdeCatalogo() lo vuelve a leer
 }
 
@@ -3780,7 +3782,7 @@ function _guardarPlayerEnDrive(playerTag, periodIndex, datos) {
 
     var filename  = _buildPlayerFilename(playerTag, clanActual);
     var contenido = JSON.stringify(payload, null, 2);
-    var folder    = DriveApp.getFolderById(DRIVE_FOLDER_ID_PLAYERS);
+    var folder    = _carpetaPorId_(DRIVE_FOLDER_ID_PLAYERS);
 
     // Buscar CUALQUIER archivo existente de este tag, sea cual sea su
     // periodo (Fase 18: ya no se segmenta por periodIndex).

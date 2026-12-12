@@ -524,7 +524,7 @@ function _guardarRegistrosHistorialGuerraIndividual(tag, nombre, clanActual, reg
 
     var filename  = _buildHistorialGuerraFilename(tag, clanActual);
     var contenido = JSON.stringify(historial, null, 2);
-    var folder    = DriveApp.getFolderById(DRIVE_FOLDER_ID_ROYALEAPI_INDIVIDUAL);
+    var folder    = _carpetaPorId_(DRIVE_FOLDER_ID_ROYALEAPI_INDIVIDUAL);
     var indice    = _getHistorialGuerraDriveIndexPorTag(folder);
     var archivoExistente = indice[String(tag).trim()] || null;
 
@@ -565,7 +565,7 @@ function _cargarHistorialGuerraIndividual(tag, sinMemo) {
       return JSON.parse(_HISTORIAL_GUERRA_JSON_MEMO_[clave]);
     }
 
-    var folder = DriveApp.getFolderById(DRIVE_FOLDER_ID_ROYALEAPI_INDIVIDUAL);
+    var folder = _carpetaPorId_(DRIVE_FOLDER_ID_ROYALEAPI_INDIVIDUAL);
     var indice = _getHistorialGuerraDriveIndexPorTag(folder);
     var archivo = indice[clave] || null;
     if (!archivo) return null;

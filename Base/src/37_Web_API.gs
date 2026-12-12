@@ -4517,7 +4517,8 @@ function _obtenerArenaCompletaDesdeCatalogo(rawName) {
   var vacio = { id: null, name: '', rawName: rawStr, nombre: '', nombre2: '' };
   if (!rawStr) return vacio;
 
-  var csv = _leerArenaCSV(); // headers: N°, ID, Name, RawName, Nombre, Nombre_2
+  if (!_ARENA_CSV_MEMO) _ARENA_CSV_MEMO = _leerArenaCSV(); // H-017: el catálogo se convierte una vez por ejecución
+  var csv = _ARENA_CSV_MEMO; // headers: N°, ID, Name, RawName, Nombre, Nombre_2
   for (var i = 0; i < csv.rows.length; i++) {
     if (String(csv.rows[i][3] || '').trim() === rawStr) {
       var idNum = Number(csv.rows[i][1]);
@@ -4539,7 +4540,8 @@ function _obtenerModoCompletoDesdeCatalogo(modoId) {
   var vacio = { id: null, name: '', nombre: '' };
   if (!idStr) return vacio;
 
-  var csv = _leerModoCSV(); // headers: N°, ID, Name, Nombre
+  if (_CATALOGO_MODO_CACHE === null) _CATALOGO_MODO_CACHE = _leerModoCSV(); // H-017: la misma memoria que _resolverModoDesdeCatalogo()
+  var csv = _CATALOGO_MODO_CACHE; // headers: N°, ID, Name, Nombre
   for (var i = 0; i < csv.rows.length; i++) {
     if (String(csv.rows[i][1] || '').trim() === idStr) {
       return {

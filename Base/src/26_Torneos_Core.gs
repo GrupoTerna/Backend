@@ -3732,23 +3732,28 @@ function _getRequisitosCambioRangoBloqueCategoria(nombreCategoria) {
 /**
  * _esMiembroVigenteEnClanesFamilia(tag) [→ Contexto_Base_Web.md §26B036]
  */
+var _MIEMBROS_FAMILIA_MEMO = null; // H-014: { datos: CACHE_CLAN_DATA de la que salió, tags: { TAG: true } }
+
 function _esMiembroVigenteEnClanesFamilia(tag) {
   // §PF731 (10-dic-2026): el Tag se compara sin «#», sin espacios y en mayúsculas (cleanTag), de los dos lados. Antes era una comparación exacta: un Tag del Directorio escrito a mano en minúsculas o sin «#»
   // salía «no es miembro» y, con «Miembro activo» encendido, Cambio de rango proponía bajarlo aunque siguiera en el clan.
   var tagNorm = cleanTag(String(tag || '').trim());
   if (!tagNorm) return false;
 
-  capturarApiClanes_(CFG.CLANES_PROGRESO_MAX_EDAD_MS, 'Torneos_Core');
-  if (!CACHE_CLAN_DATA) return false;
-
-  for (var i = 0; i < CFG.TERNA_TAGS.length; i++) {
-    var cd = CACHE_CLAN_DATA[CFG.TERNA_TAGS[i]];
-    if (!cd || !cd.members) continue;
-    for (var j = 0; j < cd.members.length; j++) {
-      if (cleanTag(String(cd.members[j].tag || '').trim()) === tagNorm) return true;
+  // H-014 (12-dic-2026): la captura y la lista de Tags se arman una vez por ejecución, no por cada jugador. Se rehacen si la captura no quedó completa o si cambia CACHE_CLAN_DATA.
+  var memo = _MIEMBROS_FAMILIA_MEMO;
+  if (!memo || memo.datos !== CACHE_CLAN_DATA || !_clanesBasicoListoEnEstaEjecucion) {
+    capturarApiClanes_(CFG.CLANES_PROGRESO_MAX_EDAD_MS, 'Torneos_Core');
+    if (!CACHE_CLAN_DATA) return false;
+    var tags = {};
+    for (var i = 0; i < CFG.TERNA_TAGS.length; i++) {
+      var cd = CACHE_CLAN_DATA[CFG.TERNA_TAGS[i]];
+      if (!cd || !cd.members) continue;
+      for (var j = 0; j < cd.members.length; j++) tags[cleanTag(String(cd.members[j].tag || '').trim())] = true;
     }
+    memo = _MIEMBROS_FAMILIA_MEMO = { datos: CACHE_CLAN_DATA, tags: tags };
   }
-  return false;
+  return memo.tags[tagNorm] === true;
 }
 
 /**

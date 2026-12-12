@@ -1928,6 +1928,7 @@ function _finalizarReenumeracion() {
   props.setProperty('CFG_REF_ACTIVO', nuevaRefStr);
   _limpiarMemoSemanasTemporada_(); // PF091: la Ref cambió; se descarta el memo de semanas por temporada
   props.setProperty('CFG_OFFSET_ROYALEAPI', String(offsetNuevo));
+  _OFFSET_ROYALEAPI_MEMO = null; // H-015
 
   // PF264: lo que guarda la numeración vieja y no es hoja ni archivo. Se hace una sola vez por corrida (marca REENUM_PROPS_NUMERACION_HECHO), por si este paso se reintenta.
   var runIdFin = props.getProperty('REENUM_RUN_ID') || (nuevaRefStr + '|' + offsetViejo + '|' + deltaMeses);

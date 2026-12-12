@@ -2949,10 +2949,14 @@ function _construirOffsetsPorClave(filas, temporadaFiltro) {
 }
 
 // SECCIÓN 2: RESTO DE FUNCIONES (overlay de correcciones, helpers internos) — [→ Contexto_Base_Web.md §18B090]
+var _OFFSET_ROYALEAPI_MEMO = null; // H-015: una lectura de la propiedad por ejecución; 47_Migraciones la vacía al reenumerar
+
 function _getTemporadaOffsetRoyaleApi() {
-  var props = PropertiesService.getScriptProperties();
-  var guardado = props.getProperty('CFG_OFFSET_ROYALEAPI');
-  return (guardado !== null && guardado !== '') ? Number(guardado) : 131; // 131 = bootstrap
+  if (_OFFSET_ROYALEAPI_MEMO === null) {
+    var guardado = PropertiesService.getScriptProperties().getProperty('CFG_OFFSET_ROYALEAPI');
+    _OFFSET_ROYALEAPI_MEMO = (guardado !== null && guardado !== '') ? Number(guardado) : 131; // 131 = bootstrap
+  }
+  return _OFFSET_ROYALEAPI_MEMO;
 }
 
 /**

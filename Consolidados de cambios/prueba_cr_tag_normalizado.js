@@ -14,7 +14,10 @@ function extraer(nombre, src) {
 const sandbox = {
   CFG: { TERNA_TAGS: ['#A', '#B'], CLANES_PROGRESO_MAX_EDAD_MS: 1 },
   CACHE_CLAN_DATA: { '#A': { members: [{ tag: '#2PP' }, { tag: '#9LQ0' }] }, '#B': { members: [{ tag: '#YYY' }] } },
-  capturarApiClanes_: () => {}
+  _MIEMBROS_FAMILIA_MEMO: null,
+  _clanesBasicoListoEnEstaEjecucion: true,
+  capturas: 0,
+  capturarApiClanes_: () => { sandbox.capturas++; }
 };
 vm.createContext(sandbox);
 vm.runInContext(extraer('cleanTag', src01), sandbox);
@@ -28,6 +31,10 @@ assert.strictEqual(es('#YYY'), true, 'otro clan de la familia');
 assert.strictEqual(es('#ZZZ'), false, 'no está en ningún clan');
 assert.strictEqual(es(''), false, 'vacío');
 assert.strictEqual(es(null), false, 'nulo');
+assert.strictEqual(sandbox.capturas, 1, 'una sola captura para todas las consultas (H-014)');
+sandbox.CACHE_CLAN_DATA = { '#A': { members: [{ tag: '#NEW' }] } };
+assert.strictEqual(es('#NEW'), true, 'si cambian los datos de clanes, se rehace la lista');
+assert.strictEqual(es('#2PP'), false, 'ya no está');
 sandbox.CACHE_CLAN_DATA = null;
 assert.strictEqual(es('#2PP'), false, 'sin datos de clanes');
 console.log('OK: prueba_cr_tag_normalizado.js');

@@ -1484,6 +1484,13 @@ function _csvBuscarArchivo_(filename) {
   return null;
 }
 
+// _carpetaPorId_(id): H-016 (12-dic-2026): pide cada carpeta de Drive una sola vez por ejecución. Si falla, no guarda nada.
+var _CARPETAS_POR_ID_MEMO_ = {};
+function _carpetaPorId_(id) {
+  if (!_CARPETAS_POR_ID_MEMO_[id]) _CARPETAS_POR_ID_MEMO_[id] = DriveApp.getFolderById(id);
+  return _CARPETAS_POR_ID_MEMO_[id];
+}
+
 function _getSs() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   if (ss !== null) return ss;
