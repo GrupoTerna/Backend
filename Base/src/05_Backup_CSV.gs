@@ -1934,22 +1934,36 @@ function _extraerValoresConLinksReales(sh, numRows, numCols, colConHoraForzada, 
   var TAM_MUESTRA = Math.min(filasDatos, 200);
   var richMuestra = sh.getRange(primeraFilaDatos, 1, TAM_MUESTRA, numCols).getRichTextValues();
 
+  // §PF744 (12-dic-2026): antes se hacía una lectura de Sheets por cada columna con enlaces, con fechas, con minutos o con miles (hasta una por columna; la hoja Links de 108 filas tardó 164 s el 9-dic). Ahora se detectan primero las columnas con enlaces y, si son 2 o más, se leen todas con UNA sola llamada; las fechas, los minutos y los miles salen de UN solo bloque de getValues(). El resultado es el mismo.
+  var colsConEnlace = [];
   for (var c = 0; c < numCols; c++) {
-    var tieneEnlace = false;
     for (var rm = 0; rm < TAM_MUESTRA; rm++) {
-      if (richMuestra[rm][c].getLinkUrl()) { tieneEnlace = true; break; }
+      if (richMuestra[rm][c].getLinkUrl()) { colsConEnlace.push(c); break; }
     }
-    if (!tieneEnlace) continue;
-
-    // Columna con enlaces confirmada: recién aquí se lee completa con [→ Contexto_Base_Web.md §05B074]
-    var richCol = sh.getRange(primeraFilaDatos, c + 1, filasDatos, 1).getRichTextValues();
+  }
+  // Columna con enlaces confirmada: recién aquí se lee completa con [→ Contexto_Base_Web.md §05B074]
+  if (colsConEnlace.length === 1) {
+    var richCol = sh.getRange(primeraFilaDatos, colsConEnlace[0] + 1, filasDatos, 1).getRichTextValues();
     for (var r2 = 0; r2 < richCol.length; r2++) {
-      valores[r2 + 1][c] = richCol[r2][0].getLinkUrl() || '';
+      valores[r2 + 1][colsConEnlace[0]] = richCol[r2][0].getLinkUrl() || '';
+    }
+  } else if (colsConEnlace.length > 1) {
+    var richBloque = sh.getRange(primeraFilaDatos, 1, filasDatos, numCols).getRichTextValues();
+    for (var ce = 0; ce < colsConEnlace.length; ce++) {
+      var cEnl = colsConEnlace[ce];
+      for (var r2b = 0; r2b < filasDatos; r2b++) {
+        valores[r2b + 1][cEnl] = richBloque[r2b][cEnl].getLinkUrl() || '';
+      }
     }
   }
 
   // FASE 1 (Lista_de_cambios.md, 18-jul-2026): detección automática de [→ Contexto_Base_Web.md §05B075]
   var valMuestraFechas = sh.getRange(primeraFilaDatos, 1, TAM_MUESTRA, numCols).getValues();
+  var bloqueValores_ = (TAM_MUESTRA === filasDatos) ? valMuestraFechas : null; // §PF744: si la muestra ya es toda la hoja, no se vuelve a leer
+  var bloqueDeValores_ = function () {
+    if (!bloqueValores_) bloqueValores_ = sh.getRange(primeraFilaDatos, 1, filasDatos, numCols).getValues();
+    return bloqueValores_;
+  };
   for (var cf = 0; cf < numCols; cf++) {
     var tieneFecha = false;
     for (var rf = 0; rf < TAM_MUESTRA; rf++) {
@@ -1961,7 +1975,7 @@ function _extraerValoresConLinksReales(sh, numRows, numCols, colConHoraForzada, 
     if (!tieneFecha) continue;
 
     // Columna de fecha confirmada: se lee completa con getValues() (SOLO [→ Contexto_Base_Web.md §05B076]
-    var colFechas = sh.getRange(primeraFilaDatos, cf + 1, filasDatos, 1).getValues();
+    var colFechas = bloqueDeValores_().map(function (fila) { return [fila[cf]]; }); // §PF744
     var forzarHoraEstaCol = !!colConHoraForzada && (cf + 1) === colConHoraForzada;
     var formatoNumericoEstaCol = !!(colsFormatoNumerico && colsFormatoNumerico[cf + 1]);
     for (var rf2 = 0; rf2 < colFechas.length; rf2++) {
@@ -1977,7 +1991,7 @@ function _extraerValoresConLinksReales(sh, numRows, numCols, colConHoraForzada, 
   if (colsMinutosASegundos) {
     for (var cm = 0; cm < numCols; cm++) {
       if (!colsMinutosASegundos[cm + 1]) continue;
-      var colMinutos = sh.getRange(primeraFilaDatos, cm + 1, filasDatos, 1).getValues();
+      var colMinutos = bloqueDeValores_().map(function (fila) { return [fila[cm]]; }); // §PF744
       for (var rmn = 0; rmn < colMinutos.length; rmn++) {
         var valMinutos = colMinutos[rmn][0];
         if (typeof valMinutos === 'number' && !isNaN(valMinutos)) {
@@ -2001,7 +2015,7 @@ function _extraerValoresConLinksReales(sh, numRows, numCols, colConHoraForzada, 
   if (colsMilesUsar) {
     for (var cs = 0; cs < numCols; cs++) {
       if (!colsMilesUsar[cs + 1]) continue;
-      var colNumeros = sh.getRange(primeraFilaDatos, cs + 1, filasDatos, 1).getValues();
+      var colNumeros = bloqueDeValores_().map(function (fila) { return [fila[cs]]; }); // §PF744
       for (var rnum = 0; rnum < colNumeros.length; rnum++) {
         var valNumero = colNumeros[rnum][0];
         if (typeof valNumero === 'number' && !isNaN(valNumero)) valores[rnum + 1][cs] = String(valNumero);
