@@ -20,14 +20,15 @@ const sandbox = {
       if (fallosPorProvocar > 0) { fallosPorProvocar--; throw new Error('Lo sentimos, se produjo un error en el servidor.'); }
       creados++; } }) }) })
   },
-  NUEVOS_RESTORE_SUBLOTE_MIN_MS: 150 * 1000
+  NUEVOS_RESTORE_SUBLOTE_MIN_MS: 150 * 1000,
+  CFG: { TANDA_HOLGURA_PASO_MS: 60 * 1000, TANDA_SIN_CORTE_TEMPRANO_CADENAS: ['RUNGUERRA'] }
 };
 vm.createContext(sandbox);
 vm.runInContext(
   'function _borrarTriggersDeContinuacion(h) { var t = ScriptApp.getProjectTriggers(); for (var i = 0; i < t.length; i++) ScriptApp.deleteTrigger(t[i]); }\n' +
   extraer(leer('00_Main.gs'), '_programarContinuacion') + '\n' +
   extraer(leer('14_Nuevos_RoyaleAPI.gs'), '_msNecesariosSubLoteNuevos_') + '\n' +
-  ['_leerDuracionesPasos_', '_estimarDuracionPaso_', '_anotarDuracionPaso_', '_debeAplazarPaso_'].map(n => extraer(leer('00_Main.gs'), n)).join('\n'), sandbox);
+  ['_leerDuracionesPasos_', '_estimarDuracionPaso_', '_anotarDuracionPaso_', '_debeAplazarPaso_', '_debeCortarTandaTrasPaso_'].map(n => extraer(leer('00_Main.gs'), n)).join('\n'), sandbox);
 
 // 1) Sin fallos: un solo intento, sin esperas.
 sandbox._programarContinuacion('_continuarRunAll');
@@ -60,4 +61,15 @@ assert.strictEqual(sandbox._estimarDuracionPaso_(durs, 24), 210000, 'el mayor de
 assert.strictEqual(sandbox._debeAplazarPaso_(210000, 228000), true, 'caso 25-nov: 228 s restantes, paso de 210 s');
 assert.strictEqual(sandbox._debeAplazarPaso_(210000, 280000), false, '280 s alcanzan (210*1,15+30 = 271,5)');
 assert.strictEqual(sandbox._debeAplazarPaso_(50000, 200000), false, 'paso corto con tiempo de sobra');
+
+// 6) §PF739: corte de la tanda tras completar un paso.
+const corte = (id, usado, est) => sandbox._debeCortarTandaTrasPaso_(id, usado * 1000, 150000, est * 1000);
+assert.strictEqual(corte('RUNGUERRA', 148, 42), false, 'dentro del presupuesto no se corta');
+assert.strictEqual(corte('RUNGUERRA', 151, 42), false, 'caso 11-dic: 151 s de 150 s y el paso siguiente (42 s) cabe: no se corta, decide la compuerta del bucle');
+assert.strictEqual(corte('RUNGUERRA', 151, 0), true, 'sin estimación del paso siguiente se corta como siempre');
+assert.strictEqual(corte('RUNALL', 151, 42), true, 'una cadena que no está en la lista se corta como siempre');
+assert.strictEqual(corte('RUNGUERRA', 210, 1), false, 'justo en presupuesto + holgura (210 s) aún no se corta por esta regla');
+assert.strictEqual(corte('RUNGUERRA', 211, 1), true, 'pasado presupuesto + holgura se corta');
+sandbox.CFG.TANDA_SIN_CORTE_TEMPRANO_CADENAS = undefined;
+assert.strictEqual(corte('RUNGUERRA', 151, 42), true, 'sin la lista en la config vuelve al corte de siempre');
 console.log('OK: prueba_resiliencia_tandas');

@@ -2767,7 +2767,7 @@ function _ejecutarPorTandasMotor_(idEjecucion, pasos, presupuestoMs, nombreHandl
     _guardarPasoDeCadena_(props, idEjecucion, paso, pasos, nombresPasos);
     _refrescarLockEjecucion(idEjecucion);
 
-    if (paso < pasos.length && (Date.now() - inicioTanda) > presupuestoMs) {
+    if (paso < pasos.length && _debeCortarTandaTrasPaso_(idEjecucion, Date.now() - inicioTanda, presupuestoMs, _estimarDuracionPaso_(duracionesPasos, paso) || _presupuestoDePaso_(presupuestosPasosMs, paso))) { // §PF739
       Logger.log('[' + idEjecucion + '] Presupuesto de tiempo agotado tras completar el paso ' + paso + '/' + pasos.length + '. Queda: paso ' + (paso + 1) + '/' + pasos.length + ' POR EMPEZAR. Se programa continuación automática en 10s.');
       _revisarCsvAlSalir_(INICIO_TANDA_MS_); // PF291
       _programarContinuacion(nombreHandlerContinuacion);
@@ -2911,6 +2911,22 @@ function _anotarDuracionPaso_(props, id, durs, paso, ms) {
     props.setProperty(id + '_DURS', JSON.stringify(durs));
   } catch (e) { /* la medida es solo una ayuda */ }
 }
+/**
+ * _debeCortarTandaTrasPaso_(idEjecucion, usadoMs, presupuestoMs, estSiguienteMs) - §PF739 (11-dic-2026). Decide, justo después de completar un paso, si la tanda se cierra ya.
+ * Antes el motor cerraba siempre que lo usado pasaba del presupuesto de la tanda (150 s), aunque el paso siguiente cupiera sin problema: la holgura de §PF679
+ * (CFG.TANDA_HOLGURA_PASO_MS) solo se miraba al EMPEZAR un paso, así que no valía cuando el paso anterior terminaba justo pasados los 150 s. El 11-dic-2026 las dos tandas
+ * de runGuerra cerraron a 151 s (de 360 s de plataforma) por 1 o 2 s de diferencia y la cadena necesitó una tercera tanda para 43 s de trabajo (cada tanda extra cuesta ~100 s de espera).
+ * Regla: si no pasó el presupuesto, no se corta. Si lo pasó y la cadena NO está en CFG.TANDA_SIN_CORTE_TEMPRANO_CADENAS, o no hay estimación del paso siguiente (sin medida ni presupuesto
+ * declarado), se corta como siempre. Si está en la lista y hay estimación, se corta solo pasado presupuesto + holgura; antes de ese punto decide la compuerta del bucle
+ * (_debeAplazarPaso_ y lo usado más lo esperado contra presupuesto + holgura), que además protege el límite de la plataforma. [→ Contexto_Base_Web.md §PF739]
+ */
+function _debeCortarTandaTrasPaso_(idEjecucion, usadoMs, presupuestoMs, estSiguienteMs) {
+  if (!(usadoMs > presupuestoMs)) return false;
+  var cadenas = CFG.TANDA_SIN_CORTE_TEMPRANO_CADENAS || [];
+  if (!(estSiguienteMs > 0) || cadenas.indexOf(idEjecucion) < 0) return true;
+  return usadoMs > presupuestoMs + CFG.TANDA_HOLGURA_PASO_MS;
+}
+
 /**
  * §PF679 (7-dic-2026). Presupuestos de tiempo de los pasos.
  * _presupuestoDePaso_(arr, paso): presupuesto declarado (ms) del paso en la lista opcional de la cadena; 0 si la cadena no declara o el valor no es válido.
