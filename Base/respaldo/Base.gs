@@ -36,7 +36,7 @@ AVISO PARA CUALQUIER IA O PERSONA QUE EDITE ESTE PROYECTO:
    y es más difícil de manejar en archivos largos.
 */
 
-/* CÓDIGO CONSOLIDADO GENERADO EL 11/12/2026 13:19:43 */
+/* CÓDIGO CONSOLIDADO GENERADO EL 12/12/2026 00:38:43 */
 
 
 
@@ -138,7 +138,7 @@ function _runGuerraRapidoPasoAltasNuevos_() {
     var res = _refrescarColumnasFijasNuevos_Paso1c_Altas({
       puedeAplazar: function () {
         if (yaAplazado || !INICIO_TANDA_MS_) return false;
-        return (Date.now() - INICIO_TANDA_MS_) + NUEVOS_SIEMBRA_RESERVA_MS > CFG.RUNGUERRARAPIDO_PRESUPUESTO_MS + CFG.TANDA_HOLGURA_PASO_MS;
+        return (Date.now() - INICIO_TANDA_MS_) + NUEVOS_SIEMBRA_RESERVA_MS > CFG.PLATAFORMA_LIMITE_EJECUCION_MS - NUEVOS_SIEMBRA_MARGEN_MS; // §PF739: contra el límite de la plataforma (antes contra presupuesto + holgura: aplazaba con 87 y 106 s usados y costaba una tanda)
       }
     });
     if (res && res.aplazado) {
@@ -2810,7 +2810,7 @@ function _ejecutarPorTandasMotor_(idEjecucion, pasos, presupuestoMs, nombreHandl
     _guardarPasoDeCadena_(props, idEjecucion, paso, pasos, nombresPasos);
     _refrescarLockEjecucion(idEjecucion);
 
-    if (paso < pasos.length && (Date.now() - inicioTanda) > presupuestoMs) {
+    if (paso < pasos.length && _debeCortarTandaTrasPaso_(idEjecucion, Date.now() - inicioTanda, presupuestoMs, _estimarDuracionPaso_(duracionesPasos, paso) || _presupuestoDePaso_(presupuestosPasosMs, paso))) { // §PF739
       Logger.log('[' + idEjecucion + '] Presupuesto de tiempo agotado tras completar el paso ' + paso + '/' + pasos.length + '. Queda: paso ' + (paso + 1) + '/' + pasos.length + ' POR EMPEZAR. Se programa continuación automática en 10s.');
       _revisarCsvAlSalir_(INICIO_TANDA_MS_); // PF291
       _programarContinuacion(nombreHandlerContinuacion);
@@ -2954,6 +2954,22 @@ function _anotarDuracionPaso_(props, id, durs, paso, ms) {
     props.setProperty(id + '_DURS', JSON.stringify(durs));
   } catch (e) { /* la medida es solo una ayuda */ }
 }
+/**
+ * _debeCortarTandaTrasPaso_(idEjecucion, usadoMs, presupuestoMs, estSiguienteMs) - §PF739 (11-dic-2026). Decide, justo después de completar un paso, si la tanda se cierra ya.
+ * Antes el motor cerraba siempre que lo usado pasaba del presupuesto de la tanda (150 s), aunque el paso siguiente cupiera sin problema: la holgura de §PF679
+ * (CFG.TANDA_HOLGURA_PASO_MS) solo se miraba al EMPEZAR un paso, así que no valía cuando el paso anterior terminaba justo pasados los 150 s. El 11-dic-2026 las dos tandas
+ * de runGuerra cerraron a 151 s (de 360 s de plataforma) por 1 o 2 s de diferencia y la cadena necesitó una tercera tanda para 43 s de trabajo (cada tanda extra cuesta ~100 s de espera).
+ * Regla: si no pasó el presupuesto, no se corta. Si lo pasó y la cadena NO está en CFG.TANDA_SIN_CORTE_TEMPRANO_CADENAS, o no hay estimación del paso siguiente (sin medida ni presupuesto
+ * declarado), se corta como siempre. Si está en la lista y hay estimación, se corta solo pasado presupuesto + holgura; antes de ese punto decide la compuerta del bucle
+ * (_debeAplazarPaso_ y lo usado más lo esperado contra presupuesto + holgura), que además protege el límite de la plataforma. [→ Contexto_Base_Web.md §PF739]
+ */
+function _debeCortarTandaTrasPaso_(idEjecucion, usadoMs, presupuestoMs, estSiguienteMs) {
+  if (!(usadoMs > presupuestoMs)) return false;
+  var cadenas = CFG.TANDA_SIN_CORTE_TEMPRANO_CADENAS || [];
+  if (!(estSiguienteMs > 0) || cadenas.indexOf(idEjecucion) < 0) return true;
+  return usadoMs > presupuestoMs + CFG.TANDA_HOLGURA_PASO_MS;
+}
+
 /**
  * §PF679 (7-dic-2026). Presupuestos de tiempo de los pasos.
  * _presupuestoDePaso_(arr, paso): presupuesto declarado (ms) del paso en la lista opcional de la cadena; 0 si la cadena no declara o el valor no es válido.
@@ -3488,6 +3504,7 @@ var CFG = {
   CORRGUERRA_PRESUPUESTO_MS: 2 * 60 * 1000 + 30 * 1000, // 2m30s
   // PF292 (29-oct-2026): llamadas extra al MISMO paso dentro de una tanda cuando el paso quedó incompleto, avanzó y a la tanda le sobra tiempo (ver _decidirRellamadaPaso_(), 00_Main.gs).
   TANDA_HOLGURA_PASO_MS: 60 * 1000,        // §PF679: un paso nuevo (no el primero de la tanda) solo empieza si lo ya usado más su duración esperada no pasa del presupuesto de la tanda más esta holgura
+  TANDA_SIN_CORTE_TEMPRANO_CADENAS: ['RUNGUERRA', 'RUNGUERRARAPIDO'], // §PF739: cadenas que, tras un paso, no cierran la tanda al pasar el presupuesto si el paso siguiente cabe dentro de presupuesto + holgura (ver _debeCortarTandaTrasPaso_(), 00_Main.gs)
   TANDA_RELLAMADAS_MAX: 5,                // tope de llamadas extra de un paso por tanda
   TANDA_RELLAMADA_MIN_MS: 60 * 1000,      // duración que se supone a una llamada extra aunque la anterior fuera más corta
   TANDA_RELLAMADA_RESERVA_MS: 30 * 1000,  // margen para el cierre de la tanda (revisión posterior de los CSV, programar la continuación)
@@ -20589,6 +20606,8 @@ var NUEVOS_RESTORE_SUBLOTE_MIN_MS = 150 * 1000; // §PF604: lo mínimo que se su
 var NUEVOS_SEMBRAR_MAX_POR_CORRIDA = 8;
 // §PF731b (10-dic-2026): tiempo que se reserva para sembrar antes de empezar (128,9 s medidos el 10-dic).
 var NUEVOS_SIEMBRA_RESERVA_MS = 130 * 1000;
+// §PF739 (11-dic-2026): margen que debe quedar, además de la reserva, antes del límite de la plataforma para que la siembra empiece en la tanda actual. Cubre lo que el reloj del motor va atrasado (hasta ~25 s, ver Contexto_Base_Web.md §PF739 punto 8) y un margen para que no la corte la plataforma.
+var NUEVOS_SIEMBRA_MARGEN_MS = 90 * 1000;
 
 // §PF580 (24-nov-2026): los tags ya «establecidos» se guardan en CacheService para las peticiones sueltas de Tampermonkey (lista de candidatos y lista de la Corrección de Guerra), que antes leían la hoja Guerra y el CSV cada vez. _csvCacheBorrar_('Backup_Guerra.csv') (05_Backup_CSV.gs) la borra. La purga y la siembra NO leen esta caché: arman el mapa fresco.
 var NUEVOS_ESTABLECIDOS_CACHE_KEY = 'NUEVOS_ESTABLECIDOS_v1';
@@ -27262,6 +27281,7 @@ function updateGuerraSheet() {
   }
 
   // FIX (19-ago-2026, pedido usuario: "la hoja Nuevos debe eliminar filas [→ Contexto_Base_Web.md §17B060]
+  var _nPurgadosNuevosGuerra = -1; // §PF740: -1 = no corrió
   if (typeof _purgarNuevosExpulsados === 'function') {
     try {
       var shNuevos = ss.getSheetByName(CFG.SHEETS.NUEVOS);
@@ -27273,6 +27293,7 @@ function updateGuerraSheet() {
           if (tgNuevos) dirPorTagNuevos[tgNuevos] = dirDataNuevos[iDirNuevos];
         }
         var purgadosExMiembrosGuerra = _purgarNuevosExpulsados(shNuevos, dirPorTagNuevos);
+        _nPurgadosNuevosGuerra = purgadosExMiembrosGuerra;
         if (purgadosExMiembrosGuerra > 0 && typeof _renumerarNuevos === 'function') {
           _renumerarNuevos(shNuevos);
         }
@@ -27282,7 +27303,10 @@ function updateGuerraSheet() {
     }
   }
 
+  // §PF740 (11-dic-2026): el 11-dic a las 6:44 p. m. el registro calló 110 s entre «_limpiarLinksAccidentales… SALTADO» y «updateGuerraSheet completado» (el paso entero tardó 150 s; otras veces 12 a 25 s). Este tramo no tenía medidas: ahora dice cuánto tarda cada parte.
+  Logger.log('[Guerra][t] tras purgar Nuevos expulsados (' + (_nPurgadosNuevosGuerra < 0 ? 'no corrió' : _nPurgadosNuevosGuerra + ' fila(s) purgada(s)') + '): ' + (Date.now() - _tGS0) + ' ms');
   _avisarFilasGuerraRepetidas_(sh); // 31-oct-2026: solo informa en el registro
+  Logger.log('[Guerra][t] tras _avisarFilasGuerraRepetidas_: ' + (Date.now() - _tGS0) + ' ms');
 
   Logger.log('[Guerra] updateGuerraSheet completado. Nuevas filas: ' + nuevasFilas.length +
     ' | tiempo total tras restauración: ' + (Date.now() - _tGS0) + ' ms');
@@ -87439,7 +87463,18 @@ function _ghFetch_(token, metodo, ruta, cuerpo, aceptar) {
     }
   };
   if (cuerpo) { opt.contentType = 'application/json'; opt.payload = JSON.stringify(cuerpo); }
-  var resp = UrlFetchApp.fetch('https://api.github.com' + ruta, opt);
+  // §PF740 (11-dic-2026): el 11-dic a las 2:10 p. m. «Dirección no disponible» (error pasajero de red) cortó la publicación de roster.json en la llamada a /git/commits y el archivo quedó sin publicar esa hora. UrlFetchApp lanza una excepción (no un código HTTP) en ese caso, así que se reintenta aquí hasta 3 intentos (esperas de 1,5 y 3 s). Las llamadas de la publicación se pueden repetir sin daño (un blob, árbol o commit repetido queda sin referencia; el cambio de la rama usa force).
+  var resp = null, ultimoErrorRed = null;
+  for (var intentoRed = 1; intentoRed <= 3 && !resp; intentoRed++) {
+    try {
+      resp = UrlFetchApp.fetch('https://api.github.com' + ruta, opt);
+    } catch (eRed) {
+      ultimoErrorRed = eRed;
+      Logger.log('[GitHub] ' + metodo + ' ' + ruta.substr(0, 60) + ': intento ' + intentoRed + ' de 3 falló (' + (eRed && eRed.message ? eRed.message : eRed) + ').');
+      if (intentoRed < 3) Utilities.sleep(intentoRed * 1500);
+    }
+  }
+  if (!resp) throw ultimoErrorRed;
   var texto = resp.getContentText();
   var obj = null;
   if (!aceptar) { try { obj = JSON.parse(texto); } catch (e) { /* respuesta no JSON */ } } // con `aceptar` (p. ej. raw) la respuesta es el texto del archivo: no se parsea
