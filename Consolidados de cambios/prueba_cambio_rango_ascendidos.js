@@ -129,7 +129,7 @@ const sb={_esAdminEnDirectorioCR:v=>v==='Sí',Logger:{log(m){if(/No se pudo/.tes
  _leerFilasAscensosHoja_:()=>hoja,_claveDiaLimaCR_:()=>'2026-12-08',_leerParesCRListaParaHistorial_:()=>[{idAscenso:'A_40',dia:'2026-12-07'}],
  _ventanasHistorialParaDescensoCR_:()=>({}),_getCtx:()=>({}),_getFilaCRListaPorId:()=>({semanas:[1],porClan:[{minCR:{},ataques:{}}],miembroActivo:{activo:false}}),
  _semanasTemporadaCompletaCR_:()=>5,_getTrofeosYAtaquesSemanalesPorTag:()=>({}),_rolDeRangoCR_:()=>'miembro',_bloqueDescensoDesdeSemanasCompletas:()=>({}),
- _getPromediosCRParaJugador:()=>({}),_ncMotivoAtaquesCompletos_:()=>'ataques completos de toda la temporada (80 de 80)',_cumpleRequisitoCR:()=>cumple,_esMiembroVigenteEnClanesFamilia:()=>true};
+ _getPromediosCRParaJugador:()=>({}),_promediosAscensoCompletosCR_:p=>p,_ncMotivoAtaquesCompletos_:()=>'ataques completos de toda la temporada (80 de 80)',_cumpleRequisitoCR:()=>cumple,_esMiembroVigenteEnClanesFamilia:()=>true};
 vm.createContext(sb);['_inicioVentanaCR_','_anotarMotivosAtaquesCompletosCR_'].forEach(n=>vm.runInContext(extraer(SRC.c24,n),sb));
 const sh={getLastRow:()=>hoja.length+1,getRange:(r,c)=>({setValue:v=>{escrito[r]=v;hoja[r-2][c-1]=v}})};
 hoja.push(mk('#A','Ascenso de Miembro a Veterano'));const nuevo=mk('#B','Base');

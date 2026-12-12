@@ -64,5 +64,5 @@ for (const acc of new Set(enviadas)) {
   assert.ok(/_igualConstante_\(_tokenPeticion_\(e\)/.test(be.slice(i, i + 300)), 'la acción ' + acc + ' no lee el token del cuerpo');
 }
 // 10) La versión subió.
-assert.ok(/@version\s+3\.47\b/.test(tm));
+const v = /@version\s+(\d+)\.(\d+)/.exec(tm); assert.ok(v && (+v[1] > 3 || (+v[1] === 3 && +v[2] >= 47)), 'el cuerpo con token existe desde la 3.47');
 console.log('OK: prueba_tampermonkey_token_cuerpo (10 grupos; acciones revisadas: ' + [...new Set(enviadas)].join(', ') + ')');

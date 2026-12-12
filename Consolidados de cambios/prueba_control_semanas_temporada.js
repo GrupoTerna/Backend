@@ -46,7 +46,7 @@ const sandbox = {
 vm.createContext(sandbox);
 const cargar = (src, nombres) => nombres.forEach((n) => vm.runInContext(extraer(src, n), sandbox));
 cargar(SRC.c22, ['_sumaOVacio', '_maxOVacio', '_semanaTerminadaParaCR_', '_esDomingoDeColiseoCtx_', '_semanaCuentaParaCR_', '_domingoYaResueltoCR_', '_maxBarcosHojas_', '_semanaCR_', '_agregadosTemporadaCR_', '_calcularGridControl_', '_esPeriodoDeColiseo_', '_ascensoPuedeAdelantarse_', '_getAscensoPorTag_']);
-cargar(SRC.c26, ['_parseSemanasSorteo', '_idsParCRPorTemporada_', '_getFilasCRParaTemporada_', '_semanasPendientesCR', '_bloqueDescensoDesdeSemanasCompletas', '_getPromediosCRParaJugador', '_cumpleRequisitoCR']);
+cargar(SRC.c26, ['_parseSemanasSorteo', '_idsParCRPorTemporada_', '_getFilasCRParaTemporada_', '_semanasPendientesCR', '_bloqueDescensoDesdeSemanasCompletas', '_getPromediosCRParaJugador', '_promediosAscensoCompletosCR_', '_cumpleRequisitoCR']);
 cargar(SRC.c28, ['_totalesSemanaDesdeAcumulados', '_ataquesCumplenRequisito', '_fameCumpleRequisito', '_barcosCumplenRequisito', '_factorMedallasPorExentos_']);
 
 // ---------- Datos de apoyo ----------
@@ -200,7 +200,7 @@ assert.ok(/if \(adelanto && !yaHizoLos4DelDomingoCR\(tag\)\) continue;/.test(cue
 assert.ok(!/omitirDescenso/.test(cuerpoCR), 'el Descenso ya no se omite');
 // La rama de Ascenso lleva el mismo filtro de presencia que el Descenso y que la columna «Ascenso» de las hojas (8-dic-2026): sin ninguna semana contada no se propone nada.
 assert.ok(/var blqAsc = _bloqueDescensoDesdeSemanasCompletas\(\(porTagAscenso\[tag\] \|\| \{\}\)\.semanasCompletas, fechaIngreso, tag, ventanasHist\);/.test(cuerpoCR), 'el Ascenso filtra las semanas por presencia');
-assert.ok(/var promAsc = blqAsc \? _getPromediosCRParaJugador\(tag, filaAscenso\.semanas, ctxReal, porTagAscenso, blqAsc\) : null;/.test(cuerpoCR), 'el promedio del Ascenso se divide solo entre las semanas contadas');
+assert.ok(/var promAsc = blqAsc \? _promediosAscensoCompletosCR_\(_getPromediosCRParaJugador\(tag, filaAscenso\.semanas, ctxReal, porTagAscenso, blqAsc\), blqAsc,[^;]*\) : null;/.test(cuerpoCR), 'el promedio del Ascenso usa solo las semanas contadas y pasa por la suma completa de la corrida (§PF732)');
 assert.ok(/if \(promAsc && _cumpleRequisitoCR\(reqMinCRAsc/.test(cuerpoCR), 'sin ninguna semana contada no hay propuesta de Ascenso');
 assert.ok(!/promediosCache/.test(cuerpoCR), 'ya no queda la caché de promedios sin filtro');
 // Mismas semanas contadas, mismo resultado que la columna «Ascenso»: el jugador que ingresó en la semana 3 se evalúa solo con las semanas 3 y 4.

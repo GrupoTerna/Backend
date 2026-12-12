@@ -15,6 +15,7 @@ function extraer(nombre, src) {
 let cache = null, ocultos = [];
 const sandbox = {
   CFG: { TERNA_TAGS: ['#A', '#B'] },
+  CLANES_INFO_RESPALDO: [], CLANES_INFO_RESPALDO_TS: 0, _clanesBasicoDesdeApiEnEstaEjecucion: true, CLANES_SIN_API_TS_CARGADO: 0,
   get CACHE_CLAN_DATA() { return cache; },
   CLANES_SIN_API_MAX_EDAD_MS: 3 * 3600000,
   _leerProgresoClanesConEdad_: () => null,
@@ -22,7 +23,7 @@ const sandbox = {
 };
 vm.createContext(sandbox);
 ['cleanTag'].forEach(n => vm.runInContext(extraer(n, src01), sandbox));
-['_rosterTernaVigente_', '_yaNoEstaEnTerna_'].forEach(n => vm.runInContext(extraer(n, src30), sandbox));
+['_tagsRosterViejos_', '_rosterTernaVigente_', '_yaNoEstaEnTerna_'].forEach(n => vm.runInContext(extraer(n, src30), sandbox));
 const sale = (t) => sandbox._yaNoEstaEnTerna_(sandbox._rosterTernaVigente_(), t);
 const completo = () => ({ '#A': { info: { name: 'A' }, members: [{ tag: '#AAA' }] }, '#B': { info: { name: 'B' }, members: [{ tag: '#BBB' }] } });
 

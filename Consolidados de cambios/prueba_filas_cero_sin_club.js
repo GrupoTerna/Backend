@@ -8,6 +8,8 @@ const logs = [], escrituras = [];
 let mapaActual, llamadasOffset = 0;
 const ctx = {
   CGW_ORIGEN_PERFIL: 'perfil', CORRECCIONES_GUERRA_CSV: 'Correcciones_Guerra.csv', Logger: { log: m => logs.push(m) },
+  _medidorEmpieza_: () => 0, _medidorTermina_: () => {},
+  _latidoCrear_: () => ({}), _latidoTick_: () => {},
   LockService: { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }) },
   Utilities: { formatDate: () => '20261203_120000' }, Session: { getScriptTimeZone: () => 'GMT-5' },
   _normalizarClanTagCorreccion: v => { const t = String(v == null ? '' : v).trim().toUpperCase(); return t ? (t[0] === '#' ? t : '#' + t) : ''; },

@@ -761,6 +761,7 @@ Las secciones `### PFxxx` están repartidas por el archivo (no van en orden de n
 | `PF739` | **Presupuestos de las tandas de RUNGUERRA: el corte tras cada paso ignoraba la holgura de §PF679** (11-dic-2026, Lima; pedido de la usuaria con `runguerra.txt`) | `Base/src/00_Main.gs` (`_debeCortarTandaTrasPaso_`, motor de tandas), `Base/src/01_Config_Global.gs` (`TANDA_SIN_CORTE_TEMPRANO_CADENAS`), `prueba_resiliencia_tandas.js`; commit `3ce073fa`; CI en verde; sin probar en Apps Script real |
 | `PF740` | **Otros hallazgos de los logs del 11-dic: reintento de red al publicar en GitHub y medidores en el tramo final de `updateGuerraSheet`** (11-dic-2026, Lima) | `Base/src/50_Publicar_Guerra.gs` (`_ghFetch_`), `Base/src/17_GuerraSheet.gs`, `prueba_resiliencia_tandas.js`; commit `24b5d2a0`; CI en verde; sin probar en Apps Script real |
 | `PF741` | **Lecturas repetidas: lo que se pedía en cada vuelta ahora se pide una vez por ejecución (H-014 a H-017)** (12-dic-2026, Lima; pedido de la usuaria) | `Base/src/26_Torneos_Core.gs`, `18_CorreccionGuerra.gs`, `47_Migraciones.gs`, `01_Config_Global.gs`, `09_API_ClashRoyale.gs`, `20_HistorialGuerraJugador.gs`, `37_Web_API.gs`, `prueba_cr_tag_normalizado.js`, `prueba_lecturas_una_vez.js`; sin probar en Apps Script real |
+| `PF742` | **Las 6 pruebas de `Consolidados de cambios` que fallaban quedan al día y se agrega `correr_pruebas.sh`** (12-dic-2026, Lima; pedido de la usuaria: buscar algo más que arreglar) | 5 archivos `prueba_*.js`, `correr_pruebas.sh`; sin cambios en `Base/src`; 42 de 42 en node |
 
 
 ## Equivalencias de nombres de archivo `.gs`
@@ -13487,3 +13488,9 @@ Se tomó cada falla corregida en `§PF730`, `§PF731` y `§PF732` y se buscó la
 3. **H-016.** `_carpetaPorId_()` (nueva, `01_Config_Global.gs`) guarda la carpeta de Drive; la usan `_guardarPlayerEnDrive()`, `_cargarHistorialGuerraIndividual()` y `_guardarRegistrosHistorialGuerraIndividual()`.
 4. **H-017.** El catálogo de arenas y el de modos se convierten una vez por ejecución (`_ARENA_CSV_MEMO`, que se vacía donde ya se vaciaba `_ARENA_INDICE_MEMO`; los modos usan `_CATALOGO_MODO_CACHE`).
 5. **Verificación.** `validar_proyecto_gs.js Base`, `verificar_clanes_por_tag.py`, `prueba_cr_tag_normalizado.js` y `prueba_lecturas_una_vez.js` en verde. Las 6 pruebas de `Consolidados de cambios` que ya fallaban antes del cambio siguen fallando (`prueba_cambio_rango_ascendidos`, `prueba_control_semanas_temporada`, `prueba_cr_salio_de_terna`, `prueba_filas_cero_sin_club`, `prueba_tampermonkey_lecturas` y `prueba_tampermonkey_token_cuerpo`); no se revisaron. **El tiempo ahorrado no está medido y no se probó en Apps Script real.** El medidor de `§PF630` «Cambio de rango (evaluación): consulta a la API de …» permite ver H-014 en el registro.
+
+### PF742 — Pruebas al día y un solo comando para correrlas (12-dic-2026, Lima)
+
+1. **Causa.** Ninguna de las fallas era del código de `Base`: a las simulaciones les faltaban funciones o variables agregadas después (`_promediosAscensoCompletosCR_`, `_tagsRosterViejos_`, `_medidorEmpieza_`, `_latidoCrear_`), una buscaba un texto anterior a `§PF732` y otra exigía exactamente Tampermonkey 3.47. `prueba_tampermonkey_lecturas` solo necesitaba `jsdom`.
+2. **Uso.** `bash "Consolidados de cambios/correr_pruebas.sh"` corre todas: 42 de 42 el 12-dic (con `jsdom` instalado).
+3. **Falta.** El CI no las corre, por eso se desactualizaron sin que se notara. Agregar el paso exige tocar `.github/workflows/`, y el token de la plantilla no trae el permiso «Workflows».
