@@ -95,7 +95,7 @@ function _runGuerraRapidoPasoAltasNuevos_() {
     var res = _refrescarColumnasFijasNuevos_Paso1c_Altas({
       puedeAplazar: function () {
         if (yaAplazado || !INICIO_TANDA_MS_) return false;
-        return (Date.now() - INICIO_TANDA_MS_) + NUEVOS_SIEMBRA_RESERVA_MS > CFG.RUNGUERRARAPIDO_PRESUPUESTO_MS + CFG.TANDA_HOLGURA_PASO_MS;
+        return (Date.now() - INICIO_TANDA_MS_) + NUEVOS_SIEMBRA_RESERVA_MS > CFG.PLATAFORMA_LIMITE_EJECUCION_MS - NUEVOS_SIEMBRA_MARGEN_MS; // §PF739: contra el límite de la plataforma (antes contra presupuesto + holgura: aplazaba con 87 y 106 s usados y costaba una tanda)
       }
     });
     if (res && res.aplazado) {

@@ -7,8 +7,8 @@ const bloque = (ini, fin) => { const a = src.indexOf(ini); assert(a >= 0, ini); 
 function correr({ usadoS, reintento, candidatos }) {
   let sembrado = false, progreso = null;
   const ctx = {
-    Date, Logger: { log() {} }, CACHE_CLAN_DATA: {}, CFG: { RUNGUERRARAPIDO_PRESUPUESTO_MS: 150000, TANDA_HOLGURA_PASO_MS: 60000 },
-    NUEVOS_SIEMBRA_RESERVA_MS: 130000, INICIO_TANDA_MS_: Date.now() - usadoS * 1000,
+    Date, Logger: { log() {} }, CACHE_CLAN_DATA: {}, CFG: { PLATAFORMA_LIMITE_EJECUCION_MS: 360000 },
+    NUEVOS_SIEMBRA_RESERVA_MS: 130000, NUEVOS_SIEMBRA_MARGEN_MS: 90000, INICIO_TANDA_MS_: Date.now() - usadoS * 1000,
     PropertiesService: { getScriptProperties: () => ({ getProperty: k => (k === 'RUNGUERRARAPIDO_REINTENTO' && reintento) ? '1' : null }) },
     _anotarProgresoPaso_: t => { progreso = t; },
     _refrescarColumnasFijasNuevos_Paso1c_Altas: o => {
@@ -21,8 +21,12 @@ function correr({ usadoS, reintento, candidatos }) {
   vm.runInContext(bloque('function _runGuerraRapidoPasoAltasNuevos_()', '\n}'), ctx);
   return { r: ctx._runGuerraRapidoPasoAltasNuevos_(), sembrado, progreso };
 }
-let x = correr({ usadoS: 90, reintento: false, candidatos: 1 });
-assert(x.r === false && !x.sembrado && x.progreso);
+let x = correr({ usadoS: 150, reintento: false, candidatos: 1 });
+assert(x.r === false && !x.sembrado && x.progreso, 'a 150 s usados (150 + 130 > 270) se aplaza');
+x = correr({ usadoS: 106, reintento: false, candidatos: 1 });
+assert(x.r !== false && x.sembrado, 'caso 11-dic: con 87 y 106 s usados ya no se aplaza');
+x = correr({ usadoS: 140, reintento: false, candidatos: 1 });
+assert(x.r !== false && x.sembrado, 'justo en el límite (140 + 130 = 270) todavía se siembra');
 x = correr({ usadoS: 20, reintento: false, candidatos: 1 });
 assert(x.r !== false && x.sembrado);
 x = correr({ usadoS: 200, reintento: true, candidatos: 1 });

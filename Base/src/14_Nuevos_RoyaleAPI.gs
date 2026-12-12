@@ -92,6 +92,8 @@ var NUEVOS_RESTORE_SUBLOTE_MIN_MS = 150 * 1000; // §PF604: lo mínimo que se su
 var NUEVOS_SEMBRAR_MAX_POR_CORRIDA = 8;
 // §PF731b (10-dic-2026): tiempo que se reserva para sembrar antes de empezar (128,9 s medidos el 10-dic).
 var NUEVOS_SIEMBRA_RESERVA_MS = 130 * 1000;
+// §PF739 (11-dic-2026): margen que debe quedar, además de la reserva, antes del límite de la plataforma para que la siembra empiece en la tanda actual. Cubre lo que el reloj del motor va atrasado (hasta ~25 s, ver Contexto_Base_Web.md §PF739 punto 8) y un margen para que no la corte la plataforma.
+var NUEVOS_SIEMBRA_MARGEN_MS = 90 * 1000;
 
 // §PF580 (24-nov-2026): los tags ya «establecidos» se guardan en CacheService para las peticiones sueltas de Tampermonkey (lista de candidatos y lista de la Corrección de Guerra), que antes leían la hoja Guerra y el CSV cada vez. _csvCacheBorrar_('Backup_Guerra.csv') (05_Backup_CSV.gs) la borra. La purga y la siembra NO leen esta caché: arman el mapa fresco.
 var NUEVOS_ESTABLECIDOS_CACHE_KEY = 'NUEVOS_ESTABLECIDOS_v1';
