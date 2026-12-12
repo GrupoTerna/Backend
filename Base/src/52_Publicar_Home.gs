@@ -35,6 +35,9 @@ var HOME_ESTATICO_ARCHIVO = 'home.json';
 
 var HOME_ESTATICO_REPUBLICAR_MIN = 50;
 
+// §PF743: true si la última llamada a _publicarHomeEstatico_() dejó de calcular secciones por falta de tiempo y NO publicó (el home.json anterior, completo, se conserva). El paso de RUNGUERRA lo lee para devolver «incompleto» y reintentar en la tanda siguiente.
+var HOME_ESTATICO_SIN_TIEMPO_ = false;
+
 // =============================================================================
 // PARTE 1 — FUNCIONES QUE SE CORREN A MANO
 // =============================================================================
@@ -70,8 +73,11 @@ function _publicarHomeEstatico_() {
     }
     var rama = props.getProperty('GITHUB_RAMA_DATOS') || 'data';
 
+    HOME_ESTATICO_SIN_TIEMPO_ = false;
     var home = {};
     var fallas = [];
+    var sinTiempo = [];
+    var maxSeccionMs = 0; // §PF743: la sección más larga de esta llamada, para no empezar otra que no cabe
     [
       ['clanInfo', _webClanInfo],
       ['aniversarios', _webAniversarios],
@@ -79,10 +85,29 @@ function _publicarHomeEstatico_() {
       ['estadisticasCartas', _webEstadisticasCartas],
       ['ascensos', _webAscensosRecientes]
     ].forEach(function (par) {
+      // §PF743 (12-dic-2026, fallas.txt, _continuarRunGuerraCadena de las 12:07 p. m.): con Drive lento cada sección tardó de 55 a 67 s (el 11-dic, de 7 a 18 s); la ejecución pasó de 360 s dentro de «estadisticasCartas» y no publicó nada. Antes de empezar una sección que no sea la primera se comprueba que quede el doble de lo que tardó la más larga (mínimo 40 s); si no cabe, no se empieza y se reintenta en la tanda siguiente.
+      if (Object.keys(home).length + fallas.length > 0) {
+        var msNecesariosSeccion_ = Math.max(40000, Math.round(maxSeccionMs * 2));
+        var msQuedaSeccion_ = _msRestantesDeEjecucion_();
+        if (sinTiempo.length || msQuedaSeccion_ < msNecesariosSeccion_) {
+          if (!sinTiempo.length) {
+            _diagGuerraVivo_('[HomeEstatico] no se empieza la sección ' + par[0] + ': quedan ' + Math.round(msQuedaSeccion_ / 1000) + ' s y se necesitan unos ' + Math.round(msNecesariosSeccion_ / 1000) + ' s (la sección más larga tardó ' + Math.round(maxSeccionMs / 1000) + ' s). No se publica home.json en esta vuelta para no pisar la copia anterior, que está completa.');
+          }
+          sinTiempo.push(par[0]);
+          return;
+        }
+      }
+      var tSeccionMs_ = Date.now();
       var tMedHome_ = _medidorEmpieza_('[HomeEstatico] sección ' + par[0]); // §PF682: el 7-dic 6:07 pasaron 69 s sin una línea antes de leer Backup_Cards_2.csv
       try { home[par[0]] = par[1](); } catch (e) { fallas.push(par[0]); _diagGuerraVivo_('[HomeEstatico] falló ' + par[0] + ': ' + e); }
       _medidorTermina_('[HomeEstatico] sección ' + par[0], tMedHome_);
+      maxSeccionMs = Math.max(maxSeccionMs, Date.now() - tSeccionMs_);
     });
+    if (sinTiempo.length) {
+      HOME_ESTATICO_SIN_TIEMPO_ = true;
+      _diagGuerraVivo_('[HomeEstatico] sin tiempo para: ' + sinTiempo.join(', ') + '. Se reintenta en la próxima tanda.');
+      return false;
+    }
     if (!Object.keys(home).length) {
       _diagGuerraVivo_('[HomeEstatico] no se pudo calcular ninguna sección; no se publica');
       return false;

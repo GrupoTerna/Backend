@@ -124,7 +124,7 @@ var PASOS_RUNGUERRA = [
   // PF537 (20-nov-2026): el paso único «Caché y publicaciones» se partió en cuatro, para que el motor mire el reloj entre una publicación y la siguiente (antes empezaba con ~134 s de tanda gastados y no se podía interrumpir; PF536 punto 5).
   function () { return _runGuerraPasoCalentarGuerra_(); },
   function () { return _runGuerraPasoPublicar_('roster', 'roster.json', CFG.RUNGUERRA_PUBLICAR_MARGEN_MIN_MS, function () { _publicarRosterEstatico_(); }); },
-  function () { return _runGuerraPasoPublicar_('home', 'home.json', CFG.RUNGUERRA_PUBLICAR_MARGEN_MIN_MS, function () { _publicarHomeEstatico_(); }); },
+  function () { return _runGuerraPasoPublicar_('home', 'home.json', CFG.RUNGUERRA_PUBLICAR_MARGEN_MIN_MS, function () { _publicarHomeEstatico_(); return !HOME_ESTATICO_SIN_TIEMPO_; }); }, // §PF743: false = quedó incompleto por falta de tiempo y se reintenta en la tanda siguiente
   function () { return _runGuerraPasoPublicar_('torneos', 'torneos.json', CFG.RUNGUERRA_PUBLICAR_MARGEN_MIN_MS, function () { _publicarTorneosEstatico_(); }); },
 ];
 
