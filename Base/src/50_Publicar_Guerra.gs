@@ -250,7 +250,18 @@ function _ghFetch_(token, metodo, ruta, cuerpo, aceptar) {
     }
   };
   if (cuerpo) { opt.contentType = 'application/json'; opt.payload = JSON.stringify(cuerpo); }
-  var resp = UrlFetchApp.fetch('https://api.github.com' + ruta, opt);
+  // §PF740 (11-dic-2026): el 11-dic a las 2:10 p. m. «Dirección no disponible» (error pasajero de red) cortó la publicación de roster.json en la llamada a /git/commits y el archivo quedó sin publicar esa hora. UrlFetchApp lanza una excepción (no un código HTTP) en ese caso, así que se reintenta aquí hasta 3 intentos (esperas de 1,5 y 3 s). Las llamadas de la publicación se pueden repetir sin daño (un blob, árbol o commit repetido queda sin referencia; el cambio de la rama usa force).
+  var resp = null, ultimoErrorRed = null;
+  for (var intentoRed = 1; intentoRed <= 3 && !resp; intentoRed++) {
+    try {
+      resp = UrlFetchApp.fetch('https://api.github.com' + ruta, opt);
+    } catch (eRed) {
+      ultimoErrorRed = eRed;
+      Logger.log('[GitHub] ' + metodo + ' ' + ruta.substr(0, 60) + ': intento ' + intentoRed + ' de 3 falló (' + (eRed && eRed.message ? eRed.message : eRed) + ').');
+      if (intentoRed < 3) Utilities.sleep(intentoRed * 1500);
+    }
+  }
+  if (!resp) throw ultimoErrorRed;
   var texto = resp.getContentText();
   var obj = null;
   if (!aceptar) { try { obj = JSON.parse(texto); } catch (e) { /* respuesta no JSON */ } } // con `aceptar` (p. ej. raw) la respuesta es el texto del archivo: no se parsea

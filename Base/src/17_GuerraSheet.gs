@@ -754,6 +754,7 @@ function updateGuerraSheet() {
   }
 
   // FIX (19-ago-2026, pedido usuario: "la hoja Nuevos debe eliminar filas [→ Contexto_Base_Web.md §17B060]
+  var _nPurgadosNuevosGuerra = -1; // §PF740: -1 = no corrió
   if (typeof _purgarNuevosExpulsados === 'function') {
     try {
       var shNuevos = ss.getSheetByName(CFG.SHEETS.NUEVOS);
@@ -765,6 +766,7 @@ function updateGuerraSheet() {
           if (tgNuevos) dirPorTagNuevos[tgNuevos] = dirDataNuevos[iDirNuevos];
         }
         var purgadosExMiembrosGuerra = _purgarNuevosExpulsados(shNuevos, dirPorTagNuevos);
+        _nPurgadosNuevosGuerra = purgadosExMiembrosGuerra;
         if (purgadosExMiembrosGuerra > 0 && typeof _renumerarNuevos === 'function') {
           _renumerarNuevos(shNuevos);
         }
@@ -774,7 +776,10 @@ function updateGuerraSheet() {
     }
   }
 
+  // §PF740 (11-dic-2026): el 11-dic a las 6:44 p. m. el registro calló 110 s entre «_limpiarLinksAccidentales… SALTADO» y «updateGuerraSheet completado» (el paso entero tardó 150 s; otras veces 12 a 25 s). Este tramo no tenía medidas: ahora dice cuánto tarda cada parte.
+  Logger.log('[Guerra][t] tras purgar Nuevos expulsados (' + (_nPurgadosNuevosGuerra < 0 ? 'no corrió' : _nPurgadosNuevosGuerra + ' fila(s) purgada(s)') + '): ' + (Date.now() - _tGS0) + ' ms');
   _avisarFilasGuerraRepetidas_(sh); // 31-oct-2026: solo informa en el registro
+  Logger.log('[Guerra][t] tras _avisarFilasGuerraRepetidas_: ' + (Date.now() - _tGS0) + ' ms');
 
   Logger.log('[Guerra] updateGuerraSheet completado. Nuevas filas: ' + nuevasFilas.length +
     ' | tiempo total tras restauración: ' + (Date.now() - _tGS0) + ' ms');

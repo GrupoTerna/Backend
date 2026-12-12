@@ -10,7 +10,7 @@ function extraer(src, nombre) {
   const j = src.indexOf('\n}\n', i);
   return src.slice(i, j + 3);
 }
-let fallosPorProvocar = 0, creados = 0, borrados = 0, esperas = [];
+let llamadasRed = 0, fallosRed = 0, fallosPorProvocar = 0, creados = 0, borrados = 0, esperas = [];
 const sandbox = {
   Logger: { log() {} },
   Utilities: { sleep(ms) { esperas.push(ms); } },
@@ -21,6 +21,7 @@ const sandbox = {
       creados++; } }) }) })
   },
   NUEVOS_RESTORE_SUBLOTE_MIN_MS: 150 * 1000,
+  UrlFetchApp: { fetch(u) { llamadasRed++; if (fallosRed > 0) { fallosRed--; throw new Error('Dirección no disponible: ' + u); } return { getContentText: () => '{"a":1}', getResponseCode: () => 201 }; } },
   CFG: { TANDA_HOLGURA_PASO_MS: 60 * 1000, TANDA_SIN_CORTE_TEMPRANO_CADENAS: ['RUNGUERRA'] }
 };
 vm.createContext(sandbox);
@@ -28,6 +29,7 @@ vm.runInContext(
   'function _borrarTriggersDeContinuacion(h) { var t = ScriptApp.getProjectTriggers(); for (var i = 0; i < t.length; i++) ScriptApp.deleteTrigger(t[i]); }\n' +
   extraer(leer('00_Main.gs'), '_programarContinuacion') + '\n' +
   extraer(leer('14_Nuevos_RoyaleAPI.gs'), '_msNecesariosSubLoteNuevos_') + '\n' +
+  extraer(leer('50_Publicar_Guerra.gs'), '_ghFetch_') + '\n' +
   ['_leerDuracionesPasos_', '_estimarDuracionPaso_', '_anotarDuracionPaso_', '_debeAplazarPaso_', '_debeCortarTandaTrasPaso_'].map(n => extraer(leer('00_Main.gs'), n)).join('\n'), sandbox);
 
 // 1) Sin fallos: un solo intento, sin esperas.
@@ -72,4 +74,14 @@ assert.strictEqual(corte('RUNGUERRA', 210, 1), false, 'justo en presupuesto + ho
 assert.strictEqual(corte('RUNGUERRA', 211, 1), true, 'pasado presupuesto + holgura se corta');
 sandbox.CFG.TANDA_SIN_CORTE_TEMPRANO_CADENAS = undefined;
 assert.strictEqual(corte('RUNGUERRA', 151, 42), true, 'sin la lista en la config vuelve al corte de siempre');
+
+// 7) §PF740: _ghFetch_ reintenta los errores de red de UrlFetchApp (hasta 3 intentos, esperas de 1,5 y 3 s).
+esperas = []; llamadasRed = 0; fallosRed = 2;
+assert.strictEqual(sandbox._ghFetch_('t', 'post', '/repos/x/git/commits', { a: 1 }).code, 201, 'a la 3.ª sale bien');
+assert.strictEqual(llamadasRed, 3); assert.strictEqual(JSON.stringify(esperas), '[1500,3000]');
+esperas = []; llamadasRed = 0; fallosRed = 3;
+assert.throws(() => sandbox._ghFetch_('t', 'get', '/repos/x'), /Dirección no disponible/);
+assert.strictEqual(llamadasRed, 3, 'a la 3.ª se rinde y relanza el error');
+esperas = []; llamadasRed = 0; fallosRed = 0;
+sandbox._ghFetch_('t', 'get', '/repos/x'); assert.strictEqual(llamadasRed, 1); assert.strictEqual(esperas.length, 0, 'sin fallos, una sola llamada');
 console.log('OK: prueba_resiliencia_tandas');
