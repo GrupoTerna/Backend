@@ -4,13 +4,6 @@ name: Backend - Pruebas en Node
 on:
   push:
     branches: [main]
-    paths:
-      - "Base/**"
-      - "Generador/**"
-      - "Contactos_Secundario/**"
-      - "Tampermonkey/**"
-      - "Consolidados de cambios/**"
-      - ".github/workflows/pruebas-ci.yml"
   pull_request:
     paths:
       - "Base/**"

@@ -5,12 +5,6 @@ name: Backend - Validación de Base y Contactos_Secundario
 on:
   push:
     branches: [main]
-    paths:
-      - "Base/**"
-      - "Contactos_Secundario/**"
-      - ".github/scripts/validar_proyecto_gs.js"
-      - ".github/scripts/prueba_web_leer.js"
-      - ".github/workflows/backend-ci.yml"
   pull_request:
     paths:
       - "Base/**"

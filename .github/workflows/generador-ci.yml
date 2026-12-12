@@ -5,9 +5,6 @@ name: Generador - Validación
 on:
   push:
     branches: [main]
-    paths:
-      - "Generador/**"
-      - ".github/workflows/generador-ci.yml"
   pull_request:
     paths:
       - "Generador/**"

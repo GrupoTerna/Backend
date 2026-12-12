@@ -4,10 +4,6 @@ name: Skill - Validación del frontmatter
 on:
   push:
     branches: [main]
-    paths:
-      - "Claude/SKILL.md"
-      - ".github/scripts/validar_skill.py"
-      - ".github/workflows/skill-ci.yml"
   pull_request:
     paths:
       - "Claude/SKILL.md"

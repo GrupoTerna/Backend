@@ -6,10 +6,6 @@ name: Manual de la web - Verificación
 on:
   push:
     branches: [main]
-    paths:
-      - "Base/src/37_Web_API.gs"
-      - "Consolidados de cambios/verificar_manual.py"
-      - ".github/workflows/manual-ci.yml"
   pull_request:
     paths:
       - "Base/src/37_Web_API.gs"

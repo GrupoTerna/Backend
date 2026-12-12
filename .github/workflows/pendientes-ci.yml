@@ -6,12 +6,6 @@ name: Pendientes - Verificación
 on:
   push:
     branches: [main]
-    paths:
-      - "Pendientes.md"
-      - "Contexto_Base_Web.md"
-      - "Consolidados de cambios/verificar_pendientes.py"
-      - "Consolidados de cambios/estado_subidas.py"
-      - ".github/workflows/pendientes-ci.yml"
   pull_request:
     paths:
       - "Pendientes.md"
