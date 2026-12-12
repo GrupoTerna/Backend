@@ -1,12 +1,12 @@
 # Índice de funciones — Base
 
 Generado automáticamente por el Generador. No editar a mano.
-Código real: `Base/src/`. Total: 3643 nombres en 64 archivos .gs.
+Código real: `Base/src/`. Total: 3648 nombres en 64 archivos .gs.
 
 ## Por archivo
 
 - **00_Main.gs** (111 funciones): _runGuerraRapidoPasoAltasNuevos_, _pasoRunHistorialesIS_, _pasoRunHistorialesAD_, verRegistroTandas, cancelarEjecucion, demolerTodoElSpreadsheet, forzarRosterFrescoAhora, _pendientesYMensajesNucleo_, _actualizarIndiceTrasPendientes_, runPendientesYMensajesProgramado, runPendientesYMensajes, _adquirirLockPYMProgramado_, _liberarLockPYMProgramado_, _horaLimaCortaMs_, runGuerraRapidoProgramado, runGuerraRapido, _continuarRunGuerraRapido, runAll, _continuarRunAll, runUpdateProgramado, runUpdate, _continuarRunUpdate, runSorteos, _continuarRunSorteos, runSincronizarContactos, runSyncCSV, _continuarRunSyncCSV, runActualizarIndiceManual, runDirectorio, runHistoriales, _limpiarEstadoRunHistoriales_, _programarRespaldoRunHistoriales_, _continuarRunHistoriales, runGuerra, _runGuerraColaHoraria_, _continuarRunGuerra, _iniciarRunGuerraPorTandas_, _continuarRunGuerraCadena, _limpiarCadenaRunGuerra_, _liberarLockSiEsDeRunGuerra_, _guerraSyncCsvUltMs_, _guerraSyncCsvAnotarMs_, _runGuerraPasoRespaldoCsv_, _runGuerraPasoCalentarGuerra_, _runGuerraPasoPublicar_, capturarApiClanes_, _runGuerraVentanaLigera_, runGenerarMensajes, runCalendario, runResaltarDia, runSyncPlantillas, runFormato, runRepararTelefonos, runRepararRazon, runLimpiarHistorialDuplicado, runRenombrarHistorialLegacy, repararEncabezadosDuplicadosControl, repararResumenExtrasControl, installTriggers, removeTriggers, iniciarTorneoEnVivo, detenerTorneoEnVivo, _estadoVentanaGuerra_, _liberarLockSiNoEsRunGuerra_, _reenumeracionEnCurso_, _bloquearSiReenumerando_, _consumirExcepcionVentanaReenum_, _adquirirLockEjecucion, _refrescarLockEjecucion, _liberarLockEjecucion, _borrarTriggersDeContinuacion, _programarContinuacion, _reintentarDiarioSiCandadoOcupado_, _reintentarRunUpdateProgramado, _reintentarRunSyncCSV, _anotarProgresoPaso_, _logProgresoPaso_, _correrFasesDePaso_, _haySuficienteTiempoParaFase_, _logEstadoTanda_, _logAvanceTanda_, _ejecutarPorTandas, _ejecutarPorTandasMotor_, _llamarPasoMarcado_, _leerPasoCortado_, _tandasRegistroLeer_, _tandasRegistroAnotar_, _tandasEstadoTexto_, _tandasResumenTexto_, _cancelacionPedidaDuranteTanda_, _leerDuracionesPasos_, _estimarDuracionPaso_, _anotarDuracionPaso_, _debeCortarTandaTrasPaso_, _presupuestoDePaso_, _msRestantesDePaso_, _debeAplazarPaso_, _msRestantesDeEjecucion_, _medidorSeg_, _medidorEjec_, _avisarUnaVezPorDia_, _medidorMarca_, _medidorEmpieza_, _medidorTermina_, _latidoCrear_, _latidoTick_, _decidirRellamadaPaso_, _marcaDePasoDeCadena_, _guardarPasoDeCadena_, _buscarPasoDeCadenaPorMarca_, onEditTrigger
-- **01_Config_Global.gs** (67 funciones): verificarDatosPrivados, moverInformesSueltosASubcarpeta, guardarTokensEnScriptProperties, _getCarpetasPlantillas, _buscarArchivoEnPlantillas, _getMapaDocsReconstruibles, _getMapaCarpetaDestinoDocsReconstruibles, _crearDocReconstruibleSiFalta, makeLink, lastSeenToDate, diasInactividad, dateKey, _formatFechaLargaEs, _setDateCell, periodIdxToLetra, diaLetraANombre, periodIdxToSectionIndex, esDiaGuerraIdx, _getMesEfectivo, _calcularMesEfectivoRealDeHoy, calcTemporadaDesdeMesEfectivo, primerLunesDelMes, lunesEnMes, primerLunesTemporada, calcDiaGuerraIdx, soloDigitos, _limpiarUsuarioWsp_, _agruparCuentasPorContacto_, _usuarioWspValido_, _errorContactoWsp_, _getPropPrivada_, _getPropPrivadaJson_, _getFundadorCelular_, _getAdminFamilia_, _getCelularesRespaldoManual_, _getClanesAdminTexto, _getNombresClanesTernaOrdenados, _resolverNombreClan, esRazonValida, esTagOculto, _ocultarFilasTagsOcultos, encodeTag, cleanTag, mapRol, getLiga, getClanLeader, getClanLeaderTag, colLetter, applyBorderCenter, applyHeaderStyle, _trySetFmt, _tryCondFmt, _clearBg, _getCsvFolder, _csvSubcarpetaDe_, _csvInformesSubDe_, _csvDestinoDe_, _getCsvSubcarpeta_, _csvBuscarArchivo_, _getSs, _hojaConFilas_, _desactivarGridlines, _armarHeaderIdx, _obtenerFilasConFallbackCSV, _obtenerMapaPorTagConFallbackCSV, _numDesdeCeldaCSV_, _scriptToken
+- **01_Config_Global.gs** (68 funciones): verificarDatosPrivados, moverInformesSueltosASubcarpeta, guardarTokensEnScriptProperties, _getCarpetasPlantillas, _buscarArchivoEnPlantillas, _getMapaDocsReconstruibles, _getMapaCarpetaDestinoDocsReconstruibles, _crearDocReconstruibleSiFalta, makeLink, lastSeenToDate, diasInactividad, dateKey, _formatFechaLargaEs, _setDateCell, periodIdxToLetra, diaLetraANombre, periodIdxToSectionIndex, esDiaGuerraIdx, _getMesEfectivo, _calcularMesEfectivoRealDeHoy, calcTemporadaDesdeMesEfectivo, primerLunesDelMes, lunesEnMes, primerLunesTemporada, calcDiaGuerraIdx, soloDigitos, _limpiarUsuarioWsp_, _agruparCuentasPorContacto_, _usuarioWspValido_, _errorContactoWsp_, _getPropPrivada_, _getPropPrivadaJson_, _getFundadorCelular_, _getAdminFamilia_, _getCelularesRespaldoManual_, _getClanesAdminTexto, _getNombresClanesTernaOrdenados, _resolverNombreClan, esRazonValida, esTagOculto, _ocultarFilasTagsOcultos, encodeTag, cleanTag, mapRol, getLiga, getClanLeader, getClanLeaderTag, colLetter, applyBorderCenter, applyHeaderStyle, _trySetFmt, _tryCondFmt, _clearBg, _getCsvFolder, _csvSubcarpetaDe_, _csvInformesSubDe_, _csvDestinoDe_, _getCsvSubcarpeta_, _csvBuscarArchivo_, _carpetaPorId_, _getSs, _hojaConFilas_, _desactivarGridlines, _armarHeaderIdx, _obtenerFilasConFallbackCSV, _obtenerMapaPorTagConFallbackCSV, _numDesdeCeldaCSV_, _scriptToken
 - **02_Setup_Hojas.gs** (60 funciones): setupAllSheets, repararBordesSAsistencia, aplicarNotasColumnas, _getOrCreateSheet, _protegerSoloAdvertencia, _quitarProteccionAdvertencia, _setupExtra, _setupClan, _setupDirectorio, _setupGuerra, _setupGuerraLogs, _setupControl, _buildControlHeaders, _controlColTotales, _pintarEncabezadosControl, _setupHistorial, _setupPendientes, _setupCalendario, _setupCalendario2, _setupComentarios, _setupInactivos, _setupVetados, _setupMulticuentas, _setupAscensosSheet, _setupAdministradores, _setupMensajes, _setupTLista, _setupSLista, _setupCRLista, _aplicarHeaderDosFilas, _aplicarHeaderTresFilas, _aplicarFiltroFila2, _aplicarFiltroFila3, _aplicarDropdownTipoCRLista, _aplicarDropdownEstadoCRLista, _setupTAsistencia, _setupTControl, _setupTResoluciones, _setupSAsistencia, _bordesDatosSAsistencia_, _setupPlayers, _setupLinks, _setupAlertasHistorialGuerra, _setupConflictos, _setupGrupoVerificado, _definicionNotasColumnas_, _notasTSD_, _notasColumnasRegistros_, _notasColumnasDerivadasDirectorio_, _notasColumnasAdminLinksPlayers_, _notasColumnasClanExtra_, _notasColumnasGuerra_, _notasColumnasAlertasIndice_, _notasColumnasTorneosSorteos_, _notasColumnasTLista_, _notasColumnasControlGrid_, _notasColumnasSLista_, _notasColumnasCRLista_, _filaEncabezadoNotas_, _aplicarNotasColumnasHoja_
 - **03_Indice_Sheet.gs** (10 funciones): importarIndiceDesdeCSV, actualizarIndiceSheet, _setupIndice, _migrarOrdenColumnasIndiceSiHaceFalta, _aplicarFormatoCondicionalIndice, _colLetra, _indiceTotalCols, _compararFilasIndice, _reordenarYOcultarHojasSegunIndice, _colIndiceFor
 - **04_Formato_Comun.gs** (32 funciones): aplicarFormatoGlobal, aplicarClipGlobal, autoajustarAnchoColumnas, autoajustarAnchoColumnasCompleto, autoajustarHojasSinAnchosGuardados, guardarAnchosColumnasFijos, restaurarAnchosColumnasFijos, _aplicarClipColumnaJugador, _hojasConColumnaJugador, _ocultarColumnaJugador, _aplicarSubindiceEncabezados, _crearTabla, _aplicarTablasYGridlines, _restaurarFiltros, _aplicarFiltroEnFilaHeader, _ampliarFiltroHastaColumna_, _repararMergesFiltroHeader, _limpiarBordesFilasVacias, _aplicarMilesAutomaticoHoja_, _limpiarHojaTerrenoLimpio, _renombrarHojasHistorialLegacy, _limpiarHojasCardsObsoletas, _limpiarHojaTRequisitosObsoleta, _limpiarHojaMenuObsoleta, _enviarRespaldosMenuAPapelera, _leerAnchosColumnasGuardados, _escribirAnchosColumnasGuardados, _clavesColumnasParaAnchos, _filaEncabezadoParaAnchos, _limiteColumnasParaAnchoPorEncabezado, _aplicarAnchosFijosGridHistorialNuevos, _agruparColumnasContiguas
@@ -87,9 +87,9 @@ Ninguno.
 | `_accesosRegistrarIngreso_` | función | 61_Registro_Accesos.gs | 67 |  |
 | `_accesosTexto_` | función | 61_Registro_Accesos.gs | 117 |  |
 | `_ACTIVADORES_DIAS_` | global | 08_Activadores.gs | 53 |  |
-| `_actualizarBackupArenaConBattlelog` | función | 09_API_ClashRoyale.gs | 1649 | Contexto_Base_Web.md §09B086 |
-| `_actualizarBackupCofresConChests` | función | 09_API_ClashRoyale.gs | 1734 | Contexto_Base_Web.md §09B082 |
-| `_actualizarBackupModoConBattlelog` | función | 09_API_ClashRoyale.gs | 1688 | Contexto_Base_Web.md §09B088 |
+| `_actualizarBackupArenaConBattlelog` | función | 09_API_ClashRoyale.gs | 1650 | Contexto_Base_Web.md §09B086 |
+| `_actualizarBackupCofresConChests` | función | 09_API_ClashRoyale.gs | 1735 | Contexto_Base_Web.md §09B082 |
+| `_actualizarBackupModoConBattlelog` | función | 09_API_ClashRoyale.gs | 1689 | Contexto_Base_Web.md §09B088 |
 | `_actualizarCaminoLeyendasSoloAdmins` | función | 33_CaminoLeyendas.gs | 139 | Contexto_Base_Web.md §33B005 |
 | `_actualizarCards2SoloAdmins` | función | 31_Cards_Mazos.gs | 501 | Contexto_Base_Web.md §31B030 |
 | `_actualizarFechaDocSorteo` | función | 28_Torneos_Docs.gs | 581 |  |
@@ -136,13 +136,13 @@ Ninguno.
 | `_adquirirLockEjecucion` | función | 00_Main.gs | 2272 |  |
 | `_adquirirLockPYMProgramado_` | función | 00_Main.gs | 996 |  |
 | `_agregadosTemporadaCR_` | función | 22_ControlCalendario.gs | 150 |  |
-| `_agregarCartasApiAMapa` | función | 09_API_ClashRoyale.gs | 1852 | Contexto_Base_Web.md §09B077 |
+| `_agregarCartasApiAMapa` | función | 09_API_ClashRoyale.gs | 1854 | Contexto_Base_Web.md §09B077 |
 | `_agregarCategoriaAExtra` | función | 30_Mensajes.gs | 1394 | Contexto_Base_Web.md §30B029 |
 | `_agregarEntradasDinamicas` | función | 43_Menu_Dinamico.gs | 508 | Contexto_Base_Web.md §43B019 |
 | `_agregarIdAInformeCSV_` | función | 05_Backup_CSV.gs | 1618 | Contexto_Base_Web.md §PF238 |
 | `_agregarListasCambiosAplicadosADoc_` | función | 25_Doc_AscensosDescensos.gs | 180 |  |
 | `_agregarReglasCambioRangoADoc_` | función | 25_Doc_AscensosDescensos.gs | 268 |  |
-| `_agregarSemanasTemporadaAlSelectorRecientes` | función | 37_Web_API.gs | 5708 | Contexto_Base_Web.md §37B222 |
+| `_agregarSemanasTemporadaAlSelectorRecientes` | función | 37_Web_API.gs | 5710 | Contexto_Base_Web.md §37B222 |
 | `_agregarTablasRequisitosRangoADoc_` | función | 25_Doc_AscensosDescensos.gs | 226 |  |
 | `_agruparCambiosAplicadosPorClan_` | función | 25_Doc_AscensosDescensos.gs | 137 |  |
 | `_agruparColumnasContiguas` | función | 04_Formato_Comun.gs | 1216 | Contexto_Base_Web.md §04B070 |
@@ -151,7 +151,7 @@ Ninguno.
 | `_agruparPorClanOrdenado` | función | 30_Mensajes.gs | 986 | Contexto_Base_Web.md §30B033 |
 | `_ajustarFiltroNuevos_` | función | 14_Nuevos_RoyaleAPI.gs | 1274 |  |
 | `_ajustarIncumpleRosterDudosoCR_` | función | 24_Historial_Ascensos.gs | 2027 |  |
-| `_ajustarSemanaDeUnClan_` | función | 18_CorreccionGuerra.gs | 5729 | Contexto_Base_Web.md §18B031 |
+| `_ajustarSemanaDeUnClan_` | función | 18_CorreccionGuerra.gs | 5733 | Contexto_Base_Web.md §18B031 |
 | `_ajusteIngresoTardioSorteo_` | función | 28_Torneos_Docs.gs | 1117 |  |
 | `_alcanzaMinGCR_` | función | 29_Docs_NoCalificados.gs | 885 |  |
 | `_alertasClanesActualizar_` | función | 15_DeteccionInfiltrados.gs | 1930 | Contexto_Base_Web.md §PF375 |
@@ -166,10 +166,10 @@ Ninguno.
 | `_alertasClanesSospechosos_` | función | 15_DeteccionInfiltrados.gs | 1803 | Contexto_Base_Web.md §PF375 |
 | `_algunValorBajoHistorialGuerra` | función | 20_HistorialGuerraJugador.gs | 1762 | Contexto_Base_Web.md §20B018 |
 | `_alimentarNuevosDesdeCorrecciones_` | función | 14_Nuevos_RoyaleAPI.gs | 2506 |  |
-| `_alinearAsistenciaConLista_` | función | 47_Migraciones.gs | 2649 |  |
-| `_alinearAsistencias_` | función | 47_Migraciones.gs | 2641 |  |
-| `_alinearNumeracionGrupal_` | función | 47_Migraciones.gs | 2804 | Contexto_Base_Web.md §PF323 |
-| `_alinearTAsistenciaConTLista_` | función | 47_Migraciones.gs | 2636 |  |
+| `_alinearAsistenciaConLista_` | función | 47_Migraciones.gs | 2650 |  |
+| `_alinearAsistencias_` | función | 47_Migraciones.gs | 2642 |  |
+| `_alinearNumeracionGrupal_` | función | 47_Migraciones.gs | 2805 | Contexto_Base_Web.md §PF323 |
+| `_alinearTAsistenciaConTLista_` | función | 47_Migraciones.gs | 2637 |  |
 | `_ampliarFiltroHastaColumna_` | función | 04_Formato_Comun.gs | 778 |  |
 | `_anchoTextoArialDoc_` | función | 28_Torneos_Docs.gs | 1748 |  |
 | `_anomAtqSemClan_` | función | 54_Correccion_AtaquesSemana_Anomalias.gs | 299 |  |
@@ -186,40 +186,40 @@ Ninguno.
 | `_anotarMotivosAtaquesCompletosCR_` | función | 24_Historial_Ascensos.gs | 1795 | Contexto_Base_Web.md §PF696 |
 | `_anotarProgresoPaso_` | función | 00_Main.gs | 2409 |  |
 | `_anteponerEncabezadoDiaMensaje_` | función | 30_Mensajes.gs | 579 | Contexto_Base_Web.md §PF671 |
-| `_apiGet` | función | 09_API_ClashRoyale.gs | 2863 | Contexto_Base_Web.md §09B134 |
-| `_apiGetCached` | función | 09_API_ClashRoyale.gs | 3662 | Contexto_Base_Web.md §09B159 |
-| `_apiGetPlayerCached` | función | 09_API_ClashRoyale.gs | 3864 | Contexto_Base_Web.md §09B168 |
+| `_apiGet` | función | 09_API_ClashRoyale.gs | 2865 | Contexto_Base_Web.md §09B134 |
+| `_apiGetCached` | función | 09_API_ClashRoyale.gs | 3664 | Contexto_Base_Web.md §09B159 |
+| `_apiGetPlayerCached` | función | 09_API_ClashRoyale.gs | 3866 | Contexto_Base_Web.md §09B168 |
 | `_apiGuerraReiniciadaParaClan_` | función | 17_GuerraSheet.gs | 2668 | Contexto_Base_Web.md §17B198 |
 | `_aplicarAnchoFijoSemanaActualNuevos` | función | 14_Nuevos_RoyaleAPI.gs | 469 | Contexto_Base_Web.md §14B035 |
 | `_aplicarAnchosFijosGridHistorialNuevos` | función | 04_Formato_Comun.gs | 1195 | Contexto_Base_Web.md §04B064 |
 | `_aplicarBordesComentarios` | función | 11_DirectorioSheet.gs | 2245 | Contexto_Base_Web.md §11B112 |
 | `_aplicarCatDispMultiSelect` | función | 11_DirectorioSheet.gs | 1808 | Contexto_Base_Web.md §11B105 |
 | `_aplicarClipColumnaJugador` | función | 04_Formato_Comun.gs | 551 |  |
-| `_aplicarCorreccionAGuerraConReparto` | función | 18_CorreccionGuerra.gs | 3739 | Contexto_Base_Web.md §18B080 |
-| `_aplicarCorreccionConClanTagAFuente_` | función | 18_CorreccionGuerra.gs | 5783 | Contexto_Base_Web.md §18B033 |
-| `_aplicarCorreccionesGuerra` | función | 18_CorreccionGuerra.gs | 3202 |  |
-| `_aplicarCorreccionesGuerraImpl` | función | 18_CorreccionGuerra.gs | 3222 |  |
-| `_aplicarCorreccionOverlayAFuente_` | función | 18_CorreccionGuerra.gs | 3820 | Contexto_Base_Web.md §18B021 |
-| `_aplicarDropdownAdminSLista` | función | 26_Torneos_Core.gs | 6308 | Contexto_Base_Web.md §26B208 |
-| `_aplicarDropdownAdminTLista` | función | 26_Torneos_Core.gs | 6120 | Contexto_Base_Web.md §26B195 |
+| `_aplicarCorreccionAGuerraConReparto` | función | 18_CorreccionGuerra.gs | 3743 | Contexto_Base_Web.md §18B080 |
+| `_aplicarCorreccionConClanTagAFuente_` | función | 18_CorreccionGuerra.gs | 5787 | Contexto_Base_Web.md §18B033 |
+| `_aplicarCorreccionesGuerra` | función | 18_CorreccionGuerra.gs | 3206 |  |
+| `_aplicarCorreccionesGuerraImpl` | función | 18_CorreccionGuerra.gs | 3226 |  |
+| `_aplicarCorreccionOverlayAFuente_` | función | 18_CorreccionGuerra.gs | 3824 | Contexto_Base_Web.md §18B021 |
+| `_aplicarDropdownAdminSLista` | función | 26_Torneos_Core.gs | 6313 | Contexto_Base_Web.md §26B208 |
+| `_aplicarDropdownAdminTLista` | función | 26_Torneos_Core.gs | 6125 | Contexto_Base_Web.md §26B195 |
 | `_aplicarDropdownAutorVetados` | función | 13_Inactivos_Vetados.gs | 765 | Contexto_Base_Web.md §13B030 |
-| `_aplicarDropdownClanSLista` | función | 26_Torneos_Core.gs | 6341 | Contexto_Base_Web.md §26B209 |
+| `_aplicarDropdownClanSLista` | función | 26_Torneos_Core.gs | 6346 | Contexto_Base_Web.md §26B209 |
 | `_aplicarDropdownEstadoCRLista` | función | 02_Setup_Hojas.gs | 963 | Contexto_Base_Web.md §02B079 |
-| `_aplicarDropdownEstadoSLista` | función | 26_Torneos_Core.gs | 6256 | Contexto_Base_Web.md §26B204 |
-| `_aplicarDropdownEstadoTLista` | función | 26_Torneos_Core.gs | 6180 | Contexto_Base_Web.md §26B198 |
-| `_aplicarDropdownId2SLista` | función | 26_Torneos_Core.gs | 6233 | Contexto_Base_Web.md §26B203 |
-| `_aplicarDropdownMiembroActivoSLista` | función | 26_Torneos_Core.gs | 6269 | Contexto_Base_Web.md §26B205 |
-| `_aplicarDropdownMiembroActivoTLista` | función | 26_Torneos_Core.gs | 6194 | Contexto_Base_Web.md §26B200 |
-| `_aplicarDropdownReaccionSLista` | función | 26_Torneos_Core.gs | 6282 | Contexto_Base_Web.md §26B206 |
-| `_aplicarDropdownReaccionTLista` | función | 26_Torneos_Core.gs | 6207 | Contexto_Base_Web.md §26B201 |
+| `_aplicarDropdownEstadoSLista` | función | 26_Torneos_Core.gs | 6261 | Contexto_Base_Web.md §26B204 |
+| `_aplicarDropdownEstadoTLista` | función | 26_Torneos_Core.gs | 6185 | Contexto_Base_Web.md §26B198 |
+| `_aplicarDropdownId2SLista` | función | 26_Torneos_Core.gs | 6238 | Contexto_Base_Web.md §26B203 |
+| `_aplicarDropdownMiembroActivoSLista` | función | 26_Torneos_Core.gs | 6274 | Contexto_Base_Web.md §26B205 |
+| `_aplicarDropdownMiembroActivoTLista` | función | 26_Torneos_Core.gs | 6199 | Contexto_Base_Web.md §26B200 |
+| `_aplicarDropdownReaccionSLista` | función | 26_Torneos_Core.gs | 6287 | Contexto_Base_Web.md §26B206 |
+| `_aplicarDropdownReaccionTLista` | función | 26_Torneos_Core.gs | 6212 | Contexto_Base_Web.md §26B201 |
 | `_aplicarDropdownsAdministradores` | función | 11_DirectorioSheet.gs | 1797 |  |
 | `_aplicarDropdownsDirectorio` | función | 11_DirectorioSheet.gs | 1643 |  |
 | `_aplicarDropdownsInactivos` | función | 13_Inactivos_Vetados.gs | 292 |  |
 | `_aplicarDropdownsVetados` | función | 13_Inactivos_Vetados.gs | 756 | Contexto_Base_Web.md §13B027 |
-| `_aplicarDropdownTagTor2TLista` | función | 26_Torneos_Core.gs | 6154 | Contexto_Base_Web.md §26B197 |
+| `_aplicarDropdownTagTor2TLista` | función | 26_Torneos_Core.gs | 6159 | Contexto_Base_Web.md §26B197 |
 | `_aplicarDropdownTipoCRLista` | función | 02_Setup_Hojas.gs | 943 | Contexto_Base_Web.md §02B078 |
-| `_aplicarDropdownWhatsappSLista` | función | 26_Torneos_Core.gs | 6295 | Contexto_Base_Web.md §26B207 |
-| `_aplicarDropdownWhatsappTLista` | función | 26_Torneos_Core.gs | 6220 | Contexto_Base_Web.md §26B202 |
+| `_aplicarDropdownWhatsappSLista` | función | 26_Torneos_Core.gs | 6300 | Contexto_Base_Web.md §26B207 |
+| `_aplicarDropdownWhatsappTLista` | función | 26_Torneos_Core.gs | 6225 | Contexto_Base_Web.md §26B202 |
 | `_aplicarExencionCruceControl_` | función | 22_ControlCalendario.gs | 2256 |  |
 | `_aplicarFiltroEnFilaHeader` | función | 04_Formato_Comun.gs | 730 | Contexto_Base_Web.md §04B015 |
 | `_aplicarFiltroFila2` | función | 02_Setup_Hojas.gs | 911 | Contexto_Base_Web.md §02B064 |
@@ -229,32 +229,32 @@ Ninguno.
 | `_aplicarFmtCondicionalGuerra` | función | 17_GuerraSheet.gs | 7120 |  |
 | `_aplicarFmtCondicionalGuerraLogs` | función | 17_GuerraSheet.gs | 4054 |  |
 | `_aplicarFormatoCondicionalAscensos` | función | 24_Historial_Ascensos.gs | 1280 | Contexto_Base_Web.md §24B041 |
-| `_aplicarFormatoCondicionalAsistenciaPorId_` | función | 26_Torneos_Core.gs | 6072 | Contexto_Base_Web.md §26B132 |
+| `_aplicarFormatoCondicionalAsistenciaPorId_` | función | 26_Torneos_Core.gs | 6077 | Contexto_Base_Web.md §26B132 |
 | `_aplicarFormatoCondicionalClan` | función | 10_ClanSheet.gs | 178 |  |
 | `_aplicarFormatoCondicionalDirectorio` | función | 11_DirectorioSheet.gs | 1678 | Contexto_Base_Web.md §11B100 |
 | `_aplicarFormatoCondicionalIndice` | función | 03_Indice_Sheet.gs | 258 | Contexto_Base_Web.md §03B014 |
 | `_aplicarFormatoCondicionalMensajes` | función | 30_Mensajes.gs | 1466 |  |
 | `_aplicarFormatoCondicionalPlayers` | función | 12_Players_Links.gs | 86 | Contexto_Base_Web.md §12B006 |
-| `_aplicarFormatoCondicionalSAporSorteo` | función | 26_Torneos_Core.gs | 6063 | Contexto_Base_Web.md §PF286 |
-| `_aplicarFormatoCondicionalTAporTorneo` | función | 26_Torneos_Core.gs | 6058 | Contexto_Base_Web.md §26B132 |
+| `_aplicarFormatoCondicionalSAporSorteo` | función | 26_Torneos_Core.gs | 6068 | Contexto_Base_Web.md §PF286 |
+| `_aplicarFormatoCondicionalTAporTorneo` | función | 26_Torneos_Core.gs | 6063 | Contexto_Base_Web.md §26B132 |
 | `_aplicarFormatoFilaAscenso` | función | 24_Historial_Ascensos.gs | 1261 | Contexto_Base_Web.md §24B039 |
 | `_aplicarFormatoMilesGuerra_` | función | 17_GuerraSheet.gs | 124 |  |
-| `_aplicarFormatoMilesHoja_` | función | 26_Torneos_Core.gs | 5849 |  |
-| `_aplicarFormatoMilesListas_` | función | 26_Torneos_Core.gs | 5865 |  |
+| `_aplicarFormatoMilesHoja_` | función | 26_Torneos_Core.gs | 5854 |  |
+| `_aplicarFormatoMilesListas_` | función | 26_Torneos_Core.gs | 5870 |  |
 | `_aplicarFuncionesMultiSelect` | función | 11_DirectorioSheet.gs | 1820 | Contexto_Base_Web.md §11B107 |
 | `_aplicarHeaderDosFilas` | función | 02_Setup_Hojas.gs | 789 | Contexto_Base_Web.md §02B059 |
 | `_aplicarHeaderTresFilas` | función | 02_Setup_Hojas.gs | 841 | Contexto_Base_Web.md §02B062 |
 | `_aplicarHistorialGuerra` | función | 20_HistorialGuerraJugador.gs | 341 | Contexto_Base_Web.md §20B019 |
 | `_aplicarImportacionNuevos` | función | 14_Nuevos_RoyaleAPI.gs | 2599 | Contexto_Base_Web.md §14B073 |
-| `_aplicarMapaIdsEnColumna_` | función | 47_Migraciones.gs | 2407 | Contexto_Base_Web.md §PF286 |
+| `_aplicarMapaIdsEnColumna_` | función | 47_Migraciones.gs | 2408 | Contexto_Base_Web.md §PF286 |
 | `_aplicarMarcadoRealizadoCR_` | función | 24_Historial_Ascensos.gs | 2240 | Contexto_Base_Web.md §PF286 |
 | `_aplicarMilesAutomaticoHoja_` | función | 04_Formato_Comun.gs | 887 |  |
 | `_aplicarNotasColumnasHoja_` | función | 02_Setup_Hojas.gs | 2061 | Contexto_Base_Web.md §PF286 |
 | `_aplicarPermisosPorDefectoAdmins_` | función | 11_DirectorioSheet.gs | 1864 | Contexto_Base_Web.md §PF623 |
 | `_aplicarPermisosPorDefectoAdminsHoja_` | función | 11_DirectorioSheet.gs | 1954 | Contexto_Base_Web.md §PF623 |
-| `_aplicarPisoDiario` | función | 18_CorreccionGuerra.gs | 4792 | Contexto_Base_Web.md §18B075 |
+| `_aplicarPisoDiario` | función | 18_CorreccionGuerra.gs | 4796 | Contexto_Base_Web.md §18B075 |
 | `_aplicarRegistroEnFilasHistorialGuerraGrupal` | función | 20_HistorialGuerraJugador.gs | 886 | Contexto_Base_Web.md §PF068 |
-| `_aplicarRepartoDomingoSinClanTagAFuente_` | función | 18_CorreccionGuerra.gs | 5528 | Contexto_Base_Web.md §18B020 |
+| `_aplicarRepartoDomingoSinClanTagAFuente_` | función | 18_CorreccionGuerra.gs | 5532 | Contexto_Base_Web.md §18B020 |
 | `_aplicarResolucionesTorneo` | función | 26_Torneos_Core.gs | 2758 | Contexto_Base_Web.md §26B267 |
 | `_aplicarSubindiceEncabezados` | función | 04_Formato_Comun.gs | 612 | Contexto_Base_Web.md §04B012 |
 | `_aplicarTablasYGridlines` | función | 04_Formato_Comun.gs | 651 |  |
@@ -263,7 +263,8 @@ Ninguno.
 | `_aplicarTrofeosLogRoyaleApi` | función | 17_GuerraSheet.gs | 3452 |  |
 | `_aplicarVisibilidadSemanasControl` | función | 22_ControlCalendario.gs | 1130 | Contexto_Base_Web.md §22B040 |
 | `_archivoModificadoDespuesDe_` | función | 05_Backup_CSV.gs | 1831 | Contexto_Base_Web.md §PF292 |
-| `_archivosConSubcarpetas_` | función | 09_API_ClashRoyale.gs | 3240 | Contexto_Base_Web.md §PF074 |
+| `_archivosConSubcarpetas_` | función | 09_API_ClashRoyale.gs | 3242 | Contexto_Base_Web.md §PF074 |
+| `_ARENA_CSV_MEMO` | global | 09_API_ClashRoyale.gs | 165 |  |
 | `_ARENA_INDICE_MEMO` | global | 09_API_ClashRoyale.gs | 164 |  |
 | `_armarFilaCaminoLeyendas` | función | 33_CaminoLeyendas.gs | 102 | Contexto_Base_Web.md §33B003 |
 | `_armarFilaPerfilWeb` | función | 36_PerfilWeb.gs | 94 | Contexto_Base_Web.md §36B004 |
@@ -273,7 +274,7 @@ Ninguno.
 | `_armarFilasPerfilWebParaTags` | función | 36_PerfilWeb.gs | 102 |  |
 | `_armarFilasProgresoEventos` | función | 35_ProgresoEventos.gs | 91 | Contexto_Base_Web.md §35B003 |
 | `_armarFilasProgresoEventosParaTags` | función | 35_ProgresoEventos.gs | 108 |  |
-| `_armarHeaderIdx` | función | 01_Config_Global.gs | 1515 | Contexto_Base_Web.md §01B151 |
+| `_armarHeaderIdx` | función | 01_Config_Global.gs | 1522 | Contexto_Base_Web.md §01B151 |
 | `_ascensoPuedeAdelantarse_` | función | 22_ControlCalendario.gs | 2018 |  |
 | `_asegurarBloquesParaFechas` | función | 14_Nuevos_RoyaleAPI.gs | 1770 | Contexto_Base_Web.md §14B117 |
 | `_asegurarColumnaClanTagAlertasHG_` | función | 20_HistorialGuerraJugador.gs | 1779 |  |
@@ -292,8 +293,8 @@ Ninguno.
 | `_ataquesApiHoyDelClan_` | función | 30_Mensajes.gs | 884 | Contexto_Base_Web.md §PF595 |
 | `_ataquesCumplenRequisito` | función | 28_Torneos_Docs.gs | 1076 | Contexto_Base_Web.md §28B086 |
 | `_ataquesMinTorneoPorTagClan` | función | 28_Torneos_Docs.gs | 802 | Contexto_Base_Web.md §28B054 |
-| `_ataquesPorDiaEntreClanes_` | función | 18_CorreccionGuerra.gs | 5695 | Contexto_Base_Web.md §18B029 |
-| `_auditarPisoEnFuente` | función | 18_CorreccionGuerra.gs | 5054 | Contexto_Base_Web.md §18B082 |
+| `_ataquesPorDiaEntreClanes_` | función | 18_CorreccionGuerra.gs | 5699 | Contexto_Base_Web.md §18B029 |
+| `_auditarPisoEnFuente` | función | 18_CorreccionGuerra.gs | 5058 | Contexto_Base_Web.md §18B082 |
 | `_auditarReconstruccionesGuerraSospechosas` | función | 18_CorreccionGuerra.gs | 1616 | Contexto_Base_Web.md §18B088 |
 | `_autocorregirAtaqueDiaAnteriorDecksUsed` | función | 17_GuerraSheet.gs | 3020 | Contexto_Base_Web.md §17B153 |
 | `_autogenerarParCRListaSiCorrespondeInicioTemporada` | función | 26_Torneos_Core.gs | 3386 | Contexto_Base_Web.md §26B024 |
@@ -308,38 +309,38 @@ Ninguno.
 | `_AVISOS_DIA_MEM_` | global | 00_Main.gs | 2977 | Contexto_Base_Web.md §PF658 |
 | `_BACKUP_OMITIR_CHECK_CLAVES_` | global | 05_Backup_CSV.gs | 26 | Contexto_Base_Web.md §PF286 |
 | `_barcosCumplenRequisito` | función | 28_Torneos_Docs.gs | 1188 | Contexto_Base_Web.md §28B088 |
-| `_barcosDeRequisitos_` | función | 26_Torneos_Core.gs | 5075 | Contexto_Base_Web.md §PF099 |
-| `_blgBucketsDelDia_` | función | 18_CorreccionGuerra.gs | 6200 |  |
-| `_blgBucketVacio_` | función | 18_CorreccionGuerra.gs | 6162 |  |
-| `_blgClasificarBatallaGuerra_` | función | 18_CorreccionGuerra.gs | 6081 | Contexto_Base_Web.md §18B040 |
-| `_blgCoberturaDia_` | función | 18_CorreccionGuerra.gs | 6334 | Contexto_Base_Web.md §18B044 |
-| `_blgCompararConHoja_` | función | 18_CorreccionGuerra.gs | 6660 | Contexto_Base_Web.md §18B053 |
-| `_blgCompararFameBarcos_` | función | 18_CorreccionGuerra.gs | 6710 | Contexto_Base_Web.md §18B055 |
-| `_blgDecidirAmbiguas_` | función | 18_CorreccionGuerra.gs | 6424 | Contexto_Base_Web.md §18B052 |
-| `_blgDescargaMsDeNombreArchivo_` | función | 18_CorreccionGuerra.gs | 6348 | Contexto_Base_Web.md §18B046 |
-| `_blgDesgloseVacio_` | función | 18_CorreccionGuerra.gs | 6072 | Contexto_Base_Web.md §PF437 |
-| `_blgDiaDeBatalla_` | función | 18_CorreccionGuerra.gs | 6038 | Contexto_Base_Web.md §18B039 |
-| `_blgEtiquetaCobertura_` | función | 18_CorreccionGuerra.gs | 6379 | Contexto_Base_Web.md §18B048 |
-| `_blgFechaIsoDeDiaGuerra_` | función | 18_CorreccionGuerra.gs | 6764 | Contexto_Base_Web.md §18B056 |
-| `_blgInicioDelLog_` | función | 18_CorreccionGuerra.gs | 6321 | Contexto_Base_Web.md §18B043 |
-| `_blgJuevesDeSemana_` | función | 18_CorreccionGuerra.gs | 6788 | Contexto_Base_Web.md §18B057 |
-| `_blgLeerLogsDeArchivos_` | función | 18_CorreccionGuerra.gs | 6402 | Contexto_Base_Web.md §18B050 |
-| `_blgLimitesDiasGuerra_` | función | 18_CorreccionGuerra.gs | 6010 | Contexto_Base_Web.md §18B038 |
-| `_blgLimitesValidos_` | función | 18_CorreccionGuerra.gs | 5997 | Contexto_Base_Web.md §18B037 |
-| `_blgMejorCobertura_` | función | 18_CorreccionGuerra.gs | 6362 | Contexto_Base_Web.md §18B047 |
-| `_blgNormalizarTag_` | función | 18_CorreccionGuerra.gs | 5965 |  |
-| `_blgNumero_` | función | 18_CorreccionGuerra.gs | 5972 |  |
-| `_blgParsearBattleTime_` | función | 18_CorreccionGuerra.gs | 5981 | Contexto_Base_Web.md §18B036 |
-| `_blgResumirBatallasJugador_` | función | 18_CorreccionGuerra.gs | 6209 | Contexto_Base_Web.md §18B041 |
-| `_blgSumarBuckets_` | función | 18_CorreccionGuerra.gs | 6186 |  |
-| `_blgSumarEnBucket_` | función | 18_CorreccionGuerra.gs | 6169 |  |
-| `_blgUnicosOrdenados_` | función | 18_CorreccionGuerra.gs | 6059 |  |
-| `_blgValoresHojaDeClan_` | función | 18_CorreccionGuerra.gs | 6481 | Contexto_Base_Web.md §PF437 |
+| `_barcosDeRequisitos_` | función | 26_Torneos_Core.gs | 5080 | Contexto_Base_Web.md §PF099 |
+| `_blgBucketsDelDia_` | función | 18_CorreccionGuerra.gs | 6204 |  |
+| `_blgBucketVacio_` | función | 18_CorreccionGuerra.gs | 6166 |  |
+| `_blgClasificarBatallaGuerra_` | función | 18_CorreccionGuerra.gs | 6085 | Contexto_Base_Web.md §18B040 |
+| `_blgCoberturaDia_` | función | 18_CorreccionGuerra.gs | 6338 | Contexto_Base_Web.md §18B044 |
+| `_blgCompararConHoja_` | función | 18_CorreccionGuerra.gs | 6664 | Contexto_Base_Web.md §18B053 |
+| `_blgCompararFameBarcos_` | función | 18_CorreccionGuerra.gs | 6714 | Contexto_Base_Web.md §18B055 |
+| `_blgDecidirAmbiguas_` | función | 18_CorreccionGuerra.gs | 6428 | Contexto_Base_Web.md §18B052 |
+| `_blgDescargaMsDeNombreArchivo_` | función | 18_CorreccionGuerra.gs | 6352 | Contexto_Base_Web.md §18B046 |
+| `_blgDesgloseVacio_` | función | 18_CorreccionGuerra.gs | 6076 | Contexto_Base_Web.md §PF437 |
+| `_blgDiaDeBatalla_` | función | 18_CorreccionGuerra.gs | 6042 | Contexto_Base_Web.md §18B039 |
+| `_blgEtiquetaCobertura_` | función | 18_CorreccionGuerra.gs | 6383 | Contexto_Base_Web.md §18B048 |
+| `_blgFechaIsoDeDiaGuerra_` | función | 18_CorreccionGuerra.gs | 6768 | Contexto_Base_Web.md §18B056 |
+| `_blgInicioDelLog_` | función | 18_CorreccionGuerra.gs | 6325 | Contexto_Base_Web.md §18B043 |
+| `_blgJuevesDeSemana_` | función | 18_CorreccionGuerra.gs | 6792 | Contexto_Base_Web.md §18B057 |
+| `_blgLeerLogsDeArchivos_` | función | 18_CorreccionGuerra.gs | 6406 | Contexto_Base_Web.md §18B050 |
+| `_blgLimitesDiasGuerra_` | función | 18_CorreccionGuerra.gs | 6014 | Contexto_Base_Web.md §18B038 |
+| `_blgLimitesValidos_` | función | 18_CorreccionGuerra.gs | 6001 | Contexto_Base_Web.md §18B037 |
+| `_blgMejorCobertura_` | función | 18_CorreccionGuerra.gs | 6366 | Contexto_Base_Web.md §18B047 |
+| `_blgNormalizarTag_` | función | 18_CorreccionGuerra.gs | 5969 |  |
+| `_blgNumero_` | función | 18_CorreccionGuerra.gs | 5976 |  |
+| `_blgParsearBattleTime_` | función | 18_CorreccionGuerra.gs | 5985 | Contexto_Base_Web.md §18B036 |
+| `_blgResumirBatallasJugador_` | función | 18_CorreccionGuerra.gs | 6213 | Contexto_Base_Web.md §18B041 |
+| `_blgSumarBuckets_` | función | 18_CorreccionGuerra.gs | 6190 |  |
+| `_blgSumarEnBucket_` | función | 18_CorreccionGuerra.gs | 6173 |  |
+| `_blgUnicosOrdenados_` | función | 18_CorreccionGuerra.gs | 6063 |  |
+| `_blgValoresHojaDeClan_` | función | 18_CorreccionGuerra.gs | 6485 | Contexto_Base_Web.md §PF437 |
 | `_blhDisenoColumnas_` | función | 07_Battlelogs_Hoja.gs | 132 | Contexto_Base_Web.md §07B006 |
 | `_blhFilasParaHoja_` | función | 07_Battlelogs_Hoja.gs | 150 | Contexto_Base_Web.md §07B007 |
 | `_blhHoraLima_` | función | 07_Battlelogs_Hoja.gs | 180 | Contexto_Base_Web.md §07B008 |
 | `_bloquearSiReenumerando_` | función | 00_Main.gs | 2248 |  |
-| `_bloqueDescensoDesdeSemanasCompletas` | función | 26_Torneos_Core.gs | 4115 | Contexto_Base_Web.md §26B057 |
+| `_bloqueDescensoDesdeSemanasCompletas` | función | 26_Torneos_Core.gs | 4120 | Contexto_Base_Web.md §26B057 |
 | `_bloqueParaAutogeneracionCRLista` | función | 26_Torneos_Core.gs | 3146 | Contexto_Base_Web.md §26B023 |
 | `_blsBorrarProgreso_` | función | 06_Battlelogs_Siembra.gs | 480 |  |
 | `_blsCargarProgreso_` | función | 06_Battlelogs_Siembra.gs | 424 |  |
@@ -368,26 +369,26 @@ Ninguno.
 | `_borrarFilasFantasmaGuerra_` | función | 17_GuerraSheet.gs | 4978 |  |
 | `_borrarFilasN2aListaFijaGuerra_` | función | 17_GuerraSheet.gs | 5319 | Contexto_Base_Web.md §PF587 |
 | `_borrarFilasTemporadaMalEtiquetadaGuerra_` | función | 17_GuerraSheet.gs | 5593 | Contexto_Base_Web.md §PF468 |
-| `_borrarProgresoBattlelogChests` | función | 09_API_ClashRoyale.gs | 1495 | Contexto_Base_Web.md §09B076 |
-| `_borrarProgresoClanes` | función | 09_API_ClashRoyale.gs | 2371 | Contexto_Base_Web.md §09B110 |
-| `_borrarProgresoPlayers` | función | 09_API_ClashRoyale.gs | 2724 | Contexto_Base_Web.md §09B127 |
+| `_borrarProgresoBattlelogChests` | función | 09_API_ClashRoyale.gs | 1496 | Contexto_Base_Web.md §09B076 |
+| `_borrarProgresoClanes` | función | 09_API_ClashRoyale.gs | 2373 | Contexto_Base_Web.md §09B110 |
+| `_borrarProgresoPlayers` | función | 09_API_ClashRoyale.gs | 2726 | Contexto_Base_Web.md §09B127 |
 | `_borrarProgresoRestaurarNuevos` | función | 14_Nuevos_RoyaleAPI.gs | 985 | Contexto_Base_Web.md §14B014 |
 | `_borrarTriggersDeContinuacion` | función | 00_Main.gs | 2325 |  |
 | `_borrarTriggersPorHandler` | función | 26_Torneos_Core.gs | 1096 | Contexto_Base_Web.md §26B136 |
 | `_botRateLimitExcedido_` | función | 44_BotWhatsApp.gs | 120 |  |
-| `_buildBattlelogFilename` | función | 09_API_ClashRoyale.gs | 1527 | Contexto_Base_Web.md §09B078 |
-| `_buildCacheFilename` | función | 09_API_ClashRoyale.gs | 3291 | Contexto_Base_Web.md §09B149 |
-| `_buildCacheSuffix` | función | 09_API_ClashRoyale.gs | 3304 | Contexto_Base_Web.md §09B150 |
+| `_buildBattlelogFilename` | función | 09_API_ClashRoyale.gs | 1528 | Contexto_Base_Web.md §09B078 |
+| `_buildCacheFilename` | función | 09_API_ClashRoyale.gs | 3293 | Contexto_Base_Web.md §09B149 |
+| `_buildCacheSuffix` | función | 09_API_ClashRoyale.gs | 3306 | Contexto_Base_Web.md §09B150 |
 | `_buildControlHeaders` | función | 02_Setup_Hojas.gs | 338 |  |
 | `_buildHistorialGuerraFilename` | función | 20_HistorialGuerraJugador.gs | 693 | Contexto_Base_Web.md §20B021 |
 | `_buildMinGSwitchFormula` | función | 22_ControlCalendario.gs | 2147 | Contexto_Base_Web.md §22B077 |
-| `_buildPlayerFilename` | función | 09_API_ClashRoyale.gs | 3696 | Contexto_Base_Web.md §09B160 |
-| `_buildPrefijoTSP_` | función | 09_API_ClashRoyale.gs | 3270 | Contexto_Base_Web.md §09B146 |
-| `_buscarArchivoDelPeriodo_` | función | 09_API_ClashRoyale.gs | 3216 | Contexto_Base_Web.md §PF074 |
+| `_buildPlayerFilename` | función | 09_API_ClashRoyale.gs | 3698 | Contexto_Base_Web.md §09B160 |
+| `_buildPrefijoTSP_` | función | 09_API_ClashRoyale.gs | 3272 | Contexto_Base_Web.md §09B146 |
+| `_buscarArchivoDelPeriodo_` | función | 09_API_ClashRoyale.gs | 3218 | Contexto_Base_Web.md §PF074 |
 | `_buscarArchivoEnPlantillas` | función | 01_Config_Global.gs | 781 | Contexto_Base_Web.md §01B117 |
 | `_buscarBloquePorFechaNuevos` | función | 14_Nuevos_RoyaleAPI.gs | 1754 | Contexto_Base_Web.md §14B062 |
 | `_buscarCorreccionDomingo_` | función | 17_GuerraSheet.gs | 6295 | Contexto_Base_Web.md §PF047 |
-| `_buscarDatosJugadorParaReconstruccion` | función | 18_CorreccionGuerra.gs | 2968 | Contexto_Base_Web.md §18B077 |
+| `_buscarDatosJugadorParaReconstruccion` | función | 18_CorreccionGuerra.gs | 2972 | Contexto_Base_Web.md §18B077 |
 | `_buscarEnRosterTerna` | función | 15_DeteccionInfiltrados.gs | 960 | Contexto_Base_Web.md §15B007 |
 | `_buscarFechaMasAntiguaTernaEnBackupGuerra` | función | 47_Migraciones.gs | 1040 | Contexto_Base_Web.md §47B024 |
 | `_buscarFechaMasAntiguaTernaEnCorreccionesGuerra` | función | 47_Migraciones.gs | 1161 |  |
@@ -415,27 +416,27 @@ Ninguno.
 | `_calcAtaquesMaxSemana` | función | 37_Web_API.gs | 3785 | Contexto_Base_Web.md §37B105 |
 | `_calcJugador` | función | 11_DirectorioSheet.gs | 1562 | Contexto_Base_Web.md §11B088 |
 | `_calcularAtaquesDiariosDesdeJSON_` | función | 17_GuerraSheet.gs | 5829 | Contexto_Base_Web.md §17B163 |
-| `_calcularCompletarDomingoDesdeJson_` | función | 18_CorreccionGuerra.gs | 7742 | Contexto_Base_Web.md §PF123 |
+| `_calcularCompletarDomingoDesdeJson_` | función | 18_CorreccionGuerra.gs | 7746 | Contexto_Base_Web.md §PF123 |
 | `_calcularCostosSubirDesdeMapas` | función | 31_Cards_Mazos.gs | 1296 | Contexto_Base_Web.md §31B057 |
 | `_calcularGridControl2_` | función | 23_Control2_GuerraSemanal.gs | 481 |  |
 | `_calcularGridControl_` | función | 22_ControlCalendario.gs | 308 |  |
 | `_calcularInicioRachaGuerraPorTag` | función | 11_DirectorioSheet.gs | 1140 | Contexto_Base_Web.md §11B068 |
 | `_calcularMesEfectivoRealDeHoy` | función | 01_Config_Global.gs | 1067 | Contexto_Base_Web.md §01B137 |
-| `_calcularPropuestasCambioRango` | función | 26_Torneos_Core.gs | 4232 | Contexto_Base_Web.md §26B062 |
+| `_calcularPropuestasCambioRango` | función | 26_Torneos_Core.gs | 4237 | Contexto_Base_Web.md §26B062 |
 | `_calcularReparacionAtaquesHoy_` | función | 17_GuerraSheet.gs | 4305 | Contexto_Base_Web.md §17B161 |
 | `_calcularReparacionDesdeJSON_` | función | 17_GuerraSheet.gs | 5850 | Contexto_Base_Web.md §17B164 |
 | `_calcularReparacionDomingoDesdeCorrecciones_` | función | 17_GuerraSheet.gs | 6313 | Contexto_Base_Web.md §PF047 |
 | `_calcularReparacionFamaDomingo_` | función | 17_GuerraSheet.gs | 6115 | Contexto_Base_Web.md §PF031 y §PF045 |
-| `_calcularSemanaTorneo` | función | 26_Torneos_Core.gs | 4643 |  |
-| `_calcularTemporadaParaFecha` | función | 26_Torneos_Core.gs | 4631 |  |
-| `_calentarCacheGuerraEnVivo_` | función | 37_Web_API.gs | 7017 | Contexto_Base_Web.md §PF537 |
-| `_calentarHayTiempoParaPublicar_` | función | 37_Web_API.gs | 7007 |  |
+| `_calcularSemanaTorneo` | función | 26_Torneos_Core.gs | 4648 |  |
+| `_calcularTemporadaParaFecha` | función | 26_Torneos_Core.gs | 4636 |  |
+| `_calentarCacheGuerraEnVivo_` | función | 37_Web_API.gs | 7019 | Contexto_Base_Web.md §PF537 |
+| `_calentarHayTiempoParaPublicar_` | función | 37_Web_API.gs | 7009 |  |
 | `_cambiosDeCorridaDesdeRegistros_` | función | 24_Historial_Ascensos.gs | 1725 |  |
 | `_camposExtraInactivos` | función | 13_Inactivos_Vetados.gs | 246 | Contexto_Base_Web.md §13B015 |
 | `_cancelacionPedidaDuranteTanda_` | función | 00_Main.gs | 2877 | Contexto_Base_Web.md §PF311 |
 | `_capturaContinuaCRR_` | función | 56_CurrentRiverRace_Dias.gs | 495 | Contexto_Base_Web.md §PF426 |
 | `_cardNameToSlug` | función | 31_Cards_Mazos.gs | 922 | Contexto_Base_Web.md §31B043 |
-| `_cargarCacheDesideDrive` | función | 09_API_ClashRoyale.gs | 3595 | Contexto_Base_Web.md §09B151 |
+| `_cargarCacheDesideDrive` | función | 09_API_ClashRoyale.gs | 3597 | Contexto_Base_Web.md §09B151 |
 | `_cargarCelularesHistorico_` | función | 05_Backup_CSV.gs | 474 |  |
 | `_cargarExtraColsInactivos` | función | 05_Backup_CSV.gs | 2532 | Contexto_Base_Web.md §05B059 |
 | `_cargarFuenteGuerraParaTemporada` | función | 18_CorreccionGuerra.gs | 2874 | Contexto_Base_Web.md §18B070 |
@@ -444,36 +445,38 @@ Ninguno.
 | `_cargarOverlayCorreccionesGuerraPorClan` | función | 18_CorreccionGuerra.gs | 2608 | Contexto_Base_Web.md §18B093 |
 | `_cargarParCambioRango_` | función | 29_Docs_NoCalificados.gs | 508 |  |
 | `_cargarPendientesRiverRace` | función | 19_CorreccionRiverRace.gs | 663 |  |
-| `_cargarPlayerDesideDrive` | función | 09_API_ClashRoyale.gs | 3814 | Contexto_Base_Web.md §09B166 |
-| `_cargarPlayerDesideDriveRapido_` | función | 09_API_ClashRoyale.gs | 3740 |  |
-| `_cargarPlayerDesideDriveScan_` | función | 09_API_ClashRoyale.gs | 3821 |  |
-| `_cargarProgresoBattlelogChests` | función | 09_API_ClashRoyale.gs | 1465 | Contexto_Base_Web.md §09B075 |
-| `_cargarProgresoClanes` | función | 09_API_ClashRoyale.gs | 2304 | Contexto_Base_Web.md §09B101 |
-| `_cargarProgresoClanesSinEdad` | función | 09_API_ClashRoyale.gs | 2332 | Contexto_Base_Web.md §09B103 |
-| `_cargarProgresoPlayers` | función | 09_API_ClashRoyale.gs | 2691 | Contexto_Base_Web.md §09B125 |
+| `_cargarPlayerDesideDrive` | función | 09_API_ClashRoyale.gs | 3816 | Contexto_Base_Web.md §09B166 |
+| `_cargarPlayerDesideDriveRapido_` | función | 09_API_ClashRoyale.gs | 3742 |  |
+| `_cargarPlayerDesideDriveScan_` | función | 09_API_ClashRoyale.gs | 3823 |  |
+| `_cargarProgresoBattlelogChests` | función | 09_API_ClashRoyale.gs | 1466 | Contexto_Base_Web.md §09B075 |
+| `_cargarProgresoClanes` | función | 09_API_ClashRoyale.gs | 2306 | Contexto_Base_Web.md §09B101 |
+| `_cargarProgresoClanesSinEdad` | función | 09_API_ClashRoyale.gs | 2334 | Contexto_Base_Web.md §09B103 |
+| `_cargarProgresoPlayers` | función | 09_API_ClashRoyale.gs | 2693 | Contexto_Base_Web.md §09B125 |
 | `_cargarProgresoRestaurarNuevos` | función | 14_Nuevos_RoyaleAPI.gs | 946 | Contexto_Base_Web.md §14B013 |
 | `_cargarSnapshotDebugNuevos` | función | 14_Nuevos_RoyaleAPI.gs | 2881 | Contexto_Base_Web.md §14B063 |
 | `_cargarVetadosConfirmados_` | función | 13_Inactivos_Vetados.gs | 817 | Contexto_Base_Web.md §13B031 |
-| `_CARPETA_SEMANA_MEM_` | global | 09_API_ClashRoyale.gs | 179 | Contexto_Base_Web.md §PF074 |
+| `_CARPETA_SEMANA_MEM_` | global | 09_API_ClashRoyale.gs | 180 | Contexto_Base_Web.md §PF074 |
 | `_carpetaCapturasContinuasCRR_` | función | 56_CurrentRiverRace_Dias.gs | 544 | Contexto_Base_Web.md §PF426 |
+| `_carpetaPorId_` | función | 01_Config_Global.gs | 1489 |  |
+| `_CARPETAS_POR_ID_MEMO_` | global | 01_Config_Global.gs | 1488 |  |
 | `_CATALOGO_MODO_CACHE` | global | 26_Torneos_Core.gs | 186 | Contexto_Base_Web.md §26B242 |
 | `_CATALOGO_MODO_NUEVOS_PENDIENTES` | global | 26_Torneos_Core.gs | 188 |  |
 | `_catDispCacheTelefono` | global | 44_BotWhatsApp.gs | 750 | Contexto_Base_Web.md §44B029 |
 | `_catDispDeTelefono` | función | 44_BotWhatsApp.gs | 751 |  |
 | `_categoriasDisponibles` | función | 44_BotWhatsApp.gs | 784 | Contexto_Base_Web.md §44B030 |
 | `_CDJ_CACHE_DIA_POSIBLE` | global | 18_CorreccionGuerra.gs | 290 |  |
-| `_cdjBorrarProgresoLectura_` | función | 18_CorreccionGuerra.gs | 8145 | Contexto_Base_Web.md §PF492 |
-| `_cdjCargarProgresoLectura_` | función | 18_CorreccionGuerra.gs | 8103 | Contexto_Base_Web.md §PF492 |
-| `_cdjCargarRegistrosJsonDrive_` | función | 18_CorreccionGuerra.gs | 8039 | Contexto_Base_Web.md §PF123 |
-| `_cdjEntero_` | función | 18_CorreccionGuerra.gs | 7643 | Contexto_Base_Web.md §PF123 |
-| `_cdjEstadoDia_` | función | 18_CorreccionGuerra.gs | 7662 | Contexto_Base_Web.md §PF123 |
-| `_cdjFirmaTagsLectura_` | función | 18_CorreccionGuerra.gs | 8092 | Contexto_Base_Web.md §PF492 |
-| `_cdjGuardarProgresoLectura_` | función | 18_CorreccionGuerra.gs | 8129 | Contexto_Base_Web.md §PF492 |
-| `_cdjIndexarRegistrosJson_` | función | 18_CorreccionGuerra.gs | 7674 | Contexto_Base_Web.md §PF123 |
-| `_cdjJsonDeSerie_` | función | 18_CorreccionGuerra.gs | 7706 | Contexto_Base_Web.md §PF123 |
-| `_cdjNormalizarClan_` | función | 18_CorreccionGuerra.gs | 7654 | Contexto_Base_Web.md §PF123 |
-| `_cdjProcesarSemana_` | función | 18_CorreccionGuerra.gs | 7771 | Contexto_Base_Web.md §PF123 |
-| `_cdjRepartirSerieMenos_` | función | 18_CorreccionGuerra.gs | 7993 | Contexto_Base_Web.md §PF123 |
+| `_cdjBorrarProgresoLectura_` | función | 18_CorreccionGuerra.gs | 8149 | Contexto_Base_Web.md §PF492 |
+| `_cdjCargarProgresoLectura_` | función | 18_CorreccionGuerra.gs | 8107 | Contexto_Base_Web.md §PF492 |
+| `_cdjCargarRegistrosJsonDrive_` | función | 18_CorreccionGuerra.gs | 8043 | Contexto_Base_Web.md §PF123 |
+| `_cdjEntero_` | función | 18_CorreccionGuerra.gs | 7647 | Contexto_Base_Web.md §PF123 |
+| `_cdjEstadoDia_` | función | 18_CorreccionGuerra.gs | 7666 | Contexto_Base_Web.md §PF123 |
+| `_cdjFirmaTagsLectura_` | función | 18_CorreccionGuerra.gs | 8096 | Contexto_Base_Web.md §PF492 |
+| `_cdjGuardarProgresoLectura_` | función | 18_CorreccionGuerra.gs | 8133 | Contexto_Base_Web.md §PF492 |
+| `_cdjIndexarRegistrosJson_` | función | 18_CorreccionGuerra.gs | 7678 | Contexto_Base_Web.md §PF123 |
+| `_cdjJsonDeSerie_` | función | 18_CorreccionGuerra.gs | 7710 | Contexto_Base_Web.md §PF123 |
+| `_cdjNormalizarClan_` | función | 18_CorreccionGuerra.gs | 7658 | Contexto_Base_Web.md §PF123 |
+| `_cdjProcesarSemana_` | función | 18_CorreccionGuerra.gs | 7775 | Contexto_Base_Web.md §PF123 |
+| `_cdjRepartirSerieMenos_` | función | 18_CorreccionGuerra.gs | 7997 | Contexto_Base_Web.md §PF123 |
 | `_cdlFilasClanes_` | función | 60_Control_Medallas_API.gs | 1026 |  |
 | `_cdlGuardar_` | función | 60_Control_Medallas_API.gs | 1086 |  |
 | `_cdlMezclarFilas_` | función | 60_Control_Medallas_API.gs | 1056 |  |
@@ -483,8 +486,8 @@ Ninguno.
 | `_cerradosDesdeJsonGuerra_` | función | 17_GuerraSheet.gs | 3691 | Contexto_Base_Web.md §17B137 |
 | `_cerrarDomingoConCapturaLunes_` | función | 17_GuerraSheet.gs | 2993 | Contexto_Base_Web.md §PF430 |
 | `_cerrarSemanaActualNuevos` | función | 14_Nuevos_RoyaleAPI.gs | 1569 | Contexto_Base_Web.md §14B039 |
-| `_cfgAsistenciasTemporada_` | función | 47_Migraciones.gs | 2627 |  |
-| `_cfgListasTemporada_` | función | 47_Migraciones.gs | 2459 |  |
+| `_cfgAsistenciasTemporada_` | función | 47_Migraciones.gs | 2628 |  |
+| `_cfgListasTemporada_` | función | 47_Migraciones.gs | 2460 |  |
 | `_CGW_MITADES_SEMANA_CACHE_` | global | 18_CorreccionGuerra.gs | 101 |  |
 | `_CGW_VECTORES_DIA_CACHE_` | global | 18_CorreccionGuerra.gs | 102 |  |
 | `_cgwAsignarOrigenMigracion_` | función | 18_CorreccionGuerra.gs | 2518 | Contexto_Base_Web.md §PF164 |
@@ -492,7 +495,7 @@ Ninguno.
 | `_cgwCombinacionesPorPuntuacion_` | función | 18_CorreccionGuerra.gs | 2214 | Contexto_Base_Web.md §PF438 |
 | `_cgwDescripcionDia_` | función | 18_CorreccionGuerra.gs | 2072 | Contexto_Base_Web.md §PF357 |
 | `_cgwEncabezadoAncho_` | función | 18_CorreccionGuerra.gs | 2693 |  |
-| `_cgwEscribirRepartoClanTerminado_` | función | 18_CorreccionGuerra.gs | 5032 | Contexto_Base_Web.md §PF358 |
+| `_cgwEscribirRepartoClanTerminado_` | función | 18_CorreccionGuerra.gs | 5036 | Contexto_Base_Web.md §PF358 |
 | `_cgwEsFilaCeroSinClubPF616_` | función | 18_CorreccionGuerra.gs | 1419 |  |
 | `_cgwEsFormatoAncho_` | función | 18_CorreccionGuerra.gs | 2390 |  |
 | `_cgwExterno_` | función | 18_CorreccionGuerra.gs | 2678 | Contexto_Base_Web.md §PF164 |
@@ -504,27 +507,27 @@ Ninguno.
 | `_cgwHayAtaqueTernaEnSemana_` | función | 18_CorreccionGuerra.gs | 2451 |  |
 | `_cgwIdFila_` | función | 18_CorreccionGuerra.gs | 2353 |  |
 | `_cgwIndiceAtaqueTerna_` | función | 18_CorreccionGuerra.gs | 2431 |  |
-| `_cgwIndicePresencia_` | función | 18_CorreccionGuerra.gs | 4830 | Contexto_Base_Web.md §PF436 |
+| `_cgwIndicePresencia_` | función | 18_CorreccionGuerra.gs | 4834 | Contexto_Base_Web.md §PF436 |
 | `_cgwLeerOverlayDeTexto_` | función | 18_CorreccionGuerra.gs | 2597 |  |
 | `_cgwMapaAFilasAnchas_` | función | 18_CorreccionGuerra.gs | 2711 |  |
 | `_cgwMitadesSemana_` | función | 18_CorreccionGuerra.gs | 1978 | Contexto_Base_Web.md §PF313 |
 | `_cgwNuevaEntrada_` | función | 18_CorreccionGuerra.gs | 2397 |  |
-| `_cgwPasoCorrGuerraAplicar_` | función | 18_CorreccionGuerra.gs | 4035 |  |
-| `_cgwPasoCorrGuerraCache_` | función | 18_CorreccionGuerra.gs | 4014 |  |
-| `_cgwPasoCorrGuerraControl2_` | función | 18_CorreccionGuerra.gs | 4150 |  |
-| `_cgwPasoCorrGuerraControl_` | función | 18_CorreccionGuerra.gs | 4143 |  |
+| `_cgwPasoCorrGuerraAplicar_` | función | 18_CorreccionGuerra.gs | 4039 |  |
+| `_cgwPasoCorrGuerraCache_` | función | 18_CorreccionGuerra.gs | 4018 |  |
+| `_cgwPasoCorrGuerraControl2_` | función | 18_CorreccionGuerra.gs | 4154 |  |
+| `_cgwPasoCorrGuerraControl_` | función | 18_CorreccionGuerra.gs | 4147 |  |
 | `_cgwPerfilEsExterno_` | función | 18_CorreccionGuerra.gs | 2422 |  |
-| `_cgwPresenciaSemana_` | función | 18_CorreccionGuerra.gs | 4866 | Contexto_Base_Web.md §PF436 |
-| `_cgwProgramarPropagacion_` | función | 18_CorreccionGuerra.gs | 3142 |  |
-| `_cgwPropagarCorreccionesPendientes_` | función | 18_CorreccionGuerra.gs | 3152 |  |
+| `_cgwPresenciaSemana_` | función | 18_CorreccionGuerra.gs | 4870 | Contexto_Base_Web.md §PF436 |
+| `_cgwProgramarPropagacion_` | función | 18_CorreccionGuerra.gs | 3146 |  |
+| `_cgwPropagarCorreccionesPendientes_` | función | 18_CorreccionGuerra.gs | 3156 |  |
 | `_cgwQuitarBom_` | función | 18_CorreccionGuerra.gs | 2385 |  |
 | `_cgwRepartoClanTerminado_` | función | 18_CorreccionGuerra.gs | 2100 | Contexto_Base_Web.md §PF357 |
-| `_cgwResumenCorrGuerra_` | función | 18_CorreccionGuerra.gs | 4157 |  |
+| `_cgwResumenCorrGuerra_` | función | 18_CorreccionGuerra.gs | 4161 |  |
 | `_cgwSemanaEsPosible_` | función | 18_CorreccionGuerra.gs | 2001 | Contexto_Base_Web.md §PF313 |
 | `_cgwSemanaEsPosibleTresDias_` | función | 18_CorreccionGuerra.gs | 2026 | Contexto_Base_Web.md §PF357 |
 | `_cgwSemanaPosibleClanTerminado_` | función | 18_CorreccionGuerra.gs | 2048 | Contexto_Base_Web.md §PF357 |
 | `_cgwSenaSinPerfil_` | función | 18_CorreccionGuerra.gs | 2343 |  |
-| `_cgwSumarStats_` | función | 18_CorreccionGuerra.gs | 4023 |  |
+| `_cgwSumarStats_` | función | 18_CorreccionGuerra.gs | 4027 |  |
 | `_cgwTemporadaRoyaleApiTexto_` | función | 18_CorreccionGuerra.gs | 2360 |  |
 | `_cgwTemporadaSupercellTexto_` | función | 18_CorreccionGuerra.gs | 2367 |  |
 | `_cgwTextoCombinaciones_` | función | 18_CorreccionGuerra.gs | 2274 | Contexto_Base_Web.md §PF438 |
@@ -555,11 +558,11 @@ Ninguno.
 | `_clanesExternosListos_` | función | 15_DeteccionInfiltrados.gs | 1713 |  |
 | `_clanesExternosSuperponer_` | función | 15_DeteccionInfiltrados.gs | 467 | Contexto_Base_Web.md §PF378 |
 | `_clanesExternosUltimaCompleta_` | función | 15_DeteccionInfiltrados.gs | 1709 | Contexto_Base_Web.md §PF378 |
-| `_clanesFamiliaSinRoster_` | función | 26_Torneos_Core.gs | 3760 |  |
+| `_clanesFamiliaSinRoster_` | función | 26_Torneos_Core.gs | 3765 |  |
 | `_clanesSinGuerraEnTemporadaVigente_` | función | 25_Doc_AscensosDescensos.gs | 114 | Contexto_Base_Web.md §PF633 |
 | `_clanesSinGuerraRegistrada_` | función | 25_Doc_AscensosDescensos.gs | 89 | Contexto_Base_Web.md §PF633 |
 | `_clanesTernaConTag_` | función | 11_DirectorioSheet.gs | 1932 | Contexto_Base_Web.md §PF623 |
-| `_clanesTernaSinGuerraAbierta_` | función | 18_CorreccionGuerra.gs | 3616 | Contexto_Base_Web.md §PF472 |
+| `_clanesTernaSinGuerraAbierta_` | función | 18_CorreccionGuerra.gs | 3620 | Contexto_Base_Web.md §PF472 |
 | `_clanExternoBuscar_` | función | 15_DeteccionInfiltrados.gs | 1573 |  |
 | `_clanExternoFirma_` | función | 15_DeteccionInfiltrados.gs | 1457 | Contexto_Base_Web.md §PF378 |
 | `_clanExternoFusionar_` | función | 15_DeteccionInfiltrados.gs | 1481 | Contexto_Base_Web.md §PF378 |
@@ -582,16 +585,16 @@ Ninguno.
 | `_clanTernaOpciones` | función | 44_BotWhatsApp.gs | 1627 | Contexto_Base_Web.md §44B049 |
 | `_clanVacioPlanGuerra_` | función | 17_GuerraSheet.gs | 5649 | Contexto_Base_Web.md §PF449 |
 | `_clanYaCruzoMetaEnPeriodo` | función | 22_ControlCalendario.gs | 1644 | Contexto_Base_Web.md §22B056 |
-| `_claveCarpetaClan_` | función | 09_API_ClashRoyale.gs | 3078 | Contexto_Base_Web.md §PF502 |
+| `_claveCarpetaClan_` | función | 09_API_ClashRoyale.gs | 3080 | Contexto_Base_Web.md §PF502 |
 | `_claveClanHistorialGuerra` | función | 20_HistorialGuerraJugador.gs | 1718 | Contexto_Base_Web.md §PF040 |
-| `_claveConsultaRR_` | función | 09_API_ClashRoyale.gs | 3466 |  |
-| `_claveDiaCelda_` | función | 47_Migraciones.gs | 2582 |  |
+| `_claveConsultaRR_` | función | 09_API_ClashRoyale.gs | 3468 |  |
+| `_claveDiaCelda_` | función | 47_Migraciones.gs | 2583 |  |
 | `_claveDiaLimaCR_` | función | 24_Historial_Ascensos.gs | 1536 |  |
 | `_claveFilaGuerraLogs_` | función | 17_GuerraSheet.gs | 3683 | Contexto_Base_Web.md §17B136 |
 | `_clavePendienteRiverRace_` | función | 19_CorreccionRiverRace.gs | 654 |  |
 | `_clavesColumnasParaAnchos` | función | 04_Formato_Comun.gs | 1130 | Contexto_Base_Web.md §04B058 |
 | `_claveSemanaClan_` | función | 15_DeteccionInfiltrados.gs | 1396 | Contexto_Base_Web.md §PF378 |
-| `_clavesSemanasCR_` | función | 26_Torneos_Core.gs | 3936 |  |
+| `_clavesSemanasCR_` | función | 26_Torneos_Core.gs | 3941 |  |
 | `_clCelda` | función | 33_CaminoLeyendas.gs | 97 |  |
 | `_clCsvMemo` | función | 33_CaminoLeyendas.gs | 175 |  |
 | `_clearBg` | función | 01_Config_Global.gs | 1374 |  |
@@ -621,9 +624,9 @@ Ninguno.
 | `_cmaNombreClanWeb_` | función | 60_Control_Medallas_API.gs | 416 |  |
 | `_cmaTotalesSemanaWeb_` | función | 60_Control_Medallas_API.gs | 428 |  |
 | `_cmpSemanaClan_` | función | 15_DeteccionInfiltrados.gs | 1400 |  |
-| `_cnvCompararNuevosConGuerra_` | función | 18_CorreccionGuerra.gs | 3930 |  |
-| `_coberturaGuerraCacheGet_` | función | 18_CorreccionGuerra.gs | 5207 | Contexto_Base_Web.md §PF042 |
-| `_coberturaGuerraCachePut_` | función | 18_CorreccionGuerra.gs | 5218 |  |
+| `_cnvCompararNuevosConGuerra_` | función | 18_CorreccionGuerra.gs | 3934 |  |
+| `_coberturaGuerraCacheGet_` | función | 18_CorreccionGuerra.gs | 5211 | Contexto_Base_Web.md §PF042 |
+| `_coberturaGuerraCachePut_` | función | 18_CorreccionGuerra.gs | 5222 |  |
 | `_colCategoriaExtra_` | función | 30_Mensajes.gs | 1446 | Contexto_Base_Web.md §PF141 |
 | `_colExtraPorEncabezado_` | función | 43_Menu_Dinamico.gs | 602 | Contexto_Base_Web.md §PF141 |
 | `_colIndiceFor` | función | 03_Indice_Sheet.gs | 419 | Contexto_Base_Web.md §03B012 |
@@ -631,7 +634,7 @@ Ninguno.
 | `_coloresSemanalesWeb_` | función | 38_Web_Endpoints.gs | 3762 |  |
 | `_colSet` | función | 05_Backup_CSV.gs | 2305 | Contexto_Base_Web.md §05B104 |
 | `_colsMilesDeHoja_` | función | 05_Backup_CSV.gs | 2312 | Contexto_Base_Web.md §PF286 |
-| `_combinarFechaHora` | función | 26_Torneos_Core.gs | 4746 | Contexto_Base_Web.md §26B279 |
+| `_combinarFechaHora` | función | 26_Torneos_Core.gs | 4751 | Contexto_Base_Web.md §26B279 |
 | `_combinarHeaderDosFilas` | función | 05_Backup_CSV.gs | 2030 | Contexto_Base_Web.md §05B078 |
 | `_combinarHeaderTresFilas` | función | 05_Backup_CSV.gs | 2063 | Contexto_Base_Web.md §05B081 |
 | `_comentarioCRAutogenerado_` | función | 26_Torneos_Core.gs | 3229 |  |
@@ -640,7 +643,7 @@ Ninguno.
 | `_compararInactivosConCSV` | función | 05_Backup_CSV.gs | 2580 | Contexto_Base_Web.md §05B062 |
 | `_completarClanTagGuerra_` | función | 17_GuerraSheet.gs | 4714 | Contexto_Base_Web.md §PF423 |
 | `_completarClanTagInactivos_` | función | 17_GuerraSheet.gs | 5406 | Contexto_Base_Web.md §PF423 |
-| `_completarDomingoDesdeJsonRoyaleApi_` | función | 18_CorreccionGuerra.gs | 8159 | Contexto_Base_Web.md §PF123 |
+| `_completarDomingoDesdeJsonRoyaleApi_` | función | 18_CorreccionGuerra.gs | 8163 | Contexto_Base_Web.md §PF123 |
 | `_completarFechaGuerraSinFecha_` | función | 17_GuerraSheet.gs | 4221 |  |
 | `_completarHistorialSemanalConCsvNuevos_` | función | 37_Web_API.gs | 4009 |  |
 | `_completarMitadFaltanteDePar_` | función | 26_Torneos_Core.gs | 3316 |  |
@@ -654,7 +657,7 @@ Ninguno.
 | `_construirCards2DeTag` | función | 31_Cards_Mazos.gs | 1071 | Contexto_Base_Web.md §PF051 |
 | `_construirCards2PorTag` | función | 31_Cards_Mazos.gs | 958 | Contexto_Base_Web.md §31B046 |
 | `_construirCartaRarezaMap` | función | 31_Cards_Mazos.gs | 1277 | Contexto_Base_Web.md §31B056 |
-| `_construirCoberturaPorTag` | función | 18_CorreccionGuerra.gs | 5171 | Contexto_Base_Web.md §18B111 |
+| `_construirCoberturaPorTag` | función | 18_CorreccionGuerra.gs | 5175 | Contexto_Base_Web.md §18B111 |
 | `_construirContenidoDocCalificadosCambioRango` | función | 29_Docs_NoCalificados.gs | 1313 |  |
 | `_construirContenidoDocCambioRango` | función | 29_Docs_NoCalificados.gs | 1309 |  |
 | `_construirContenidoDocGanadoresSorteo` | función | 28_Torneos_Docs.gs | 2253 | Contexto_Base_Web.md §28B044 |
@@ -666,7 +669,7 @@ Ninguno.
 | `_construirContenidoDocParticipantesCalificadosTorneo` | función | 28_Torneos_Docs.gs | 2218 | Contexto_Base_Web.md §28B043 |
 | `_construirCostosPorRareza` | función | 31_Cards_Mazos.gs | 1214 | Contexto_Base_Web.md §31B053 |
 | `_construirFila` | función | 11_DirectorioSheet.gs | 1201 |  |
-| `_construirFilaCRLista` | función | 37_Web_API.gs | 6687 | Contexto_Base_Web.md §37B339 |
+| `_construirFilaCRLista` | función | 37_Web_API.gs | 6689 | Contexto_Base_Web.md §37B339 |
 | `_construirFilaInactiva` | función | 13_Inactivos_Vetados.gs | 304 |  |
 | `_construirFilasDirectorio` | función | 11_DirectorioSheet.gs | 948 |  |
 | `_construirIngresosRecientesUnificado` | función | 37_Web_API.gs | 2363 | Contexto_Base_Web.md §37B257 |
@@ -677,8 +680,8 @@ Ninguno.
 | `_construirOffsetsPorClave` | función | 18_CorreccionGuerra.gs | 2933 | Contexto_Base_Web.md §18B073 |
 | `_construirReglasClanesNuevos` | función | 14_Nuevos_RoyaleAPI.gs | 1407 | Contexto_Base_Web.md §14B036 |
 | `_construirReglasSemanaActualNuevos` | función | 14_Nuevos_RoyaleAPI.gs | 1364 | Contexto_Base_Web.md §14B065 |
-| `_construirSemanasCsvDesdeIsos` | función | 26_Torneos_Core.gs | 4653 | Contexto_Base_Web.md §26B250 |
-| `_construirVentanasMembresiaTernaPorTag` | función | 18_CorreccionGuerra.gs | 5095 | Contexto_Base_Web.md §18B084 |
+| `_construirSemanasCsvDesdeIsos` | función | 26_Torneos_Core.gs | 4658 | Contexto_Base_Web.md §26B250 |
+| `_construirVentanasMembresiaTernaPorTag` | función | 18_CorreccionGuerra.gs | 5099 | Contexto_Base_Web.md §18B084 |
 | `_consumirExcepcionVentanaReenum_` | función | 00_Main.gs | 2260 |  |
 | `_contarFilasGuerraFaltantesDesdeCSV_` | función | 17_GuerraSheet.gs | 6647 |  |
 | `_contarFilasSinFechaRespaldable` | función | 05_Backup_CSV.gs | 2507 | Contexto_Base_Web.md §05B115 |
@@ -686,8 +689,8 @@ Ninguno.
 | `_contarParticipantesConDatoDeGuerra_` | función | 17_GuerraSheet.gs | 2962 | Contexto_Base_Web.md §PF430 |
 | `_contarRegistrosTexto_` | función | 05_Backup_CSV.gs | 1745 | Contexto_Base_Web.md §PF290 |
 | `_contarSemanasGuerraTerna` | función | 14_Nuevos_RoyaleAPI.gs | 1234 | Contexto_Base_Web.md §14B066 |
-| `_contarSorteosEnSemana` | función | 26_Torneos_Core.gs | 4698 | Contexto_Base_Web.md §26B251 |
-| `_contarTorneosEnSemana` | función | 26_Torneos_Core.gs | 4682 |  |
+| `_contarSorteosEnSemana` | función | 26_Torneos_Core.gs | 4703 | Contexto_Base_Web.md §26B251 |
+| `_contarTorneosEnSemana` | función | 26_Torneos_Core.gs | 4687 |  |
 | `_contarTorneosPorTagEnSemanas` | función | 28_Torneos_Docs.gs | 1280 | Contexto_Base_Web.md §28B089 |
 | `_contarTorneosPorTagEnTemporada` | función | 28_Torneos_Docs.gs | 1258 |  |
 | `_conteoArchivosAgotadoAvisado_` | global | 05_Backup_CSV.gs | 66 |  |
@@ -719,23 +722,23 @@ Ninguno.
 | `_copiarLineaConFormato` | función | 27_Torneos_Sorteos_Requisitos.gs | 674 | Contexto_Base_Web.md §27B023 |
 | `_copiarPremiosFechaAGanadoresTorneo` | función | 27_Torneos_Sorteos_Requisitos.gs | 610 | Contexto_Base_Web.md §27B027 |
 | `_corregirAnomaliasAtaquesSemana_` | función | 54_Correccion_AtaquesSemana_Anomalias.gs | 80 |  |
-| `_corregirCampoAcumuladoConDistribucion` | función | 18_CorreccionGuerra.gs | 4707 | Contexto_Base_Web.md §18B118 |
-| `_corregirCampoDiarioConDistribucion` | función | 18_CorreccionGuerra.gs | 4637 | Contexto_Base_Web.md §18B114 |
+| `_corregirCampoAcumuladoConDistribucion` | función | 18_CorreccionGuerra.gs | 4711 | Contexto_Base_Web.md §18B118 |
+| `_corregirCampoDiarioConDistribucion` | función | 18_CorreccionGuerra.gs | 4641 | Contexto_Base_Web.md §18B114 |
 | `_corregirFechaGuerraLogs_` | función | 17_GuerraSheet.gs | 4159 |  |
 | `_corregirFilasManualesGuerra_` | función | 17_GuerraSheet.gs | 4875 |  |
-| `_corregirLinkTorneoYaRegistrado` | función | 26_Torneos_Core.gs | 5519 | Contexto_Base_Web.md §26B304 |
+| `_corregirLinkTorneoYaRegistrado` | función | 26_Torneos_Core.gs | 5524 | Contexto_Base_Web.md §26B304 |
 | `_corregirTemporadaEnCSV` | función | 17_GuerraSheet.gs | 7347 | Contexto_Base_Web.md §17B191 |
 | `_corregirTemporadaEnGuerra` | función | 17_GuerraSheet.gs | 7218 |  |
 | `_corregirTemporadaEnGuerraLogs` | función | 17_GuerraSheet.gs | 7279 |  |
-| `_corregirTemporadaFichaSemanas_` | función | 47_Migraciones.gs | 2448 |  |
-| `_corregirTemporadaListaPorFecha_` | función | 47_Migraciones.gs | 2496 |  |
-| `_corregirTemporadaListas_` | función | 47_Migraciones.gs | 2486 |  |
-| `_corregirTemporadaTLista_` | función | 47_Migraciones.gs | 2479 |  |
-| `_correrAlinearTAsistencia_` | función | 47_Migraciones.gs | 2612 |  |
-| `_correrCorregirTemporadaTLista_` | función | 47_Migraciones.gs | 2424 |  |
+| `_corregirTemporadaFichaSemanas_` | función | 47_Migraciones.gs | 2449 |  |
+| `_corregirTemporadaListaPorFecha_` | función | 47_Migraciones.gs | 2497 |  |
+| `_corregirTemporadaListas_` | función | 47_Migraciones.gs | 2487 |  |
+| `_corregirTemporadaTLista_` | función | 47_Migraciones.gs | 2480 |  |
+| `_correrAlinearTAsistencia_` | función | 47_Migraciones.gs | 2613 |  |
+| `_correrCorregirTemporadaTLista_` | función | 47_Migraciones.gs | 2425 |  |
 | `_correrFasesDePaso_` | función | 00_Main.gs | 2432 |  |
-| `_correrHerramientaTemporada_` | función | 47_Migraciones.gs | 2718 |  |
-| `_correrMigracionIdsEvento_` | función | 47_Migraciones.gs | 2265 | Contexto_Base_Web.md §PF286 |
+| `_correrHerramientaTemporada_` | función | 47_Migraciones.gs | 2719 |  |
+| `_correrMigracionIdsEvento_` | función | 47_Migraciones.gs | 2266 | Contexto_Base_Web.md §PF286 |
 | `_corridaCambioRangoDesdeRegistros_` | función | 24_Historial_Ascensos.gs | 1633 |  |
 | `_corridaCambioRangoVacia_` | función | 24_Historial_Ascensos.gs | 1516 |  |
 | `_corridaDePar_` | función | 24_Historial_Ascensos.gs | 1671 | Contexto_Base_Web.md §PF286 |
@@ -809,12 +812,12 @@ Ninguno.
 | `_csvSubcarpetaDe_` | función | 01_Config_Global.gs | 1390 |  |
 | `_ctsCorregir_` | función | 48_Herramientas_Debug.gs | 978 |  |
 | `_ctsLista_` | función | 48_Herramientas_Debug.gs | 965 |  |
-| `_ctxPorClanDesdeDatos_` | función | 09_API_ClashRoyale.gs | 3430 | Contexto_Base_Web.md §09B156 |
+| `_ctxPorClanDesdeDatos_` | función | 09_API_ClashRoyale.gs | 3432 | Contexto_Base_Web.md §09B156 |
 | `_cuentaParaNuevos_` | función | 37_Web_API.gs | 2309 |  |
 | `_cuentasConVariosClanesEnOverlay_` | función | 18_CorreccionGuerra.gs | 2852 |  |
 | `_cumpleAtaquesSemanaActual` | función | 28_Torneos_Docs.gs | 791 | Contexto_Base_Web.md §28B053 |
 | `_cumpleAtaquesTorneoClan` | función | 28_Torneos_Docs.gs | 814 | Contexto_Base_Web.md §28B055 |
-| `_cumpleRequisitoCR` | función | 26_Torneos_Core.gs | 3948 | Contexto_Base_Web.md §26B044 |
+| `_cumpleRequisitoCR` | función | 26_Torneos_Core.gs | 3953 | Contexto_Base_Web.md §26B044 |
 | `_CW_CATALOGO_MEMO` | global | 39_CartasWeb.gs | 11 |  |
 | `_DASH_ETAPAS_` | global | 38_Web_Endpoints.gs | 52 |  |
 | `_DASH_MEMO` | global | 38_Web_Endpoints.gs | 48 | Contexto_Base_Web.md §38B109 |
@@ -835,7 +838,7 @@ Ninguno.
 | `_debeReemplazarRegistroHistorialGuerra` | función | 20_HistorialGuerraJugador.gs | 1727 | Contexto_Base_Web.md §20B025 |
 | `_decidirCierreFameBarcosDia_` | función | 17_GuerraSheet.gs | 3167 | Contexto_Base_Web.md §17B157 |
 | `_decidirClanesConNombreNuevo_` | función | 10_ClanSheet.gs | 278 | Contexto_Base_Web.md §PF503 |
-| `_decidirCorreccionConClanTag_` | función | 18_CorreccionGuerra.gs | 5325 | Contexto_Base_Web.md §18B016 |
+| `_decidirCorreccionConClanTag_` | función | 18_CorreccionGuerra.gs | 5329 | Contexto_Base_Web.md §18B016 |
 | `_decidirNuevosDeFilas_` | función | 14_Nuevos_RoyaleAPI.gs | 2466 |  |
 | `_decidirPropuestaCRRealizada_` | función | 24_Historial_Ascensos.gs | 2168 | Contexto_Base_Web.md §PF286 |
 | `_decidirRellamadaPaso_` | función | 00_Main.gs | 3060 | Contexto_Base_Web.md §PF292 |
@@ -847,20 +850,20 @@ Ninguno.
 | `_definicionNotasColumnas_` | función | 02_Setup_Hojas.gs | 1189 | Contexto_Base_Web.md §PF286 |
 | `_derivarClanClanTagDesdeTagOrg` | función | 26_Torneos_Core.gs | 1638 | Contexto_Base_Web.md §26B194 |
 | `_derivarMitadCRLista_` | función | 26_Torneos_Core.gs | 3243 |  |
-| `_desactivarGridlines` | función | 01_Config_Global.gs | 1506 |  |
-| `_descargarBattlelogYCofresParaTodos` | función | 09_API_ClashRoyale.gs | 1351 | Contexto_Base_Web.md §09B069 |
+| `_desactivarGridlines` | función | 01_Config_Global.gs | 1513 |  |
+| `_descargarBattlelogYCofresParaTodos` | función | 09_API_ClashRoyale.gs | 1352 | Contexto_Base_Web.md §09B069 |
 | `_descartarAvanceIndiceClanes_` | función | 15_DeteccionInfiltrados.gs | 1791 | Contexto_Base_Web.md §PF286 |
 | `_describirActivador_` | función | 08_Activadores.gs | 132 |  |
 | `_desgloseBarcosPorDia` | función | 17_GuerraSheet.gs | 2916 | Contexto_Base_Web.md §17B149 |
 | `_desglosePorClanCR_` | función | 28_Torneos_Docs.gs | 969 | Contexto_Base_Web.md §PF692 |
-| `_destinoRangoCR` | función | 26_Torneos_Core.gs | 3958 |  |
-| `_detalleRequisitoCR` | función | 26_Torneos_Core.gs | 3984 | Contexto_Base_Web.md §26B046 |
+| `_destinoRangoCR` | función | 26_Torneos_Core.gs | 3963 |  |
+| `_detalleRequisitoCR` | función | 26_Torneos_Core.gs | 3989 | Contexto_Base_Web.md §26B046 |
 | `_detectarMulticuentas` | función | 11_DirectorioSheet.gs | 878 |  |
 | `_determinarOrganizador` | función | 26_Torneos_Core.gs | 1477 |  |
-| `_diaClaveOrden_` | función | 26_Torneos_Core.gs | 5904 | Contexto_Base_Web.md §PF286 |
+| `_diaClaveOrden_` | función | 26_Torneos_Core.gs | 5909 | Contexto_Base_Web.md §PF286 |
 | `_diagGuerraVivo_` | función | 38_Web_Endpoints.gs | 3958 |  |
 | `_diagnosticoGuerraDia` | función | 49_Diagnostico_Domingo.gs | 32 |  |
-| `_diagnosticoRangosPorDia_` | función | 18_CorreccionGuerra.gs | 4516 | Contexto_Base_Web.md §PF488 punto 10 |
+| `_diagnosticoRangosPorDia_` | función | 18_CorreccionGuerra.gs | 4520 | Contexto_Base_Web.md §PF488 punto 10 |
 | `_diaGuerraGuardadoRiverRace_` | función | 19_CorreccionRiverRace.gs | 758 |  |
 | `_diaInfladoColiseoClaveFila_` | función | 55_Reparar_DiasConExceso.gs | 1150 |  |
 | `_diaInfladoColiseoEscribir_` | función | 55_Reparar_DiasConExceso.gs | 1140 |  |
@@ -873,13 +876,13 @@ Ninguno.
 | `_diferenciaNivelRareza` | función | 31_Cards_Mazos.gs | 345 | Contexto_Base_Web.md §31B020 |
 | `_digitosAEmojis` | función | 44_BotWhatsApp.gs | 710 | Contexto_Base_Web.md §44B028 |
 | `_DOCS_TORNEOS_SORTEOS_RECONSTRUIBLES` | global | 01_Config_Global.gs | 677 | Contexto_Base_Web.md §01B110 |
-| `_docxFuenteArial_` | función | 37_Web_API.gs | 6430 |  |
+| `_docxFuenteArial_` | función | 37_Web_API.gs | 6432 |  |
 | `_domingoOpcionalJugador_` | función | 22_ControlCalendario.gs | 2365 |  |
 | `_domingoYaResueltoCR_` | función | 22_ControlCalendario.gs | 118 |  |
 | `_DRIVE_CACHE_MEM` | global | 09_API_ClashRoyale.gs | 78 | Contexto_Base_Web.md §09B008 |
 | `_ejecutarPorTandas` | función | 00_Main.gs | 2520 | Contexto_Base_Web.md §B135 |
 | `_ejecutarPorTandasMotor_` | función | 00_Main.gs | 2553 |  |
-| `_elegirClanDestinoDomingo_` | función | 18_CorreccionGuerra.gs | 5497 | Contexto_Base_Web.md §18B019 |
+| `_elegirClanDestinoDomingo_` | función | 18_CorreccionGuerra.gs | 5501 | Contexto_Base_Web.md §18B019 |
 | `_elegirPeriodoGuerraCongelado_` | función | 38_Web_Endpoints.gs | 3074 | Contexto_Base_Web.md §38B147 |
 | `_eliminarExtraColsInactivosPorTags` | función | 05_Backup_CSV.gs | 2699 | Contexto_Base_Web.md §05B066 |
 | `_eliminarFilasReconstruidasDeCSV` | función | 18_CorreccionGuerra.gs | 1711 | Contexto_Base_Web.md §18B089 |
@@ -900,7 +903,7 @@ Ninguno.
 | `_enviarRespaldosMenuAPapelera` | función | 04_Formato_Comun.gs | 1076 | Contexto_Base_Web.md §04B029 |
 | `_enviarRespuestaBot` | función | 44_BotWhatsApp.gs | 279 | Contexto_Base_Web.md §44B014 |
 | `_errorContactoWsp_` | función | 01_Config_Global.gs | 1166 |  |
-| `_esAdminEnDirectorioCR` | función | 26_Torneos_Core.gs | 4224 | Contexto_Base_Web.md §26B061 |
+| `_esAdminEnDirectorioCR` | función | 26_Torneos_Core.gs | 4229 | Contexto_Base_Web.md §26B061 |
 | `_esAdministrador` | función | 44_BotWhatsApp.gs | 544 | Contexto_Base_Web.md §44B022 |
 | `_escapeHtmlDash` | función | 38_Web_Endpoints.gs | 2557 | Contexto_Base_Web.md §38B190 |
 | `_esCartaTorre` | función | 31_Cards_Mazos.gs | 328 | Contexto_Base_Web.md §31B018 |
@@ -921,7 +924,7 @@ Ninguno.
 | `_esFilaExMiembroGuerra_` | función | 17_GuerraSheet.gs | 2199 | Contexto_Base_Web.md §PF584 |
 | `_esHoraValida` | función | 44_BotWhatsApp.gs | 1229 |  |
 | `_esHoyPrimerDiaDeTemporada` | función | 26_Torneos_Core.gs | 3095 | Contexto_Base_Web.md §26B020 |
-| `_esMiembroVigenteEnClanesFamilia` | función | 26_Torneos_Core.gs | 3735 | Contexto_Base_Web.md §26B036 |
+| `_esMiembroVigenteEnClanesFamilia` | función | 26_Torneos_Core.gs | 3737 |  |
 | `_esNuevoPorTagClan_` | función | 14_Nuevos_RoyaleAPI.gs | 2277 |  |
 | `_esPeriodoDeColiseo_` | función | 22_ControlCalendario.gs | 1616 | Contexto_Base_Web.md §22B055 |
 | `_esRangoDeIngresoReciente_` | función | 37_Web_API.gs | 2297 |  |
@@ -936,7 +939,7 @@ Ninguno.
 | `_estimarDuracionPaso_` | función | 00_Main.gs | 2898 |  |
 | `_estimarPuestosColiseoRR_` | función | 17_GuerraSheet.gs | 2558 | Contexto_Base_Web.md §17B014 |
 | `_estimarPuestosDomingoRR_` | función | 17_GuerraSheet.gs | 2502 | Contexto_Base_Web.md §17B013 |
-| `_estuvoEnTernaEseJuevesCR_` | función | 26_Torneos_Core.gs | 4191 | Contexto_Base_Web.md §26B059 |
+| `_estuvoEnTernaEseJuevesCR_` | función | 26_Torneos_Core.gs | 4196 | Contexto_Base_Web.md §26B059 |
 | `_esUsuarioAutorizado` | función | 44_BotWhatsApp.gs | 535 | Contexto_Base_Web.md §44B021 |
 | `_etiquetaMesTemporada_` | función | 47_Migraciones.gs | 936 |  |
 | `_ETIQUETAS_ROL_CR_MIN` | global | 26_Torneos_Core.gs | 118 | Contexto_Base_Web.md §26B047 |
@@ -944,7 +947,7 @@ Ninguno.
 | `_etiquetaTemporadaSemanaDia_` | función | 37_Web_API.gs | 4170 | Contexto_Base_Web.md §PF133 |
 | `_evaluarCalificacionSorteo_` | función | 29_Docs_NoCalificados.gs | 268 | Contexto_Base_Web.md §PF202 |
 | `_evaluarCambioRango_` | función | 29_Docs_NoCalificados.gs | 612 |  |
-| `_evaluarCorreccionConClanTagSemana_` | función | 18_CorreccionGuerra.gs | 5613 | Contexto_Base_Web.md §18B026 |
+| `_evaluarCorreccionConClanTagSemana_` | función | 18_CorreccionGuerra.gs | 5617 | Contexto_Base_Web.md §18B026 |
 | `_evidenciaMasAntiguaTernaEnBackupGuerra_` | función | 47_Migraciones.gs | 987 |  |
 | `_evidenciaMasAntiguaTernaEnNuevos_` | función | 47_Migraciones.gs | 1047 |  |
 | `_evitarAutoLinkWsp` | función | 44_BotWhatsApp.gs | 159 | Contexto_Base_Web.md §44B011 |
@@ -981,9 +984,9 @@ Ninguno.
 | `_explicarBajasCR_` | función | 24_Historial_Ascensos.gs | 2077 | Contexto_Base_Web.md §PF286 |
 | `_explicarExcepcionalesCR_` | función | 24_Historial_Ascensos.gs | 1967 | Contexto_Base_Web.md §PF286 |
 | `_extraColsInactivosDesdeCsv` | función | 05_Backup_CSV.gs | 2548 | Contexto_Base_Web.md §05B061 |
-| `_extraerClanDeBattlelog` | función | 09_API_ClashRoyale.gs | 1510 | Contexto_Base_Web.md §09B079 |
+| `_extraerClanDeBattlelog` | función | 09_API_ClashRoyale.gs | 1511 | Contexto_Base_Web.md §09B079 |
 | `_extraerInfoOrganizador` | función | 26_Torneos_Core.gs | 1519 | Contexto_Base_Web.md §26B187 |
-| `_extraerIsosDesdeSemanasCsv` | función | 26_Torneos_Core.gs | 4668 | Contexto_Base_Web.md §26B298 |
+| `_extraerIsosDesdeSemanasCsv` | función | 26_Torneos_Core.gs | 4673 | Contexto_Base_Web.md §26B298 |
 | `_extraerMensajeMeta` | función | 44_BotWhatsApp.gs | 135 | Contexto_Base_Web.md §44B010 |
 | `_extraerNombreCartaDeInsigniaMastery` | función | 32_Insignias.gs | 260 | Contexto_Base_Web.md §32B008 |
 | `_extraerValoresConLinksReales` | función | 05_Backup_CSV.gs | 1916 | Contexto_Base_Web.md §05B071 |
@@ -1006,18 +1009,18 @@ Ninguno.
 | `_FECHA_CANON_MEMO_N_` | global | 05_Backup_CSV.gs | 1544 |  |
 | `_fechaATemporadaSemana` | función | 14_Nuevos_RoyaleAPI.gs | 3167 | Contexto_Base_Web.md §14B121 |
 | `_fechaCorregidaGuerraLog_` | función | 17_GuerraSheet.gs | 4143 |  |
-| `_fechaInicioSemanasCR` | función | 26_Torneos_Core.gs | 4086 | Contexto_Base_Web.md §26B051 |
+| `_fechaInicioSemanasCR` | función | 26_Torneos_Core.gs | 4091 | Contexto_Base_Web.md §26B051 |
 | `_fechaLimaAAAAMMDD_` | función | 24_Historial_Ascensos.gs | 408 |  |
-| `_fechaLocalDeCelda_` | función | 47_Migraciones.gs | 2439 |  |
-| `_fechaPrimeraConsultaRR_` | función | 09_API_ClashRoyale.gs | 3493 |  |
+| `_fechaLocalDeCelda_` | función | 47_Migraciones.gs | 2440 |  |
+| `_fechaPrimeraConsultaRR_` | función | 09_API_ClashRoyale.gs | 3495 |  |
 | `_fechaSorteoPorId_` | función | 28_Torneos_Docs.gs | 557 |  |
-| `_fetchAllClanData` | función | 09_API_ClashRoyale.gs | 2473 | Contexto_Base_Web.md §09B111 |
-| `_fetchAllClanDataCached` | función | 09_API_ClashRoyale.gs | 3881 | Contexto_Base_Web.md §09B169 |
-| `_fetchClanesBasico` | función | 09_API_ClashRoyale.gs | 2076 | Contexto_Base_Web.md §09B092 |
-| `_fetchClanesBasicoSinApi` | función | 09_API_ClashRoyale.gs | 2216 | Contexto_Base_Web.md §09B109 |
+| `_fetchAllClanData` | función | 09_API_ClashRoyale.gs | 2475 | Contexto_Base_Web.md §09B111 |
+| `_fetchAllClanDataCached` | función | 09_API_ClashRoyale.gs | 3883 | Contexto_Base_Web.md §09B169 |
+| `_fetchClanesBasico` | función | 09_API_ClashRoyale.gs | 2078 | Contexto_Base_Web.md §09B092 |
+| `_fetchClanesBasicoSinApi` | función | 09_API_ClashRoyale.gs | 2218 | Contexto_Base_Web.md §09B109 |
 | `_fetchMembersTorneo` | función | 26_Torneos_Core.gs | 1737 | Contexto_Base_Web.md §26B238 |
-| `_fetchPlayersCached` | función | 09_API_ClashRoyale.gs | 3929 |  |
-| `_fetchPlayersData` | función | 09_API_ClashRoyale.gs | 2499 | Contexto_Base_Web.md §09B114 |
+| `_fetchPlayersCached` | función | 09_API_ClashRoyale.gs | 3931 |  |
+| `_fetchPlayersData` | función | 09_API_ClashRoyale.gs | 2501 | Contexto_Base_Web.md §09B114 |
 | `_filaAscensoVigenteCR_` | función | 22_ControlCalendario.gs | 172 |  |
 | `_filaCoincideConLogCerrado_` | función | 17_GuerraSheet.gs | 2370 | Contexto_Base_Web.md §17B018 |
 | `_filaEncabezadoNotas_` | función | 02_Setup_Hojas.gs | 2049 | Contexto_Base_Web.md §PF286 |
@@ -1035,11 +1038,11 @@ Ninguno.
 | `_filasPerfilPorTag_` | función | 14_Nuevos_RoyaleAPI.gs | 2426 |  |
 | `_filasTablaRequisitosRango_` | función | 25_Doc_AscensosDescensos.gs | 201 |  |
 | `_filtrarPorRosterVigente_` | función | 30_Mensajes.gs | 722 | Contexto_Base_Web.md §PF631 |
-| `_filtrarSemanasJugadasCR` | función | 26_Torneos_Core.gs | 4038 | Contexto_Base_Web.md §26B052 |
+| `_filtrarSemanasJugadasCR` | función | 26_Torneos_Core.gs | 4043 | Contexto_Base_Web.md §26B052 |
 | `_finalizarFormatoPendientes` | función | 17_GuerraSheet.gs | 7147 | Contexto_Base_Web.md §17B183 |
 | `_finalizarReenumeracion` | función | 47_Migraciones.gs | 1921 | Contexto_Base_Web.md §47B032 |
 | `_fmt` | función | 30_Mensajes.gs | 1575 |  |
-| `_fmtDiaGuerraLog_` | función | 09_API_ClashRoyale.gs | 3334 |  |
+| `_fmtDiaGuerraLog_` | función | 09_API_ClashRoyale.gs | 3336 |  |
 | `_fmtFechaCortaSemana` | función | 38_Web_Endpoints.gs | 3176 | Contexto_Base_Web.md §38B146 |
 | `_fmtMilesComa` | función | 27_Torneos_Sorteos_Requisitos.gs | 468 |  |
 | `_formatearBloqueFechaNuevos` | función | 14_Nuevos_RoyaleAPI.gs | 1457 | Contexto_Base_Web.md §14B067 |
@@ -1051,7 +1054,7 @@ Ninguno.
 | `_formatFechaCanonica` | función | 05_Backup_CSV.gs | 1545 |  |
 | `_formatFechaHoraDocEs` | función | 28_Torneos_Docs.gs | 714 | Contexto_Base_Web.md §28B048 |
 | `_formatFechaLargaEs` | función | 01_Config_Global.gs | 960 | Contexto_Base_Web.md §01B130 |
-| `_formatHoraCanonica` | función | 26_Torneos_Core.gs | 4728 | Contexto_Base_Web.md §26B012 |
+| `_formatHoraCanonica` | función | 26_Torneos_Core.gs | 4733 | Contexto_Base_Web.md §26B012 |
 | `_funcionesPorDefectoAdmin_` | función | 11_DirectorioSheet.gs | 1854 | Contexto_Base_Web.md §PF623 |
 | `_fusionarFilasPorMaximo` | función | 17_GuerraSheet.gs | 7190 | Contexto_Base_Web.md §17B186 |
 | `_fusionarGanadoresActaSorteo_` | función | 28_Torneos_Docs.gs | 1621 |  |
@@ -1059,33 +1062,33 @@ Ninguno.
 | `_ganadoresAlInicioDePaginaDoc_` | función | 28_Torneos_Docs.gs | 1658 |  |
 | `_GDS_COMB_DIA_CACHE_` | global | 18_CorreccionGuerra.gs | 175 |  |
 | `_GDS_TRIPLES_DIA_CACHE_` | global | 18_CorreccionGuerra.gs | 177 |  |
-| `_gdsActualizarCapturas_` | función | 18_CorreccionGuerra.gs | 7452 |  |
-| `_gdsCapturasDesdeFilas_` | función | 18_CorreccionGuerra.gs | 7427 |  |
-| `_gdsClaveFilaGuerra_` | función | 18_CorreccionGuerra.gs | 7077 |  |
-| `_gdsCombinacionesDelDia_` | función | 18_CorreccionGuerra.gs | 6815 | Contexto_Base_Web.md §PF437 |
-| `_gdsComprobadaDia_` | función | 18_CorreccionGuerra.gs | 7018 |  |
-| `_gdsConstruirFilas_` | función | 18_CorreccionGuerra.gs | 7226 |  |
-| `_gdsDesgloseDelDia_` | función | 18_CorreccionGuerra.gs | 6881 |  |
-| `_gdsDesgloseVariosDias_` | función | 18_CorreccionGuerra.gs | 6641 | Contexto_Base_Web.md §PF445 |
-| `_gdsDiasComprobadosTocados_` | función | 18_CorreccionGuerra.gs | 7187 |  |
-| `_gdsEscribirComprobadasEnHoja_` | función | 18_CorreccionGuerra.gs | 7132 |  |
-| `_gdsFechaLima_` | función | 18_CorreccionGuerra.gs | 6800 |  |
-| `_gdsFilaCapturaDeJson_` | función | 18_CorreccionGuerra.gs | 7406 | Contexto_Base_Web.md §PF437 |
-| `_gdsFilaSemana_` | función | 18_CorreccionGuerra.gs | 6981 | Contexto_Base_Web.md §PF442 |
-| `_gdsFirmaValoresGuerra_` | función | 18_CorreccionGuerra.gs | 7088 |  |
-| `_gdsIndiceComprobadas_` | función | 18_CorreccionGuerra.gs | 7164 |  |
-| `_gdsLeerIndiceComprobadas_` | función | 18_CorreccionGuerra.gs | 7207 |  |
-| `_gdsMarcaBackupVsJson_` | función | 18_CorreccionGuerra.gs | 6942 |  |
-| `_gdsMejorCapturaDia_` | función | 18_CorreccionGuerra.gs | 6957 | Contexto_Base_Web.md §PF437 |
-| `_gdsNumGuerra_` | función | 18_CorreccionGuerra.gs | 7066 |  |
-| `_gdsPerfilFamePorSemana_` | función | 18_CorreccionGuerra.gs | 7051 |  |
-| `_gdsPlanComprobadasGuerra_` | función | 18_CorreccionGuerra.gs | 7099 |  |
-| `_gdsSemanaValoresOk_` | función | 18_CorreccionGuerra.gs | 7029 |  |
-| `_gdsSerieJsonDelJugador_` | función | 18_CorreccionGuerra.gs | 6924 |  |
-| `_gdsTextoCombinaciones_` | función | 18_CorreccionGuerra.gs | 6854 |  |
-| `_gdsTriplesDia_` | función | 18_CorreccionGuerra.gs | 6582 |  |
-| `_gdsValoresHojaDeClan_` | función | 18_CorreccionGuerra.gs | 6536 | Contexto_Base_Web.md §PF445 |
-| `_gdsVariosDiasCabe_` | función | 18_CorreccionGuerra.gs | 6607 |  |
+| `_gdsActualizarCapturas_` | función | 18_CorreccionGuerra.gs | 7456 |  |
+| `_gdsCapturasDesdeFilas_` | función | 18_CorreccionGuerra.gs | 7431 |  |
+| `_gdsClaveFilaGuerra_` | función | 18_CorreccionGuerra.gs | 7081 |  |
+| `_gdsCombinacionesDelDia_` | función | 18_CorreccionGuerra.gs | 6819 | Contexto_Base_Web.md §PF437 |
+| `_gdsComprobadaDia_` | función | 18_CorreccionGuerra.gs | 7022 |  |
+| `_gdsConstruirFilas_` | función | 18_CorreccionGuerra.gs | 7230 |  |
+| `_gdsDesgloseDelDia_` | función | 18_CorreccionGuerra.gs | 6885 |  |
+| `_gdsDesgloseVariosDias_` | función | 18_CorreccionGuerra.gs | 6645 | Contexto_Base_Web.md §PF445 |
+| `_gdsDiasComprobadosTocados_` | función | 18_CorreccionGuerra.gs | 7191 |  |
+| `_gdsEscribirComprobadasEnHoja_` | función | 18_CorreccionGuerra.gs | 7136 |  |
+| `_gdsFechaLima_` | función | 18_CorreccionGuerra.gs | 6804 |  |
+| `_gdsFilaCapturaDeJson_` | función | 18_CorreccionGuerra.gs | 7410 | Contexto_Base_Web.md §PF437 |
+| `_gdsFilaSemana_` | función | 18_CorreccionGuerra.gs | 6985 | Contexto_Base_Web.md §PF442 |
+| `_gdsFirmaValoresGuerra_` | función | 18_CorreccionGuerra.gs | 7092 |  |
+| `_gdsIndiceComprobadas_` | función | 18_CorreccionGuerra.gs | 7168 |  |
+| `_gdsLeerIndiceComprobadas_` | función | 18_CorreccionGuerra.gs | 7211 |  |
+| `_gdsMarcaBackupVsJson_` | función | 18_CorreccionGuerra.gs | 6946 |  |
+| `_gdsMejorCapturaDia_` | función | 18_CorreccionGuerra.gs | 6961 | Contexto_Base_Web.md §PF437 |
+| `_gdsNumGuerra_` | función | 18_CorreccionGuerra.gs | 7070 |  |
+| `_gdsPerfilFamePorSemana_` | función | 18_CorreccionGuerra.gs | 7055 |  |
+| `_gdsPlanComprobadasGuerra_` | función | 18_CorreccionGuerra.gs | 7103 |  |
+| `_gdsSemanaValoresOk_` | función | 18_CorreccionGuerra.gs | 7033 |  |
+| `_gdsSerieJsonDelJugador_` | función | 18_CorreccionGuerra.gs | 6928 |  |
+| `_gdsTextoCombinaciones_` | función | 18_CorreccionGuerra.gs | 6858 |  |
+| `_gdsTriplesDia_` | función | 18_CorreccionGuerra.gs | 6586 |  |
+| `_gdsValoresHojaDeClan_` | función | 18_CorreccionGuerra.gs | 6540 | Contexto_Base_Web.md §PF445 |
+| `_gdsVariosDiasCabe_` | función | 18_CorreccionGuerra.gs | 6611 |  |
 | `_generarAsistenciaParaTorneo` | función | 26_Torneos_Core.gs | 2292 | Contexto_Base_Web.md §26B252 |
 | `_generarClaveAdmin` | función | 11_DirectorioSheet.gs | 1782 | Contexto_Base_Web.md §11B022 |
 | `_generarComentarioAscensoDefault` | función | 24_Historial_Ascensos.gs | 1092 | Contexto_Base_Web.md §24B029 |
@@ -1106,19 +1109,19 @@ Ninguno.
 | `_getAtaquesHoyDeGuerra` | función | 17_GuerraSheet.gs | 2704 | Contexto_Base_Web.md §17B184 |
 | `_getAtaquesSemanaActualPorTag` | función | 28_Torneos_Docs.gs | 750 | Contexto_Base_Web.md §28B051 |
 | `_getAtaquesYExentosSemanaActualPorTag` | función | 28_Torneos_Docs.gs | 769 | Contexto_Base_Web.md §28B052 |
-| `_getBadgeLevel` | función | 09_API_ClashRoyale.gs | 2809 | Contexto_Base_Web.md §09B130 |
-| `_getBadgeProgress` | función | 09_API_ClashRoyale.gs | 2822 | Contexto_Base_Web.md §09B131 |
+| `_getBadgeLevel` | función | 09_API_ClashRoyale.gs | 2811 | Contexto_Base_Web.md §09B130 |
+| `_getBadgeProgress` | función | 09_API_ClashRoyale.gs | 2824 | Contexto_Base_Web.md §09B131 |
 | `_getCardsFromCache` | función | 31_Cards_Mazos.gs | 690 | Contexto_Base_Web.md §31B038 |
-| `_getCarpetaParaClan` | función | 09_API_ClashRoyale.gs | 3091 | Contexto_Base_Web.md §09B144 |
-| `_getCarpetaSemana_` | función | 09_API_ClashRoyale.gs | 3194 |  |
+| `_getCarpetaParaClan` | función | 09_API_ClashRoyale.gs | 3093 | Contexto_Base_Web.md §09B144 |
+| `_getCarpetaSemana_` | función | 09_API_ClashRoyale.gs | 3196 |  |
 | `_getCarpetasPlantillas` | función | 01_Config_Global.gs | 765 | Contexto_Base_Web.md §01B114 |
 | `_getCelularesRespaldoManual_` | función | 01_Config_Global.gs | 1189 |  |
-| `_getClanCache` | función | 09_API_ClashRoyale.gs | 2948 | Contexto_Base_Web.md §09B138 |
+| `_getClanCache` | función | 09_API_ClashRoyale.gs | 2950 | Contexto_Base_Web.md §09B138 |
 | `_getClanesAdminTexto` | función | 01_Config_Global.gs | 1194 | Contexto_Base_Web.md §01B141 |
 | `_getClanesConflictoManual` | función | 15_DeteccionInfiltrados.gs | 938 | Contexto_Base_Web.md §15B004 |
 | `_getClanesRivalesTemporadaActual` | función | 15_DeteccionInfiltrados.gs | 900 | Contexto_Base_Web.md §15B003 |
 | `_getClanTagByName` | función | 38_Web_Endpoints.gs | 2414 | Contexto_Base_Web.md §38B194 |
-| `_getConfigMasRecienteCategoria` | función | 26_Torneos_Core.gs | 4886 | Contexto_Base_Web.md §26B220 |
+| `_getConfigMasRecienteCategoria` | función | 26_Torneos_Core.gs | 4891 | Contexto_Base_Web.md §26B220 |
 | `_getContactosActualesPorTag` | función | 44_BotWhatsApp.gs | 959 | Contexto_Base_Web.md §44B036 |
 | `_getControlActivosGridPorTemporada` | función | 38_Web_Endpoints.gs | 3230 | Contexto_Base_Web.md §38B155 |
 | `_getControlTemporadaPorClan` | función | 38_Web_Endpoints.gs | 3529 | Contexto_Base_Web.md §38B167 |
@@ -1127,7 +1130,7 @@ Ninguno.
 | `_getCsvDirMap` | función | 11_DirectorioSheet.gs | 622 |  |
 | `_getCsvFolder` | función | 01_Config_Global.gs | 1382 |  |
 | `_getCsvSubcarpeta_` | función | 01_Config_Global.gs | 1446 |  |
-| `_getCtx` | función | 09_API_ClashRoyale.gs | 2975 | Contexto_Base_Web.md §09B139 |
+| `_getCtx` | función | 09_API_ClashRoyale.gs | 2977 | Contexto_Base_Web.md §09B139 |
 | `_getCuentasPorTelefono` | función | 44_BotWhatsApp.gs | 553 | Contexto_Base_Web.md §44B023 |
 | `_getDatosClanHoja` | función | 30_Mensajes.gs | 1501 | Contexto_Base_Web.md §30B031 |
 | `_getDatosDashboard` | función | 38_Web_Endpoints.gs | 2565 | Contexto_Base_Web.md §38B107 |
@@ -1151,8 +1154,8 @@ Ninguno.
 | `_getHistorialGuerraDriveIndexPorTag` | función | 20_HistorialGuerraJugador.gs | 599 | Contexto_Base_Web.md §20B030 |
 | `_getHistorialGuerraGrupalFolder` | función | 20_HistorialGuerraJugador.gs | 847 | Contexto_Base_Web.md §20B032 |
 | `_getHistorialGuerraGrupalJsonFolder_` | función | 20_HistorialGuerraJugador.gs | 873 | Contexto_Base_Web.md §PF321 |
-| `_getIdVigenteExtra` | función | 26_Torneos_Core.gs | 4786 | Contexto_Base_Web.md §26B223 |
-| `_getIdVigenteExtraCR` | función | 26_Torneos_Core.gs | 4804 | Contexto_Base_Web.md §PF626 |
+| `_getIdVigenteExtra` | función | 26_Torneos_Core.gs | 4791 | Contexto_Base_Web.md §26B223 |
+| `_getIdVigenteExtraCR` | función | 26_Torneos_Core.gs | 4809 | Contexto_Base_Web.md §PF626 |
 | `_getInactivosLookupPorTag` | función | 26_Torneos_Core.gs | 2380 | Contexto_Base_Web.md §26B257 |
 | `_getIndiceContenido` | función | 43_Menu_Dinamico.gs | 158 | Contexto_Base_Web.md §43B010 |
 | `_getInfoTemporada` | función | 38_Web_Endpoints.gs | 3124 | Contexto_Base_Web.md §38B148 |
@@ -1165,9 +1168,9 @@ Ninguno.
 | `_getMesEfectivo` | función | 01_Config_Global.gs | 1014 | Contexto_Base_Web.md §01B133 |
 | `_getMinGClanMaps` | función | 10_ClanSheet.gs | 203 | Contexto_Base_Web.md §10B009 |
 | `_getMinGClanMapsDash_` | función | 38_Web_Endpoints.gs | 3065 |  |
-| `_getMinTClanMaps` | función | 26_Torneos_Core.gs | 5066 | Contexto_Base_Web.md §26B277 |
+| `_getMinTClanMaps` | función | 26_Torneos_Core.gs | 5071 | Contexto_Base_Web.md §26B277 |
 | `_getMinTPorTagClan` | función | 27_Torneos_Sorteos_Requisitos.gs | 248 | Contexto_Base_Web.md §27B012 |
-| `_getNivel2` | función | 09_API_ClashRoyale.gs | 2848 | Contexto_Base_Web.md §09B133 |
+| `_getNivel2` | función | 09_API_ClashRoyale.gs | 2850 | Contexto_Base_Web.md §09B133 |
 | `_getNombreClanDump` | función | 38_Web_Endpoints.gs | 3041 | Contexto_Base_Web.md §38B191 |
 | `_getNombresClanesOrdenados` | función | 30_Mensajes.gs | 1491 | Contexto_Base_Web.md §30B032 |
 | `_getNombresClanesTernaOrdenados` | función | 01_Config_Global.gs | 1214 | Contexto_Base_Web.md §01B142 |
@@ -1185,9 +1188,9 @@ Ninguno.
 | `_getParticipantesFusionadosPorTorneo` | función | 26_Torneos_Core.gs | 2710 | Contexto_Base_Web.md §26B264 |
 | `_getParticipantesGuerraTemporada_` | función | 38_Web_Endpoints.gs | 3389 |  |
 | `_getPlantillasParaMensajes` | función | 30_Mensajes.gs | 1377 | Contexto_Base_Web.md §30B037 |
-| `_getPlayerCache` | función | 09_API_ClashRoyale.gs | 2957 |  |
-| `_getPlayersDriveIndexPorTag` | función | 09_API_ClashRoyale.gs | 3708 | Contexto_Base_Web.md §09B162 |
-| `_getPromediosCRParaJugador` | función | 26_Torneos_Core.gs | 3814 | Contexto_Base_Web.md §26B037 |
+| `_getPlayerCache` | función | 09_API_ClashRoyale.gs | 2959 |  |
+| `_getPlayersDriveIndexPorTag` | función | 09_API_ClashRoyale.gs | 3710 | Contexto_Base_Web.md §09B162 |
+| `_getPromediosCRParaJugador` | función | 26_Torneos_Core.gs | 3819 | Contexto_Base_Web.md §26B037 |
 | `_getPropPrivada_` | función | 01_Config_Global.gs | 1175 |  |
 | `_getPropPrivadaJson_` | función | 01_Config_Global.gs | 1182 |  |
 | `_getRangoFechasSemana` | función | 38_Web_Endpoints.gs | 3138 | Contexto_Base_Web.md §38B149 |
@@ -1195,43 +1198,43 @@ Ninguno.
 | `_getRivalesYConflicto` | función | 15_DeteccionInfiltrados.gs | 842 | Contexto_Base_Web.md §15B006 |
 | `_getSemanasDeTemporada` | función | 25_Doc_AscensosDescensos.gs | 291 |  |
 | `_getSemanasTemporada` | función | 38_Web_Endpoints.gs | 3154 | Contexto_Base_Web.md §38B151 |
-| `_getSs` | función | 01_Config_Global.gs | 1487 |  |
-| `_getSubcarpetaEndpoint_` | función | 09_API_ClashRoyale.gs | 3098 | Contexto_Base_Web.md §09B145 |
-| `_getTagsAdmin` | función | 09_API_ClashRoyale.gs | 2737 | Contexto_Base_Web.md §09B128 |
+| `_getSs` | función | 01_Config_Global.gs | 1494 |  |
+| `_getSubcarpetaEndpoint_` | función | 09_API_ClashRoyale.gs | 3100 | Contexto_Base_Web.md §09B145 |
+| `_getTagsAdmin` | función | 09_API_ClashRoyale.gs | 2739 | Contexto_Base_Web.md §09B128 |
 | `_getTagsAdminPorNomMulti` | función | 26_Torneos_Core.gs | 1563 | Contexto_Base_Web.md §26B190 |
 | `_getTagsConAsistencia` | función | 26_Torneos_Core.gs | 2414 |  |
 | `_getTagsConPlayerCache` | función | 31_Cards_Mazos.gs | 871 | Contexto_Base_Web.md §31B041 |
-| `_getTagsConVGuerraVacia` | función | 09_API_ClashRoyale.gs | 2764 | Contexto_Base_Web.md §09B129 |
-| `_getTagsIngresosRecientes` | función | 09_API_ClashRoyale.gs | 2790 | Contexto_Base_Web.md §PF345 |
+| `_getTagsConVGuerraVacia` | función | 09_API_ClashRoyale.gs | 2766 | Contexto_Base_Web.md §09B129 |
+| `_getTagsIngresosRecientes` | función | 09_API_ClashRoyale.gs | 2792 | Contexto_Base_Web.md §PF345 |
 | `_getTagsParaPartialMode` | función | 31_Cards_Mazos.gs | 652 |  |
 | `_getTagsSinPerfilJsonFolder_` | función | 20_HistorialGuerraJugador.gs | 2002 | Contexto_Base_Web.md §PF497 |
 | `_getTagsVistosEnGrupo` | función | 26_Torneos_Core.gs | 2916 | Contexto_Base_Web.md §26B273 |
 | `_getTemporadaMostrarExtra` | función | 28_Torneos_Docs.gs | 729 | Contexto_Base_Web.md §28B076 |
-| `_getTemporadaOffsetRoyaleApi` | función | 18_CorreccionGuerra.gs | 2952 | Contexto_Base_Web.md §18B090 |
-| `_getTemporadaRoyaleApiDesdePropia` | función | 18_CorreccionGuerra.gs | 2961 | Contexto_Base_Web.md §18B091 |
+| `_getTemporadaOffsetRoyaleApi` | función | 18_CorreccionGuerra.gs | 2954 |  |
+| `_getTemporadaRoyaleApiDesdePropia` | función | 18_CorreccionGuerra.gs | 2965 | Contexto_Base_Web.md §18B091 |
 | `_getTemporadasDisponibles` | función | 38_Web_Endpoints.gs | 3106 | Contexto_Base_Web.md §38B178 |
-| `_getTodasLasSemanasTemporada` | función | 37_Web_API.gs | 5725 | Contexto_Base_Web.md §37B223 |
+| `_getTodasLasSemanasTemporada` | función | 37_Web_API.gs | 5727 | Contexto_Base_Web.md §37B223 |
 | `_getTodosLosCardIdsDesdeCSV` | función | 31_Cards_Mazos.gs | 457 | Contexto_Base_Web.md §31B028 |
 | `_getTrofeosGuerraAcumuladosPorTagParaTemporada` | función | 28_Torneos_Docs.gs | 1201 | Contexto_Base_Web.md §28B077 |
 | `_getTrofeosYAtaquesSemanalesPorTag` | función | 28_Torneos_Docs.gs | 824 | Contexto_Base_Web.md §28B079 |
 | `_getUltimaSemanaJugada` | función | 38_Web_Endpoints.gs | 3149 | Contexto_Base_Web.md §38B150 |
 | `_getUltimoParCRLista` | función | 26_Torneos_Core.gs | 3105 | Contexto_Base_Web.md §26B021 |
-| `_getUltimoRegistroTorneoOSorteo` | función | 26_Torneos_Core.gs | 5022 | Contexto_Base_Web.md §26B236 |
+| `_getUltimoRegistroTorneoOSorteo` | función | 26_Torneos_Core.gs | 5027 | Contexto_Base_Web.md §26B236 |
 | `_getValoresDiariosPorSemana` | función | 38_Web_Endpoints.gs | 3217 | Contexto_Base_Web.md §38B165 |
 | `_getValoresDiariosSelectores` | función | 38_Web_Endpoints.gs | 3183 | Contexto_Base_Web.md §38B153 |
-| `_getVGuerra` | función | 09_API_ClashRoyale.gs | 2835 | Contexto_Base_Web.md §09B132 |
+| `_getVGuerra` | función | 09_API_ClashRoyale.gs | 2837 | Contexto_Base_Web.md §09B132 |
 | `_ghFetch_` | función | 50_Publicar_Guerra.gs | 241 |  |
 | `_ghPublicarArchivo_` | función | 50_Publicar_Guerra.gs | 158 |  |
 | `_ghPublicarArchivos_` | función | 50_Publicar_Guerra.gs | 170 |  |
 | `_guardarArchivoProgresoVerificado_` | función | 05_Backup_CSV.gs | 1713 | Contexto_Base_Web.md §PF291 |
-| `_guardarArenaCSV` | función | 09_API_ClashRoyale.gs | 1810 | Contexto_Base_Web.md §09B085 |
-| `_guardarCacheEnDrive` | función | 09_API_ClashRoyale.gs | 3515 | Contexto_Base_Web.md §09B157 |
+| `_guardarArenaCSV` | función | 09_API_ClashRoyale.gs | 1811 | Contexto_Base_Web.md §09B085 |
+| `_guardarCacheEnDrive` | función | 09_API_ClashRoyale.gs | 3517 | Contexto_Base_Web.md §09B157 |
 | `_guardarCaminoLeyendasCSV` | función | 33_CaminoLeyendas.gs | 133 |  |
 | `_guardarCards2CSV` | función | 31_Cards_Mazos.gs | 446 |  |
 | `_guardarCardsCSV` | función | 31_Cards_Mazos.gs | 418 |  |
 | `_guardarClaveHashAdmin` | función | 37_Web_API.gs | 195 | Contexto_Base_Web.md §37B008 |
-| `_guardarCofresCSV` | función | 09_API_ClashRoyale.gs | 1788 | Contexto_Base_Web.md §09B081 |
-| `_guardaReferenciaTemporadas_` | función | 47_Migraciones.gs | 2469 |  |
+| `_guardarCofresCSV` | función | 09_API_ClashRoyale.gs | 1789 | Contexto_Base_Web.md §09B081 |
+| `_guardaReferenciaTemporadas_` | función | 47_Migraciones.gs | 2470 |  |
 | `_guardarEstablecidosEnCache_` | función | 14_Nuevos_RoyaleAPI.gs | 1164 |  |
 | `_guardarExtraColsInactivosBatch` | función | 05_Backup_CSV.gs | 2675 | Contexto_Base_Web.md §05B088 |
 | `_guardarFuenteGuerra` | función | 18_CorreccionGuerra.gs | 2908 | Contexto_Base_Web.md §18B071 |
@@ -1239,9 +1242,9 @@ Ninguno.
 | `_guardarIndiceContenidoEnCache` | función | 43_Menu_Dinamico.gs | 233 |  |
 | `_guardarInsignias2CSV` | función | 32_Insignias.gs | 426 |  |
 | `_guardarInsigniasCSV` | función | 32_Insignias.gs | 326 | Contexto_Base_Web.md §32B004 |
-| `_guardarJsonBusquedaNombreEnDrive` | función | 09_API_ClashRoyale.gs | 1895 | Contexto_Base_Web.md §09B090 |
-| `_guardarJsonClanesConsultaTemporalEnDrive` | función | 09_API_ClashRoyale.gs | 1874 | Contexto_Base_Web.md §09B089 |
-| `_guardarJsonClanesDesdeCaptura_` | función | 09_API_ClashRoyale.gs | 2412 | Contexto_Base_Web.md §PF091 |
+| `_guardarJsonBusquedaNombreEnDrive` | función | 09_API_ClashRoyale.gs | 1897 | Contexto_Base_Web.md §09B090 |
+| `_guardarJsonClanesConsultaTemporalEnDrive` | función | 09_API_ClashRoyale.gs | 1876 | Contexto_Base_Web.md §09B089 |
+| `_guardarJsonClanesDesdeCaptura_` | función | 09_API_ClashRoyale.gs | 2414 | Contexto_Base_Web.md §PF091 |
 | `_guardarJsonTorneoEnDrive` | función | 26_Torneos_Core.gs | 1775 | Contexto_Base_Web.md §26B248 |
 | `_guardarLogros2CSV` | función | 34_Logros.gs | 227 |  |
 | `_guardarLogrosCSV` | función | 34_Logros.gs | 123 |  |
@@ -1251,11 +1254,11 @@ Ninguno.
 | `_guardarPasoDeCadena_` | función | 00_Main.gs | 3102 |  |
 | `_guardarPendientesRiverRace` | función | 19_CorreccionRiverRace.gs | 705 | Contexto_Base_Web.md §19B020 |
 | `_guardarPerfilWebCSV` | función | 36_PerfilWeb.gs | 113 |  |
-| `_guardarPlayerEnDrive` | función | 09_API_ClashRoyale.gs | 3767 | Contexto_Base_Web.md §09B163 |
-| `_guardarProgresoBattlelogChests` | función | 09_API_ClashRoyale.gs | 1452 | Contexto_Base_Web.md §09B074 |
-| `_guardarProgresoClanes` | función | 09_API_ClashRoyale.gs | 2285 | Contexto_Base_Web.md §09B100 |
+| `_guardarPlayerEnDrive` | función | 09_API_ClashRoyale.gs | 3769 | Contexto_Base_Web.md §09B163 |
+| `_guardarProgresoBattlelogChests` | función | 09_API_ClashRoyale.gs | 1453 | Contexto_Base_Web.md §09B074 |
+| `_guardarProgresoClanes` | función | 09_API_ClashRoyale.gs | 2287 | Contexto_Base_Web.md §09B100 |
 | `_guardarProgresoEventosCSV` | función | 35_ProgresoEventos.gs | 119 |  |
-| `_guardarProgresoPlayers` | función | 09_API_ClashRoyale.gs | 2678 | Contexto_Base_Web.md §09B124 |
+| `_guardarProgresoPlayers` | función | 09_API_ClashRoyale.gs | 2680 | Contexto_Base_Web.md §09B124 |
 | `_guardarProgresoRestaurarNuevos` | función | 14_Nuevos_RoyaleAPI.gs | 972 | Contexto_Base_Web.md §14B012 |
 | `_guardarRangosAlSalirAscensos_` | función | 24_Historial_Ascensos.gs | 430 |  |
 | `_guardarRegistroHistorialGuerra` | función | 20_HistorialGuerraJugador.gs | 485 | Contexto_Base_Web.md §20B034 |
@@ -1263,7 +1266,7 @@ Ninguno.
 | `_guardarRegistroNuevoMiembro` | función | 11_DirectorioSheet.gs | 2130 | Contexto_Base_Web.md §11B110 |
 | `_guardarRegistroNuevoMiembroImpl` | función | 11_DirectorioSheet.gs | 2142 |  |
 | `_guardarRegistrosHistorialGuerraIndividual` | función | 20_HistorialGuerraJugador.gs | 507 | Contexto_Base_Web.md §PF068 |
-| `_guardarResumenTampermonkey_` | función | 18_CorreccionGuerra.gs | 3088 | Contexto_Base_Web.md §PF555 |
+| `_guardarResumenTampermonkey_` | función | 18_CorreccionGuerra.gs | 3092 | Contexto_Base_Web.md §PF555 |
 | `_guardarSnapshotActivosHistorialIS_` | función | 24_Historial_Ascensos.gs | 815 |  |
 | `_guardarSnapshotDebugImportacionNuevos` | función | 14_Nuevos_RoyaleAPI.gs | 2804 | Contexto_Base_Web.md §14B069 |
 | `_guardarSnapshotRangosAscensos_` | función | 24_Historial_Ascensos.gs | 382 | Contexto_Base_Web.md §PF404 |
@@ -1293,9 +1296,9 @@ Ninguno.
 | `_hashClaveAdmin` | función | 37_Web_API.gs | 182 |  |
 | `_hayRestauracionNuevosPendiente` | función | 14_Nuevos_RoyaleAPI.gs | 761 | Contexto_Base_Web.md §14B015 |
 | `_haySuficienteTiempoParaFase_` | función | 00_Main.gs | 2473 |  |
-| `_hccCompararHojaConCorrecciones_` | función | 18_CorreccionGuerra.gs | 7504 | Contexto_Base_Web.md §18B121 |
-| `_hccPisoLogDeResumen_` | función | 18_CorreccionGuerra.gs | 7594 | Contexto_Base_Web.md §18B122 |
-| `_hccVeredictoLog_` | función | 18_CorreccionGuerra.gs | 7610 | Contexto_Base_Web.md §18B123 |
+| `_hccCompararHojaConCorrecciones_` | función | 18_CorreccionGuerra.gs | 7508 | Contexto_Base_Web.md §18B121 |
+| `_hccPisoLogDeResumen_` | función | 18_CorreccionGuerra.gs | 7598 | Contexto_Base_Web.md §18B122 |
+| `_hccVeredictoLog_` | función | 18_CorreccionGuerra.gs | 7614 | Contexto_Base_Web.md §18B123 |
 | `_hgGrupalBorrarPendientes_` | función | 20_HistorialGuerraJugador.gs | 825 | Contexto_Base_Web.md §PF657 |
 | `_hgGrupalEncolar_` | función | 20_HistorialGuerraJugador.gs | 782 | Contexto_Base_Web.md §PF657 |
 | `_hgGrupalLeerPendientes_` | función | 20_HistorialGuerraJugador.gs | 798 | Contexto_Base_Web.md §PF657 |
@@ -1318,17 +1321,17 @@ Ninguno.
 | `_historialISTSD_` | función | 24_Historial_Ascensos.gs | 964 |  |
 | `_historialNuevosCsvPorTags_` | función | 37_Web_API.gs | 3974 | Contexto_Base_Web.md §PF609 |
 | `_historialRangoJugadorDesdeRegistros_` | función | 24_Historial_Ascensos.gs | 1584 | Contexto_Base_Web.md §PF286 |
-| `_hojaConFilas_` | función | 01_Config_Global.gs | 1496 | Contexto_Base_Web.md §PF073 |
+| `_hojaConFilas_` | función | 01_Config_Global.gs | 1503 | Contexto_Base_Web.md §PF073 |
 | `_hojasConColumnaJugador` | función | 04_Formato_Comun.gs | 579 | Contexto_Base_Web.md §04B008 |
-| `_horaClaveOrden_` | función | 26_Torneos_Core.gs | 5910 |  |
+| `_horaClaveOrden_` | función | 26_Torneos_Core.gs | 5915 |  |
 | `_horaLimaCortaMs_` | función | 00_Main.gs | 1027 |  |
-| `_horaLimaMensaje12h` | función | 09_API_ClashRoyale.gs | 3318 | Contexto_Base_Web.md §09B148 |
-| `_horaLimaNow` | función | 09_API_ClashRoyale.gs | 3311 | Contexto_Base_Web.md §09B147 |
-| `_horaStringADate` | función | 26_Torneos_Core.gs | 4715 | Contexto_Base_Web.md §26B011 |
-| `_hoyLimaSinHora` | función | 26_Torneos_Core.gs | 4625 | Contexto_Base_Web.md §26B249 |
-| `_idEventoCifras_` | función | 26_Torneos_Core.gs | 4605 |  |
-| `_idEventoConstruir_` | función | 26_Torneos_Core.gs | 4610 |  |
-| `_idEventoParsear_` | función | 26_Torneos_Core.gs | 4615 |  |
+| `_horaLimaMensaje12h` | función | 09_API_ClashRoyale.gs | 3320 | Contexto_Base_Web.md §09B148 |
+| `_horaLimaNow` | función | 09_API_ClashRoyale.gs | 3313 | Contexto_Base_Web.md §09B147 |
+| `_horaStringADate` | función | 26_Torneos_Core.gs | 4720 | Contexto_Base_Web.md §26B011 |
+| `_hoyLimaSinHora` | función | 26_Torneos_Core.gs | 4630 | Contexto_Base_Web.md §26B249 |
+| `_idEventoCifras_` | función | 26_Torneos_Core.gs | 4610 |  |
+| `_idEventoConstruir_` | función | 26_Torneos_Core.gs | 4615 |  |
+| `_idEventoParsear_` | función | 26_Torneos_Core.gs | 4620 |  |
 | `_idFilaGuerraCSV` | función | 17_GuerraSheet.gs | 7024 | Contexto_Base_Web.md §17B178 |
 | `_idGuerraDeFila_` | función | 17_GuerraSheet.gs | 6633 |  |
 | `_idSemanaInforme_` | función | 05_Backup_CSV.gs | 1256 | Contexto_Base_Web.md §PF242, §PF258 |
@@ -1336,7 +1339,7 @@ Ninguno.
 | `_igualConstante_` | función | 38_Web_Endpoints.gs | 2222 | Contexto_Base_Web.md §PF653 |
 | `_importarInactivosDesdeCSV` | función | 05_Backup_CSV.gs | 2729 | Contexto_Base_Web.md §05B090 |
 | `_importarNuevosYPerfiles_` | función | 14_Nuevos_RoyaleAPI.gs | 2155 | Contexto_Base_Web.md §PF243 |
-| `_indexarFilasJugadorSemanaPorClan_` | función | 18_CorreccionGuerra.gs | 5442 | Contexto_Base_Web.md §18B017 |
+| `_indexarFilasJugadorSemanaPorClan_` | función | 18_CorreccionGuerra.gs | 5446 | Contexto_Base_Web.md §18B017 |
 | `_indexarPropuestasPendientesAscensos` | función | 24_Historial_Ascensos.gs | 1453 | Contexto_Base_Web.md §24B049 |
 | `_indiceClanesAgregar_` | función | 15_DeteccionInfiltrados.gs | 1239 | Contexto_Base_Web.md §PF369, §PF378 |
 | `_indiceClanesBorrarParcial_` | función | 15_DeteccionInfiltrados.gs | 1782 |  |
@@ -1370,8 +1373,8 @@ Ninguno.
 | `_INSIGNIAS_MAPA_CARTAS_MEMO` | global | 32_Insignias.gs | 15 | Contexto_Base_Web.md §32B010 |
 | `_instalarActivadorTorneoEnVivo` | función | 26_Torneos_Core.gs | 986 | Contexto_Base_Web.md §26B133 |
 | `_invalidarCacheDiferenciaNivelPorRareza` | función | 31_Cards_Mazos.gs | 338 | Contexto_Base_Web.md §31B019 |
-| `_invalidarProgresoClanes` | función | 09_API_ClashRoyale.gs | 2349 | Contexto_Base_Web.md §09B104 |
-| `_jsonClanesDeEsteCheckpointYaEscritos_` | función | 09_API_ClashRoyale.gs | 2459 | Contexto_Base_Web.md §PF091 |
+| `_invalidarProgresoClanes` | función | 09_API_ClashRoyale.gs | 2351 | Contexto_Base_Web.md §09B104 |
+| `_jsonClanesDeEsteCheckpointYaEscritos_` | función | 09_API_ClashRoyale.gs | 2461 | Contexto_Base_Web.md §PF091 |
 | `_jsonClanesEscritosEnEstaEjecucion` | global | 09_API_ClashRoyale.gs | 94 |  |
 | `_jsonClanesUltimoTotal` | global | 09_API_ClashRoyale.gs | 96 |  |
 | `_jsonGrupalAlinearDoc_` | función | 20_HistorialGuerraJugador.gs | 1188 | Contexto_Base_Web.md §PF323 |
@@ -1395,7 +1398,7 @@ Ninguno.
 | `_juEscribirFilas_` | función | 62_Justificaciones.gs | 251 |  |
 | `_juEsJustificado_` | función | 62_Justificaciones.gs | 470 |  |
 | `_juEstaDecidida_` | función | 62_Justificaciones.gs | 286 |  |
-| `_juevesGuerraSemanaCR` | función | 26_Torneos_Core.gs | 4104 | Contexto_Base_Web.md §26B056 |
+| `_juevesGuerraSemanaCR` | función | 26_Torneos_Core.gs | 4109 | Contexto_Base_Web.md §26B056 |
 | `_juFechaDelDia_` | función | 62_Justificaciones.gs | 392 |  |
 | `_juIndexarDecisiones_` | función | 62_Justificaciones.gs | 422 |  |
 | `_juInfoPorTagYDia_` | función | 62_Justificaciones.gs | 309 |  |
@@ -1407,7 +1410,7 @@ Ninguno.
 | `_latidoCrear_` | función | 00_Main.gs | 3034 |  |
 | `_latidoTick_` | función | 00_Main.gs | 3038 |  |
 | `_leerAnchosColumnasGuardados` | función | 04_Formato_Comun.gs | 1097 | Contexto_Base_Web.md §04B067 |
-| `_leerArenaCSV` | función | 09_API_ClashRoyale.gs | 1796 | Contexto_Base_Web.md §09B084 |
+| `_leerArenaCSV` | función | 09_API_ClashRoyale.gs | 1797 | Contexto_Base_Web.md §09B084 |
 | `_leerBloquesFechaNuevos` | función | 14_Nuevos_RoyaleAPI.gs | 1679 | Contexto_Base_Web.md §14B079 |
 | `_leerCambiosDeCorridaCR_` | función | 24_Historial_Ascensos.gs | 1776 |  |
 | `_leerCaminoLeyendasCSV` | función | 33_CaminoLeyendas.gs | 82 | Contexto_Base_Web.md §33B002 |
@@ -1415,7 +1418,7 @@ Ninguno.
 | `_leerCards3CSV` | función | 31_Cards_Mazos.gs | 1200 | Contexto_Base_Web.md §31B052 |
 | `_leerCardsCSV` | función | 31_Cards_Mazos.gs | 402 | Contexto_Base_Web.md §31B024 |
 | `_leerCategoriasDeExtra` | función | 44_BotWhatsApp.gs | 734 |  |
-| `_leerCofresCSV` | función | 09_API_ClashRoyale.gs | 1772 | Contexto_Base_Web.md §09B080 |
+| `_leerCofresCSV` | función | 09_API_ClashRoyale.gs | 1773 | Contexto_Base_Web.md §09B080 |
 | `_leerCorridaCambioRangoHistorial_` | función | 24_Historial_Ascensos.gs | 1526 |  |
 | `_leerCuentasDirectorioParaCR_` | función | 24_Historial_Ascensos.gs | 2123 | Contexto_Base_Web.md §PF286 |
 | `_leerDirectorioDashboard_` | función | 38_Web_Endpoints.gs | 2991 | Contexto_Base_Web.md §38B111 |
@@ -1435,7 +1438,7 @@ Ninguno.
 | `_leerHistorialRangoJugador_` | función | 24_Historial_Ascensos.gs | 1618 |  |
 | `_leerHistorialTorneosPublicado_` | función | 53_Publicar_Torneos.gs | 222 |  |
 | `_leerHojaComoMapaPorTag` | función | 11_DirectorioSheet.gs | 796 | Contexto_Base_Web.md §11B119 |
-| `_leerIdVigenteExtraCRCrudo_` | función | 26_Torneos_Core.gs | 4810 | Contexto_Base_Web.md §PF626 |
+| `_leerIdVigenteExtraCRCrudo_` | función | 26_Torneos_Core.gs | 4815 | Contexto_Base_Web.md §PF626 |
 | `_leerInactivosParaParticipacion_` | función | 17_GuerraSheet.gs | 2881 |  |
 | `_leerInactivosParaReactivacion` | función | 13_Inactivos_Vetados.gs | 1119 | Contexto_Base_Web.md §13B017 |
 | `_leerIndiceContenidoDeCache` | función | 43_Menu_Dinamico.gs | 172 |  |
@@ -1453,19 +1456,19 @@ Ninguno.
 | `_leerParesCRListaParaHistorial_` | función | 24_Historial_Ascensos.gs | 2260 | Contexto_Base_Web.md §PF286 |
 | `_leerPasoCortado_` | función | 00_Main.gs | 2807 |  |
 | `_leerPerfilWebCSV` | función | 36_PerfilWeb.gs | 76 | Contexto_Base_Web.md §36B003 |
-| `_leerPrimeraConsultaRR_` | función | 09_API_ClashRoyale.gs | 3455 |  |
-| `_leerProgresoClanesConEdad_` | función | 09_API_ClashRoyale.gs | 2266 | Contexto_Base_Web.md §09B108 |
+| `_leerPrimeraConsultaRR_` | función | 09_API_ClashRoyale.gs | 3457 |  |
+| `_leerProgresoClanesConEdad_` | función | 09_API_ClashRoyale.gs | 2268 | Contexto_Base_Web.md §09B108 |
 | `_leerProgresoEventosCSV` | función | 35_ProgresoEventos.gs | 73 |  |
 | `_leerProtegidoPorPost_` | función | 38_Web_Endpoints.gs | 2063 | Contexto_Base_Web.md §PF653 |
 | `_leerRangosAlSalirAscensos_` | función | 24_Historial_Ascensos.gs | 411 |  |
 | `_leerRegistrosHistorialAscensos_` | función | 24_Historial_Ascensos.gs | 1545 |  |
 | `_leerSeccionDocDrive` | función | 44_BotWhatsApp.gs | 851 | Contexto_Base_Web.md §44B033 |
-| `_leerSemanasForzadasIdEvento_` | función | 47_Migraciones.gs | 2564 |  |
+| `_leerSemanasForzadasIdEvento_` | función | 47_Migraciones.gs | 2565 |  |
 | `_leerSnapshotActivosHistorialIS_` | función | 24_Historial_Ascensos.gs | 792 |  |
 | `_leerSnapshotRangosAscensos_` | función | 24_Historial_Ascensos.gs | 358 | Contexto_Base_Web.md §PF404 |
 | `_leerTagsSinPerfilRegistrados_` | función | 20_HistorialGuerraJugador.gs | 2031 | Contexto_Base_Web.md §PF516 |
 | `_leerTrofeosRoyaleApi_` | función | 17_GuerraSheet.gs | 3399 |  |
-| `_leerUltimaVisitaPerfilPorTag_` | función | 18_CorreccionGuerra.gs | 3043 |  |
+| `_leerUltimaVisitaPerfilPorTag_` | función | 18_CorreccionGuerra.gs | 3047 |  |
 | `_leerVerificacionCambioRangoHistorial_` | función | 24_Historial_Ascensos.gs | 1693 |  |
 | `_lgCelda` | función | 34_Logros.gs | 138 |  |
 | `_liberarLockEjecucion` | función | 00_Main.gs | 2321 |  |
@@ -1473,7 +1476,7 @@ Ninguno.
 | `_liberarLockSiEsDeRunGuerra_` | función | 00_Main.gs | 1777 |  |
 | `_liberarLockSiNoEsRunGuerra_` | función | 00_Main.gs | 2230 | Contexto_Base_Web.md §B134 |
 | `_limiteColumnasParaAnchoPorEncabezado` | función | 04_Formato_Comun.gs | 1185 |  |
-| `_limitesFameSemanaClan_` | función | 18_CorreccionGuerra.gs | 5313 | Contexto_Base_Web.md §18B015 |
+| `_limitesFameSemanaClan_` | función | 18_CorreccionGuerra.gs | 5317 | Contexto_Base_Web.md §18B015 |
 | `_limpiarBordesFilasVacias` | función | 04_Formato_Comun.gs | 855 | Contexto_Base_Web.md §04B013 |
 | `_limpiarCadenaRunGuerra_` | función | 00_Main.gs | 1767 |  |
 | `_limpiarEstadoRunHistoriales_` | función | 00_Main.gs | 1413 |  |
@@ -1487,14 +1490,14 @@ Ninguno.
 | `_limpiarMemoSemanasTemporada_` | función | 25_Doc_AscensosDescensos.gs | 289 |  |
 | `_limpiarUsuarioWsp_` | función | 01_Config_Global.gs | 1127 |  |
 | `_limpiarValidacionesFilasVaciasDirectorio` | función | 11_DirectorioSheet.gs | 1663 | Contexto_Base_Web.md §11B098 |
-| `_lineaPeriodoClan_` | función | 09_API_ClashRoyale.gs | 3385 | Contexto_Base_Web.md §09B155 |
+| `_lineaPeriodoClan_` | función | 09_API_ClashRoyale.gs | 3387 | Contexto_Base_Web.md §09B155 |
 | `_lineasResumenSorteoDoc_` | función | 28_Torneos_Docs.gs | 1706 |  |
 | `_listarCarpetasOrdenadas_` | función | 47_Migraciones.gs | 1889 |  |
 | `_listarMiembrosClanParaGestion` | función | 44_BotWhatsApp.gs | 975 | Contexto_Base_Web.md §44B037 |
-| `_listarSorteosDeHoy` | función | 26_Torneos_Core.gs | 5707 | Contexto_Base_Web.md §26B308 |
-| `_listarSorteosModificables` | función | 26_Torneos_Core.gs | 5731 | Contexto_Base_Web.md §PF108 |
-| `_listarTorneosDeHoy` | función | 26_Torneos_Core.gs | 5350 | Contexto_Base_Web.md §26B296 |
-| `_listarTorneosModificables` | función | 26_Torneos_Core.gs | 5379 | Contexto_Base_Web.md §PF099 |
+| `_listarSorteosDeHoy` | función | 26_Torneos_Core.gs | 5712 | Contexto_Base_Web.md §26B308 |
+| `_listarSorteosModificables` | función | 26_Torneos_Core.gs | 5736 | Contexto_Base_Web.md §PF108 |
+| `_listarTorneosDeHoy` | función | 26_Torneos_Core.gs | 5355 | Contexto_Base_Web.md §26B296 |
+| `_listarTorneosModificables` | función | 26_Torneos_Core.gs | 5384 | Contexto_Base_Web.md §PF099 |
 | `_llamarPasoMarcado_` | función | 00_Main.gs | 2797 | Contexto_Base_Web.md §PF655 |
 | `_loadCSVFromDrive` | función | 05_Backup_CSV.gs | 1268 |  |
 | `_loadHistorialGuerraGrupalCSV` | función | 20_HistorialGuerraJugador.gs | 835 |  |
@@ -1513,14 +1516,14 @@ Ninguno.
 | `_mapaIdsGuerraLogs` | función | 17_GuerraSheet.gs | 4037 | Contexto_Base_Web.md §17B182 |
 | `_mapaNombreAIdxDesdeHoja` | función | 05_Backup_CSV.gs | 2118 | Contexto_Base_Web.md §05B084 |
 | `_mapaNombreClanATagTerna` | función | 14_Nuevos_RoyaleAPI.gs | 3127 | Contexto_Base_Web.md §14B123 |
-| `_mapaNombresClanTerna_` | función | 18_CorreccionGuerra.gs | 3846 | Contexto_Base_Web.md §18B025 |
+| `_mapaNombresClanTerna_` | función | 18_CorreccionGuerra.gs | 3850 | Contexto_Base_Web.md §18B025 |
 | `_mapaNombresLogrosCatalogo` | función | 34_Logros.gs | 163 |  |
 | `_mapearIndicesCSVPorEncabezado` | función | 05_Backup_CSV.gs | 2138 | Contexto_Base_Web.md §05B085 |
 | `_marcaDePasoDeCadena_` | función | 00_Main.gs | 3096 |  |
 | `_marcarEstadoLog_` | función | 17_GuerraSheet.gs | 2358 | Contexto_Base_Web.md §17B017 |
-| `_marcarOrigenCorregido` | función | 18_CorreccionGuerra.gs | 4811 | Contexto_Base_Web.md §18B076 |
+| `_marcarOrigenCorregido` | función | 18_CorreccionGuerra.gs | 4815 | Contexto_Base_Web.md §18B076 |
 | `_marcarVistoEnGrupoVerificado` | función | 26_Torneos_Core.gs | 2895 | Contexto_Base_Web.md §26B272 |
-| `_marcaTiempoEvento_` | función | 47_Migraciones.gs | 2173 | Contexto_Base_Web.md §PF286 |
+| `_marcaTiempoEvento_` | función | 47_Migraciones.gs | 2174 | Contexto_Base_Web.md §PF286 |
 | `_matchMiembroGestion` | función | 44_BotWhatsApp.gs | 997 | Contexto_Base_Web.md §44B039 |
 | `_matchOpcion` | función | 44_BotWhatsApp.gs | 819 | Contexto_Base_Web.md §44B032 |
 | `_maxBarcosHojas_` | función | 22_ControlCalendario.gs | 2354 |  |
@@ -1536,17 +1539,18 @@ Ninguno.
 | `_MESES_ES` | global | 01_Config_Global.gs | 682 |  |
 | `_MESES_ES_` | global | 38_Web_Endpoints.gs | 60 | Contexto_Base_Web.md §38B145 |
 | `_mezclarCartasEnMapa` | función | 31_Cards_Mazos.gs | 752 | Contexto_Base_Web.md §31B039 |
-| `_migrarColumnaPrestamoEnHoja` | función | 47_Migraciones.gs | 2120 |  |
-| `_migrarIdsEvento_` | función | 47_Migraciones.gs | 2280 | Contexto_Base_Web.md §PF286 |
-| `_migrarIdsEventoPaso_` | función | 47_Migraciones.gs | 2400 | Contexto_Base_Web.md §PF286 |
+| `_MIEMBROS_FAMILIA_MEMO` | global | 26_Torneos_Core.gs | 3735 | Contexto_Base_Web.md §26B036 |
+| `_migrarColumnaPrestamoEnHoja` | función | 47_Migraciones.gs | 2121 |  |
+| `_migrarIdsEvento_` | función | 47_Migraciones.gs | 2281 | Contexto_Base_Web.md §PF286 |
+| `_migrarIdsEventoPaso_` | función | 47_Migraciones.gs | 2401 | Contexto_Base_Web.md §PF286 |
 | `_migrarNuevosAHistorico` | función | 14_Nuevos_RoyaleAPI.gs | 2981 | Contexto_Base_Web.md §14B124 |
 | `_migrarOrdenColumnasIndiceSiHaceFalta` | función | 03_Indice_Sheet.gs | 221 | Contexto_Base_Web.md §03B013 |
 | `_migrarTextoGuerraCsv_` | función | 05_Backup_CSV.gs | 1335 |  |
 | `_minimoDescensoCR_` | función | 22_ControlCalendario.gs | 203 |  |
 | `_minimosCRDeFila_` | función | 22_ControlCalendario.gs | 186 |  |
-| `_mismoDia` | función | 26_Torneos_Core.gs | 4759 |  |
-| `_modificarFechaHoraSorteo` | función | 26_Torneos_Core.gs | 5774 | Contexto_Base_Web.md §PF107 |
-| `_modificarFechaHoraTorneo` | función | 26_Torneos_Core.gs | 5428 | Contexto_Base_Web.md §PF105 |
+| `_mismoDia` | función | 26_Torneos_Core.gs | 4764 |  |
+| `_modificarFechaHoraSorteo` | función | 26_Torneos_Core.gs | 5779 | Contexto_Base_Web.md §PF107 |
+| `_modificarFechaHoraTorneo` | función | 26_Torneos_Core.gs | 5433 | Contexto_Base_Web.md §PF105 |
 | `_motivoSemanasPendientesSorteo_` | función | 28_Torneos_Docs.gs | 1146 |  |
 | `_msFechaConHoraLima_` | función | 17_GuerraSheet.gs | 4080 |  |
 | `_msgBienvenida` | función | 44_BotWhatsApp.gs | 567 | Contexto_Base_Web.md §44B024 |
@@ -1592,7 +1596,7 @@ Ninguno.
 | `_nivelUnificadoMaxDeCartas` | función | 31_Cards_Mazos.gs | 355 | Contexto_Base_Web.md §31B021 |
 | `_nivelUrgenciaGuerra_` | función | 30_Mensajes.gs | 1048 | Contexto_Base_Web.md §PF460 |
 | `_nombreArchivoJsonGrupal_` | función | 20_HistorialGuerraJugador.gs | 990 |  |
-| `_nombreCarpetaClanConTag_` | función | 09_API_ClashRoyale.gs | 3118 | Contexto_Base_Web.md §PF502 |
+| `_nombreCarpetaClanConTag_` | función | 09_API_ClashRoyale.gs | 3120 | Contexto_Base_Web.md §PF502 |
 | `_nombreClanDesdeHojaClanDash_` | función | 38_Web_Endpoints.gs | 3020 | Contexto_Base_Web.md §38B110 |
 | `_nombreClanJsonGrupal_` | función | 20_HistorialGuerraJugador.gs | 985 |  |
 | `_nombreInformeExcluidoReenum_` | función | 47_Migraciones.gs | 1766 |  |
@@ -1602,15 +1606,15 @@ Ninguno.
 | `_normalizarClanTagContactos` | función | 38_Web_Endpoints.gs | 2402 | Contexto_Base_Web.md §38B100 |
 | `_normalizarClanTagCorreccion` | función | 18_CorreccionGuerra.gs | 2379 |  |
 | `_normalizarClaveInsignia` | función | 32_Insignias.gs | 295 | Contexto_Base_Web.md §32B009 |
-| `_normalizarFechaCelda_` | función | 47_Migraciones.gs | 2746 |  |
-| `_normalizarFechaHoraListas_` | función | 47_Migraciones.gs | 2767 |  |
+| `_normalizarFechaCelda_` | función | 47_Migraciones.gs | 2747 |  |
+| `_normalizarFechaHoraListas_` | función | 47_Migraciones.gs | 2768 |  |
 | `_normalizarHoraActa_` | función | 28_Torneos_Docs.gs | 1692 |  |
-| `_normalizarHoraCelda_` | función | 47_Migraciones.gs | 2738 |  |
+| `_normalizarHoraCelda_` | función | 47_Migraciones.gs | 2739 |  |
 | `_normalizarHoraSLista` | función | 26_Torneos_Core.gs | 2022 | Contexto_Base_Web.md §PF118 |
-| `_normalizarNombreClan_` | función | 09_API_ClashRoyale.gs | 3065 | Contexto_Base_Web.md §09B143 |
+| `_normalizarNombreClan_` | función | 09_API_ClashRoyale.gs | 3067 | Contexto_Base_Web.md §09B143 |
 | `_normalizarNombreSA_` | función | 26_Torneos_Core.gs | 2266 |  |
-| `_normalizarPeriodIndex_` | función | 09_API_ClashRoyale.gs | 3283 |  |
-| `_normalizarSiNoRequisito` | función | 26_Torneos_Core.gs | 5085 | Contexto_Base_Web.md §26B280 |
+| `_normalizarPeriodIndex_` | función | 09_API_ClashRoyale.gs | 3285 |  |
+| `_normalizarSiNoRequisito` | función | 26_Torneos_Core.gs | 5090 | Contexto_Base_Web.md §26B280 |
 | `_notaEndOfDayRankGuerraLogs_` | función | 17_GuerraSheet.gs | 2259 | Contexto_Base_Web.md §17B011 |
 | `_notaMedallasRebajadas_` | función | 28_Torneos_Docs.gs | 1165 | Contexto_Base_Web.md §PF640 |
 | `_notasColumnasAdminLinksPlayers_` | función | 02_Setup_Hojas.gs | 1539 | Contexto_Base_Web.md §PF591 |
@@ -1624,8 +1628,8 @@ Ninguno.
 | `_notasColumnasSLista_` | función | 02_Setup_Hojas.gs | 1961 | Contexto_Base_Web.md §PF591 |
 | `_notasColumnasTLista_` | función | 02_Setup_Hojas.gs | 1864 | Contexto_Base_Web.md §PF591 |
 | `_notasColumnasTorneosSorteos_` | función | 02_Setup_Hojas.gs | 1790 | Contexto_Base_Web.md §PF591 |
-| `_notaSemanasAscensoCR_` | función | 26_Torneos_Core.gs | 4182 |  |
-| `_notaSemanasContadasCR` | función | 26_Torneos_Core.gs | 4216 |  |
+| `_notaSemanasAscensoCR_` | función | 26_Torneos_Core.gs | 4187 |  |
+| `_notaSemanasContadasCR` | función | 26_Torneos_Core.gs | 4221 |  |
 | `_notaSinDatosGuerraCR_` | función | 24_Historial_Ascensos.gs | 2004 | Contexto_Base_Web.md §PF286 |
 | `_notasTSD_` | función | 02_Setup_Hojas.gs | 1403 | Contexto_Base_Web.md §PF591 |
 | `_noticiasAscensos_` | función | 40_Web_Noticias.gs | 291 | Contexto_Base_Web.md §40B008 |
@@ -1642,7 +1646,7 @@ Ninguno.
 | `_noticiasSeccion_` | función | 40_Web_Noticias.gs | 88 |  |
 | `_noticiasSumarDias_` | función | 40_Web_Noticias.gs | 98 |  |
 | `_nuevosDesdeFilasPerfil_` | función | 14_Nuevos_RoyaleAPI.gs | 2485 |  |
-| `_numDesdeCeldaCSV_` | función | 01_Config_Global.gs | 1608 | Contexto_Base_Web.md §01B155 |
+| `_numDesdeCeldaCSV_` | función | 01_Config_Global.gs | 1615 | Contexto_Base_Web.md §01B155 |
 | `_numDesdeCeldaLogs_` | función | 17_GuerraSheet.gs | 3262 | Contexto_Base_Web.md §17B094 |
 | `_numOrNull` | función | 20_HistorialGuerraJugador.gs | 332 | Contexto_Base_Web.md §20B038 |
 | `_obtenerArenaCompletaDesdeCatalogo` | función | 37_Web_API.gs | 4515 | Contexto_Base_Web.md §37B287 |
@@ -1655,11 +1659,11 @@ Ninguno.
 | `_obtenerDatosSinEtiqueta` | función | 30_Mensajes.gs | 645 |  |
 | `_obtenerEstablecidosTerna_` | función | 14_Nuevos_RoyaleAPI.gs | 1145 |  |
 | `_obtenerFechaCierrePorTemporadaSemana` | función | 20_HistorialGuerraJugador.gs | 1907 | Contexto_Base_Web.md §20B044 |
-| `_obtenerFilasConFallbackCSV` | función | 01_Config_Global.gs | 1526 | Contexto_Base_Web.md §01B152 |
+| `_obtenerFilasConFallbackCSV` | función | 01_Config_Global.gs | 1533 | Contexto_Base_Web.md §01B152 |
 | `_obtenerListaCandidatosNuevos` | función | 14_Nuevos_RoyaleAPI.gs | 1962 | Contexto_Base_Web.md §14B081 |
-| `_obtenerListaCorreccionGuerra` | función | 18_CorreccionGuerra.gs | 3638 | Contexto_Base_Web.md §18B106 |
-| `_obtenerMapaPorTagConFallbackCSV` | función | 01_Config_Global.gs | 1595 | Contexto_Base_Web.md §01B154 |
-| `_obtenerModoCompletoDesdeCatalogo` | función | 37_Web_API.gs | 4537 | Contexto_Base_Web.md §37B288 |
+| `_obtenerListaCorreccionGuerra` | función | 18_CorreccionGuerra.gs | 3642 | Contexto_Base_Web.md §18B106 |
+| `_obtenerMapaPorTagConFallbackCSV` | función | 01_Config_Global.gs | 1602 | Contexto_Base_Web.md §01B154 |
+| `_obtenerModoCompletoDesdeCatalogo` | función | 37_Web_API.gs | 4538 | Contexto_Base_Web.md §37B288 |
 | `_obtenerNomMultisAdmins` | función | 13_Inactivos_Vetados.gs | 784 | Contexto_Base_Web.md §13B028 |
 | `_obtenerNomMultisDistintos` | función | 11_DirectorioSheet.gs | 2103 | Contexto_Base_Web.md §11B109 |
 | `_obtenerOpcionesClanCategoria` | función | 44_BotWhatsApp.gs | 1336 | Contexto_Base_Web.md §44B042 |
@@ -1670,6 +1674,7 @@ Ninguno.
 | `_ocultarFilasTagsOcultos` | función | 01_Config_Global.gs | 1265 | Contexto_Base_Web.md §01B146 |
 | `_offDiaDesdeTimestamp` | función | 19_CorreccionRiverRace.gs | 747 | Contexto_Base_Web.md §19B023 |
 | `_offDiaFilaPendienteRiverRace_` | función | 19_CorreccionRiverRace.gs | 769 |  |
+| `_OFFSET_ROYALEAPI_MEMO` | global | 18_CorreccionGuerra.gs | 2952 | Contexto_Base_Web.md §18B090 |
 | `_olvidarMemoHistorialGuerraIndividual_` | función | 20_HistorialGuerraJugador.gs | 105 |  |
 | `_olvidarVetadoConfirmado` | función | 13_Inactivos_Vetados.gs | 853 | Contexto_Base_Web.md §13B033 |
 | `_opcAtaquesDia_` | función | 22_ControlCalendario.gs | 1903 |  |
@@ -1684,26 +1689,26 @@ Ninguno.
 | `_opcPuntajeDia_` | función | 22_ControlCalendario.gs | 1908 |  |
 | `_ordenarBloquesFechaNuevos` | función | 14_Nuevos_RoyaleAPI.gs | 1696 | Contexto_Base_Web.md §14B092 |
 | `_ordenarEntradasIndice` | función | 43_Menu_Dinamico.gs | 553 | Contexto_Base_Web.md §43B022 |
-| `_ordenarFichasSemanas_` | función | 47_Migraciones.gs | 2753 |  |
+| `_ordenarFichasSemanas_` | función | 47_Migraciones.gs | 2754 |  |
 | `_ordenarFilasCatalogoInsignias` | función | 32_Insignias.gs | 302 | Contexto_Base_Web.md §32B005 |
-| `_ordenarHojaPorFechaDesc_` | función | 26_Torneos_Core.gs | 5924 |  |
-| `_ordenarSAsistenciaPorFecha` | función | 26_Torneos_Core.gs | 6021 |  |
+| `_ordenarHojaPorFechaDesc_` | función | 26_Torneos_Core.gs | 5929 |  |
+| `_ordenarSAsistenciaPorFecha` | función | 26_Torneos_Core.gs | 6026 |  |
 | `_ordenarSemanasSorteoDoc` | función | 27_Torneos_Sorteos_Requisitos.gs | 394 |  |
-| `_ordenarSListaPorFecha` | función | 26_Torneos_Core.gs | 6004 | Contexto_Base_Web.md §PF286 |
-| `_ordenarTAsistenciaPorFecha` | función | 26_Torneos_Core.gs | 6013 | Contexto_Base_Web.md §PF286 |
-| `_ordenarTListaPorFecha` | función | 26_Torneos_Core.gs | 5989 | Contexto_Base_Web.md §26B172 |
-| `_ordenarYColorearSAsistencia_` | función | 26_Torneos_Core.gs | 6050 |  |
-| `_ordenarYFormatearListasYAsistencias_` | función | 26_Torneos_Core.gs | 6029 |  |
+| `_ordenarSListaPorFecha` | función | 26_Torneos_Core.gs | 6009 | Contexto_Base_Web.md §PF286 |
+| `_ordenarTAsistenciaPorFecha` | función | 26_Torneos_Core.gs | 6018 | Contexto_Base_Web.md §PF286 |
+| `_ordenarTListaPorFecha` | función | 26_Torneos_Core.gs | 5994 | Contexto_Base_Web.md §26B172 |
+| `_ordenarYColorearSAsistencia_` | función | 26_Torneos_Core.gs | 6055 |  |
+| `_ordenarYFormatearListasYAsistencias_` | función | 26_Torneos_Core.gs | 6034 |  |
 | `_ordenRango` | función | 30_Mensajes.gs | 1006 | Contexto_Base_Web.md §30B008 |
 | `_ORDINALES_PUESTO_PREMIO` | global | 27_Torneos_Sorteos_Requisitos.gs | 38 | Contexto_Base_Web.md §27B020 |
 | `_origenGuerraEs_` | función | 17_GuerraSheet.gs | 2188 |  |
-| `_pad2_` | función | 09_API_ClashRoyale.gs | 3189 |  |
+| `_pad2_` | función | 09_API_ClashRoyale.gs | 3191 |  |
 | `_parseCSV` | función | 05_Backup_CSV.gs | 1459 |  |
 | `_parseFechaApiSupercell` | función | 26_Torneos_Core.gs | 1764 | Contexto_Base_Web.md §26B240 |
 | `_parseFechaISONuevos` | función | 14_Nuevos_RoyaleAPI.gs | 1947 | Contexto_Base_Web.md §14B095 |
-| `_parseHoraCanonica` | función | 26_Torneos_Core.gs | 4736 | Contexto_Base_Web.md §26B013 |
+| `_parseHoraCanonica` | función | 26_Torneos_Core.gs | 4741 | Contexto_Base_Web.md §26B013 |
 | `_parseRequisitosParticipantes` | función | 28_Torneos_Docs.gs | 1464 | Contexto_Base_Web.md §28B064 |
-| `_parseSemanasSorteo` | función | 26_Torneos_Core.gs | 4768 | Contexto_Base_Web.md §26B221 |
+| `_parseSemanasSorteo` | función | 26_Torneos_Core.gs | 4773 | Contexto_Base_Web.md §26B221 |
 | `_parseSpanishDate` | función | 05_Backup_CSV.gs | 1485 |  |
 | `_parseStringDate` | función | 11_DirectorioSheet.gs | 1541 |  |
 | `_pasoMedianocheDiaGuerra_` | función | 30_Mensajes.gs | 1028 | Contexto_Base_Web.md §PF457 |
@@ -1721,28 +1726,28 @@ Ninguno.
 | `_pintarEncabezadosControl` | función | 02_Setup_Hojas.gs | 363 | Contexto_Base_Web.md §02B030 |
 | `_pintarEncabezadosControl2` | función | 23_Control2_GuerraSemanal.gs | 649 | Contexto_Base_Web.md §23B023 |
 | `_pintarEncabezadosNuevos` | función | 14_Nuevos_RoyaleAPI.gs | 350 | Contexto_Base_Web.md §14B032 |
-| `_planAlinearAsistencia_` | función | 47_Migraciones.gs | 2591 |  |
+| `_planAlinearAsistencia_` | función | 47_Migraciones.gs | 2592 |  |
 | `_planIdsCRListaNuevasFilas_` | función | 26_Torneos_Core.gs | 2977 | Contexto_Base_Web.md §PF286 |
-| `_planIdsEventoLista_` | función | 47_Migraciones.gs | 2195 | Contexto_Base_Web.md §PF286 |
+| `_planIdsEventoLista_` | función | 47_Migraciones.gs | 2196 | Contexto_Base_Web.md §PF286 |
 | `_planificarMarcadoRealizadoCR_` | función | 24_Historial_Ascensos.gs | 2225 | Contexto_Base_Web.md §PF286 |
-| `_planificarSorteoDesdeBot` | función | 26_Torneos_Core.gs | 5651 | Contexto_Base_Web.md §26B312 |
-| `_planificarTorneoDesdeBot` | función | 26_Torneos_Core.gs | 5279 | Contexto_Base_Web.md §26B293 |
+| `_planificarSorteoDesdeBot` | función | 26_Torneos_Core.gs | 5656 | Contexto_Base_Web.md §26B312 |
+| `_planificarTorneoDesdeBot` | función | 26_Torneos_Core.gs | 5284 | Contexto_Base_Web.md §26B293 |
 | `_planNombreClanEnFilas_` | función | 10_ClanSheet.gs | 296 | Contexto_Base_Web.md §PF503 |
-| `_planRenombrarCarpetasClan_` | función | 09_API_ClashRoyale.gs | 3129 | Contexto_Base_Web.md §PF502 |
+| `_planRenombrarCarpetasClan_` | función | 09_API_ClashRoyale.gs | 3131 | Contexto_Base_Web.md §PF502 |
 | `_PLAYERS_DRIVE_INDEX_POR_TAG` | global | 09_API_ClashRoyale.gs | 161 | Contexto_Base_Web.md §09B018 |
 | `_playersCompletoEnEstaEjecucion` | global | 09_API_ClashRoyale.gs | 49 |  |
-| `_playersIndiceIdsGuardar_` | función | 09_API_ClashRoyale.gs | 3732 |  |
+| `_playersIndiceIdsGuardar_` | función | 09_API_ClashRoyale.gs | 3734 |  |
 | `_postWhatsApp` | función | 44_BotWhatsApp.gs | 194 | Contexto_Base_Web.md §44B013 |
 | `_prepararFilaGuerraDesdeCSV` | función | 17_GuerraSheet.gs | 6464 | Contexto_Base_Web.md §17B168 |
 | `_prepararVerificacionCR_` | función | 24_Historial_Ascensos.gs | 1876 | Contexto_Base_Web.md §PF286 |
 | `_presupuestoDePaso_` | función | 00_Main.gs | 2935 |  |
-| `_PRIMERA_CONSULTA_RR_MEM` | global | 09_API_ClashRoyale.gs | 189 |  |
+| `_PRIMERA_CONSULTA_RR_MEM` | global | 09_API_ClashRoyale.gs | 190 |  |
 | `_primerasCapturasGuerra_` | función | 17_GuerraSheet.gs | 4107 |  |
 | `_primerLunesDelMesEfectivoDe_` | función | 47_Migraciones.gs | 925 |  |
 | `_prioridadFuenteHistorialGuerra` | función | 20_HistorialGuerraJugador.gs | 1754 | Contexto_Base_Web.md §20B039 |
 | `_probarCentradoControl` | función | 22_ControlCalendario.gs | 2333 |  |
 | `_probarEp` | función | 46_Test.gs | 351 | Contexto_Base_Web.md §46B005 |
-| `_problemasFilasClan_` | función | 18_CorreccionGuerra.gs | 5708 | Contexto_Base_Web.md §18B030 |
+| `_problemasFilasClan_` | función | 18_CorreccionGuerra.gs | 5712 | Contexto_Base_Web.md §18B030 |
 | `_procesarFilasGuerraParaControl` | función | 22_ControlCalendario.gs | 1711 | Contexto_Base_Web.md §22B061 |
 | `_procesarFilasGuerraParaControlPorClan_` | función | 22_ControlCalendario.gs | 1987 |  |
 | `_procesarMensajeEntrante` | función | 44_BotWhatsApp.gs | 385 | Contexto_Base_Web.md §44B018 |
@@ -1754,7 +1759,7 @@ Ninguno.
 | `_programarContinuacionClanesExtEn_` | función | 47_Migraciones.gs | 1661 |  |
 | `_programarRespaldoRunHistoriales_` | función | 00_Main.gs | 1422 |  |
 | `_progressEndDiaAnterior_` | función | 17_GuerraSheet.gs | 2609 | Contexto_Base_Web.md §17B016 |
-| `_promediosAscensoCompletosCR_` | función | 26_Torneos_Core.gs | 4154 |  |
+| `_promediosAscensoCompletosCR_` | función | 26_Torneos_Core.gs | 4159 |  |
 | `_pronosticoAgregarDiario_` | función | 21_Pronostico_Guerra.gs | 619 |  |
 | `_pronosticoAplicarFotoARegistro_` | función | 21_Pronostico_Guerra.gs | 169 |  |
 | `_pronosticoBaseDeFoto_` | función | 21_Pronostico_Guerra.gs | 565 |  |
@@ -1797,17 +1802,17 @@ Ninguno.
 | `_quitarFilasCeroSinClub_` | función | 18_CorreccionGuerra.gs | 1437 |  |
 | `_quitarPerfilSinClan_` | función | 18_CorreccionGuerra.gs | 1218 |  |
 | `_quitarProteccionAdvertencia` | función | 02_Setup_Hojas.gs | 192 | Contexto_Base_Web.md §02B019 |
-| `_RANKINGS_MEMO_` | global | 09_API_ClashRoyale.gs | 241 |  |
-| `_rankingsDeClan_` | función | 09_API_ClashRoyale.gs | 2001 |  |
+| `_RANKINGS_MEMO_` | global | 09_API_ClashRoyale.gs | 242 |  |
+| `_rankingsDeClan_` | función | 09_API_ClashRoyale.gs | 2003 |  |
 | `_rankingsDeClanSeguro_` | función | 37_Web_API.gs | 1912 |  |
-| `_rankingsDeJugador_` | función | 09_API_ClashRoyale.gs | 2028 |  |
+| `_rankingsDeJugador_` | función | 09_API_ClashRoyale.gs | 2030 |  |
 | `_rankingsDeJugadorSeguro_` | función | 37_Web_API.gs | 3096 |  |
-| `_rankingsFechaLima_` | función | 09_API_ClashRoyale.gs | 1914 |  |
-| `_rankingsGuardarIndice_` | función | 09_API_ClashRoyale.gs | 1979 |  |
-| `_rankingsItemsDeArchivo_` | función | 09_API_ClashRoyale.gs | 1952 |  |
-| `_rankingsLeerIndice_` | función | 09_API_ClashRoyale.gs | 1965 |  |
-| `_rankingsSeasonIdActual_` | función | 09_API_ClashRoyale.gs | 1921 |  |
-| `_rankingsTagsFamilia_` | función | 09_API_ClashRoyale.gs | 1937 |  |
+| `_rankingsFechaLima_` | función | 09_API_ClashRoyale.gs | 1916 |  |
+| `_rankingsGuardarIndice_` | función | 09_API_ClashRoyale.gs | 1981 |  |
+| `_rankingsItemsDeArchivo_` | función | 09_API_ClashRoyale.gs | 1954 |  |
+| `_rankingsLeerIndice_` | función | 09_API_ClashRoyale.gs | 1967 |  |
+| `_rankingsSeasonIdActual_` | función | 09_API_ClashRoyale.gs | 1923 |  |
+| `_rankingsTagsFamilia_` | función | 09_API_ClashRoyale.gs | 1939 |  |
 | `_rarezaParaFila` | función | 31_Cards_Mazos.gs | 605 | Contexto_Base_Web.md §31B034 |
 | `_rdocBloqueClanValor` | función | 28_Torneos_Docs.gs | 2115 | Contexto_Base_Web.md §28B037 |
 | `_rdocBloqueRedesSocialesYPie` | función | 28_Torneos_Docs.gs | 2156 | Contexto_Base_Web.md §28B040 |
@@ -1820,14 +1825,14 @@ Ninguno.
 | `_reaplicarFormatoAscensosExistente` | función | 24_Historial_Ascensos.gs | 989 | Contexto_Base_Web.md §24B024 |
 | `_recalcularMermaGuerra_` | función | 17_GuerraSheet.gs | 2214 |  |
 | `_reconciliarHashClavesAdmin_` | función | 11_DirectorioSheet.gs | 498 | Contexto_Base_Web.md §PF596 |
-| `_reconstruirDeltaAcumulado` | función | 18_CorreccionGuerra.gs | 4776 | Contexto_Base_Web.md §18B074 |
+| `_reconstruirDeltaAcumulado` | función | 18_CorreccionGuerra.gs | 4780 | Contexto_Base_Web.md §18B074 |
 | `_reconstruirExistingDesdeInactivos` | función | 13_Inactivos_Vetados.gs | 1139 | Contexto_Base_Web.md §13B019 |
 | `_reconstruirFilaCSVPorEncabezado` | función | 05_Backup_CSV.gs | 2150 | Contexto_Base_Web.md §05B086 |
 | `_reconstruirFilaDCDesdeFisico` | función | 11_DirectorioSheet.gs | 830 | Contexto_Base_Web.md §11B121 |
 | `_reconstruirIndiceContenido` | función | 43_Menu_Dinamico.gs | 144 | Contexto_Base_Web.md §43B013 |
 | `_reconstruirMensajeDePaso` | función | 44_BotWhatsApp.gs | 335 | Contexto_Base_Web.md §44B017 |
-| `_reconstruirSemanaDesdeCero` | función | 18_CorreccionGuerra.gs | 4910 | Contexto_Base_Web.md §18B078 |
-| `_reconstruirSemanaDeUnClanDesdeCero_` | función | 18_CorreccionGuerra.gs | 5755 | Contexto_Base_Web.md §18B032 |
+| `_reconstruirSemanaDesdeCero` | función | 18_CorreccionGuerra.gs | 4914 | Contexto_Base_Web.md §18B078 |
+| `_reconstruirSemanaDeUnClanDesdeCero_` | función | 18_CorreccionGuerra.gs | 5759 | Contexto_Base_Web.md §18B032 |
 | `_redibujarPorEdicionMostrarT_` | función | 22_ControlCalendario.gs | 826 | Contexto_Base_Web.md §PF688 |
 | `_reemplazarListaParticipantes` | función | 28_Torneos_Docs.gs | 1308 | Contexto_Base_Web.md §28B067 |
 | `_reenumClanesExternosPendiente_` | función | 47_Migraciones.gs | 1604 |  |
@@ -1843,12 +1848,12 @@ Ninguno.
 | `_reenumerarHoja` | función | 47_Migraciones.gs | 1228 | Contexto_Base_Web.md §47B029 |
 | `_reenumerarInformesCSV` | función | 47_Migraciones.gs | 1703 |  |
 | `_reenumerarJsonGrupal_` | función | 47_Migraciones.gs | 1404 |  |
-| `_reenumerarNombreInformeTexto_` | función | 47_Migraciones.gs | 2107 |  |
-| `_reenumerarNombresInformes_` | función | 47_Migraciones.gs | 2073 |  |
+| `_reenumerarNombreInformeTexto_` | función | 47_Migraciones.gs | 2108 |  |
+| `_reenumerarNombresInformes_` | función | 47_Migraciones.gs | 2074 |  |
 | `_reenumerarNombresJsonDrive` | función | 47_Migraciones.gs | 1832 |  |
 | `_reenumerarTextoInformeCSV_` | función | 47_Migraciones.gs | 1785 |  |
-| `_reenumerarTokensSemanasTexto_` | función | 47_Migraciones.gs | 2055 |  |
-| `_reenumerarTokensSemanasTorneos_` | función | 47_Migraciones.gs | 2000 |  |
+| `_reenumerarTokensSemanasTexto_` | función | 47_Migraciones.gs | 2056 |  |
+| `_reenumerarTokensSemanasTorneos_` | función | 47_Migraciones.gs | 2001 |  |
 | `_reenumProgreso_` | función | 47_Migraciones.gs | 1171 |  |
 | `_reenumRenombrarItem_` | función | 47_Migraciones.gs | 1899 |  |
 | `_reenumSinTiempo_` | función | 47_Migraciones.gs | 1821 |  |
@@ -1863,25 +1868,25 @@ Ninguno.
 | `_refrescarColumnasFijasNuevos_Paso3_OrdenYFormato` | función | 14_Nuevos_RoyaleAPI.gs | 728 |  |
 | `_refrescarLockEjecucion` | función | 00_Main.gs | 2317 |  |
 | `_registrarAlertaHistorialGuerra` | función | 20_HistorialGuerraJugador.gs | 1793 | Contexto_Base_Web.md §20B040 |
-| `_registrarBattlelogEnCsv_` | función | 09_API_ClashRoyale.gs | 1536 | Contexto_Base_Web.md §09B065 |
+| `_registrarBattlelogEnCsv_` | función | 09_API_ClashRoyale.gs | 1537 | Contexto_Base_Web.md §09B065 |
 | `_registrarCelularesHistorico_` | función | 05_Backup_CSV.gs | 507 |  |
 | `_registrarConsultaApiClanes_` | función | 42_Web_TiemposActualizacion.gs | 42 | Contexto_Base_Web.md §42B003 |
 | `_registrarEvidenciaPresenciaTerna_` | función | 47_Migraciones.gs | 202 |  |
 | `_registrarExMiembrosEnInactivos_` | función | 13_Inactivos_Vetados.gs | 177 | Contexto_Base_Web.md §PF712 |
 | `_registrarGeneracionMensajes_` | función | 42_Web_TiemposActualizacion.gs | 59 | Contexto_Base_Web.md §42B004 |
-| `_registrarLogScriptTerna` | función | 09_API_ClashRoyale.gs | 3956 | Contexto_Base_Web.md §09B171 |
-| `_registrarPrimeraConsultaDesdeCaptura_` | función | 09_API_ClashRoyale.gs | 2387 | Contexto_Base_Web.md §PF091 |
-| `_registrarPrimeraConsultaRR_` | función | 09_API_ClashRoyale.gs | 3471 |  |
+| `_registrarLogScriptTerna` | función | 09_API_ClashRoyale.gs | 3958 | Contexto_Base_Web.md §09B171 |
+| `_registrarPrimeraConsultaDesdeCaptura_` | función | 09_API_ClashRoyale.gs | 2389 | Contexto_Base_Web.md §PF091 |
+| `_registrarPrimeraConsultaRR_` | función | 09_API_ClashRoyale.gs | 3473 |  |
 | `_registrarPropuestasCRListaEnHistorial` | función | 24_Historial_Ascensos.gs | 1125 | Contexto_Base_Web.md §24B033 |
 | `_registrarResolucionSorteo` | función | 26_Torneos_Core.gs | 2045 | Contexto_Base_Web.md §26B275 |
 | `_registrarResolucionTorneo` | función | 26_Torneos_Core.gs | 2821 | Contexto_Base_Web.md §26B270 |
-| `_registrarRevisionGuerra_` | función | 18_CorreccionGuerra.gs | 3877 | Contexto_Base_Web.md §18B022 |
-| `_registrarSorteoDesdeBot` | función | 26_Torneos_Core.gs | 5566 | Contexto_Base_Web.md §26B310 |
+| `_registrarRevisionGuerra_` | función | 18_CorreccionGuerra.gs | 3881 | Contexto_Base_Web.md §18B022 |
+| `_registrarSorteoDesdeBot` | función | 26_Torneos_Core.gs | 5571 | Contexto_Base_Web.md §26B310 |
 | `_registrarTagsSinPerfil_` | función | 20_HistorialGuerraJugador.gs | 2067 | Contexto_Base_Web.md §PF497 |
-| `_registrarTorneoDesdeBot` | función | 26_Torneos_Core.gs | 5130 | Contexto_Base_Web.md §26B283 |
+| `_registrarTorneoDesdeBot` | función | 26_Torneos_Core.gs | 5135 | Contexto_Base_Web.md §26B283 |
 | `_registrarVetadoConfirmado` | función | 13_Inactivos_Vetados.gs | 807 | Contexto_Base_Web.md §13B032 |
-| `_registrarVisitasPerfil_` | función | 18_CorreccionGuerra.gs | 2994 | Contexto_Base_Web.md §PF552 |
-| `_registrarVisitasPerfilSinFilas_` | función | 18_CorreccionGuerra.gs | 3064 |  |
+| `_registrarVisitasPerfil_` | función | 18_CorreccionGuerra.gs | 2998 | Contexto_Base_Web.md §PF552 |
+| `_registrarVisitasPerfilSinFilas_` | función | 18_CorreccionGuerra.gs | 3068 |  |
 | `_registroHistorialGuerraAFilaGrupal` | función | 20_HistorialGuerraJugador.gs | 955 | Contexto_Base_Web.md §20B042 |
 | `_reglaCondFmtAscenso` | función | 22_ControlCalendario.gs | 2137 |  |
 | `_reglaCondFmtPuntajePct` | función | 22_ControlCalendario.gs | 2340 |  |
@@ -1892,11 +1897,11 @@ Ninguno.
 | `_reintentarRunSyncCSV` | función | 00_Main.gs | 2400 |  |
 | `_reintentarRunUpdateProgramado` | función | 00_Main.gs | 2394 |  |
 | `_rellenarEstadoGuerraLogsHistorico_` | función | 17_GuerraSheet.gs | 3721 | Contexto_Base_Web.md §17B140 |
-| `_renombrarCarpetasClanPorTag_` | función | 09_API_ClashRoyale.gs | 3147 |  |
+| `_renombrarCarpetasClanPorTag_` | función | 09_API_ClashRoyale.gs | 3149 |  |
 | `_renombrarDocFormatoAntiguo` | función | 43_Menu_Dinamico.gs | 437 | Contexto_Base_Web.md §43B006 |
 | `_renombrarHojasHistorialLegacy` | función | 04_Formato_Comun.gs | 964 | Contexto_Base_Web.md §04B025 |
 | `_renumerarNuevos` | función | 14_Nuevos_RoyaleAPI.gs | 1083 | Contexto_Base_Web.md §14B109 |
-| `_reordenarCRListaPorFecha` | función | 26_Torneos_Core.gs | 5887 | Contexto_Base_Web.md §26B014 |
+| `_reordenarCRListaPorFecha` | función | 26_Torneos_Core.gs | 5892 | Contexto_Base_Web.md §26B014 |
 | `_reordenarFilasNuevosPorClanYNombre` | función | 14_Nuevos_RoyaleAPI.gs | 1306 | Contexto_Base_Web.md §14B110 |
 | `_reordenarHistorialAscensosGlobal` | función | 24_Historial_Ascensos.gs | 1016 | Contexto_Base_Web.md §24B026 |
 | `_reordenarYOcultarHojasSegunIndice` | función | 03_Indice_Sheet.gs | 350 | Contexto_Base_Web.md §03B017 |
@@ -1910,21 +1915,21 @@ Ninguno.
 | `_repararDomingoT5S4_` | función | 49_Diagnostico_Domingo.gs | 101 |  |
 | `_repararFamaDomingoDesdeJSON_` | función | 17_GuerraSheet.gs | 6179 |  |
 | `_repararMergesFiltroHeader` | función | 04_Formato_Comun.gs | 800 | Contexto_Base_Web.md §04B014 |
-| `_repararSemanaDesdeJsonRoyaleApi_` | función | 18_CorreccionGuerra.gs | 8274 | Contexto_Base_Web.md §PF123 |
-| `_repararVigenteCRSiNoCoincide_` | función | 26_Torneos_Core.gs | 4833 | Contexto_Base_Web.md §PF626 |
+| `_repararSemanaDesdeJsonRoyaleApi_` | función | 18_CorreccionGuerra.gs | 8278 | Contexto_Base_Web.md §PF123 |
+| `_repararVigenteCRSiNoCoincide_` | función | 26_Torneos_Core.gs | 4838 | Contexto_Base_Web.md §PF626 |
 | `_repartirEvaluadosCambioRango_` | función | 29_Docs_NoCalificados.gs | 825 |  |
-| `_repartirSemanaConjunto_` | función | 18_CorreccionGuerra.gs | 4197 |  |
-| `_repartoAcumuladoPorFormula_` | función | 18_CorreccionGuerra.gs | 4487 | Contexto_Base_Web.md §PF160 criterios 2 y 9; §PF488 |
-| `_repartoClanCruzoDomingo_` | función | 18_CorreccionGuerra.gs | 4457 | Contexto_Base_Web.md §PF493 |
-| `_repartoDomingoSinClanTag_` | función | 18_CorreccionGuerra.gs | 5232 | Contexto_Base_Web.md §18B010 |
-| `_repartoRangosCrr_` | función | 18_CorreccionGuerra.gs | 4600 | Contexto_Base_Web.md §PF301 |
-| `_repartoRestriccionesCrr_` | función | 18_CorreccionGuerra.gs | 4553 | Contexto_Base_Web.md §PF139 |
+| `_repartirSemanaConjunto_` | función | 18_CorreccionGuerra.gs | 4201 |  |
+| `_repartoAcumuladoPorFormula_` | función | 18_CorreccionGuerra.gs | 4491 | Contexto_Base_Web.md §PF160 criterios 2 y 9; §PF488 |
+| `_repartoClanCruzoDomingo_` | función | 18_CorreccionGuerra.gs | 4461 | Contexto_Base_Web.md §PF493 |
+| `_repartoDomingoSinClanTag_` | función | 18_CorreccionGuerra.gs | 5236 | Contexto_Base_Web.md §18B010 |
+| `_repartoRangosCrr_` | función | 18_CorreccionGuerra.gs | 4604 | Contexto_Base_Web.md §PF301 |
+| `_repartoRestriccionesCrr_` | función | 18_CorreccionGuerra.gs | 4557 | Contexto_Base_Web.md §PF139 |
 | `_REQ_DOC_TEXTO_ATAQUES_VALOR` | función | 27_Torneos_Sorteos_Requisitos.gs | 477 |  |
 | `_REQ_DOC_TEXTO_BARCOS` | función | 27_Torneos_Sorteos_Requisitos.gs | 488 | Contexto_Base_Web.md §27B009 |
 | `_REQ_DOC_TEXTO_TORNEOS_VALOR` | función | 27_Torneos_Sorteos_Requisitos.gs | 481 |  |
 | `_requisitosCambioRango_` | función | 29_Docs_NoCalificados.gs | 539 |  |
 | `_requisitosIncumplidosCR_` | función | 24_Historial_Ascensos.gs | 1934 | Contexto_Base_Web.md §PF286 |
-| `_resolverArenaDesdeCatalogo` | función | 09_API_ClashRoyale.gs | 1826 | Contexto_Base_Web.md §09B087 |
+| `_resolverArenaDesdeCatalogo` | función | 09_API_ClashRoyale.gs | 1828 | Contexto_Base_Web.md §09B087 |
 | `_resolverFechaIngF2` | función | 11_DirectorioSheet.gs | 1525 | Contexto_Base_Web.md §11B066 |
 | `_resolverGruposContinuacionTorneos` | función | 26_Torneos_Core.gs | 2614 | Contexto_Base_Web.md §26B259 |
 | `_resolverModoDesdeCatalogo` | función | 26_Torneos_Core.gs | 1870 | Contexto_Base_Web.md §26B245 |
@@ -1953,7 +1958,7 @@ Ninguno.
 | `_resumenClanesGuardar_` | función | 15_DeteccionInfiltrados.gs | 1307 |  |
 | `_resumenCorridaCambioRango_` | función | 29_Docs_NoCalificados.gs | 590 |  |
 | `_resumenCuposGuerraPorClan_` | función | 30_Mensajes.gs | 789 | Contexto_Base_Web.md §PF455, §PF594, §PF595 |
-| `_resumenHojaParaReparto_` | función | 18_CorreccionGuerra.gs | 5464 | Contexto_Base_Web.md §18B018 |
+| `_resumenHojaParaReparto_` | función | 18_CorreccionGuerra.gs | 5468 | Contexto_Base_Web.md §18B018 |
 | `_resumenIdsCRLista_` | función | 29_Docs_NoCalificados.gs | 487 |  |
 | `_resumenMiembrosClan_` | función | 15_DeteccionInfiltrados.gs | 169 | Contexto_Base_Web.md §PF391 |
 | `_resumirRequisitosBloque` | función | 27_Torneos_Sorteos_Requisitos.gs | 182 | Contexto_Base_Web.md §27B011 |
@@ -1976,10 +1981,10 @@ Ninguno.
 | `_rgValores_` | función | 20_HistorialGuerraJugador.gs | 1448 |  |
 | `_rolDeRangoCR_` | función | 24_Historial_Ascensos.gs | 2016 |  |
 | `_rolKeyColorCR_` | función | 22_ControlCalendario.gs | 197 |  |
-| `_rosterFamiliaNoConfiableCR_` | función | 26_Torneos_Core.gs | 3779 |  |
+| `_rosterFamiliaNoConfiableCR_` | función | 26_Torneos_Core.gs | 3784 |  |
 | `_rosterPasoPorClanVetado_` | función | 15_DeteccionInfiltrados.gs | 369 | Contexto_Base_Web.md §PF368 |
 | `_rosterTernaVigente_` | función | 30_Mensajes.gs | 672 | Contexto_Base_Web.md §PF631, §PF632 |
-| `_round1` | función | 26_Torneos_Core.gs | 4029 | Contexto_Base_Web.md §26B050 |
+| `_round1` | función | 26_Torneos_Core.gs | 4034 | Contexto_Base_Web.md §26B050 |
 | `_rsAnalizarSeries_` | función | 57_ReconstruirSemanaPorDias.gs | 270 |  |
 | `_rsAtaquesEnOtrosClanes_` | función | 57_ReconstruirSemanaPorDias.gs | 682 | Contexto_Base_Web.md §PF563 |
 | `_rsCatalogo` | función | 57_ReconstruirSemanaPorDias.gs | 869 |  |
@@ -2024,7 +2029,7 @@ Ninguno.
 | `_sanitizarPayloadWsp` | función | 44_BotWhatsApp.gs | 169 | Contexto_Base_Web.md §44B012 |
 | `_saveCSVToDrive` | función | 05_Backup_CSV.gs | 1567 |  |
 | `_saveHistorialGuerraGrupalCSV` | función | 20_HistorialGuerraJugador.gs | 970 |  |
-| `_scriptToken` | función | 01_Config_Global.gs | 1617 |  |
+| `_scriptToken` | función | 01_Config_Global.gs | 1624 |  |
 | `_seleccionarFechasNuevasNecesariasNuevos` | función | 14_Nuevos_RoyaleAPI.gs | 1878 | Contexto_Base_Web.md §14B118 |
 | `_semAcumDiaAnteriorGuerra_` | función | 17_GuerraSheet.gs | 2688 | Contexto_Base_Web.md §17B199 |
 | `_semanaColiseoCerrada_` | función | 17_GuerraSheet.gs | 3826 | Contexto_Base_Web.md §17B143 |
@@ -2034,7 +2039,7 @@ Ninguno.
 | `_SEMANAS_TEMPORADA_MEMO` | global | 25_Doc_AscensosDescensos.gs | 43 | Contexto_Base_Web.md §PF091 |
 | `_semanasExternasDeJugadorSeguro_` | función | 37_Web_API.gs | 3115 | Contexto_Base_Web.md §PF066 |
 | `_semanasGuerraTernaDesdeCsv_` | función | 14_Nuevos_RoyaleAPI.gs | 1184 |  |
-| `_semanasPendientesCR` | función | 26_Torneos_Core.gs | 4052 | Contexto_Base_Web.md §26B053 |
+| `_semanasPendientesCR` | función | 26_Torneos_Core.gs | 4057 | Contexto_Base_Web.md §26B053 |
 | `_semanasResumen_` | función | 15_DeteccionInfiltrados.gs | 1412 | Contexto_Base_Web.md §PF378 |
 | `_semanasRoyaleApiDeJugadorSeguro_` | función | 37_Web_API.gs | 3152 | Contexto_Base_Web.md §PF611 |
 | `_semanasTemporadaCompletaCR_` | función | 29_Docs_NoCalificados.gs | 985 |  |
@@ -2043,7 +2048,7 @@ Ninguno.
 | `_setContentConConteo_` | función | 05_Backup_CSV.gs | 1673 | Contexto_Base_Web.md §PF290 |
 | `_setDateCell` | función | 01_Config_Global.gs | 980 |  |
 | `_setEstadoUsuario` | función | 44_BotWhatsApp.gs | 493 |  |
-| `_setPlayerCache` | función | 09_API_ClashRoyale.gs | 2966 |  |
+| `_setPlayerCache` | función | 09_API_ClashRoyale.gs | 2968 |  |
 | `_setupAdministradores` | función | 02_Setup_Hojas.gs | 636 |  |
 | `_setupAlertasHistorialGuerra` | función | 02_Setup_Hojas.gs | 1131 | Contexto_Base_Web.md §02B012 |
 | `_setupAscensosSheet` | función | 02_Setup_Hojas.gs | 617 | Contexto_Base_Web.md §02B052 |
@@ -2082,7 +2087,7 @@ Ninguno.
 | `_sincronizarNombreClanManual_` | función | 10_ClanSheet.gs | 384 |  |
 | `_sincronizarParticipantesSorteoSA` | función | 26_Torneos_Core.gs | 2164 |  |
 | `_snapshotColiseoDesdeJson_` | función | 17_GuerraSheet.gs | 3840 | Contexto_Base_Web.md §17B144 |
-| `_soloClanesApi_` | función | 09_API_ClashRoyale.gs | 2065 |  |
+| `_soloClanesApi_` | función | 09_API_ClashRoyale.gs | 2067 |  |
 | `_SUBCARPETAS_CLAN_POR_ENDPOINT_CLANS_` | global | 09_API_ClashRoyale.gs | 121 | Contexto_Base_Web.md §09B015 |
 | `_SUBCARPETAS_CLAN_POR_ENDPOINT_CURRENTRIVERRACE_` | global | 09_API_ClashRoyale.gs | 130 | Contexto_Base_Web.md §09B016 |
 | `_subcarpetasInformesReenum_` | función | 47_Migraciones.gs | 1695 |  |
@@ -2098,10 +2103,10 @@ Ninguno.
 | `_tagClanRiverRace_` | función | 19_CorreccionRiverRace.gs | 567 |  |
 | `_tagComparableLogs_` | función | 17_GuerraSheet.gs | 3255 | Contexto_Base_Web.md §17B093 |
 | `_tagEstaVetadoConfirmado` | función | 13_Inactivos_Vetados.gs | 845 |  |
-| `_tagEstuvoEnTernaEnFecha` | función | 18_CorreccionGuerra.gs | 5155 | Contexto_Base_Web.md §18B087 |
+| `_tagEstuvoEnTernaEnFecha` | función | 18_CorreccionGuerra.gs | 5159 | Contexto_Base_Web.md §18B087 |
 | `_tagIngresoRecienteDeFilaDir_` | función | 37_Web_API.gs | 2314 | Contexto_Base_Web.md §PF345 |
 | `_TAGS_API_CACHE_` | global | 09_API_ClashRoyale.gs | 102 |  |
-| `_tagsClanesApi_` | función | 09_API_ClashRoyale.gs | 2056 |  |
+| `_tagsClanesApi_` | función | 09_API_ClashRoyale.gs | 2058 |  |
 | `_tagsNuevosParaPerfil_` | función | 14_Nuevos_RoyaleAPI.gs | 2323 |  |
 | `_tagsRegresadosSinPerfilTrasRegreso_` | función | 18_CorreccionGuerra.gs | 2811 |  |
 | `_tagsRosterViejos_` | función | 30_Mensajes.gs | 698 |  |
@@ -2113,10 +2118,10 @@ Ninguno.
 | `_tandasRegistroLeer_` | función | 00_Main.gs | 2831 |  |
 | `_tandasResumenTexto_` | función | 00_Main.gs | 2848 |  |
 | `_tdTiempos_` | función | 28_Torneos_Docs.gs | 107 | Contexto_Base_Web.md §PF539 |
-| `_temporadaDeClan_` | función | 09_API_ClashRoyale.gs | 3344 | Contexto_Base_Web.md §09B153 |
+| `_temporadaDeClan_` | función | 09_API_ClashRoyale.gs | 3346 | Contexto_Base_Web.md §09B153 |
 | `_temporadaMalEtiquetadaPlanGuerra_` | función | 17_GuerraSheet.gs | 5541 | Contexto_Base_Web.md §PF468 |
-| `_temporadaProbableClan_` | función | 09_API_ClashRoyale.gs | 3360 |  |
-| `_temporadasActivasGuerra_` | función | 09_API_ClashRoyale.gs | 3368 | Contexto_Base_Web.md §09B154 |
+| `_temporadaProbableClan_` | función | 09_API_ClashRoyale.gs | 3362 |  |
+| `_temporadasActivasGuerra_` | función | 09_API_ClashRoyale.gs | 3370 | Contexto_Base_Web.md §09B154 |
 | `_temporadaSupercellDeRoyaleApi_` | función | 15_DeteccionInfiltrados.gs | 355 | Contexto_Base_Web.md §PF368 |
 | `_testTamanioGuerraEnVivoUna_` | función | 38_Web_Endpoints.gs | 3976 |  |
 | `_textoAvisoExMiembroGuerra_` | función | 17_GuerraSheet.gs | 2978 | Contexto_Base_Web.md §PF584 |
@@ -2137,7 +2142,7 @@ Ninguno.
 | `_textoPlazoGuerra_` | función | 30_Mensajes.gs | 1070 | Contexto_Base_Web.md §PF460 |
 | `_textoPuestoMedallasDia_` | función | 30_Mensajes.gs | 1190 | Contexto_Base_Web.md §PF532 |
 | `_textoResumenCuposGuerra_` | función | 30_Mensajes.gs | 1169 | Contexto_Base_Web.md §PF455 |
-| `_textoSemanasPendientesCR` | función | 26_Torneos_Core.gs | 4068 | Contexto_Base_Web.md §26B054 |
+| `_textoSemanasPendientesCR` | función | 26_Torneos_Core.gs | 4073 | Contexto_Base_Web.md §26B054 |
 | `_textoVariacionTemporadas_` | función | 47_Migraciones.gs | 964 |  |
 | `_tickTorneoEnVivo` | función | 26_Torneos_Core.gs | 1016 | Contexto_Base_Web.md §26B134 |
 | `_tickTorneoEnVivoCuerpo_` | función | 26_Torneos_Core.gs | 1036 |  |
@@ -2158,14 +2163,14 @@ Ninguno.
 | `_tryCondFmt` | función | 01_Config_Global.gs | 1370 |  |
 | `_trySetFmt` | función | 01_Config_Global.gs | 1366 |  |
 | `_tsdDesdeFecha_` | función | 24_Historial_Ascensos.gs | 453 | Contexto_Base_Web.md §PF267 |
-| `_tsLimaLog_` | función | 09_API_ClashRoyale.gs | 3326 |  |
+| `_tsLimaLog_` | función | 09_API_ClashRoyale.gs | 3328 |  |
 | `_tspFilaARegistro_` | función | 20_HistorialGuerraJugador.gs | 2017 |  |
 | `_tspNormalizarTag_` | función | 20_HistorialGuerraJugador.gs | 2009 |  |
 | `_tspRegistroAFila_` | función | 20_HistorialGuerraJugador.gs | 2022 |  |
 | `_tspTexto_` | función | 20_HistorialGuerraJugador.gs | 2014 |  |
 | `_ULTIMO_DIAGNOSTICO_GUERRA_CSV` | global | 22_ControlCalendario.gs | 27 | Contexto_Base_Web.md §22B042 |
 | `_ultimosClanesDeJugadores_` | función | 15_DeteccionInfiltrados.gs | 676 | Contexto_Base_Web.md §PF515 |
-| `_unirPartesEspanol` | función | 26_Torneos_Core.gs | 3975 | Contexto_Base_Web.md §26B048 |
+| `_unirPartesEspanol` | función | 26_Torneos_Core.gs | 3980 | Contexto_Base_Web.md §26B048 |
 | `_unirSemanasClan_` | función | 15_DeteccionInfiltrados.gs | 1427 | Contexto_Base_Web.md §PF378 |
 | `_updateHistorial` | función | 24_Historial_Ascensos.gs | 975 | Contexto_Base_Web.md §PF698 |
 | `_updateInactivos` | función | 13_Inactivos_Vetados.gs | 56 |  |
@@ -2174,11 +2179,11 @@ Ninguno.
 | `_upsertVetadoDesdeWeb` | función | 13_Inactivos_Vetados.gs | 929 | Contexto_Base_Web.md §13B043 |
 | `_usuariosWspDeBio_` | función | 16_ContactsSync.gs | 516 | Contexto_Base_Web.md §PF643 |
 | `_usuarioWspValido_` | función | 01_Config_Global.gs | 1160 |  |
-| `_validarCoherenciaCRLista` | función | 26_Torneos_Core.gs | 3841 | Contexto_Base_Web.md §26B043 |
+| `_validarCoherenciaCRLista` | función | 26_Torneos_Core.gs | 3846 | Contexto_Base_Web.md §26B043 |
 | `_validarTagTor2SinCoincidencia` | función | 26_Torneos_Core.gs | 1688 | Contexto_Base_Web.md §26B276 |
-| `_valoresMinSAtaquesTorneosPorClan` | función | 26_Torneos_Core.gs | 5110 | Contexto_Base_Web.md §26B282 |
-| `_valoresMinTAtaquesPorClan` | función | 26_Torneos_Core.gs | 5095 | Contexto_Base_Web.md §26B281 |
-| `_valorExtraDesdeCsv_` | función | 26_Torneos_Core.gs | 4867 | Contexto_Base_Web.md §PF073 |
+| `_valoresMinSAtaquesTorneosPorClan` | función | 26_Torneos_Core.gs | 5115 | Contexto_Base_Web.md §26B282 |
+| `_valoresMinTAtaquesPorClan` | función | 26_Torneos_Core.gs | 5100 | Contexto_Base_Web.md §26B281 |
+| `_valorExtraDesdeCsv_` | función | 26_Torneos_Core.gs | 4872 | Contexto_Base_Web.md §PF073 |
 | `_variacionTemporadas_` | función | 47_Migraciones.gs | 942 |  |
 | `_VCRR_CACHE_RANGOS_` | global | 59_Verificar_CRR_vs_Backup.gs | 83 |  |
 | `_VCRR_CACHE_RAPI_` | global | 59_Verificar_CRR_vs_Backup.gs | 81 |  |
@@ -2269,10 +2274,10 @@ Ninguno.
 | `_vcrrVerificarDescarte_` | función | 59_Verificar_CRR_vs_Backup.gs | 1924 |  |
 | `_vcrrVerificarDiaGuerraT22_` | función | 59_Verificar_CRR_vs_Backup.gs | 2656 |  |
 | `_ventanaCorridaCR_` | función | 24_Historial_Ascensos.gs | 1713 |  |
-| `_ventanasHistorialParaDescensoCR_` | función | 26_Torneos_Core.gs | 4203 | Contexto_Base_Web.md §26B060 |
+| `_ventanasHistorialParaDescensoCR_` | función | 26_Torneos_Core.gs | 4208 | Contexto_Base_Web.md §26B060 |
 | `_verificarCambioRangoDesdeRegistros_` | función | 24_Historial_Ascensos.gs | 2305 |  |
 | `_verificarYMarcarCambioRangoHistorial_` | función | 24_Historial_Ascensos.gs | 1897 | Contexto_Base_Web.md §PF286 |
-| `_vigenteCRRevisadoEnEjecucion_` | global | 26_Torneos_Core.gs | 4824 |  |
+| `_vigenteCRRevisadoEnEjecucion_` | global | 26_Torneos_Core.gs | 4829 |  |
 | `_vigilarUptimeRobot_` | función | 45_Vigilante_UptimeRobot.gs | 96 | Contexto_Base_Web.md §45B005 |
 | `_vigilarUptimeRobotSeguro_` | función | 45_Vigilante_UptimeRobot.gs | 86 | Contexto_Base_Web.md §45B004 |
 | `_vigUrChequear_` | función | 45_Vigilante_UptimeRobot.gs | 164 | Contexto_Base_Web.md §45B006 |
@@ -2322,61 +2327,61 @@ Ninguno.
 | `_webActualizarRosterEjecutar` | función | 41_Web_ActualizarRoster.gs | 206 | Contexto_Base_Web.md §41B005, PF166 |
 | `_webAdminActualizarRoster` | función | 41_Web_ActualizarRoster.gs | 70 | Contexto_Base_Web.md §41B003 |
 | `_webAdminAscensosEditables` | función | 24_Historial_Ascensos.gs | 1313 | Contexto_Base_Web.md §24B043 |
-| `_webAdminBarcosAnterior` | función | 37_Web_API.gs | 5820 | Contexto_Base_Web.md §PF105 |
+| `_webAdminBarcosAnterior` | función | 37_Web_API.gs | 5822 | Contexto_Base_Web.md §PF105 |
 | `_webAdminBuscarClan` | función | 15_DeteccionInfiltrados.gs | 416 | Contexto_Base_Web.md §PF368 |
 | `_webAdminBuscarInfiltrado` | función | 15_DeteccionInfiltrados.gs | 196 | Contexto_Base_Web.md §15B009 |
-| `_webAdminBuscarMiembro` | función | 37_Web_API.gs | 4944 | Contexto_Base_Web.md §37B186 |
-| `_webAdminBuscarMiembroSugerencias` | función | 37_Web_API.gs | 4962 | Contexto_Base_Web.md §37B187 |
-| `_webAdminCategorias` | función | 37_Web_API.gs | 5567 |  |
+| `_webAdminBuscarMiembro` | función | 37_Web_API.gs | 4946 | Contexto_Base_Web.md §37B186 |
+| `_webAdminBuscarMiembroSugerencias` | función | 37_Web_API.gs | 4964 | Contexto_Base_Web.md §37B187 |
+| `_webAdminCategorias` | función | 37_Web_API.gs | 5569 |  |
 | `_webAdminClanesExternos` | función | 15_DeteccionInfiltrados.gs | 561 | Contexto_Base_Web.md §PF508 |
-| `_webAdminClanesFamilia` | función | 37_Web_API.gs | 5762 | Contexto_Base_Web.md §37B226 |
+| `_webAdminClanesFamilia` | función | 37_Web_API.gs | 5764 | Contexto_Base_Web.md §37B226 |
 | `_webAdminClanesSospechososJugador` | función | 15_DeteccionInfiltrados.gs | 2182 | Contexto_Base_Web.md §PF375 |
-| `_webAdminContenido` | función | 37_Web_API.gs | 5604 | Contexto_Base_Web.md §37B214 |
-| `_webAdminContenidoDocHtml` | función | 37_Web_API.gs | 5649 | Contexto_Base_Web.md §37B217 |
-| `_webAdminCuentasDeNomMulti` | función | 37_Web_API.gs | 5173 | Contexto_Base_Web.md §37B203 |
-| `_webAdminCuentasInactivas` | función | 37_Web_API.gs | 5331 | Contexto_Base_Web.md §37B300 |
-| `_webAdminDocIdsValidos` | función | 37_Web_API.gs | 5636 | Contexto_Base_Web.md §37B216 |
+| `_webAdminContenido` | función | 37_Web_API.gs | 5606 | Contexto_Base_Web.md §37B214 |
+| `_webAdminContenidoDocHtml` | función | 37_Web_API.gs | 5651 | Contexto_Base_Web.md §37B217 |
+| `_webAdminCuentasDeNomMulti` | función | 37_Web_API.gs | 5175 | Contexto_Base_Web.md §37B203 |
+| `_webAdminCuentasInactivas` | función | 37_Web_API.gs | 5333 | Contexto_Base_Web.md §37B300 |
+| `_webAdminDocIdsValidos` | función | 37_Web_API.gs | 5638 | Contexto_Base_Web.md §37B216 |
 | `_webAdminEditarAutorAscenso` | función | 24_Historial_Ascensos.gs | 1369 | Contexto_Base_Web.md §24B046 |
 | `_webAdminEstadoActualizacion` | función | 41_Web_ActualizarRoster.gs | 156 | Contexto_Base_Web.md §41B004 |
 | `_webAdminFaltas` | función | 62_Justificaciones.gs | 535 |  |
 | `_webAdminFaltasDecidir` | función | 62_Justificaciones.gs | 582 |  |
-| `_webAdminGanadoresTorneoDetalle` | función | 37_Web_API.gs | 6081 | Contexto_Base_Web.md §37B245 |
-| `_webAdminGuardarGestion` | función | 37_Web_API.gs | 5043 | Contexto_Base_Web.md §37B193 |
+| `_webAdminGanadoresTorneoDetalle` | función | 37_Web_API.gs | 6083 | Contexto_Base_Web.md §37B245 |
+| `_webAdminGuardarGestion` | función | 37_Web_API.gs | 5045 | Contexto_Base_Web.md §37B193 |
 | `_webAdministradoresLegibles_` | función | 37_Web_API.gs | 351 |  |
-| `_webAdminListaMiembrosClan` | función | 37_Web_API.gs | 5099 | Contexto_Base_Web.md §37B198 |
-| `_webAdminMarcarVistoEnGrupo` | función | 37_Web_API.gs | 5555 | Contexto_Base_Web.md §37B254 |
+| `_webAdminListaMiembrosClan` | función | 37_Web_API.gs | 5101 | Contexto_Base_Web.md §37B198 |
+| `_webAdminMarcarVistoEnGrupo` | función | 37_Web_API.gs | 5557 | Contexto_Base_Web.md §37B254 |
 | `_webAdminMisPermisos` | función | 37_Web_API.gs | 523 | Contexto_Base_Web.md §37B027 |
-| `_webAdminNomMultisAdmins` | función | 37_Web_API.gs | 5167 | Contexto_Base_Web.md §37B202 |
-| `_webAdminNomMultisExistentes` | función | 37_Web_API.gs | 5161 | Contexto_Base_Web.md §37B201 |
+| `_webAdminNomMultisAdmins` | función | 37_Web_API.gs | 5169 | Contexto_Base_Web.md §37B202 |
+| `_webAdminNomMultisExistentes` | función | 37_Web_API.gs | 5163 | Contexto_Base_Web.md §37B201 |
 | `_webAdminNoticiasSemana` | función | 40_Web_Noticias.gs | 60 | Contexto_Base_Web.md §40B003 |
-| `_webAdminOtrasCuentas` | función | 37_Web_API.gs | 5495 | Contexto_Base_Web.md §37B307 |
-| `_webAdminParticipacionHoyGuerra` | función | 37_Web_API.gs | 5460 | Contexto_Base_Web.md §37B306 |
+| `_webAdminOtrasCuentas` | función | 37_Web_API.gs | 5497 | Contexto_Base_Web.md §37B307 |
+| `_webAdminParticipacionHoyGuerra` | función | 37_Web_API.gs | 5462 | Contexto_Base_Web.md §37B306 |
 | `_webAdminPing` | función | 61_Registro_Accesos.gs | 214 |  |
-| `_webAdminRegistrarNuevo` | función | 37_Web_API.gs | 5084 | Contexto_Base_Web.md §37B196 |
-| `_webAdminRequisitosClanes` | función | 37_Web_API.gs | 5768 | Contexto_Base_Web.md §37B225, §37B227 |
-| `_webAdminRequisitosClanesSorteo` | función | 37_Web_API.gs | 5793 | Contexto_Base_Web.md §37B228, §37B229 |
-| `_webAdminSemanasDeTemporada` | función | 37_Web_API.gs | 5733 | Contexto_Base_Web.md §37B224 |
-| `_webAdminSemanasRecientes` | función | 37_Web_API.gs | 5691 | Contexto_Base_Web.md §37B221 |
-| `_webAdminSorteoActualizarDocGanadores` | función | 37_Web_API.gs | 6394 | Contexto_Base_Web.md §37B325 |
-| `_webAdminSorteoModificar` | función | 37_Web_API.gs | 6058 | Contexto_Base_Web.md §37B244 |
-| `_webAdminSorteoPlanificarGuardar` | función | 37_Web_API.gs | 6032 | Contexto_Base_Web.md §37B243 |
-| `_webAdminSorteoRegistrar` | función | 37_Web_API.gs | 6007 | Contexto_Base_Web.md §37B242 |
-| `_webAdminSorteoResolucionGuardar` | función | 37_Web_API.gs | 6356 | Contexto_Base_Web.md §37B324 |
-| `_webAdminSorteosHoy` | función | 37_Web_API.gs | 6000 | Contexto_Base_Web.md §37B241 |
+| `_webAdminRegistrarNuevo` | función | 37_Web_API.gs | 5086 | Contexto_Base_Web.md §37B196 |
+| `_webAdminRequisitosClanes` | función | 37_Web_API.gs | 5770 | Contexto_Base_Web.md §37B225, §37B227 |
+| `_webAdminRequisitosClanesSorteo` | función | 37_Web_API.gs | 5795 | Contexto_Base_Web.md §37B228, §37B229 |
+| `_webAdminSemanasDeTemporada` | función | 37_Web_API.gs | 5735 | Contexto_Base_Web.md §37B224 |
+| `_webAdminSemanasRecientes` | función | 37_Web_API.gs | 5693 | Contexto_Base_Web.md §37B221 |
+| `_webAdminSorteoActualizarDocGanadores` | función | 37_Web_API.gs | 6396 | Contexto_Base_Web.md §37B325 |
+| `_webAdminSorteoModificar` | función | 37_Web_API.gs | 6060 | Contexto_Base_Web.md §37B244 |
+| `_webAdminSorteoPlanificarGuardar` | función | 37_Web_API.gs | 6034 | Contexto_Base_Web.md §37B243 |
+| `_webAdminSorteoRegistrar` | función | 37_Web_API.gs | 6009 | Contexto_Base_Web.md §37B242 |
+| `_webAdminSorteoResolucionGuardar` | función | 37_Web_API.gs | 6358 | Contexto_Base_Web.md §37B324 |
+| `_webAdminSorteosHoy` | función | 37_Web_API.gs | 6002 | Contexto_Base_Web.md §37B241 |
 | `_webAdminTagsClanesSospechosos` | función | 15_DeteccionInfiltrados.gs | 2164 | Contexto_Base_Web.md §PF375 |
-| `_webAdminTagsConWsp` | función | 37_Web_API.gs | 5468 | Contexto_Base_Web.md §PF172 |
+| `_webAdminTagsConWsp` | función | 37_Web_API.gs | 5470 | Contexto_Base_Web.md §PF172 |
 | `_webAdminTieneFuncion` | función | 37_Web_API.gs | 456 | Contexto_Base_Web.md §37B017 |
-| `_webAdminTorneoModificar` | función | 37_Web_API.gs | 5948 | Contexto_Base_Web.md §37B234, §37B235, §37B236, §37B237, §37B238, §37B239, §37B240 |
-| `_webAdminTorneoPlanificarGuardar` | función | 37_Web_API.gs | 5922 | Contexto_Base_Web.md §37B232, §37B233 |
-| `_webAdminTorneoRegistrar` | función | 37_Web_API.gs | 5896 | Contexto_Base_Web.md §37B230, §37B231 |
-| `_webAdminTorneoResolucionGuardar` | función | 37_Web_API.gs | 6211 | Contexto_Base_Web.md §37B253 |
-| `_webAdminTorneosHoy` | función | 37_Web_API.gs | 5889 | Contexto_Base_Web.md §37B220 |
-| `_webAdminUltimoRegistroTorneoOSorteo` | función | 37_Web_API.gs | 6454 | Contexto_Base_Web.md §37B332 |
-| `_webAdminVerificarTag` | función | 37_Web_API.gs | 5054 | Contexto_Base_Web.md §37B194 |
-| `_webAdminVetar` | función | 37_Web_API.gs | 5202 | Contexto_Base_Web.md §37B205 |
+| `_webAdminTorneoModificar` | función | 37_Web_API.gs | 5950 | Contexto_Base_Web.md §37B234, §37B235, §37B236, §37B237, §37B238, §37B239, §37B240 |
+| `_webAdminTorneoPlanificarGuardar` | función | 37_Web_API.gs | 5924 | Contexto_Base_Web.md §37B232, §37B233 |
+| `_webAdminTorneoRegistrar` | función | 37_Web_API.gs | 5898 | Contexto_Base_Web.md §37B230, §37B231 |
+| `_webAdminTorneoResolucionGuardar` | función | 37_Web_API.gs | 6213 | Contexto_Base_Web.md §37B253 |
+| `_webAdminTorneosHoy` | función | 37_Web_API.gs | 5891 | Contexto_Base_Web.md §37B220 |
+| `_webAdminUltimoRegistroTorneoOSorteo` | función | 37_Web_API.gs | 6456 | Contexto_Base_Web.md §37B332 |
+| `_webAdminVerificarTag` | función | 37_Web_API.gs | 5056 | Contexto_Base_Web.md §37B194 |
+| `_webAdminVetar` | función | 37_Web_API.gs | 5204 | Contexto_Base_Web.md §37B205 |
 | `_webAdminVetarClan` | función | 15_DeteccionInfiltrados.gs | 788 | Contexto_Base_Web.md §PF368 |
-| `_webAdminVigenteGuardar` | función | 37_Web_API.gs | 6522 | Contexto_Base_Web.md §37B331 |
-| `_webAdminVigenteListar` | función | 37_Web_API.gs | 6467 | Contexto_Base_Web.md §37B328 |
+| `_webAdminVigenteGuardar` | función | 37_Web_API.gs | 6524 | Contexto_Base_Web.md §37B331 |
+| `_webAdminVigenteListar` | función | 37_Web_API.gs | 6469 | Contexto_Base_Web.md §37B328 |
 | `_webAdminVigiladoActualizar` | función | 63_Jugadores_Vigilados.gs | 302 |  |
 | `_webAdminVigiladoAgregar` | función | 63_Jugadores_Vigilados.gs | 294 |  |
 | `_webAdminVigilados` | función | 63_Jugadores_Vigilados.gs | 283 |  |
@@ -2395,14 +2400,14 @@ Ninguno.
 | `_webAuthReverificar_` | función | 37_Web_API.gs | 363 |  |
 | `_webAuthValidar` | función | 37_Web_API.gs | 324 | Contexto_Base_Web.md §PF653 |
 | `_webBadgesCsvPrimero` | función | 37_Web_API.gs | 3517 | Contexto_Base_Web.md §37B091 |
-| `_webBattlelogJugador` | función | 37_Web_API.gs | 4556 | Contexto_Base_Web.md §37B289 |
+| `_webBattlelogJugador` | función | 37_Web_API.gs | 4558 | Contexto_Base_Web.md §37B289 |
 | `_webBuscarAdminPorCelular` | función | 37_Web_API.gs | 210 | Contexto_Base_Web.md §37B009 |
 | `_webBuscarAdminPorCelularEnCSV` | función | 37_Web_API.gs | 240 | Contexto_Base_Web.md §37B011 |
 | `_webBuscarArchivoJsonJugador` | función | 37_Web_API.gs | 4371 | Contexto_Base_Web.md §37B282 |
 | `_webBuscarFilaDirectorioPorTag` | función | 37_Web_API.gs | 1663 | Contexto_Base_Web.md §37B054 |
 | `_webBuscarFilaDirectorioPorTagConOrigen` | función | 37_Web_API.gs | 1669 | Contexto_Base_Web.md §37B055 |
 | `_webBuscarFilaInactivosPorTag` | función | 37_Web_API.gs | 1616 | Contexto_Base_Web.md §37B053 |
-| `_webBuscarFilaVetoPorTag` | función | 37_Web_API.gs | 5181 | Contexto_Base_Web.md §37B204 |
+| `_webBuscarFilaVetoPorTag` | función | 37_Web_API.gs | 5183 | Contexto_Base_Web.md §37B204 |
 | `_webCacheado` | función | 37_Web_API.gs | 1521 | Contexto_Base_Web.md §37B038 |
 | `_webCacheGrandeGuardar_` | función | 37_Web_API.gs | 1542 | Contexto_Base_Web.md §37B364 |
 | `_webCacheGrandeLeer_` | función | 37_Web_API.gs | 1562 |  |
@@ -2414,7 +2419,7 @@ Ninguno.
 | `_webCartasBloqueadas` | función | 37_Web_API.gs | 3489 | Contexto_Base_Web.md §37B089 |
 | `_webCartasCsvPrimero` | función | 39_CartasWeb.gs | 83 | Contexto_Base_Web.md §39B004 |
 | `_webCatalogoCartasPorId` | función | 39_CartasWeb.gs | 20 | Contexto_Base_Web.md §39B002 |
-| `_webCelularPorTag` | función | 37_Web_API.gs | 6139 | Contexto_Base_Web.md §37B250 |
+| `_webCelularPorTag` | función | 37_Web_API.gs | 6141 | Contexto_Base_Web.md §37B250 |
 | `_webClanCopas` | función | 17_GuerraSheet.gs | 3544 | Contexto_Base_Web.md §PF062 |
 | `_webClanInfo` | función | 37_Web_API.gs | 1839 | Contexto_Base_Web.md §37B140 |
 | `_webClanInfoCalcular` | función | 37_Web_API.gs | 1843 |  |
@@ -2427,31 +2432,31 @@ Ninguno.
 | `_webConNombreLogroEs` | función | 34_Logros.gs | 253 | Contexto_Base_Web.md §34B007 |
 | `_webConTurnoEscritura_` | función | 38_Web_Endpoints.gs | 2295 |  |
 | `_webCostosNivelesRestantes` | función | 37_Web_API.gs | 3684 | Contexto_Base_Web.md §37B099 |
-| `_webCRHistorialJugador` | función | 37_Web_API.gs | 6647 | Contexto_Base_Web.md §PF286 |
-| `_webCRListaFilaPorId` | función | 37_Web_API.gs | 6609 | Contexto_Base_Web.md §37B336 |
-| `_webCRListaGenerarPropuestas` | función | 37_Web_API.gs | 6627 | Contexto_Base_Web.md §37B338 |
-| `_webCRListaGuardar` | función | 37_Web_API.gs | 6730 | Contexto_Base_Web.md §37B342 |
-| `_webCRListaListar` | función | 37_Web_API.gs | 6553 | Contexto_Base_Web.md §37B333 |
-| `_webCRListaPropuestas` | función | 37_Web_API.gs | 6619 | Contexto_Base_Web.md §37B337 |
-| `_webCRListaRefrescarDocs_` | función | 37_Web_API.gs | 6670 | Contexto_Base_Web.md §PF286 |
-| `_webCRListaVerificar` | función | 37_Web_API.gs | 6635 | Contexto_Base_Web.md §PF286 |
-| `_webCRListaVerificarYMarcar` | función | 37_Web_API.gs | 6654 |  |
+| `_webCRHistorialJugador` | función | 37_Web_API.gs | 6649 | Contexto_Base_Web.md §PF286 |
+| `_webCRListaFilaPorId` | función | 37_Web_API.gs | 6611 | Contexto_Base_Web.md §37B336 |
+| `_webCRListaGenerarPropuestas` | función | 37_Web_API.gs | 6629 | Contexto_Base_Web.md §37B338 |
+| `_webCRListaGuardar` | función | 37_Web_API.gs | 6732 | Contexto_Base_Web.md §37B342 |
+| `_webCRListaListar` | función | 37_Web_API.gs | 6555 | Contexto_Base_Web.md §37B333 |
+| `_webCRListaPropuestas` | función | 37_Web_API.gs | 6621 | Contexto_Base_Web.md §37B337 |
+| `_webCRListaRefrescarDocs_` | función | 37_Web_API.gs | 6672 | Contexto_Base_Web.md §PF286 |
+| `_webCRListaVerificar` | función | 37_Web_API.gs | 6637 | Contexto_Base_Web.md §PF286 |
+| `_webCRListaVerificarYMarcar` | función | 37_Web_API.gs | 6656 |  |
 | `_webCuentaOcultaParaVisitante` | función | 37_Web_API.gs | 1708 | Contexto_Base_Web.md §37B278 |
 | `_webDatosDriveJugador` | función | 37_Web_API.gs | 3319 | Contexto_Base_Web.md §37B065 |
 | `_webDiasOpcionalesIngresoGuerra_` | función | 37_Web_API.gs | 2168 | Contexto_Base_Web.md §PF225 |
 | `_webEstadisticasCartas` | función | 37_Web_API.gs | 2002 | Contexto_Base_Web.md §37B181 |
 | `_webFilaCsvConFechas` | función | 37_Web_API.gs | 1606 | Contexto_Base_Web.md §37B052 |
-| `_webGanadoresTorneoMasReciente` | función | 37_Web_API.gs | 4753 | Contexto_Base_Web.md §37B151 |
-| `_webGuerraEnVivo` | función | 37_Web_API.gs | 6941 | Contexto_Base_Web.md §37B353 |
-| `_webGuerraEnVivoCompleta_` | función | 37_Web_API.gs | 6963 | Contexto_Base_Web.md §37B356 |
+| `_webGanadoresTorneoMasReciente` | función | 37_Web_API.gs | 4755 | Contexto_Base_Web.md §37B151 |
+| `_webGuerraEnVivo` | función | 37_Web_API.gs | 6943 | Contexto_Base_Web.md §37B353 |
+| `_webGuerraEnVivoCompleta_` | función | 37_Web_API.gs | 6965 | Contexto_Base_Web.md §37B356 |
 | `_webGuerraLog` | función | 17_GuerraSheet.gs | 3274 | Contexto_Base_Web.md §17B090 |
 | `_webGuerraLogUnClan` | función | 17_GuerraSheet.gs | 3304 | Contexto_Base_Web.md §17B096 |
 | `_webGuerraPuestosDia` | función | 17_GuerraSheet.gs | 3591 | Contexto_Base_Web.md §17B100 |
 | `_webGuerraPuestosDiaCalcular_` | función | 17_GuerraSheet.gs | 3599 | Contexto_Base_Web.md §17B102 |
-| `_webGuerraQuitarCamposAdmin_` | función | 37_Web_API.gs | 6949 | Contexto_Base_Web.md §37B355 |
+| `_webGuerraQuitarCamposAdmin_` | función | 37_Web_API.gs | 6951 | Contexto_Base_Web.md §37B355 |
 | `_webHistorialGuerraComparador` | función | 37_Web_API.gs | 4202 | Contexto_Base_Web.md §37B171 |
 | `_webHistorialGuerraJugador` | función | 20_HistorialGuerraJugador.gs | 1852 | Contexto_Base_Web.md §20B045 |
-| `_webHistorialTorneos` | función | 37_Web_API.gs | 4869 | Contexto_Base_Web.md §37B160 |
+| `_webHistorialTorneos` | función | 37_Web_API.gs | 4871 | Contexto_Base_Web.md §37B160 |
 | `_webIngresosRecientes` | función | 37_Web_API.gs | 2144 | Contexto_Base_Web.md §37B255 |
 | `_webIngresosRecientesCalcular` | función | 37_Web_API.gs | 2160 |  |
 | `_webInsigniasBloqueadas` | función | 37_Web_API.gs | 3460 | Contexto_Base_Web.md §37B088 |
@@ -2484,11 +2489,11 @@ Ninguno.
 | `_webMapaNombreInsigniaPorName` | función | 37_Web_API.gs | 3738 | Contexto_Base_Web.md §37B102 |
 | `_webMapaNombreInsigniaPorNameYNivel` | función | 37_Web_API.gs | 3750 | Contexto_Base_Web.md §37B103 |
 | `_webMapaNombreLogroPorName` | función | 34_Logros.gs | 235 | Contexto_Base_Web.md §34B006 |
-| `_webMapearParticipanteAdminResolucion` | función | 37_Web_API.gs | 6178 | Contexto_Base_Web.md §37B251 |
+| `_webMapearParticipanteAdminResolucion` | función | 37_Web_API.gs | 6180 | Contexto_Base_Web.md §37B251 |
 | `_webMarcarSesionVencida` | función | 38_Web_Endpoints.gs | 2315 | Contexto_Base_Web.md §38B014 |
 | `_webMazoActualDesdeCards2` | función | 37_Web_API.gs | 3802 | Contexto_Base_Web.md §37B107 |
-| `_webMazoDeBatalla_` | función | 37_Web_API.gs | 4646 | Contexto_Base_Web.md §PF598 |
-| `_webMisCuentas` | función | 37_Web_API.gs | 5257 | Contexto_Base_Web.md §37B208 |
+| `_webMazoDeBatalla_` | función | 37_Web_API.gs | 4648 | Contexto_Base_Web.md §PF598 |
+| `_webMisCuentas` | función | 37_Web_API.gs | 5259 | Contexto_Base_Web.md §37B208 |
 | `_webObtenerJsonJugadorDelDia` | función | 37_Web_API.gs | 4400 | Contexto_Base_Web.md §37B283 |
 | `_webOcultasIndice_` | función | 37_Web_API.gs | 1684 |  |
 | `_webOpcionesCofresBattlelog` | función | 37_Web_API.gs | 4341 | Contexto_Base_Web.md §37B279 |
@@ -2523,10 +2528,10 @@ Ninguno.
 | `_webRosterCalcular` | función | 37_Web_API.gs | 1766 |  |
 | `_webSelloCredencialAdmin_` | función | 37_Web_API.gs | 337 |  |
 | `_webSoltarTurnoEscritura_` | función | 38_Web_Endpoints.gs | 2274 |  |
-| `_webSorteoCalificados` | función | 37_Web_API.gs | 6223 | Contexto_Base_Web.md §37B311 |
+| `_webSorteoCalificados` | función | 37_Web_API.gs | 6225 | Contexto_Base_Web.md §37B311 |
 | `_webTomarTurnoEscritura_` | función | 38_Web_Endpoints.gs | 2240 |  |
-| `_webTorneos` | función | 37_Web_API.gs | 4706 | Contexto_Base_Web.md §37B148 |
-| `_webTorneosJugador` | función | 37_Web_API.gs | 4667 | Contexto_Base_Web.md §37B276 |
+| `_webTorneos` | función | 37_Web_API.gs | 4708 | Contexto_Base_Web.md §37B148 |
+| `_webTorneosJugador` | función | 37_Web_API.gs | 4669 | Contexto_Base_Web.md §37B276 |
 | `_webUltimaGuerraPreviaDesdeFilas_` | función | 37_Web_API.gs | 2189 | Contexto_Base_Web.md §PF125 |
 | `_webUltimaGuerraPreviaExpandir_` | función | 37_Web_API.gs | 2222 | Contexto_Base_Web.md §PF125 |
 | `_webUltimaGuerraPreviaFilas_` | función | 37_Web_API.gs | 2265 | Contexto_Base_Web.md §PF125 |
@@ -2669,12 +2674,12 @@ Ninguno.
 | `borrarFilasTemporadaMalEtiquetadaGuerraInforme` | función | 17_GuerraSheet.gs | 1952 | Contexto_Base_Web.md §PF468 |
 | `BOT_MAX_MENSAJES_POR_MINUTO` | global | 44_BotWhatsApp.gs | 119 | Contexto_Base_Web.md §PF653 |
 | `BOT_NOMBRE` | global | 44_BotWhatsApp.gs | 22 |  |
-| `BUSCAR_CLANES_NOMBRE_YUBI_LOCATION_ID` | global | 09_API_ClashRoyale.gs | 199 |  |
-| `BUSCAR_CLANES_NOMBRE_YUBI_NOMBRE` | global | 09_API_ClashRoyale.gs | 197 | Contexto_Base_Web.md §09B034 |
-| `BUSCAR_CLANES_UBICACION_LOCATION_ID` | global | 09_API_ClashRoyale.gs | 202 | Contexto_Base_Web.md §09B036 |
-| `buscarClanesPorNombre` | función | 09_API_ClashRoyale.gs | 484 | Contexto_Base_Web.md §09B032 |
-| `buscarClanesPorNombreYUbicacion` | función | 09_API_ClashRoyale.gs | 505 | Contexto_Base_Web.md §09B033 |
-| `buscarClanesPorUbicacion` | función | 09_API_ClashRoyale.gs | 537 | Contexto_Base_Web.md §09B035 |
+| `BUSCAR_CLANES_NOMBRE_YUBI_LOCATION_ID` | global | 09_API_ClashRoyale.gs | 200 |  |
+| `BUSCAR_CLANES_NOMBRE_YUBI_NOMBRE` | global | 09_API_ClashRoyale.gs | 198 | Contexto_Base_Web.md §09B034 |
+| `BUSCAR_CLANES_UBICACION_LOCATION_ID` | global | 09_API_ClashRoyale.gs | 203 | Contexto_Base_Web.md §09B036 |
+| `buscarClanesPorNombre` | función | 09_API_ClashRoyale.gs | 485 | Contexto_Base_Web.md §09B032 |
+| `buscarClanesPorNombreYUbicacion` | función | 09_API_ClashRoyale.gs | 506 | Contexto_Base_Web.md §09B033 |
+| `buscarClanesPorUbicacion` | función | 09_API_ClashRoyale.gs | 538 | Contexto_Base_Web.md §09B035 |
 | `CACHE_CLAN_DATA` | global | 09_API_ClashRoyale.gs | 35 | Contexto_Base_Web.md §09B002 |
 | `CACHE_ENDPOINT_PLAYER` | global | 09_API_ClashRoyale.gs | 72 |  |
 | `CACHE_ENDPOINTS` | global | 09_API_ClashRoyale.gs | 60 | Contexto_Base_Web.md §09B007 |
@@ -2735,7 +2740,7 @@ Ninguno.
 | `CGW_ORIGEN_DESCONOCIDO` | global | 18_CorreccionGuerra.gs | 215 |  |
 | `CGW_ORIGEN_PERFIL` | global | 18_CorreccionGuerra.gs | 196 |  |
 | `CGW_ORIGEN_SIN_PERFIL` | global | 18_CorreccionGuerra.gs | 221 |  |
-| `CGW_PROPAGACION_MAX_INTENTOS` | global | 18_CorreccionGuerra.gs | 3140 | Contexto_Base_Web.md §18B099 |
+| `CGW_PROPAGACION_MAX_INTENTOS` | global | 18_CorreccionGuerra.gs | 3144 | Contexto_Base_Web.md §18B099 |
 | `CGW_REGRESO_HUECO_DIAS` | global | 18_CorreccionGuerra.gs | 100 |  |
 | `CGW_RESUMEN_ARCHIVOS` | global | 18_CorreccionGuerra.gs | 203 |  |
 | `CGW_RESUMEN_ENCABEZADOS` | global | 18_CorreccionGuerra.gs | 209 |  |
@@ -2759,8 +2764,8 @@ Ninguno.
 | `CLANES_INFO_RESPALDO` | global | 09_API_ClashRoyale.gs | 86 |  |
 | `CLANES_INFO_RESPALDO_TS` | global | 09_API_ClashRoyale.gs | 89 |  |
 | `CLANES_PROGRESO_FILE` | global | 01_Config_Global.gs | 549 | Contexto_Base_Web.md §01B080 |
-| `CLANES_SIN_API_MAX_EDAD_MS` | global | 09_API_ClashRoyale.gs | 168 | Contexto_Base_Web.md §09B107 |
-| `CLANES_SIN_API_TS_CARGADO` | global | 09_API_ClashRoyale.gs | 172 |  |
+| `CLANES_SIN_API_MAX_EDAD_MS` | global | 09_API_ClashRoyale.gs | 169 | Contexto_Base_Web.md §09B107 |
+| `CLANES_SIN_API_TS_CARGADO` | global | 09_API_ClashRoyale.gs | 173 |  |
 | `CLANES_SIN_GUERRA` | global | 09_API_ClashRoyale.gs | 42 |  |
 | `CLANES_SIN_RIVERRACE` | global | 09_API_ClashRoyale.gs | 38 | Contexto_Base_Web.md §09B003 |
 | `CLAVE_ADMIN_PEPPER` | global | 37_Web_API.gs | 43 | Contexto_Base_Web.md §37B007 |
@@ -2882,23 +2887,23 @@ Ninguno.
 | `DEF_TABLA_SUMAS_` | global | 60_Control_Medallas_API.gs | 45 |  |
 | `demolerTodoElSpreadsheet` | función | 00_Main.gs | 796 |  |
 | `desactivarTodosLosActivadores` | función | 08_Activadores.gs | 82 | Contexto_Base_Web.md §08B005 |
-| `descargarBattlelogJugador` | función | 09_API_ClashRoyale.gs | 1179 | Contexto_Base_Web.md §09B060 |
-| `descargarCards` | función | 09_API_ClashRoyale.gs | 364 | Contexto_Base_Web.md §09B025 |
-| `descargarClanMiembros` | función | 09_API_ClashRoyale.gs | 563 | Contexto_Base_Web.md §09B037 |
-| `descargarGlobalTournaments` | función | 09_API_ClashRoyale.gs | 597 | Contexto_Base_Web.md §09B040 |
-| `descargarLocationPorId` | función | 09_API_ClashRoyale.gs | 675 | Contexto_Base_Web.md §09B042 |
-| `descargarLocations` | función | 09_API_ClashRoyale.gs | 627 | Contexto_Base_Web.md §09B041 |
-| `descargarRankingClanesGuerraPorUbicacion` | función | 09_API_ClashRoyale.gs | 856 | Contexto_Base_Web.md §09B048 |
-| `descargarRankingClanesPorUbicacion` | función | 09_API_ClashRoyale.gs | 778 | Contexto_Base_Web.md §09B044 |
-| `descargarRankingGlobalClanes` | función | 09_API_ClashRoyale.gs | 934 | Contexto_Base_Web.md §09B052 |
-| `descargarRankingGlobalGuerraClanes` | función | 09_API_ClashRoyale.gs | 1004 | Contexto_Base_Web.md §09B055 |
-| `descargarRankingGlobalJugadores` | función | 09_API_ClashRoyale.gs | 969 | Contexto_Base_Web.md §09B054 |
-| `descargarRankingGlobalJugadoresCaminoLeyendasPorTemporada` | función | 09_API_ClashRoyale.gs | 1038 | Contexto_Base_Web.md §09B056 |
-| `descargarRankingJugadoresCaminoLeyendasPorUbicacion` | función | 09_API_ClashRoyale.gs | 895 | Contexto_Base_Web.md §09B050 |
-| `descargarRankingJugadoresPorUbicacion` | función | 09_API_ClashRoyale.gs | 817 | Contexto_Base_Web.md §09B046 |
-| `descargarRankingsSemanal` | función | 09_API_ClashRoyale.gs | 1088 | Contexto_Base_Web.md §PF393 |
-| `descargarSeasons` | función | 09_API_ClashRoyale.gs | 711 | Contexto_Base_Web.md §09B058 |
-| `descargarUpcomingChestsJugador` | función | 09_API_ClashRoyale.gs | 1274 | Contexto_Base_Web.md §09B066 |
+| `descargarBattlelogJugador` | función | 09_API_ClashRoyale.gs | 1180 | Contexto_Base_Web.md §09B060 |
+| `descargarCards` | función | 09_API_ClashRoyale.gs | 365 | Contexto_Base_Web.md §09B025 |
+| `descargarClanMiembros` | función | 09_API_ClashRoyale.gs | 564 | Contexto_Base_Web.md §09B037 |
+| `descargarGlobalTournaments` | función | 09_API_ClashRoyale.gs | 598 | Contexto_Base_Web.md §09B040 |
+| `descargarLocationPorId` | función | 09_API_ClashRoyale.gs | 676 | Contexto_Base_Web.md §09B042 |
+| `descargarLocations` | función | 09_API_ClashRoyale.gs | 628 | Contexto_Base_Web.md §09B041 |
+| `descargarRankingClanesGuerraPorUbicacion` | función | 09_API_ClashRoyale.gs | 857 | Contexto_Base_Web.md §09B048 |
+| `descargarRankingClanesPorUbicacion` | función | 09_API_ClashRoyale.gs | 779 | Contexto_Base_Web.md §09B044 |
+| `descargarRankingGlobalClanes` | función | 09_API_ClashRoyale.gs | 935 | Contexto_Base_Web.md §09B052 |
+| `descargarRankingGlobalGuerraClanes` | función | 09_API_ClashRoyale.gs | 1005 | Contexto_Base_Web.md §09B055 |
+| `descargarRankingGlobalJugadores` | función | 09_API_ClashRoyale.gs | 970 | Contexto_Base_Web.md §09B054 |
+| `descargarRankingGlobalJugadoresCaminoLeyendasPorTemporada` | función | 09_API_ClashRoyale.gs | 1039 | Contexto_Base_Web.md §09B056 |
+| `descargarRankingJugadoresCaminoLeyendasPorUbicacion` | función | 09_API_ClashRoyale.gs | 896 | Contexto_Base_Web.md §09B050 |
+| `descargarRankingJugadoresPorUbicacion` | función | 09_API_ClashRoyale.gs | 818 | Contexto_Base_Web.md §09B046 |
+| `descargarRankingsSemanal` | función | 09_API_ClashRoyale.gs | 1089 | Contexto_Base_Web.md §PF393 |
+| `descargarSeasons` | función | 09_API_ClashRoyale.gs | 712 | Contexto_Base_Web.md §09B058 |
+| `descargarUpcomingChestsJugador` | función | 09_API_ClashRoyale.gs | 1275 | Contexto_Base_Web.md §09B066 |
 | `descartarFilasClanEquivocadoAplicar` | función | 59_Verificar_CRR_vs_Backup.gs | 363 |  |
 | `descartarFilasClanEquivocadoInforme` | función | 59_Verificar_CRR_vs_Backup.gs | 356 |  |
 | `destrabarReenumeracionTerminada` | función | 47_Migraciones.gs | 1556 |  |
@@ -3043,7 +3048,7 @@ Ninguno.
 | `GRID_WIDTH2` | global | 23_Control2_GuerraSemanal.gs | 26 |  |
 | `GRID_WIDTH_NUEVOS` | global | 14_Nuevos_RoyaleAPI.gs | 52 |  |
 | `guardarAnchosColumnasFijos` | función | 04_Formato_Comun.gs | 394 | Contexto_Base_Web.md §04B051 |
-| `guardarApiDump` | función | 09_API_ClashRoyale.gs | 262 | Contexto_Base_Web.md §09B022 |
+| `guardarApiDump` | función | 09_API_ClashRoyale.gs | 263 | Contexto_Base_Web.md §09B022 |
 | `guardarTokensEnScriptProperties` | función | 01_Config_Global.gs | 737 | Contexto_Base_Web.md §01B157 |
 | `GUERRA_COLS_MILES_` | global | 17_GuerraSheet.gs | 122 |  |
 | `GUERRA_COMPROBADA_BATTLELOG` | global | 17_GuerraSheet.gs | 74 |  |
@@ -3087,7 +3092,7 @@ Ninguno.
 | `HOME_ESTATICO_ARCHIVO` | global | 52_Publicar_Home.gs | 34 |  |
 | `HOME_ESTATICO_REPUBLICAR_MIN` | global | 52_Publicar_Home.gs | 36 |  |
 | `IC` | global | 02_Setup_Hojas.gs | 32 | Contexto_Base_Web.md §02B002 |
-| `ID_A_CONSULTAR` | global | 09_API_ClashRoyale.gs | 208 | Contexto_Base_Web.md §09B043 |
+| `ID_A_CONSULTAR` | global | 09_API_ClashRoyale.gs | 209 | Contexto_Base_Web.md §09B043 |
 | `ID_EVENTO_REGEX_NUEVO_` | global | 26_Torneos_Core.gs | 113 | Contexto_Base_Web.md §PF286 |
 | `ID_EVENTO_REGEX_VIEJO_` | global | 26_Torneos_Core.gs | 115 |  |
 | `importarAcumulativosDesdeCSV` | función | 05_Backup_CSV.gs | 705 | Contexto_Base_Web.md §05B039 |
@@ -3155,7 +3160,7 @@ Ninguno.
 | `LIMITE_DIAS_HISTORIAL_GUERRA_COMPARADOR` | global | 37_Web_API.gs | 123 | Contexto_Base_Web.md §37B170 |
 | `limpiarCorreccionesGuerraAprobadasImplementadas` | función | 18_CorreccionGuerra.gs | 1152 | Contexto_Base_Web.md §18B068 |
 | `limpiarCorreccionesRiverRacePendientesAplicadas` | función | 19_CorreccionRiverRace.gs | 227 | Contexto_Base_Web.md §19B012 |
-| `limpiarDuplicadosCachePlayers` | función | 09_API_ClashRoyale.gs | 290 | Contexto_Base_Web.md §09B024 |
+| `limpiarDuplicadosCachePlayers` | función | 09_API_ClashRoyale.gs | 291 | Contexto_Base_Web.md §09B024 |
 | `limpiarDuplicadosHistorial` | función | 24_Historial_Ascensos.gs | 93 | Contexto_Base_Web.md §24B003 |
 | `limpiarDuplicadosHistorialGuerraIndividual` | función | 20_HistorialGuerraJugador.gs | 1947 |  |
 | `limpiarDuplicadosHistorialGuerraIndividualAplicar` | función | 20_HistorialGuerraJugador.gs | 281 |  |
@@ -3277,10 +3282,10 @@ Ninguno.
 | `periodIdxToSectionIndex` | función | 01_Config_Global.gs | 1003 |  |
 | `PG` | global | 21_Pronostico_Guerra.gs | 23 |  |
 | `PIE_NAVEGACION` | global | 44_BotWhatsApp.gs | 28 | Contexto_Base_Web.md §44B002 |
-| `pingProxyRender` | función | 09_API_ClashRoyale.gs | 2931 | Contexto_Base_Web.md §09B137 |
+| `pingProxyRender` | función | 09_API_ClashRoyale.gs | 2933 | Contexto_Base_Web.md §09B137 |
 | `PLANTILLAS_ID_CACHE_PREFIX_` | global | 01_Config_Global.gs | 689 | Contexto_Base_Web.md §01B116 |
 | `PLAYERS_API_ENABLED` | global | 01_Config_Global.gs | 516 | Contexto_Base_Web.md §01B070 |
-| `PLAYERS_IDX_CACHE_KEY` | global | 09_API_ClashRoyale.gs | 192 |  |
+| `PLAYERS_IDX_CACHE_KEY` | global | 09_API_ClashRoyale.gs | 193 |  |
 | `PLAYERS_PROGRESS_FILE` | global | 01_Config_Global.gs | 546 | Contexto_Base_Web.md §01B079 |
 | `PLAYERS_SOLO_INGRESOS_TEMPORAL` | global | 01_Config_Global.gs | 525 | Contexto_Base_Web.md §PF345 |
 | `PLAYERS_TOTAL_COLS` | global | 02_Setup_Hojas.gs | 54 |  |
@@ -3290,8 +3295,8 @@ Ninguno.
 | `PRESUPUESTOS_PASOS_RUNGUERRA` | global | 00_Main.gs | 146 |  |
 | `PRESUPUESTOS_PASOS_RUNGUERRARAPIDO` | global | 00_Main.gs | 80 |  |
 | `PRESUPUESTOS_PASOS_RUNHISTORIALES` | global | 00_Main.gs | 665 |  |
-| `PRIMERA_CONSULTA_RR_MAX` | global | 09_API_ClashRoyale.gs | 187 |  |
-| `PRIMERA_CONSULTA_RR_PROP` | global | 09_API_ClashRoyale.gs | 185 | Contexto_Base_Web.md §PF063 |
+| `PRIMERA_CONSULTA_RR_MAX` | global | 09_API_ClashRoyale.gs | 188 |  |
+| `PRIMERA_CONSULTA_RR_PROP` | global | 09_API_ClashRoyale.gs | 186 | Contexto_Base_Web.md §PF063 |
 | `primerLunesDelMes` | función | 01_Config_Global.gs | 1088 |  |
 | `primerLunesTemporada` | función | 01_Config_Global.gs | 1104 |  |
 | `probarCostosSubirNivel` | función | 31_Cards_Mazos.gs | 241 | Contexto_Base_Web.md §31B063 |
@@ -3325,14 +3330,14 @@ Ninguno.
 | `quitarPerfilSinClan` | función | 18_CorreccionGuerra.gs | 1216 |  |
 | `quitarPerfilSinClanRevisar` | función | 18_CorreccionGuerra.gs | 1215 | Contexto_Base_Web.md §PF496 |
 | `RANGO_ORDEN` | global | 24_Historial_Ascensos.gs | 21 | Contexto_Base_Web.md §24B002 |
-| `RANKING_CAMINO_LEYENDAS_LOCATION_ID` | global | 09_API_ClashRoyale.gs | 220 | Contexto_Base_Web.md §09B051 |
-| `RANKING_CLANES_LOCATION_ID` | global | 09_API_ClashRoyale.gs | 211 | Contexto_Base_Web.md §09B045 |
-| `RANKING_GUERRA_CLANES_LOCATION_ID` | global | 09_API_ClashRoyale.gs | 217 | Contexto_Base_Web.md §09B049 |
-| `RANKING_JUGADORES_LOCATION_ID` | global | 09_API_ClashRoyale.gs | 214 | Contexto_Base_Web.md §09B047 |
-| `RANKINGS_INDICE_CLANES_ARCHIVO` | global | 09_API_ClashRoyale.gs | 238 |  |
-| `RANKINGS_INDICE_JUGADORES_ARCHIVO` | global | 09_API_ClashRoyale.gs | 239 |  |
-| `RANKINGS_SEMANAL_LIMITE_CLANES` | global | 09_API_ClashRoyale.gs | 235 |  |
-| `RANKINGS_SEMANAL_LIMITE_JUGADORES` | global | 09_API_ClashRoyale.gs | 236 |  |
+| `RANKING_CAMINO_LEYENDAS_LOCATION_ID` | global | 09_API_ClashRoyale.gs | 221 | Contexto_Base_Web.md §09B051 |
+| `RANKING_CLANES_LOCATION_ID` | global | 09_API_ClashRoyale.gs | 212 | Contexto_Base_Web.md §09B045 |
+| `RANKING_GUERRA_CLANES_LOCATION_ID` | global | 09_API_ClashRoyale.gs | 218 | Contexto_Base_Web.md §09B049 |
+| `RANKING_JUGADORES_LOCATION_ID` | global | 09_API_ClashRoyale.gs | 215 | Contexto_Base_Web.md §09B047 |
+| `RANKINGS_INDICE_CLANES_ARCHIVO` | global | 09_API_ClashRoyale.gs | 239 |  |
+| `RANKINGS_INDICE_JUGADORES_ARCHIVO` | global | 09_API_ClashRoyale.gs | 240 |  |
+| `RANKINGS_SEMANAL_LIMITE_CLANES` | global | 09_API_ClashRoyale.gs | 236 |  |
+| `RANKINGS_SEMANAL_LIMITE_JUGADORES` | global | 09_API_ClashRoyale.gs | 237 |  |
 | `reanudarReenumerarTemporadas` | función | 47_Migraciones.gs | 277 |  |
 | `reanudarReenumerarTemporadasExcepcional` | función | 47_Migraciones.gs | 297 |  |
 | `RECALC_GUERRA_LOGS_TEMPORADAS` | global | 17_GuerraSheet.gs | 272 | Contexto_Base_Web.md §17B122 |
@@ -3351,8 +3356,8 @@ Ninguno.
 | `rellenarEstadoGuerraLogsHistoricoAplicar` | función | 17_GuerraSheet.gs | 1874 | Contexto_Base_Web.md §17B139 |
 | `rellenarTemporada2Historico` | función | 17_GuerraSheet.gs | 1964 | Contexto_Base_Web.md §17B159 |
 | `removeTriggers` | función | 00_Main.gs | 2190 | Contexto_Base_Web.md §B127 |
-| `renombrarCarpetasClanPorTagAplicar` | función | 09_API_ClashRoyale.gs | 3145 |  |
-| `renombrarCarpetasClanPorTagInforme` | función | 09_API_ClashRoyale.gs | 3143 | Contexto_Base_Web.md §PF502 |
+| `renombrarCarpetasClanPorTagAplicar` | función | 09_API_ClashRoyale.gs | 3147 |  |
+| `renombrarCarpetasClanPorTagInforme` | función | 09_API_ClashRoyale.gs | 3145 | Contexto_Base_Web.md §PF502 |
 | `reordenarNuevosAhora` | función | 14_Nuevos_RoyaleAPI.gs | 110 | Contexto_Base_Web.md §14B018 |
 | `REPARAR_DOMINGOS_CLANTAG` | global | 17_GuerraSheet.gs | 317 |  |
 | `REPARAR_DOMINGOS_CORRECCIONES` | global | 17_GuerraSheet.gs | 315 | Contexto_Base_Web.md §PF047 |
@@ -3403,7 +3408,7 @@ Ninguno.
 | `REQ_DOC_TEXTO_TORNEOS_HEADER` | global | 27_Torneos_Sorteos_Requisitos.gs | 33 |  |
 | `REQ_DOC_TEXTO_WHATSAPP` | global | 27_Torneos_Sorteos_Requisitos.gs | 31 | Contexto_Base_Web.md §27B004 |
 | `resaltarDiaActual` | función | 22_ControlCalendario.gs | 851 |  |
-| `resetGuardianPeriodIndex` | función | 09_API_ClashRoyale.gs | 251 | Contexto_Base_Web.md §09B020 |
+| `resetGuardianPeriodIndex` | función | 09_API_ClashRoyale.gs | 252 | Contexto_Base_Web.md §09B020 |
 | `resolverAlertasHistorialGuerra` | función | 20_HistorialGuerraJugador.gs | 134 | Contexto_Base_Web.md §20B010 |
 | `respaldarGuerraCSVForzado` | función | 17_GuerraSheet.gs | 6725 | Contexto_Base_Web.md §PF311 |
 | `respaldarHojasDerivadasCSV` | función | 05_Backup_CSV.gs | 616 | Contexto_Base_Web.md §05B019 |
@@ -3465,7 +3470,7 @@ Ninguno.
 | `SA_GANO_NO` | global | 26_Torneos_Core.gs | 154 |  |
 | `SA_GANO_SI` | global | 26_Torneos_Core.gs | 152 | Contexto_Base_Web.md §PF222 |
 | `SA_TOTAL_COLS` | global | 26_Torneos_Core.gs | 148 |  |
-| `SEASON_A_CONSULTAR` | global | 09_API_ClashRoyale.gs | 223 | Contexto_Base_Web.md §09B057 |
+| `SEASON_A_CONSULTAR` | global | 09_API_ClashRoyale.gs | 224 | Contexto_Base_Web.md §09B057 |
 | `SEMANA_ACTUAL_ANCHO_NUEVOS` | global | 14_Nuevos_RoyaleAPI.gs | 41 |  |
 | `SEMANAS_FORZADAS_PROP_` | global | 47_Migraciones.gs | 117 |  |
 | `SEMANAS_MIN_PARA_PURGAR_DEBUG_NUEVOS` | global | 14_Nuevos_RoyaleAPI.gs | 77 |  |
@@ -3500,10 +3505,10 @@ Ninguno.
 | `syncPlantillasDesdeDrive` | función | 43_Menu_Dinamico.gs | 41 | Contexto_Base_Web.md §43B003 |
 | `TA` | global | 26_Torneos_Core.gs | 120 |  |
 | `TA_TOTAL_COLS` | global | 26_Torneos_Core.gs | 125 |  |
-| `TAG_BATTLELOG_A_CONSULTAR` | global | 09_API_ClashRoyale.gs | 226 | Contexto_Base_Web.md §09B061 |
-| `TAG_CLAN_A_CONSULTAR` | global | 09_API_ClashRoyale.gs | 205 | Contexto_Base_Web.md §09B038 |
+| `TAG_BATTLELOG_A_CONSULTAR` | global | 09_API_ClashRoyale.gs | 227 | Contexto_Base_Web.md §09B061 |
+| `TAG_CLAN_A_CONSULTAR` | global | 09_API_ClashRoyale.gs | 206 | Contexto_Base_Web.md §09B038 |
 | `TAG_PRUEBA` | global | 46_Test.gs | 11 |  |
-| `TAG_UPCOMINGCHESTS_A_CONSULTAR` | global | 09_API_ClashRoyale.gs | 229 | Contexto_Base_Web.md §09B067 |
+| `TAG_UPCOMINGCHESTS_A_CONSULTAR` | global | 09_API_ClashRoyale.gs | 230 | Contexto_Base_Web.md §09B067 |
 | `TAGS_SIN_PERFIL_CONOCIDOS_` | global | 20_HistorialGuerraJugador.gs | 78 |  |
 | `TAGS_SIN_PERFIL_CSV_FILENAME` | global | 20_HistorialGuerraJugador.gs | 72 | Contexto_Base_Web.md §PF497 |
 | `TAGS_SIN_PERFIL_ENCABEZADOS` | global | 20_HistorialGuerraJugador.gs | 76 |  |

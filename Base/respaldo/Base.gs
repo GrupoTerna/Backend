@@ -36,7 +36,7 @@ AVISO PARA CUALQUIER IA O PERSONA QUE EDITE ESTE PROYECTO:
    y es más difícil de manejar en archivos largos.
 */
 
-/* CÓDIGO CONSOLIDADO GENERADO EL 12/12/2026 00:38:43 */
+/* CÓDIGO CONSOLIDADO GENERADO EL 12/12/2026 13:48:16 */
 
 
 
@@ -4687,6 +4687,13 @@ function _csvBuscarArchivo_(filename) {
     if (files.hasNext()) return { file: files.next(), carpetaNombre: orden[j] };
   }
   return null;
+}
+
+// _carpetaPorId_(id): H-016 (12-dic-2026): pide cada carpeta de Drive una sola vez por ejecución. Si falla, no guarda nada.
+var _CARPETAS_POR_ID_MEMO_ = {};
+function _carpetaPorId_(id) {
+  if (!_CARPETAS_POR_ID_MEMO_[id]) _CARPETAS_POR_ID_MEMO_[id] = DriveApp.getFolderById(id);
+  return _CARPETAS_POR_ID_MEMO_[id];
 }
 
 function _getSs() {
@@ -12486,6 +12493,7 @@ var _PLAYERS_DRIVE_INDEX_POR_TAG = null; // { playerTag: DriveFile } — TODOS l
 
 // CAMBIO 08-oct-2026 (rendimiento): antes cada llamada hacía _leerArenaCSV() (leer y parsear Backup_Arena.csv de Drive, ~750 ms) y el roster la llama una vez por miembro (~90 s). Ahora el catálogo se resuelve UNA vez por ejecución a un índice rawName -> texto final (mismo criterio de siempre: primera fila con ese RawName; Nombre, si no Name, + ' (Nombre_2)'; sin base, el rawName). _guardarArenaCSV() lo invalida, así una ejecución que agrega arenas nuevas ve el catálogo actualizado.
 var _ARENA_INDICE_MEMO = null;
+var _ARENA_CSV_MEMO = null; // H-017: catálogo ya convertido, para _obtenerArenaCompletaDesdeCatalogo()
 
 // LECTURA DEL CHECKPOINT DE CLANES SIN LLAMAR A LA API (05-oct-2026, pedido usuario) [→ Contexto_Base_Web.md §09B106]
 // Edad maxima aceptada por las lecturas SIN API. Por encima de este valor se considera que la captura de [→ Contexto_Base_Web.md §09B107]
@@ -14141,6 +14149,7 @@ function _guardarArenaCSV(headers, rows) {
   });
   for (var i = 0; i < rows.length; i++) rows[i][0] = i + 1;
   _saveCSVToDrive('Backup_Arena.csv', _encodeCSV([headers].concat(rows)));
+  _ARENA_CSV_MEMO = null; // H-017
   _ARENA_INDICE_MEMO = null; // 08-oct-2026: el catálogo cambió; _resolverArenaDesdeCatalogo() lo vuelve a leer
 }
 
@@ -16104,7 +16113,7 @@ function _guardarPlayerEnDrive(playerTag, periodIndex, datos) {
 
     var filename  = _buildPlayerFilename(playerTag, clanActual);
     var contenido = JSON.stringify(payload, null, 2);
-    var folder    = DriveApp.getFolderById(DRIVE_FOLDER_ID_PLAYERS);
+    var folder    = _carpetaPorId_(DRIVE_FOLDER_ID_PLAYERS);
 
     // Buscar CUALQUIER archivo existente de este tag, sea cual sea su
     // periodo (Fase 18: ya no se segmenta por periodIndex).
@@ -36886,10 +36895,14 @@ function _construirOffsetsPorClave(filas, temporadaFiltro) {
 }
 
 // SECCIÓN 2: RESTO DE FUNCIONES (overlay de correcciones, helpers internos) — [→ Contexto_Base_Web.md §18B090]
+var _OFFSET_ROYALEAPI_MEMO = null; // H-015: una lectura de la propiedad por ejecución; 47_Migraciones la vacía al reenumerar
+
 function _getTemporadaOffsetRoyaleApi() {
-  var props = PropertiesService.getScriptProperties();
-  var guardado = props.getProperty('CFG_OFFSET_ROYALEAPI');
-  return (guardado !== null && guardado !== '') ? Number(guardado) : 131; // 131 = bootstrap
+  if (_OFFSET_ROYALEAPI_MEMO === null) {
+    var guardado = PropertiesService.getScriptProperties().getProperty('CFG_OFFSET_ROYALEAPI');
+    _OFFSET_ROYALEAPI_MEMO = (guardado !== null && guardado !== '') ? Number(guardado) : 131; // 131 = bootstrap
+  }
+  return _OFFSET_ROYALEAPI_MEMO;
 }
 
 /**
@@ -43641,7 +43654,7 @@ function _guardarRegistrosHistorialGuerraIndividual(tag, nombre, clanActual, reg
 
     var filename  = _buildHistorialGuerraFilename(tag, clanActual);
     var contenido = JSON.stringify(historial, null, 2);
-    var folder    = DriveApp.getFolderById(DRIVE_FOLDER_ID_ROYALEAPI_INDIVIDUAL);
+    var folder    = _carpetaPorId_(DRIVE_FOLDER_ID_ROYALEAPI_INDIVIDUAL);
     var indice    = _getHistorialGuerraDriveIndexPorTag(folder);
     var archivoExistente = indice[String(tag).trim()] || null;
 
@@ -43682,7 +43695,7 @@ function _cargarHistorialGuerraIndividual(tag, sinMemo) {
       return JSON.parse(_HISTORIAL_GUERRA_JSON_MEMO_[clave]);
     }
 
-    var folder = DriveApp.getFolderById(DRIVE_FOLDER_ID_ROYALEAPI_INDIVIDUAL);
+    var folder = _carpetaPorId_(DRIVE_FOLDER_ID_ROYALEAPI_INDIVIDUAL);
     var indice = _getHistorialGuerraDriveIndexPorTag(folder);
     var archivo = indice[clave] || null;
     if (!archivo) return null;
@@ -55546,23 +55559,28 @@ function _getRequisitosCambioRangoBloqueCategoria(nombreCategoria) {
 /**
  * _esMiembroVigenteEnClanesFamilia(tag) [→ Contexto_Base_Web.md §26B036]
  */
+var _MIEMBROS_FAMILIA_MEMO = null; // H-014: { datos: CACHE_CLAN_DATA de la que salió, tags: { TAG: true } }
+
 function _esMiembroVigenteEnClanesFamilia(tag) {
   // §PF731 (10-dic-2026): el Tag se compara sin «#», sin espacios y en mayúsculas (cleanTag), de los dos lados. Antes era una comparación exacta: un Tag del Directorio escrito a mano en minúsculas o sin «#»
   // salía «no es miembro» y, con «Miembro activo» encendido, Cambio de rango proponía bajarlo aunque siguiera en el clan.
   var tagNorm = cleanTag(String(tag || '').trim());
   if (!tagNorm) return false;
 
-  capturarApiClanes_(CFG.CLANES_PROGRESO_MAX_EDAD_MS, 'Torneos_Core');
-  if (!CACHE_CLAN_DATA) return false;
-
-  for (var i = 0; i < CFG.TERNA_TAGS.length; i++) {
-    var cd = CACHE_CLAN_DATA[CFG.TERNA_TAGS[i]];
-    if (!cd || !cd.members) continue;
-    for (var j = 0; j < cd.members.length; j++) {
-      if (cleanTag(String(cd.members[j].tag || '').trim()) === tagNorm) return true;
+  // H-014 (12-dic-2026): la captura y la lista de Tags se arman una vez por ejecución, no por cada jugador. Se rehacen si la captura no quedó completa o si cambia CACHE_CLAN_DATA.
+  var memo = _MIEMBROS_FAMILIA_MEMO;
+  if (!memo || memo.datos !== CACHE_CLAN_DATA || !_clanesBasicoListoEnEstaEjecucion) {
+    capturarApiClanes_(CFG.CLANES_PROGRESO_MAX_EDAD_MS, 'Torneos_Core');
+    if (!CACHE_CLAN_DATA) return false;
+    var tags = {};
+    for (var i = 0; i < CFG.TERNA_TAGS.length; i++) {
+      var cd = CACHE_CLAN_DATA[CFG.TERNA_TAGS[i]];
+      if (!cd || !cd.members) continue;
+      for (var j = 0; j < cd.members.length; j++) tags[cleanTag(String(cd.members[j].tag || '').trim())] = true;
     }
+    memo = _MIEMBROS_FAMILIA_MEMO = { datos: CACHE_CLAN_DATA, tags: tags };
   }
-  return false;
+  return memo.tags[tagNorm] === true;
 }
 
 /**
@@ -71622,7 +71640,8 @@ function _obtenerArenaCompletaDesdeCatalogo(rawName) {
   var vacio = { id: null, name: '', rawName: rawStr, nombre: '', nombre2: '' };
   if (!rawStr) return vacio;
 
-  var csv = _leerArenaCSV(); // headers: N°, ID, Name, RawName, Nombre, Nombre_2
+  if (!_ARENA_CSV_MEMO) _ARENA_CSV_MEMO = _leerArenaCSV(); // H-017: el catálogo se convierte una vez por ejecución
+  var csv = _ARENA_CSV_MEMO; // headers: N°, ID, Name, RawName, Nombre, Nombre_2
   for (var i = 0; i < csv.rows.length; i++) {
     if (String(csv.rows[i][3] || '').trim() === rawStr) {
       var idNum = Number(csv.rows[i][1]);
@@ -71644,7 +71663,8 @@ function _obtenerModoCompletoDesdeCatalogo(modoId) {
   var vacio = { id: null, name: '', nombre: '' };
   if (!idStr) return vacio;
 
-  var csv = _leerModoCSV(); // headers: N°, ID, Name, Nombre
+  if (_CATALOGO_MODO_CACHE === null) _CATALOGO_MODO_CACHE = _leerModoCSV(); // H-017: la misma memoria que _resolverModoDesdeCatalogo()
+  var csv = _CATALOGO_MODO_CACHE; // headers: N°, ID, Name, Nombre
   for (var i = 0; i < csv.rows.length; i++) {
     if (String(csv.rows[i][1] || '').trim() === idStr) {
       return {
@@ -84645,6 +84665,7 @@ function _finalizarReenumeracion() {
   props.setProperty('CFG_REF_ACTIVO', nuevaRefStr);
   _limpiarMemoSemanasTemporada_(); // PF091: la Ref cambió; se descarta el memo de semanas por temporada
   props.setProperty('CFG_OFFSET_ROYALEAPI', String(offsetNuevo));
+  _OFFSET_ROYALEAPI_MEMO = null; // H-015
 
   // PF264: lo que guarda la numeración vieja y no es hoja ni archivo. Se hace una sola vez por corrida (marca REENUM_PROPS_NUMERACION_HECHO), por si este paso se reintenta.
   var runIdFin = props.getProperty('REENUM_RUN_ID') || (nuevaRefStr + '|' + offsetViejo + '|' + deltaMeses);
