@@ -36,7 +36,7 @@ AVISO PARA CUALQUIER IA O PERSONA QUE EDITE ESTE PROYECTO:
    y es más difícil de manejar en archivos largos.
 */
 
-/* CÓDIGO CONSOLIDADO GENERADO EL 12/12/2026 13:48:16 */
+/* CÓDIGO CONSOLIDADO GENERADO EL 12/12/2026 14:15:16 */
 
 
 
@@ -167,7 +167,7 @@ var PASOS_RUNGUERRA = [
   // PF537 (20-nov-2026): el paso único «Caché y publicaciones» se partió en cuatro, para que el motor mire el reloj entre una publicación y la siguiente (antes empezaba con ~134 s de tanda gastados y no se podía interrumpir; PF536 punto 5).
   function () { return _runGuerraPasoCalentarGuerra_(); },
   function () { return _runGuerraPasoPublicar_('roster', 'roster.json', CFG.RUNGUERRA_PUBLICAR_MARGEN_MIN_MS, function () { _publicarRosterEstatico_(); }); },
-  function () { return _runGuerraPasoPublicar_('home', 'home.json', CFG.RUNGUERRA_PUBLICAR_MARGEN_MIN_MS, function () { _publicarHomeEstatico_(); }); },
+  function () { return _runGuerraPasoPublicar_('home', 'home.json', CFG.RUNGUERRA_PUBLICAR_MARGEN_MIN_MS, function () { _publicarHomeEstatico_(); return !HOME_ESTATICO_SIN_TIEMPO_; }); }, // §PF743: false = quedó incompleto por falta de tiempo y se reintenta en la tanda siguiente
   function () { return _runGuerraPasoPublicar_('torneos', 'torneos.json', CFG.RUNGUERRA_PUBLICAR_MARGEN_MIN_MS, function () { _publicarTorneosEstatico_(); }); },
 ];
 
@@ -10549,22 +10549,36 @@ function _extraerValoresConLinksReales(sh, numRows, numCols, colConHoraForzada, 
   var TAM_MUESTRA = Math.min(filasDatos, 200);
   var richMuestra = sh.getRange(primeraFilaDatos, 1, TAM_MUESTRA, numCols).getRichTextValues();
 
+  // §PF744 (12-dic-2026): antes se hacía una lectura de Sheets por cada columna con enlaces, con fechas, con minutos o con miles (hasta una por columna; la hoja Links de 108 filas tardó 164 s el 9-dic). Ahora se detectan primero las columnas con enlaces y, si son 2 o más, se leen todas con UNA sola llamada; las fechas, los minutos y los miles salen de UN solo bloque de getValues(). El resultado es el mismo.
+  var colsConEnlace = [];
   for (var c = 0; c < numCols; c++) {
-    var tieneEnlace = false;
     for (var rm = 0; rm < TAM_MUESTRA; rm++) {
-      if (richMuestra[rm][c].getLinkUrl()) { tieneEnlace = true; break; }
+      if (richMuestra[rm][c].getLinkUrl()) { colsConEnlace.push(c); break; }
     }
-    if (!tieneEnlace) continue;
-
-    // Columna con enlaces confirmada: recién aquí se lee completa con [→ Contexto_Base_Web.md §05B074]
-    var richCol = sh.getRange(primeraFilaDatos, c + 1, filasDatos, 1).getRichTextValues();
+  }
+  // Columna con enlaces confirmada: recién aquí se lee completa con [→ Contexto_Base_Web.md §05B074]
+  if (colsConEnlace.length === 1) {
+    var richCol = sh.getRange(primeraFilaDatos, colsConEnlace[0] + 1, filasDatos, 1).getRichTextValues();
     for (var r2 = 0; r2 < richCol.length; r2++) {
-      valores[r2 + 1][c] = richCol[r2][0].getLinkUrl() || '';
+      valores[r2 + 1][colsConEnlace[0]] = richCol[r2][0].getLinkUrl() || '';
+    }
+  } else if (colsConEnlace.length > 1) {
+    var richBloque = sh.getRange(primeraFilaDatos, 1, filasDatos, numCols).getRichTextValues();
+    for (var ce = 0; ce < colsConEnlace.length; ce++) {
+      var cEnl = colsConEnlace[ce];
+      for (var r2b = 0; r2b < filasDatos; r2b++) {
+        valores[r2b + 1][cEnl] = richBloque[r2b][cEnl].getLinkUrl() || '';
+      }
     }
   }
 
   // FASE 1 (Lista_de_cambios.md, 18-jul-2026): detección automática de [→ Contexto_Base_Web.md §05B075]
   var valMuestraFechas = sh.getRange(primeraFilaDatos, 1, TAM_MUESTRA, numCols).getValues();
+  var bloqueValores_ = (TAM_MUESTRA === filasDatos) ? valMuestraFechas : null; // §PF744: si la muestra ya es toda la hoja, no se vuelve a leer
+  var bloqueDeValores_ = function () {
+    if (!bloqueValores_) bloqueValores_ = sh.getRange(primeraFilaDatos, 1, filasDatos, numCols).getValues();
+    return bloqueValores_;
+  };
   for (var cf = 0; cf < numCols; cf++) {
     var tieneFecha = false;
     for (var rf = 0; rf < TAM_MUESTRA; rf++) {
@@ -10576,7 +10590,7 @@ function _extraerValoresConLinksReales(sh, numRows, numCols, colConHoraForzada, 
     if (!tieneFecha) continue;
 
     // Columna de fecha confirmada: se lee completa con getValues() (SOLO [→ Contexto_Base_Web.md §05B076]
-    var colFechas = sh.getRange(primeraFilaDatos, cf + 1, filasDatos, 1).getValues();
+    var colFechas = bloqueDeValores_().map(function (fila) { return [fila[cf]]; }); // §PF744
     var forzarHoraEstaCol = !!colConHoraForzada && (cf + 1) === colConHoraForzada;
     var formatoNumericoEstaCol = !!(colsFormatoNumerico && colsFormatoNumerico[cf + 1]);
     for (var rf2 = 0; rf2 < colFechas.length; rf2++) {
@@ -10592,7 +10606,7 @@ function _extraerValoresConLinksReales(sh, numRows, numCols, colConHoraForzada, 
   if (colsMinutosASegundos) {
     for (var cm = 0; cm < numCols; cm++) {
       if (!colsMinutosASegundos[cm + 1]) continue;
-      var colMinutos = sh.getRange(primeraFilaDatos, cm + 1, filasDatos, 1).getValues();
+      var colMinutos = bloqueDeValores_().map(function (fila) { return [fila[cm]]; }); // §PF744
       for (var rmn = 0; rmn < colMinutos.length; rmn++) {
         var valMinutos = colMinutos[rmn][0];
         if (typeof valMinutos === 'number' && !isNaN(valMinutos)) {
@@ -10616,7 +10630,7 @@ function _extraerValoresConLinksReales(sh, numRows, numCols, colConHoraForzada, 
   if (colsMilesUsar) {
     for (var cs = 0; cs < numCols; cs++) {
       if (!colsMilesUsar[cs + 1]) continue;
-      var colNumeros = sh.getRange(primeraFilaDatos, cs + 1, filasDatos, 1).getValues();
+      var colNumeros = bloqueDeValores_().map(function (fila) { return [fila[cs]]; }); // §PF744
       for (var rnum = 0; rnum < colNumeros.length; rnum++) {
         var valNumero = colNumeros[rnum][0];
         if (typeof valNumero === 'number' && !isNaN(valNumero)) valores[rnum + 1][cs] = String(valNumero);
@@ -11053,7 +11067,9 @@ function _syncUnaAcumulativaCSV(item, forzar) {
 
   // PROTECCIÓN DE FECHAS (28-sep-2026, extendida a todas las hojas con Fecha): [→ Contexto_Base_Web.md §05B113]
   var protegerFechasItem = !!(item.hasFecha && item.protegerFechas !== false);
+  var tMedProtFechas_ = null; // §PF743: el 8-dic Guerra_Logs tardó 65 s con 1080 filas sin cambios y el 11-dic pasó de 230 s sin una línea; se mide cada fase
   if (permitirEscritura && protegerFechasItem && csvExistente && sheetRows >= 2) {
+    tMedProtFechas_ = _medidorEmpieza_('[Backup] ' + item.fileName + ': comprobar las fechas contra el CSV (' + (sheetRows - 1) + ' fila(s) de la hoja)');
     try {
       var fechaIdxProt = (item.fechaCol || 2) - 1;
       var filasHojaProt = sheetRows - 1;
@@ -11104,11 +11120,16 @@ function _syncUnaAcumulativaCSV(item, forzar) {
                  ': no se pudo comprobar las fechas (' + eProt.message + ').');
       return;
     }
+    _medidorTermina_('[Backup] ' + item.fileName + ': comprobar las fechas contra el CSV (' + (sheetRows - 1) + ' fila(s) de la hoja)', tMedProtFechas_);
   }
 
   if (permitirEscritura) {
+    var tMedExtraer_ = _medidorEmpieza_('[Backup] ' + item.fileName + ': leer la hoja (' + (sheetRows - 1) + ' fila(s) x ' + item.numCols + ' col.)');
     var data = _extraerValoresConLinksReales(sh, sheetRows, item.numCols, item.fechaColConHoraForzada);
+    _medidorTermina_('[Backup] ' + item.fileName + ': leer la hoja (' + (sheetRows - 1) + ' fila(s) x ' + item.numCols + ' col.)', tMedExtraer_);
+    var tMedGuardar_ = _medidorEmpieza_('[Backup] ' + item.fileName + ': codificar y guardar en Drive');
     _saveCSVToDrive(item.fileName, _encodeCSV(data));
+    _medidorTermina_('[Backup] ' + item.fileName + ': codificar y guardar en Drive', tMedGuardar_);
     Logger.log('[Backup] ' + item.fileName + ' sincronizado (' + (sheetRows - 1) + ' registros).');
   } else {
     Logger.log('[ALERTA PROTECCIÓN] SKIP sobreescritura de ' + item.fileName +
@@ -87651,6 +87672,9 @@ var HOME_ESTATICO_ARCHIVO = 'home.json';
 
 var HOME_ESTATICO_REPUBLICAR_MIN = 50;
 
+// §PF743: true si la última llamada a _publicarHomeEstatico_() dejó de calcular secciones por falta de tiempo y NO publicó (el home.json anterior, completo, se conserva). El paso de RUNGUERRA lo lee para devolver «incompleto» y reintentar en la tanda siguiente.
+var HOME_ESTATICO_SIN_TIEMPO_ = false;
+
 // =============================================================================
 // PARTE 1 — FUNCIONES QUE SE CORREN A MANO
 // =============================================================================
@@ -87686,8 +87710,11 @@ function _publicarHomeEstatico_() {
     }
     var rama = props.getProperty('GITHUB_RAMA_DATOS') || 'data';
 
+    HOME_ESTATICO_SIN_TIEMPO_ = false;
     var home = {};
     var fallas = [];
+    var sinTiempo = [];
+    var maxSeccionMs = 0; // §PF743: la sección más larga de esta llamada, para no empezar otra que no cabe
     [
       ['clanInfo', _webClanInfo],
       ['aniversarios', _webAniversarios],
@@ -87695,10 +87722,29 @@ function _publicarHomeEstatico_() {
       ['estadisticasCartas', _webEstadisticasCartas],
       ['ascensos', _webAscensosRecientes]
     ].forEach(function (par) {
+      // §PF743 (12-dic-2026, fallas.txt, _continuarRunGuerraCadena de las 12:07 p. m.): con Drive lento cada sección tardó de 55 a 67 s (el 11-dic, de 7 a 18 s); la ejecución pasó de 360 s dentro de «estadisticasCartas» y no publicó nada. Antes de empezar una sección que no sea la primera se comprueba que quede el doble de lo que tardó la más larga (mínimo 40 s); si no cabe, no se empieza y se reintenta en la tanda siguiente.
+      if (Object.keys(home).length + fallas.length > 0) {
+        var msNecesariosSeccion_ = Math.max(40000, Math.round(maxSeccionMs * 2));
+        var msQuedaSeccion_ = _msRestantesDeEjecucion_();
+        if (sinTiempo.length || msQuedaSeccion_ < msNecesariosSeccion_) {
+          if (!sinTiempo.length) {
+            _diagGuerraVivo_('[HomeEstatico] no se empieza la sección ' + par[0] + ': quedan ' + Math.round(msQuedaSeccion_ / 1000) + ' s y se necesitan unos ' + Math.round(msNecesariosSeccion_ / 1000) + ' s (la sección más larga tardó ' + Math.round(maxSeccionMs / 1000) + ' s). No se publica home.json en esta vuelta para no pisar la copia anterior, que está completa.');
+          }
+          sinTiempo.push(par[0]);
+          return;
+        }
+      }
+      var tSeccionMs_ = Date.now();
       var tMedHome_ = _medidorEmpieza_('[HomeEstatico] sección ' + par[0]); // §PF682: el 7-dic 6:07 pasaron 69 s sin una línea antes de leer Backup_Cards_2.csv
       try { home[par[0]] = par[1](); } catch (e) { fallas.push(par[0]); _diagGuerraVivo_('[HomeEstatico] falló ' + par[0] + ': ' + e); }
       _medidorTermina_('[HomeEstatico] sección ' + par[0], tMedHome_);
+      maxSeccionMs = Math.max(maxSeccionMs, Date.now() - tSeccionMs_);
     });
+    if (sinTiempo.length) {
+      HOME_ESTATICO_SIN_TIEMPO_ = true;
+      _diagGuerraVivo_('[HomeEstatico] sin tiempo para: ' + sinTiempo.join(', ') + '. Se reintenta en la próxima tanda.');
+      return false;
+    }
     if (!Object.keys(home).length) {
       _diagGuerraVivo_('[HomeEstatico] no se pudo calcular ninguna sección; no se publica');
       return false;
