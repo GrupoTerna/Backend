@@ -769,6 +769,7 @@ Las secciones `### PFxxx` están repartidas por el archivo (no van en orden de n
 | `PF747` | **Análisis estático de errores: sin hallazgos; prueba nueva para los scripts de los HTML** (12-dic-2026, Lima) |
 | `PF748` | **Barrido en Chromium móvil emulado y subtítulo del día de `guerra.html`** (13-dic-2026, Lima) |
 | `PF749` | **`permisos.html`: el nombre largo del administrador con la etiqueta «Tú» ensanchaba la página a 320 px** (13-dic-2026) |
+| `PF750` | **Nombres largos en celular en `admin.html` y `sorteo.html`, y sugerencias de «Buscar miembro» tapadas** (13-dic-2026) |
 
 
 ## Equivalencias de nombres de archivo `.gs`
@@ -13558,3 +13559,11 @@ Se tomó cada falla corregida en `§PF730`, `§PF731` y `§PF732` y se buscó la
 3. **Arreglo.** `min-width:0; max-width:100%` en `.cab-info` y `overflow-wrap:anywhere` en `.nombre-adm` (CSS de `permisos.html`). Comprobado en Chromium móvil emulado: 320/360 px sin desborde. Prueba nueva: `test/permisos-cabecera-sin-desborde.test.js` (2; lee las reglas CSS, no mide el diseño). Suite de `Web`: 1557 de 1557.
 4. **Lo que NO cubre.** El resto de `permisos.html` a 390 y 412 px no tenía problema. No se probó guardar permisos ni el buscador (la pantalla no mostró un campo de búsqueda con esta respuesta simulada). Sigue sin ser una prueba en celular real.
 
+
+### PF750 — Nombres largos en celular en `admin.html` y `sorteo.html`, y sugerencias de «Buscar miembro» tapadas (13-dic-2026, Lima; continuación del barrido de `§PF748` y `§PF749`; `Web` `sw.js` v428)
+
+1. **Método.** Chromium móvil emulado (Playwright) a 320, 360, 390 y 412 px, con respuestas simuladas y nombres de 15 letras anchas (`WWWWWWWWWWWWWWW`) para jugador y clan, con las fuentes Inter y Rajdhani. Se midió el ancho y con `elementFromPoint` si un desplegable quedaba tapado (el ancho solo no lo detecta).
+2. **Hallado y corregido.** (a) «Buscar clan»: el nombre del clan ensanchaba la página a 405 px (`#cNombre`). (b) «Buscar miembro»: las sugerencias cortaban el nombre y quedaban debajo de las tarjetas siguientes (`.miembro-row > div`; `.card:has(#buscarSugerencias)` con `z-index:5`). (c) `sorteo.html`, buscador de Tag del ganador: a menos de 600 px la columna `1fr` crecía con el texto y cortaba el formulario y el botón «Buscar» (`minmax(0,1fr)`). (d) `sorteo.html`, agregar participante: a 320 px el cuadro de búsqueda y sus sugerencias quedaban muy angostos (`.import-row` con `flex-wrap`).
+3. **Sin hallazgos.** `mensajes.html` con las categorías y textos simulados. Los puntos suspensivos de la ruleta, de la lista de participantes y del encabezado de clan del sorteo son recortes puestos a propósito.
+4. **Pruebas.** `test/nombres-largos-celular.test.js` (3; lee las reglas CSS, no mide el diseño). Suite de `Web`: 1560 de 1560; CI en `success`.
+5. **Lo que NO cubre.** `noticias.html` y `clan.html` con datos; en `admin.html`, la ficha del miembro, vigilados y faltas; el formulario del ganador se mostró forzando su visibilidad, sin girar la ruleta; la vista previa de impresión de los PDF. No es una prueba en celular real y no cierra filas del grupo C.
