@@ -767,6 +767,7 @@ Las secciones `### PFxxx` están repartidas por el archivo (no van en orden de n
 | `PF745` | **Tablas de los Docs «No calificados» y de cambio de rango: el estilo va en una sola solicitud a la API de Docs, con vuelta atrás** (12-dic-2026, Lima; pedido: «haz algún otro pendiente») | `Base/src/29_Docs_NoCalificados.gs`; `prueba_estilo_tabla_docs_api.js`; **SIN probar en un Doc real** |
 | `PF746` | **Revisión externa de `Backend` contrastada con el código** (12-dic-2026, Lima; `Guias/Guia_Recuperacion.md`, `package-lock.json` de `Web`) |
 | `PF747` | **Análisis estático de errores: sin hallazgos; prueba nueva para los scripts de los HTML** (12-dic-2026, Lima) |
+| `PF748` | **Barrido en Chromium móvil emulado y subtítulo del día de `guerra.html`** (13-dic-2026, Lima) |
 
 
 ## Equivalencias de nombres de archivo `.gs`
@@ -13537,4 +13538,12 @@ Se tomó cada falla corregida en `§PF730`, `§PF731` y `§PF732` y se buscó la
 
 1. **Revisado.** `Base`, `Generador` y `Contactos_Secundario` (cada proyecto como un solo archivo) y los 13 HTML de `Web` con sus scripts propios: nombres sin definir y errores lógicos simples. Sin errores; `filtroAtaquesActivos` y `filtroAtaquesTemporada` en `clan.html` ya están protegidos con `typeof`.
 2. **Hecho.** `test/html-scripts-sin-indefinidos.test.js` en `Web` (1552 pruebas sin fallas). El análisis de `.gs` no se agregó al CI.
+
+
+### PF748 — Barrido en Chromium móvil emulado y subtítulo del día de `guerra.html` (13-dic-2026, Lima; pedido de la usuaria: adelantar las pruebas del grupo C en un celular emulado; `Web` `e9b51dc`, `sw.js` v426)
+
+1. **Método.** El de `§PF531` punto 1 (`@sparticuz/chromium` y `puppeteer-core` desde npm, copia local de `Web`, fuentes por intercepción, 320/360/390/412 px con `isMobile` y `hasTouch`). Novedad: un backend simulado que responde por `accion` (`webGuerraLog` con 4 clanes y 9 semanas, con puestos estimados y coliseo) y una medición que compara el texto real contra la caja que lo recorta (el `scrollWidth` solo daba falsos positivos). Los scripts no se guardaron en el repo.
+2. **Resultado.** `index`, `torneos`, `comunidad`, `directorio` y `guerra` (con las cuatro pestañas Jue–Dom, las 15 pastillas de clan y 5 embudos por ancho): sin desbordes, sin textos cortados y con el cuadro de filtro y «Aceptar» dentro de la pantalla. Los avisos que salieron eran textos solo para lector de pantalla (`.sr-only`, `.sr-solo`, `.h2-solo-sr`) y la barra `div.bar > i`, recortada a propósito.
+3. **Defecto hallado y corregido.** El subtítulo «TEMPORADA … - DÍA …» de `guerra.html` (`render()`) sacaba el día de `new Date()` del navegador, mientras la pestaña «HOY» sale de `ctx.diaLetra`. Visto a las 00:11 de Lima: «DÍA DOMINGO» con «HOY» en el sábado. Ahora, con `ctx.esDiaGuerra` y una letra J/V/S/D, el nombre sale de `ctx.diaLetra`; en entrenamiento sigue el calendario del navegador. Prueba: `test/guerra-subtitulo-dia-guerra.test.js` (3). Suite de `Web`: 1555 de 1555.
+4. **Lo que NO cubre.** `perfil`, `clan`, `noticias`, `mensajes`, `permisos`, `sorteo` y `admin` cargan casi vacías (sin `script.google.com` ni sesión); para ellas hace falta simular `webPerfil` y la sesión con datos en el formato real. Tampoco se probó la vista previa de impresión de los PDF. Ninguna fila del grupo C se cerró: lo medido es «navegador emulado», no celular real.
 
