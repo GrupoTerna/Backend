@@ -766,6 +766,7 @@ Las secciones `### PFxxx` están repartidas por el archivo (no van en orden de n
 | `PF744` | **Segunda pasada de `fallas.txt`: `_extraerValoresConLinksReales` lee en bloque, medidores en `_escribirLinks`, y qué eran las «Fallidas»** (12-dic-2026, Lima; pedido: «continúa analizando») | `Base/src/05_Backup_CSV.gs`, `12_Players_Links.gs`; `prueba_extraer_valores_pocas_lecturas.js`; **SIN probar en Apps Script real** |
 | `PF745` | **Tablas de los Docs «No calificados» y de cambio de rango: el estilo va en una sola solicitud a la API de Docs, con vuelta atrás** (12-dic-2026, Lima; pedido: «haz algún otro pendiente») | `Base/src/29_Docs_NoCalificados.gs`; `prueba_estilo_tabla_docs_api.js`; **SIN probar en un Doc real** |
 | `PF746` | **Revisión externa de `Backend` contrastada con el código** (12-dic-2026, Lima; `Guias/Guia_Recuperacion.md`, `package-lock.json` de `Web`) |
+| `PF747` | **Análisis estático de errores: sin hallazgos; prueba nueva para los scripts de los HTML** (12-dic-2026, Lima) |
 
 
 ## Equivalencias de nombres de archivo `.gs`
@@ -13531,4 +13532,9 @@ Se tomó cada falla corregida en `§PF730`, `§PF731` y `§PF732` y se buscó la
 2. **No se cambia: la `Clave` en texto plano.** La revisión pide borrarla; se mantiene a propósito (Bk-2, `§PF596`: la hoja manda sobre `Clave_Hash`).
 3. **Ya estaba:** `sessionToken` y tokens de lectura protegida por POST (`§PF651`, `§PF653`); límite de intentos de login y registro de fallos (`§PF602`); pruebas en CI de `Backend` (`§PF742`) y de `Web`. `WEB_MEMBER_TOKEN` y `DASHBOARD_TOKEN` siguen en la URL a propósito.
 4. **No se programó:** PostgreSQL, capa de datos ni división de módulos. La revisión no trae mediciones que lo justifiquen.
+
+### PF747 — Análisis estático de errores (12-dic-2026, Lima; pedido de la usuaria: «busca algo que mejorar o implementar»)
+
+1. **Revisado.** `Base`, `Generador` y `Contactos_Secundario` (cada proyecto como un solo archivo) y los 13 HTML de `Web` con sus scripts propios: nombres sin definir y errores lógicos simples. Sin errores; `filtroAtaquesActivos` y `filtroAtaquesTemporada` en `clan.html` ya están protegidos con `typeof`.
+2. **Hecho.** `test/html-scripts-sin-indefinidos.test.js` en `Web` (1552 pruebas sin fallas). El análisis de `.gs` no se agregó al CI.
 
