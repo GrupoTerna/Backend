@@ -36,7 +36,7 @@ AVISO PARA CUALQUIER IA O PERSONA QUE EDITE ESTE PROYECTO:
    y es más difícil de manejar en archivos largos.
 */
 
-/* CÓDIGO CONSOLIDADO GENERADO EL 12/12/2026 14:15:16 */
+/* CÓDIGO CONSOLIDADO GENERADO EL 12/12/2026 19:14:04 */
 
 
 
@@ -19239,8 +19239,12 @@ function _escribirLinks(ss, filas) {
   var wspVals = [], royaleVals = [], cwstatsVals = [], renderVals = [], deckVals = [], deck2Vals = [];
   var linkVacio = makeLink('', '');
 
+  // §PF744: el 10-dic 12:38 a. m. esta hoja tardó más de 3 min sin una línea después de leer Backup_Cards_2.csv (3,3 millones de caracteres); se mide cada fase para saber si es el mapa de cartas, la comparación o las escrituras.
+  var tMedLkCartas_ = _medidorEmpieza_('[Links] mapas de cartas (Backup_Cards y Backup_Cards_2)');
   var cardInfoMazo = _construirCardInfoMap(ss);
   var cards2PorTag = _construirCards2PorTag(ss);
+  _medidorTermina_('[Links] mapas de cartas (Backup_Cards y Backup_Cards_2)', tMedLkCartas_);
+  var tMedLkFilas_ = _medidorEmpieza_('[Links] armar los enlaces de ' + filas.length + ' fila(s)');
 
   for (var i = 0; i < filas.length; i++) {
     var tag        = String(filas[i][DC.TAG - 1] || '').trim();
@@ -19259,6 +19263,8 @@ function _escribirLinks(ss, filas) {
     deck2Vals.push([deckUrl2 ? makeLink('Mazos', deckUrl2) : (oldDeck2ByTag[tagMazo] || linkVacio)]);
   }
 
+  _medidorTermina_('[Links] armar los enlaces de ' + filas.length + ' fila(s)', tMedLkFilas_);
+  var tMedLkComparar_ = _medidorEmpieza_('[Links] comparar con lo que hay en la hoja');
   // PF661: si lo que hay en la hoja (valores de identidad y texto y URL de cada enlace) es igual a lo calculado, no se borra ni se reescribe ni se vuelve a dar formato. Ante cualquier
   // diferencia o error se escribe como siempre. [→ Contexto_Base_Web.md §PF661]
   try {
@@ -19284,6 +19290,8 @@ function _escribirLinks(ss, filas) {
   } catch (eLkIg) {
     Logger.log('[Links] No se pudo comparar con la hoja; se reescribe: ' + eLkIg.message);
   }
+  _medidorTermina_('[Links] comparar con lo que hay en la hoja', tMedLkComparar_);
+  var tMedLkEscribir_ = _medidorEmpieza_('[Links] borrar y escribir valores y enlaces (' + filas.length + ' fila(s))');
   if (lastRow >= 2) sh.getRange(2, 1, lastRow - 1, LINKS_TOTAL_COLS).clearContent();
   sh.getRange(2, 1, filasIdentidad.length, LINKS_TOTAL_COLS).setValues(filasIdentidad);
   sh.getRange(2, LC.WSP,        filas.length, 1).setRichTextValues(wspVals);
@@ -19292,6 +19300,7 @@ function _escribirLinks(ss, filas) {
   sh.getRange(2, LC.RENDER,     filas.length, 1).setRichTextValues(renderVals);
   sh.getRange(2, LC.DECK,       filas.length, 1).setRichTextValues(deckVals);
   sh.getRange(2, LC.DECK_2,     filas.length, 1).setRichTextValues(deck2Vals);
+  _medidorTermina_('[Links] borrar y escribir valores y enlaces (' + filas.length + ' fila(s))', tMedLkEscribir_);
 
   // FIX (05-ago-2026): Links nunca tenía formato condicional (a diferencia [→ Contexto_Base_Web.md §12B009]
   _aplicarFormatoCondicionalDirectorio(sh, filasIdentidad.length, LINKS_TOTAL_COLS, 0, 0, LC.RANGO);
@@ -62445,7 +62454,7 @@ function _ncEscribirDocumento(nombreDoc, titulo, requisitos, filas, resumen, tex
   if (hayTabla) {
     // 23-oct-2026: los dos «No calificados» (torneo y sorteo) usan la tabla de encabezado negro;
     // el de Cambio de rango sigue con la tabla de siempre (estiloUniforme no se le pasa).
-    if (estiloUniforme) _ncTablaEstiloOscuro(body, filas);
+    if (estiloUniforme) _ncTablaEstiloOscuro(body, filas, true); // §PF745: solo se crea; el estilo va después con UNA solicitud a la API de Docs
     else _rdocTablaConEncabezadoNegrita(body, filas);
   } else if (textoSinFilas) {
     _rdocParrafoTexto(body, textoSinFilas, false, DocumentApp.HorizontalAlignment.JUSTIFY);
@@ -62466,7 +62475,14 @@ function _ncEscribirDocumento(nombreDoc, titulo, requisitos, filas, resumen, tex
 
   // Los bordes de una sola fila no se pueden fijar con DocumentApp: van aparte, con la API de Docs.
   var tMedEb_ = (hayTabla && estiloUniforme) ? _medidorEmpieza_('Documento «' + nombreDoc + '»: bordes del encabezado con la API de Docs') : 0; // §PF630
-  if (hayTabla && estiloUniforme) _ncBordesBlancosEncabezado_(archivo.getId(), filas[0].length);
+  if (hayTabla && estiloUniforme) {
+    // §PF745 (12-dic-2026): estilar la tabla celda por celda con DocumentApp costaba unas 9 llamadas por celda (≈3 s por fila: 24 filas 70 s el 10-dic, 77 y 101 filas cortaron la ejecución). Ahora el estilo y los bordes van en UNA solicitud a la API de Docs; si falla, se vuelve al método anterior (celda por celda) y a los bordes de siempre.
+    if (!_ncEstiloTablaOscuraApi_(archivo.getId(), filas[0].length)) {
+      Logger.log('[DocsNoCalificados] El estilo con la API de Docs no se pudo aplicar a «' + nombreDoc + '»: se estila celda por celda como antes.');
+      _ncEstiloOscuroPorCeldaEnDoc_(archivo.getId());
+      _ncBordesBlancosEncabezado_(archivo.getId(), filas[0].length);
+    }
+  }
   if (hayTabla && estiloUniforme) _medidorTermina_('Documento «' + nombreDoc + '»: bordes del encabezado', tMedEb_);
   _ncTramo_('bordes del encabezado (API de Docs)');
   Logger.log('[DocsNoCalificados][t] ' + nombreDoc + ' | TOTAL escribir: ' + (Date.now() - _ncT0) + ' ms');
@@ -62492,8 +62508,18 @@ function _ncFechaHoraPeru() {
  * horizontal y en vertical; fila de encabezados con letras blancas en negrita y relleno negro.
  * Los bordes blancos del encabezado los pone _ncBordesBlancosEncabezado_() después de guardar.
  */
-function _ncTablaEstiloOscuro(body, filas) {
+function _ncTablaEstiloOscuro(body, filas, soloCrear) {
   var tabla = body.appendTable(filas);
+  if (soloCrear) return tabla; // §PF745
+  _ncEstiloOscuroPorCelda_(tabla);
+  return tabla;
+}
+
+/**
+ * _ncEstiloOscuroPorCelda_(tabla)  [§PF745]
+ * El estilo de siempre, celda por celda con DocumentApp: alineación vertical y horizontal centradas y encabezado negro con texto blanco en negrita. Es la vuelta atrás de _ncEstiloTablaOscuraApi_().
+ */
+function _ncEstiloOscuroPorCelda_(tabla) {
   for (var r = 0; r < tabla.getNumRows(); r++) {
     var fila = tabla.getRow(r);
     for (var c = 0; c < fila.getNumCells(); c++) {
@@ -62511,7 +62537,88 @@ function _ncTablaEstiloOscuro(body, filas) {
       }
     }
   }
-  return tabla;
+}
+
+/**
+ * _ncEstiloOscuroPorCeldaEnDoc_(docId)  [§PF745]
+ * Vuelta atrás: abre el documento ya guardado y estila su primera tabla celda por celda.
+ */
+function _ncEstiloOscuroPorCeldaEnDoc_(docId) {
+  try {
+    var d = DocumentApp.openById(docId);
+    var tablas = d.getBody().getTables();
+    if (tablas.length) _ncEstiloOscuroPorCelda_(tablas[0]);
+    d.saveAndClose();
+  } catch (e) {
+    Logger.log('[DocsNoCalificados] No se pudo estilar la tabla celda por celda: ' + e.message);
+  }
+}
+
+/**
+ * _ncSolicitudesEstiloOscuro_(contenido, numColumnas)  [§PF745]
+ * Arma las solicitudes de la API de Docs (batchUpdate) que dejan la primera tabla igual que _ncEstiloOscuroPorCelda_() más los bordes blancos del encabezado: todo centrado (vertical y horizontal), encabezado con fondo negro, texto blanco y negrita. Devuelve null si no hay tabla. Función pura: recibe el JSON de documents.get (body.content).
+ */
+function _ncSolicitudesEstiloOscuro_(contenido, numColumnas) {
+  var tabla = null, inicioTabla = null;
+  for (var i = 0; i < (contenido || []).length; i++) {
+    if (contenido[i].table) { tabla = contenido[i].table; inicioTabla = contenido[i].startIndex; break; }
+  }
+  if (!tabla || !tabla.tableRows || !tabla.tableRows.length) return null;
+  var filasT = tabla.tableRows;
+  var ultimaFila = filasT[filasT.length - 1];
+  var primeraCelda = filasT[0].tableCells[0], ultimaCelda = ultimaFila.tableCells[ultimaFila.tableCells.length - 1];
+  var primerPar = primeraCelda.content[0], ultimoPar = ultimaCelda.content[ultimaCelda.content.length - 1];
+  if (!primerPar || !ultimoPar) return null;
+  var negro = { color: { rgbColor: { red: 0, green: 0, blue: 0 } } };
+  var blanco = { color: { rgbColor: { red: 1, green: 1, blue: 1 } } };
+  var borde = { color: blanco, width: { magnitude: 1, unit: 'PT' }, dashStyle: 'SOLID' };
+  var ubic = function (fila, filasSpan) {
+    return { tableCellLocation: { tableStartLocation: { index: inicioTabla }, rowIndex: fila, columnIndex: 0 }, rowSpan: filasSpan, columnSpan: numColumnas };
+  };
+  var solicitudes = [
+    { updateTableCellStyle: { tableRange: ubic(0, filasT.length), tableCellStyle: { contentAlignment: 'MIDDLE' }, fields: 'contentAlignment' } },
+    { updateParagraphStyle: { range: { startIndex: primerPar.startIndex, endIndex: ultimoPar.endIndex }, paragraphStyle: { alignment: 'CENTER' }, fields: 'alignment' } },
+    { updateTableCellStyle: { tableRange: ubic(0, 1), tableCellStyle: { backgroundColor: negro, borderTop: borde, borderBottom: borde, borderLeft: borde, borderRight: borde }, fields: 'backgroundColor,borderTop,borderBottom,borderLeft,borderRight' } }
+  ];
+  // Negrita y texto blanco solo sobre el texto del encabezado (sin el salto de línea final de cada celda).
+  filasT[0].tableCells.forEach(function (celda) {
+    var par = celda.content && celda.content[0];
+    if (par && par.endIndex - 1 > par.startIndex) {
+      solicitudes.push({ updateTextStyle: { range: { startIndex: par.startIndex, endIndex: par.endIndex - 1 }, textStyle: { bold: true, foregroundColor: blanco }, fields: 'bold,foregroundColor' } });
+    }
+  });
+  return { requests: solicitudes };
+}
+
+/**
+ * _ncEstiloTablaOscuraApi_(docId, numColumnas)  [§PF745]
+ * Estila la tabla con UNA lectura y UNA solicitud a la API de Docs (reemplaza ≈9 llamadas de DocumentApp por celda). Devuelve true si la API respondió 200; false ante cualquier problema (el llamador vuelve al método celda por celda).
+ */
+function _ncEstiloTablaOscuraApi_(docId, numColumnas) {
+  try {
+    var cab = { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() };
+    var url = 'https://docs.googleapis.com/v1/documents/' + docId;
+    var resp = UrlFetchApp.fetch(url, { headers: cab, muteHttpExceptions: true });
+    if (resp.getResponseCode() !== 200) {
+      Logger.log('[DocsNoCalificados] Estilo de la tabla: no se pudo leer el documento (HTTP ' + resp.getResponseCode() + ').');
+      return false;
+    }
+    var cuerpo = _ncSolicitudesEstiloOscuro_((JSON.parse(resp.getContentText()).body || {}).content || [], numColumnas);
+    if (!cuerpo) return false;
+    var r2 = UrlFetchApp.fetch(url + ':batchUpdate', {
+      method: 'post', contentType: 'application/json', headers: cab,
+      payload: JSON.stringify(cuerpo), muteHttpExceptions: true
+    });
+    if (r2.getResponseCode() !== 200) {
+      Logger.log('[DocsNoCalificados] Estilo de la tabla: la API de Docs respondió HTTP ' + r2.getResponseCode() + '. ' + String(r2.getContentText()).substring(0, 200));
+      return false;
+    }
+    Logger.log('[DocsNoCalificados] Estilo de la tabla aplicado con la API de Docs (' + cuerpo.requests.length + ' solicitud(es)).');
+    return true;
+  } catch (e) {
+    Logger.log('[DocsNoCalificados] Estilo de la tabla con la API de Docs: ' + e.message);
+    return false;
+  }
 }
 
 /**
