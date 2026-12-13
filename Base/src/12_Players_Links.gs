@@ -148,8 +148,12 @@ function _escribirLinks(ss, filas) {
   var wspVals = [], royaleVals = [], cwstatsVals = [], renderVals = [], deckVals = [], deck2Vals = [];
   var linkVacio = makeLink('', '');
 
+  // §PF744: el 10-dic 12:38 a. m. esta hoja tardó más de 3 min sin una línea después de leer Backup_Cards_2.csv (3,3 millones de caracteres); se mide cada fase para saber si es el mapa de cartas, la comparación o las escrituras.
+  var tMedLkCartas_ = _medidorEmpieza_('[Links] mapas de cartas (Backup_Cards y Backup_Cards_2)');
   var cardInfoMazo = _construirCardInfoMap(ss);
   var cards2PorTag = _construirCards2PorTag(ss);
+  _medidorTermina_('[Links] mapas de cartas (Backup_Cards y Backup_Cards_2)', tMedLkCartas_);
+  var tMedLkFilas_ = _medidorEmpieza_('[Links] armar los enlaces de ' + filas.length + ' fila(s)');
 
   for (var i = 0; i < filas.length; i++) {
     var tag        = String(filas[i][DC.TAG - 1] || '').trim();
@@ -168,6 +172,8 @@ function _escribirLinks(ss, filas) {
     deck2Vals.push([deckUrl2 ? makeLink('Mazos', deckUrl2) : (oldDeck2ByTag[tagMazo] || linkVacio)]);
   }
 
+  _medidorTermina_('[Links] armar los enlaces de ' + filas.length + ' fila(s)', tMedLkFilas_);
+  var tMedLkComparar_ = _medidorEmpieza_('[Links] comparar con lo que hay en la hoja');
   // PF661: si lo que hay en la hoja (valores de identidad y texto y URL de cada enlace) es igual a lo calculado, no se borra ni se reescribe ni se vuelve a dar formato. Ante cualquier
   // diferencia o error se escribe como siempre. [→ Contexto_Base_Web.md §PF661]
   try {
@@ -193,6 +199,8 @@ function _escribirLinks(ss, filas) {
   } catch (eLkIg) {
     Logger.log('[Links] No se pudo comparar con la hoja; se reescribe: ' + eLkIg.message);
   }
+  _medidorTermina_('[Links] comparar con lo que hay en la hoja', tMedLkComparar_);
+  var tMedLkEscribir_ = _medidorEmpieza_('[Links] borrar y escribir valores y enlaces (' + filas.length + ' fila(s))');
   if (lastRow >= 2) sh.getRange(2, 1, lastRow - 1, LINKS_TOTAL_COLS).clearContent();
   sh.getRange(2, 1, filasIdentidad.length, LINKS_TOTAL_COLS).setValues(filasIdentidad);
   sh.getRange(2, LC.WSP,        filas.length, 1).setRichTextValues(wspVals);
@@ -201,6 +209,7 @@ function _escribirLinks(ss, filas) {
   sh.getRange(2, LC.RENDER,     filas.length, 1).setRichTextValues(renderVals);
   sh.getRange(2, LC.DECK,       filas.length, 1).setRichTextValues(deckVals);
   sh.getRange(2, LC.DECK_2,     filas.length, 1).setRichTextValues(deck2Vals);
+  _medidorTermina_('[Links] borrar y escribir valores y enlaces (' + filas.length + ' fila(s))', tMedLkEscribir_);
 
   // FIX (05-ago-2026): Links nunca tenía formato condicional (a diferencia [→ Contexto_Base_Web.md §12B009]
   _aplicarFormatoCondicionalDirectorio(sh, filasIdentidad.length, LINKS_TOTAL_COLS, 0, 0, LC.RANGO);
