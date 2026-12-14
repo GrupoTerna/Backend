@@ -13610,3 +13610,10 @@ Se tomó cada falla corregida en `§PF730`, `§PF731` y `§PF732` y se buscó la
 1. **Cambio.** En hojas de 5000 celdas o más, cada lectura deja `[Medidor] EMPIEZA` y `TERMINÓ` con «[Extraer] <hoja>: <paso>»: texto visible, enlaces de la muestra, enlaces de una columna o de todo el bloque, valores de la muestra, valores de todo el bloque y formatos de número. No cambia lo que se lee ni lo que devuelve.
 2. **Cómo leerlo.** En una ejecución cortada, la última línea EMPIEZA sin su TERMINÓ es la lectura que se colgó (`§PF755` punto 2).
 3. **Pruebas.** `prueba_extraer_valores_pocas_lecturas.js` y `validar_proyecto_gs.js Base`. **Sin probar en Apps Script real.**
+
+### PF757 — Demoler pide confirmación, tope de espera ante un 429 y aviso del bot sin «TODO» (14-dic-2026, Lima; H-002, H-010 y H-005; pedido de la usuaria)
+
+1. **`demolerTodoElSpreadsheet()`** (`00_Main.gs`) pide escribir BORRAR en un cuadro de la hoja de cálculo y toma el candado de ejecución; el borrado está en `_demolerHojas_()`. Si no se puede mostrar el cuadro, no borra nada.
+2. **`_apiGet()`** (`09_API_ClashRoyale.gs`): ante un 429 no espera más de 60 s ni entra en los últimos 60 s de la ejecución; devuelve `null` con `API_ULTIMO_HTTP_CODE = 429`.
+3. **`_respuestaInfoMi()`** (`44_BotWhatsApp.gs`): sin cuenta, pide ayuda a un administrador. El flujo ya pregunta la cuenta antes, así que en la práctica no debería verse.
+4. **Pruebas.** `prueba_demoler_y_429.js` y `validar_proyecto_gs.js Base`. **Sin probar en Apps Script real.**
