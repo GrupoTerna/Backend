@@ -36,7 +36,7 @@ AVISO PARA CUALQUIER IA O PERSONA QUE EDITE ESTE PROYECTO:
    y es más difícil de manejar en archivos largos.
 */
 
-/* CÓDIGO CONSOLIDADO GENERADO EL 14/12/2026 18:26:06 */
+/* CÓDIGO CONSOLIDADO GENERADO EL 14/12/2026 18:36:48 */
 
 
 
@@ -837,6 +837,26 @@ function cancelarEjecucion() {
 // demolerTodoElSpreadsheet() — MOVIDA desde 48_Herramientas_Debug.gs a este archivo, justo [→ Contexto_Base_Web.md §B083]
 
 function demolerTodoElSpreadsheet() {
+  // §PF757: pide escribir BORRAR y toma el candado. El cuadro aparece en la pestaña de la hoja de cálculo, no en el editor.
+  var confirmado = false;
+  try {
+    var ui = SpreadsheetApp.getUi();
+    var resp = ui.prompt('Demoler todo el archivo', 'Se borrarán TODAS las hojas. Escribe BORRAR para continuar.', ui.ButtonSet.OK_CANCEL);
+    confirmado = resp.getSelectedButton() === ui.Button.OK && String(resp.getResponseText()).trim() === 'BORRAR';
+  } catch (e) {
+    Logger.log('[Demoler] No se pudo pedir la confirmación (' + e.message + '). No se borró nada.');
+    return;
+  }
+  if (!confirmado) { Logger.log('[Demoler] Sin confirmación: no se borró nada.'); return; }
+  if (!_adquirirLockEjecucion('demolerTodoElSpreadsheet')) { Logger.log('[Demoler] Hay otra ejecución en curso: no se borró nada. Inténtalo en unos minutos.'); return; }
+  try {
+    _demolerHojas_();
+  } finally {
+    _liberarLockEjecucion();
+  }
+}
+
+function _demolerHojas_() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   Logger.log('Iniciando la limpieza del terreno (Modo Blindado)...');
 
@@ -10530,7 +10550,17 @@ function _revisarCsvAlSalir_(inicioMs) {
 // 29-oct-2026: 8.º parámetro `colsSinSeparadorMiles` ({col: true}, 1-based). Esas columnas se muestran con coma de miles (`#,##0`), pero el CSV guarda el número crudo, sin coma (ver _colsMilesDeHoja_()).
 function _extraerValoresConLinksReales(sh, numRows, numCols, colConHoraForzada, colsFormatoNumerico, headerRows, colsMinutosASegundos, colsSinSeparadorMiles) {
   headerRows = headerRows || 1;
-  var valores = sh.getRange(1, 1, numRows, numCols).getDisplayValues();
+  // §PF756: en hojas de 5000 celdas o más, cada lectura deja EMPIEZA y TERMINÓ en el registro, para saber cuál se cuelga (§PF755). No cambia lo que se lee.
+  var medir_ = numRows * numCols >= 5000 && typeof _medidorEmpieza_ === 'function';
+  var leer_ = function (paso, lectura) {
+    if (!medir_) return lectura();
+    var etiqueta = '[Extraer] ' + sh.getName() + ': ' + paso;
+    var t = _medidorEmpieza_(etiqueta);
+    var leido = lectura();
+    _medidorTermina_(etiqueta, t);
+    return leido;
+  };
+  var valores = leer_('texto visible', function () { return sh.getRange(1, 1, numRows, numCols).getDisplayValues(); });
   if (headerRows === 2) {
     // Encabezado combinado en una sola fila plana; la fila 2 real de la
     // hoja (subrótulos C1-C4) se descarta del resultado -- no es un dato.
@@ -10547,7 +10577,7 @@ function _extraerValoresConLinksReales(sh, numRows, numCols, colConHoraForzada, 
 
   // Detección de columnas con enlaces por MUESTREO, no por escaneo completo. [→ Contexto_Base_Web.md §05B073]
   var TAM_MUESTRA = Math.min(filasDatos, 200);
-  var richMuestra = sh.getRange(primeraFilaDatos, 1, TAM_MUESTRA, numCols).getRichTextValues();
+  var richMuestra = leer_('enlaces de la muestra', function () { return sh.getRange(primeraFilaDatos, 1, TAM_MUESTRA, numCols).getRichTextValues(); });
 
   // §PF744 (12-dic-2026): antes se hacía una lectura de Sheets por cada columna con enlaces, con fechas, con minutos o con miles (hasta una por columna; la hoja Links de 108 filas tardó 164 s el 9-dic). Ahora se detectan primero las columnas con enlaces y, si son 2 o más, se leen todas con UNA sola llamada; las fechas, los minutos y los miles salen de UN solo bloque de getValues(). El resultado es el mismo.
   var colsConEnlace = [];
@@ -10558,12 +10588,12 @@ function _extraerValoresConLinksReales(sh, numRows, numCols, colConHoraForzada, 
   }
   // Columna con enlaces confirmada: recién aquí se lee completa con [→ Contexto_Base_Web.md §05B074]
   if (colsConEnlace.length === 1) {
-    var richCol = sh.getRange(primeraFilaDatos, colsConEnlace[0] + 1, filasDatos, 1).getRichTextValues();
+    var richCol = leer_('enlaces de una columna', function () { return sh.getRange(primeraFilaDatos, colsConEnlace[0] + 1, filasDatos, 1).getRichTextValues(); });
     for (var r2 = 0; r2 < richCol.length; r2++) {
       valores[r2 + 1][colsConEnlace[0]] = richCol[r2][0].getLinkUrl() || '';
     }
   } else if (colsConEnlace.length > 1) {
-    var richBloque = sh.getRange(primeraFilaDatos, 1, filasDatos, numCols).getRichTextValues();
+    var richBloque = leer_('enlaces de todo el bloque', function () { return sh.getRange(primeraFilaDatos, 1, filasDatos, numCols).getRichTextValues(); });
     for (var ce = 0; ce < colsConEnlace.length; ce++) {
       var cEnl = colsConEnlace[ce];
       for (var r2b = 0; r2b < filasDatos; r2b++) {
@@ -10573,10 +10603,10 @@ function _extraerValoresConLinksReales(sh, numRows, numCols, colConHoraForzada, 
   }
 
   // FASE 1 (Lista_de_cambios.md, 18-jul-2026): detección automática de [→ Contexto_Base_Web.md §05B075]
-  var valMuestraFechas = sh.getRange(primeraFilaDatos, 1, TAM_MUESTRA, numCols).getValues();
+  var valMuestraFechas = leer_('valores de la muestra', function () { return sh.getRange(primeraFilaDatos, 1, TAM_MUESTRA, numCols).getValues(); });
   var bloqueValores_ = (TAM_MUESTRA === filasDatos) ? valMuestraFechas : null; // §PF744: si la muestra ya es toda la hoja, no se vuelve a leer
   var bloqueDeValores_ = function () {
-    if (!bloqueValores_) bloqueValores_ = sh.getRange(primeraFilaDatos, 1, filasDatos, numCols).getValues();
+    if (!bloqueValores_) bloqueValores_ = leer_('valores de todo el bloque', function () { return sh.getRange(primeraFilaDatos, 1, filasDatos, numCols).getValues(); });
     return bloqueValores_;
   };
   for (var cf = 0; cf < numCols; cf++) {
@@ -10621,7 +10651,7 @@ function _extraerValoresConLinksReales(sh, numRows, numCols, colConHoraForzada, 
   var colsMilesUsar = colsSinSeparadorMiles;
   if (!colsMilesUsar) {
     try {
-      var fmtsMiles = sh.getRange(primeraFilaDatos, 1, 1, numCols).getNumberFormats()[0];
+      var fmtsMiles = leer_('formatos de número', function () { return sh.getRange(primeraFilaDatos, 1, 1, numCols).getNumberFormats(); })[0];
       for (var cfm = 0; cfm < numCols; cfm++) {
         if (String(fmtsMiles[cfm]).indexOf('#,##0') !== -1) { colsMilesUsar = colsMilesUsar || {}; colsMilesUsar[cfm + 1] = true; }
       }
@@ -15255,6 +15285,12 @@ function _apiGet(path) {
         var esperaMs = API_GET_ESPERA_429_MS * intento;
         if (retryAfterHeader && !isNaN(Number(retryAfterHeader))) {
           esperaMs = Math.max(esperaMs, Number(retryAfterHeader) * 1000);
+        }
+        // §PF757: no se duerme más de 60 s ni se entra en los últimos 60 s de la ejecución; se devuelve null con API_ULTIMO_HTTP_CODE = 429.
+        var topeMs = Math.min(60000, _msRestantesDeEjecucion_() - 60000);
+        if (esperaMs > topeMs) {
+          Logger.log('[API] HTTP 429 (rate limit) para ' + path + ': la espera pedida (' + esperaMs + 'ms) supera lo disponible; no se reintenta.');
+          return null;
         }
         Logger.log('[API] HTTP 429 (rate limit) para ' + path + ', intento ' + intento + '/' +
           API_GET_MAX_INTENTOS + ' — reintentando en ' + esperaMs + 'ms' +
@@ -81971,7 +82007,7 @@ function _formatearCaminoLeyendas(liga, trofeos, rango) {
 
 // _respuestaInfoMi(tag): lee la fila de Directorio de la cuenta y arma la información completa, con Camino de leyendas. [→ Contexto_Base_Web.md §44B044]
 function _respuestaInfoMi(tag) {
-  if (!tag) return 'No encontré una cuenta asociada a tu número. (TODO: manejar este caso)';
+  if (!tag) return 'No encontré una cuenta asociada a tu número. Pide ayuda a un administrador del clan.';
 
   var ss = _getSs();
   var shDir = ss.getSheetByName(CFG.SHEETS.DIRECTORIO);
