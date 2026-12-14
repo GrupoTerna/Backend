@@ -1915,7 +1915,17 @@ function _revisarCsvAlSalir_(inicioMs) {
 // 29-oct-2026: 8.º parámetro `colsSinSeparadorMiles` ({col: true}, 1-based). Esas columnas se muestran con coma de miles (`#,##0`), pero el CSV guarda el número crudo, sin coma (ver _colsMilesDeHoja_()).
 function _extraerValoresConLinksReales(sh, numRows, numCols, colConHoraForzada, colsFormatoNumerico, headerRows, colsMinutosASegundos, colsSinSeparadorMiles) {
   headerRows = headerRows || 1;
-  var valores = sh.getRange(1, 1, numRows, numCols).getDisplayValues();
+  // §PF756: en hojas de 5000 celdas o más, cada lectura deja EMPIEZA y TERMINÓ en el registro, para saber cuál se cuelga (§PF755). No cambia lo que se lee.
+  var medir_ = numRows * numCols >= 5000 && typeof _medidorEmpieza_ === 'function';
+  var leer_ = function (paso, lectura) {
+    if (!medir_) return lectura();
+    var etiqueta = '[Extraer] ' + sh.getName() + ': ' + paso;
+    var t = _medidorEmpieza_(etiqueta);
+    var leido = lectura();
+    _medidorTermina_(etiqueta, t);
+    return leido;
+  };
+  var valores = leer_('texto visible', function () { return sh.getRange(1, 1, numRows, numCols).getDisplayValues(); });
   if (headerRows === 2) {
     // Encabezado combinado en una sola fila plana; la fila 2 real de la
     // hoja (subrótulos C1-C4) se descarta del resultado -- no es un dato.
@@ -1932,7 +1942,7 @@ function _extraerValoresConLinksReales(sh, numRows, numCols, colConHoraForzada, 
 
   // Detección de columnas con enlaces por MUESTREO, no por escaneo completo. [→ Contexto_Base_Web.md §05B073]
   var TAM_MUESTRA = Math.min(filasDatos, 200);
-  var richMuestra = sh.getRange(primeraFilaDatos, 1, TAM_MUESTRA, numCols).getRichTextValues();
+  var richMuestra = leer_('enlaces de la muestra', function () { return sh.getRange(primeraFilaDatos, 1, TAM_MUESTRA, numCols).getRichTextValues(); });
 
   // §PF744 (12-dic-2026): antes se hacía una lectura de Sheets por cada columna con enlaces, con fechas, con minutos o con miles (hasta una por columna; la hoja Links de 108 filas tardó 164 s el 9-dic). Ahora se detectan primero las columnas con enlaces y, si son 2 o más, se leen todas con UNA sola llamada; las fechas, los minutos y los miles salen de UN solo bloque de getValues(). El resultado es el mismo.
   var colsConEnlace = [];
@@ -1943,12 +1953,12 @@ function _extraerValoresConLinksReales(sh, numRows, numCols, colConHoraForzada, 
   }
   // Columna con enlaces confirmada: recién aquí se lee completa con [→ Contexto_Base_Web.md §05B074]
   if (colsConEnlace.length === 1) {
-    var richCol = sh.getRange(primeraFilaDatos, colsConEnlace[0] + 1, filasDatos, 1).getRichTextValues();
+    var richCol = leer_('enlaces de una columna', function () { return sh.getRange(primeraFilaDatos, colsConEnlace[0] + 1, filasDatos, 1).getRichTextValues(); });
     for (var r2 = 0; r2 < richCol.length; r2++) {
       valores[r2 + 1][colsConEnlace[0]] = richCol[r2][0].getLinkUrl() || '';
     }
   } else if (colsConEnlace.length > 1) {
-    var richBloque = sh.getRange(primeraFilaDatos, 1, filasDatos, numCols).getRichTextValues();
+    var richBloque = leer_('enlaces de todo el bloque', function () { return sh.getRange(primeraFilaDatos, 1, filasDatos, numCols).getRichTextValues(); });
     for (var ce = 0; ce < colsConEnlace.length; ce++) {
       var cEnl = colsConEnlace[ce];
       for (var r2b = 0; r2b < filasDatos; r2b++) {
@@ -1958,10 +1968,10 @@ function _extraerValoresConLinksReales(sh, numRows, numCols, colConHoraForzada, 
   }
 
   // FASE 1 (Lista_de_cambios.md, 18-jul-2026): detección automática de [→ Contexto_Base_Web.md §05B075]
-  var valMuestraFechas = sh.getRange(primeraFilaDatos, 1, TAM_MUESTRA, numCols).getValues();
+  var valMuestraFechas = leer_('valores de la muestra', function () { return sh.getRange(primeraFilaDatos, 1, TAM_MUESTRA, numCols).getValues(); });
   var bloqueValores_ = (TAM_MUESTRA === filasDatos) ? valMuestraFechas : null; // §PF744: si la muestra ya es toda la hoja, no se vuelve a leer
   var bloqueDeValores_ = function () {
-    if (!bloqueValores_) bloqueValores_ = sh.getRange(primeraFilaDatos, 1, filasDatos, numCols).getValues();
+    if (!bloqueValores_) bloqueValores_ = leer_('valores de todo el bloque', function () { return sh.getRange(primeraFilaDatos, 1, filasDatos, numCols).getValues(); });
     return bloqueValores_;
   };
   for (var cf = 0; cf < numCols; cf++) {
@@ -2006,7 +2016,7 @@ function _extraerValoresConLinksReales(sh, numRows, numCols, colConHoraForzada, 
   var colsMilesUsar = colsSinSeparadorMiles;
   if (!colsMilesUsar) {
     try {
-      var fmtsMiles = sh.getRange(primeraFilaDatos, 1, 1, numCols).getNumberFormats()[0];
+      var fmtsMiles = leer_('formatos de número', function () { return sh.getRange(primeraFilaDatos, 1, 1, numCols).getNumberFormats(); })[0];
       for (var cfm = 0; cfm < numCols; cfm++) {
         if (String(fmtsMiles[cfm]).indexOf('#,##0') !== -1) { colsMilesUsar = colsMilesUsar || {}; colsMilesUsar[cfm + 1] = true; }
       }
