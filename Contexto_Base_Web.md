@@ -13604,3 +13604,9 @@ Se tomó cada falla corregida en `§PF730`, `§PF731` y `§PF732` y se buscó la
 2. **`PF743`, punto 2.** El 13-dic a la 1:06 p. m. (`_continuarRunUpdate`), en `Backup_Guerra_Logs.csv` «comprobar las fechas» tardó 1,7 s y «leer la hoja» (1120 filas x 27 col.) empezó a los 128 s y no terminó antes del corte. El tramo lento es `_extraerValoresConLinksReales()`, ya con la lectura en bloque de `§PF744`. No tiene medidores por dentro: falta saber cuál de sus lecturas es.
 3. **Otro corte en el mismo paso.** El 13-dic a las 12:37 a. m. no hubo más líneas después de leer `Backup_Inactivos.csv`.
 4. **Anteriores a la descarga del 12-dic 7:14 p. m.** Los cortes en «escribir la tabla» de los Docs «No calificados» (`§PF745`) y en `home.json` (`§PF743`): este registro no muestra ninguno posterior, lo que no prueba que estén resueltos.
+
+### PF756 — Medidores por lectura en `_extraerValoresConLinksReales()` (14-dic-2026, Lima; `05_Backup_CSV.gs`; solo registro)
+
+1. **Cambio.** En hojas de 5000 celdas o más, cada lectura deja `[Medidor] EMPIEZA` y `TERMINÓ` con «[Extraer] <hoja>: <paso>»: texto visible, enlaces de la muestra, enlaces de una columna o de todo el bloque, valores de la muestra, valores de todo el bloque y formatos de número. No cambia lo que se lee ni lo que devuelve.
+2. **Cómo leerlo.** En una ejecución cortada, la última línea EMPIEZA sin su TERMINÓ es la lectura que se colgó (`§PF755` punto 2).
+3. **Pruebas.** `prueba_extraer_valores_pocas_lecturas.js` y `validar_proyecto_gs.js Base`. **Sin probar en Apps Script real.**
