@@ -13597,3 +13597,10 @@ Se tomó cada falla corregida en `§PF730`, `§PF731` y `§PF732` y se buscó la
 1. **Qué pasaba (deducido del código, no visto en la hoja real).** `_webAdminFaltasDecidir()` antepone un apóstrofo al motivo, pero `getValues()` devuelve el texto sin él. `_juEscribirFilas_()` reescribía ese valor tal cual, así que un motivo como «- viaje» podía quedar como fórmula con error.
 2. **Cambio.** `_juEscribirFilas_()` (`62_Justificaciones.gs`) vuelve a poner el apóstrofo en nombre, motivo y «decidido por», en una copia de las filas. Una celda que ya hubiera quedado con error no se repara sola: hay que escribir el motivo otra vez.
 3. **Pruebas.** `prueba_justificaciones.js` (caso nuevo, con hoja simulada) y `validar_proyecto_gs.js Base`. **Sin probar en Apps Script real.**
+
+### PF755 — Lectura del registro de ejecuciones del 8 al 14-dic-2026 (14-dic-2026, Lima; `log.txt` subido al chat; sin cambio de código)
+
+1. **Fallos de unos 480 s sin ninguna línea de registro.** Hay 16 «Fallida» así (error de servidor o `DEADLINE_EXCEEDED`), 9 entre el 13-dic y las 00:14 del 14, en `runGuerra`, `runPendientesYMensajesProgramado` y `runSyncCSV`. Como no dejan líneas, el registro no permite atribuirlas al código.
+2. **`PF743`, punto 2.** El 13-dic a la 1:06 p. m. (`_continuarRunUpdate`), en `Backup_Guerra_Logs.csv` «comprobar las fechas» tardó 1,7 s y «leer la hoja» (1120 filas x 27 col.) empezó a los 128 s y no terminó antes del corte. El tramo lento es `_extraerValoresConLinksReales()`, ya con la lectura en bloque de `§PF744`. No tiene medidores por dentro: falta saber cuál de sus lecturas es.
+3. **Otro corte en el mismo paso.** El 13-dic a las 12:37 a. m. no hubo más líneas después de leer `Backup_Inactivos.csv`.
+4. **Anteriores a la descarga del 12-dic 7:14 p. m.** Los cortes en «escribir la tabla» de los Docs «No calificados» (`§PF745`) y en `home.json` (`§PF743`): este registro no muestra ninguno posterior, lo que no prueba que estén resueltos.
