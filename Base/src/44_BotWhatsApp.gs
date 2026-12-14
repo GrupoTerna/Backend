@@ -1440,7 +1440,7 @@ function _formatearCaminoLeyendas(liga, trofeos, rango) {
 
 // _respuestaInfoMi(tag): lee la fila de Directorio de la cuenta y arma la información completa, con Camino de leyendas. [→ Contexto_Base_Web.md §44B044]
 function _respuestaInfoMi(tag) {
-  if (!tag) return 'No encontré una cuenta asociada a tu número. (TODO: manejar este caso)';
+  if (!tag) return 'No encontré una cuenta asociada a tu número. Pide ayuda a un administrador del clan.';
 
   var ss = _getSs();
   var shDir = ss.getSheetByName(CFG.SHEETS.DIRECTORIO);
