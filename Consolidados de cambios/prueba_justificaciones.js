@@ -64,7 +64,7 @@ console.log('OK: prueba_justificaciones');
   const fila = new Array(g('JU_TOTAL_COLS')).fill('');
   fila[col[0]] = '=Rey='; fila[col[1]] = '- viaje'; fila[col[2]] = 'Ana'; fila[col[3]] = 40;
   ctx._juEscribirFilas_({ getMaxRows: () => 100, getLastRow: () => 1, getRange: () => rango, getParent: () => null }, [fila]);
-  assert.deepStrictEqual(col.map((c) => escrito[0][c]), ["'=Rey=", "'- viaje", 'Ana', 40]);
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(col.map((c) => escrito[0][c]))), ["'=Rey=", "'- viaje", 'Ana', 40]);
   assert.strictEqual(fila[col[1]], '- viaje', 'no cambia la fila en memoria');
   console.log('OK PF754: texto que parece fórmula');
 }
