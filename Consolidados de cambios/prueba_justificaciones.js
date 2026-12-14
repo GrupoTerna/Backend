@@ -53,3 +53,18 @@ const idx = ctx._juIndexarDecisiones_([fila('Falta', '#A', 'Justificado'), fila(
 assert.deepStrictEqual(Object.keys(idx.dias['40']), ['#A']);
 assert.deepStrictEqual(Object.keys(idx.sinCelular), ['#C']);
 console.log('OK: prueba_justificaciones');
+
+// §PF754: al reescribir la hoja, un texto que empieza con = + - @ sigue siendo texto.
+{
+  let escrito = null;
+  const rango = { setValues(v) { escrito = v; }, setNumberFormat() {}, clearContent() {} };
+  ctx.applyBorderCenter = () => {};
+  ctx._setupJustificaciones = () => {};
+  const col = g('[JU.NOMBRE - 1, JU.MOTIVO - 1, JU.DECIDIDO_POR - 1, JU.TEMPORADA - 1]');
+  const fila = new Array(g('JU_TOTAL_COLS')).fill('');
+  fila[col[0]] = '=Rey='; fila[col[1]] = '- viaje'; fila[col[2]] = 'Ana'; fila[col[3]] = 40;
+  ctx._juEscribirFilas_({ getMaxRows: () => 100, getLastRow: () => 1, getRange: () => rango, getParent: () => null }, [fila]);
+  assert.deepStrictEqual(col.map((c) => escrito[0][c]), ["'=Rey=", "'- viaje", 'Ana', 40]);
+  assert.strictEqual(fila[col[1]], '- viaje', 'no cambia la fila en memoria');
+  console.log('OK PF754: texto que parece fórmula');
+}

@@ -255,7 +255,14 @@ function _juEscribirFilas_(sh, filas) {
   var previas = sh.getLastRow() - 1;
   if (previas > 0) sh.getRange(2, 1, previas, JU_TOTAL_COLS).clearContent();
   if (orden.length) {
-    sh.getRange(2, 1, orden.length, JU_TOTAL_COLS).setValues(orden);
+    // §PF754: getValues() devuelve sin el apóstrofo el texto que empieza con = + - @; se vuelve a poner para que Sheets no lo tome como fórmula al reescribir.
+    var seguras = orden.map(function (r) {
+      return r.map(function (v, i) {
+        var texto = i === JU.NOMBRE - 1 || i === JU.MOTIVO - 1 || i === JU.DECIDIDO_POR - 1;
+        return (texto && typeof v === 'string' && /^[=+\-@]/.test(v)) ? "'" + v : v;
+      });
+    });
+    sh.getRange(2, 1, orden.length, JU_TOTAL_COLS).setValues(seguras);
     sh.getRange(2, JU.FECHA, orden.length, 1).setNumberFormat('dd/mm/yyyy');
     sh.getRange(2, JU.FECHA_DECISION, orden.length, 1).setNumberFormat('dd/mm/yyyy hh:mm');
     applyBorderCenter(sh.getRange(2, 1, orden.length, JU_TOTAL_COLS));
