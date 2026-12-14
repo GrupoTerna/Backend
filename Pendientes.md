@@ -89,6 +89,7 @@ El de `§PF584`: decidido el 6-dic-2026 (`§PF584` punto 25). La opción B (`poi
 - [ ] `PF609` — Historial completo de «Ingresos recientes» desde `Correcciones_Nuevos.csv` (`37_Web_API.gs`, 2-dic-2026): tras subir `Base`, abrir `directorio.html` con sesión de admin y ver que la gráfica de Gremory (`#VUVVY9C9`) trae todas sus semanas (hasta 60, desde 06/2024) y que el tooltip no falla en las fechas anteriores al proyecto. Revisar también que no aparezcan avisos nuevos de «clan rival y que la carga de «Ingresos recientes» no se note más lenta (el CSV se lee una sola vez).
 
 - [ ] `PF700` — **Hoja `Justificaciones`.** Correr `runUpdate()` (o `actualizarJustificaciones()`, proyecto **Base**, archivo `62_Justificaciones.gs`) y revisar que salgan las faltas de la temporada actual y la anterior; justificar un día desde la hoja y ver que Control y Cambio de rango lo toman como opcional solo ese día; demoler y correr `runAll()` y ver que la hoja vuelve desde `Backup_Justificaciones.csv`. (§PF700, puntos 9 a 12) Revisar también (punto 15) que aparezcan la columna «N°» a la izquierda y los filtros, con los datos en su columna.
+- [ ] `PF754` — **Motivo que parece fórmula (`§PF754`).** En Apps Script real (proyecto **Base**): guardar en «Faltas» un motivo que empiece con «-», correr `actualizarJustificaciones()` (archivo `62_Justificaciones.gs`) y ver que la celda conserva el texto.
 
 ### B2. Acta del sorteo y Docs de Drive (con Word real)
 
@@ -129,7 +130,7 @@ El de `§PF584`: decidido el 6-dic-2026 (`§PF584` punto 25). La opción B (`poi
 - [ ] `PF280` — Los diarios con candado se perdían si una ráfaga de `doPost` de correcciones ocupaba el candado (confirmado el 25-oct con `runUpdateProgramado`). Atendido por `§PF281` (reintento y lotes por jugador); queda por probar.
 - [ ] `PF291` — Falta probar el punto 9 de `§PF291` (suma por ID); en la corrida del 9-nov esa fusión sumó 0 filas nuevas.
 - [ ] `PF294` — (1) Probar en Apps Script y navegador reales que los agregados a mano de `sorteo.html` queden en `S_Asistencia` con Ganó = `No` (puntos 10 y 11, con las sugerencias de miembros y «Agregar de fuera»). (2) Probar en navegador real el buscador de Tag del ganador (punto 12), por Tag y por nombre.
-- [ ] `PF311` — Faltan C (cancelación que frena la tanda viva), D (menos trabajo por tanda) y la causa de los errores `INTERNAL`.
+- [ ] `PF311` — Probar en Apps Script real C (cancelación que frena la tanda viva) y D (presupuesto de tanda de 2 min 30 s), ya programadas (`§PF354` punto 3), y averiguar la causa de los errores `INTERNAL`.
 - [ ] `PF162` — Probar en Apps Script real el recorte al subir (`§PF162`).
 - [ ] `PF541` — `procesarTorneos()` reanudable por fases: en una corrida lenta de `_continuarRunUpdate` buscar «se corta antes de la fase N/9» y «Retoma en la fase N/9»; en una normal debe salir `TOTAL procesarTorneos()`; el activador «Torneo en vivo» sigue corriendo las 9 fases; `TORNEOS_FASE_CURSOR` no debe quedar colgado; y el memo de guerra (punto 9) debe bajar unos 16 a 20 s sobre los 77 s medidos.
 - [ ] `PF031` — Reparación del 04-oct: capturas posteriores de ceros del `periodIndex` en Drive, lectura de la carpeta de cada clan, `_syncGuerraCSV()` tras escribir la hoja y su reflejo en el perfil web (en Apps Script real). Las 7 filas sin resolver ya tienen causa (`§PF294`).
