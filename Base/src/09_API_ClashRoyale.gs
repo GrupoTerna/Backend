@@ -2904,6 +2904,12 @@ function _apiGet(path) {
         if (retryAfterHeader && !isNaN(Number(retryAfterHeader))) {
           esperaMs = Math.max(esperaMs, Number(retryAfterHeader) * 1000);
         }
+        // §PF757: no se duerme más de 60 s ni se entra en los últimos 60 s de la ejecución; se devuelve null con API_ULTIMO_HTTP_CODE = 429.
+        var topeMs = Math.min(60000, _msRestantesDeEjecucion_() - 60000);
+        if (esperaMs > topeMs) {
+          Logger.log('[API] HTTP 429 (rate limit) para ' + path + ': la espera pedida (' + esperaMs + 'ms) supera lo disponible; no se reintenta.');
+          return null;
+        }
         Logger.log('[API] HTTP 429 (rate limit) para ' + path + ', intento ' + intento + '/' +
           API_GET_MAX_INTENTOS + ' — reintentando en ' + esperaMs + 'ms' +
           (retryAfterHeader ? ' (Retry-After: ' + retryAfterHeader + 's)' : '') + '.');
