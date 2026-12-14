@@ -794,6 +794,26 @@ function cancelarEjecucion() {
 // demolerTodoElSpreadsheet() — MOVIDA desde 48_Herramientas_Debug.gs a este archivo, justo [→ Contexto_Base_Web.md §B083]
 
 function demolerTodoElSpreadsheet() {
+  // §PF757: pide escribir BORRAR y toma el candado. El cuadro aparece en la pestaña de la hoja de cálculo, no en el editor.
+  var confirmado = false;
+  try {
+    var ui = SpreadsheetApp.getUi();
+    var resp = ui.prompt('Demoler todo el archivo', 'Se borrarán TODAS las hojas. Escribe BORRAR para continuar.', ui.ButtonSet.OK_CANCEL);
+    confirmado = resp.getSelectedButton() === ui.Button.OK && String(resp.getResponseText()).trim() === 'BORRAR';
+  } catch (e) {
+    Logger.log('[Demoler] No se pudo pedir la confirmación (' + e.message + '). No se borró nada.');
+    return;
+  }
+  if (!confirmado) { Logger.log('[Demoler] Sin confirmación: no se borró nada.'); return; }
+  if (!_adquirirLockEjecucion('demolerTodoElSpreadsheet')) { Logger.log('[Demoler] Hay otra ejecución en curso: no se borró nada. Inténtalo en unos minutos.'); return; }
+  try {
+    _demolerHojas_();
+  } finally {
+    _liberarLockEjecucion();
+  }
+}
+
+function _demolerHojas_() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   Logger.log('Iniciando la limpieza del terreno (Modo Blindado)...');
 
