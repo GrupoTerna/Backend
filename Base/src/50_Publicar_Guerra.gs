@@ -160,6 +160,15 @@ function _ghPublicarArchivo_(token, repo, rama, archivo, b64, mensaje) {
 }
 
 /**
+ * _ramaDatosPermitida_(rama) [§PF759, H-013]
+ * Verdadero solo si el nombre de la rama empieza por «data» (sin distinguir mayúsculas) y no es main ni master.
+ */
+function _ramaDatosPermitida_(rama) {
+  var r = String(rama || '').trim().toLowerCase();
+  return /^data/.test(r) && r !== 'main' && r !== 'master';
+}
+
+/**
  * _ghPublicarArchivos_(token, repo, rama, archivos, mensaje)
  * NUEVO 08-oct-2026. Publica uno o varios archivos ({path, b64}) en UN solo commit sin padre, conservando
  * los demás archivos de la rama (tree con base_tree = árbol del commit actual). Bajo
@@ -168,6 +177,14 @@ function _ghPublicarArchivo_(token, repo, rama, archivo, b64, mensaje) {
  * @returns {{ok:boolean, paso?:string, r?:Object}}
  */
 function _ghPublicarArchivos_(token, repo, rama, archivos, mensaje) {
+  // §PF759 (H-013): guarda de rama. El commit no tiene padre, así que publicar en main o master reescribiría la historia de esa rama.
+  // Solo se publica en ramas cuyo nombre empiece por «data» (la de por defecto es «data»).
+  if (!_ramaDatosPermitida_(rama)) {
+    var msgRama = '[Publicar] GITHUB_RAMA_DATOS = "' + rama + '" no está permitida (debe empezar por "data"; nunca main ni master). No se publicó nada.';
+    Logger.log(msgRama);
+    try { _diagGuerraVivo_(msgRama); } catch (eDiag) {}
+    return { ok: false, paso: 'rama no permitida', r: { code: 0, text: msgRama } };
+  }
   var lock = LockService.getScriptLock();
   var tieneLock = false;
   try { lock.waitLock(30000); tieneLock = true; } catch (eLock) { return { ok: false, paso: 'lock', r: { code: 0, text: String(eLock) } }; }
