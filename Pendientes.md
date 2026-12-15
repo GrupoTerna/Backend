@@ -90,7 +90,7 @@ El de `§PF584`: decidido el 6-dic-2026 (`§PF584` punto 25). La opción B (`poi
 
 - [ ] `PF700` — **Hoja `Justificaciones`.** Correr `runUpdate()` (o `actualizarJustificaciones()`, proyecto **Base**, archivo `62_Justificaciones.gs`) y revisar que salgan las faltas de la temporada actual y la anterior; justificar un día desde la hoja y ver que Control y Cambio de rango lo toman como opcional solo ese día; demoler y correr `runAll()` y ver que la hoja vuelve desde `Backup_Justificaciones.csv`. (§PF700, puntos 9 a 12) Revisar también (punto 15) que aparezcan la columna «N°» a la izquierda y los filtros, con los datos en su columna.
 - [ ] `PF754` — **Motivo que parece fórmula (`§PF754`).** En Apps Script real (proyecto **Base**): guardar en «Faltas» un motivo que empiece con «-», correr `actualizarJustificaciones()` (archivo `62_Justificaciones.gs`) y ver que la celda conserva el texto.
-- [ ] `PF757` — **Confirmación al demoler (`§PF757`).** En Apps Script real (proyecto **Base**): ejecutar `demolerTodoElSpreadsheet()` (archivo `00_Main.gs`), ir a la pestaña de la hoja de cálculo y pulsar «Cancelar»: debe salir el cuadro y el registro decir que no se borró nada.
+- [ ] `PF757` — **Confirmación al demoler (`§PF757`).** En Apps Script real (proyecto **Base**): ejecutar `demolerTodoElSpreadsheet()` (archivo `00_Main.gs`), ir a la pestaña de la hoja de cálculo y pulsar «Cancelar»: debe salir el cuadro y el registro decir que no se borró nada. Si desde el editor sale «Cannot call SpreadsheetApp.getUi()», probar también el camino sin cuadro de `§PF758`: el registro debe pedir `confirmarDemolerTodoElSpreadsheet()`; correrla pasados los 5 minutos no debe borrar nada.
 
 ### B2. Acta del sorteo y Docs de Drive (con Word real)
 

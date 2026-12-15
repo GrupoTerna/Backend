@@ -13617,3 +13617,10 @@ Se tomó cada falla corregida en `§PF730`, `§PF731` y `§PF732` y se buscó la
 2. **`_apiGet()`** (`09_API_ClashRoyale.gs`): ante un 429 no espera más de 60 s ni entra en los últimos 60 s de la ejecución; devuelve `null` con `API_ULTIMO_HTTP_CODE = 429`.
 3. **`_respuestaInfoMi()`** (`44_BotWhatsApp.gs`): sin cuenta, pide ayuda a un administrador. El flujo ya pregunta la cuenta antes, así que en la práctica no debería verse.
 4. **Pruebas.** `prueba_demoler_y_429.js` y `validar_proyecto_gs.js Base`. **Sin probar en Apps Script real.**
+
+### PF758 — Demoler sin cuadro: solicitud con vigencia y segunda función (14-dic-2026, Lima; H-002; pedido de la usuaria)
+
+1. **Qué falló.** Al ejecutar `demolerTodoElSpreadsheet()` desde el editor, `SpreadsheetApp.getUi()` dio «Cannot call SpreadsheetApp.getUi() from this context» (registro del 14-dic-2026, 6:48 p. m.) y la función salió sin borrar. La protección de `§PF757` funcionó, pero no había forma de continuar desde el editor. Causa probable (no verificada): el cuadro solo se puede mostrar si la hoja de cálculo está abierta en una pestaña del navegador.
+2. **Arreglo** (`00_Main.gs`). Si el cuadro no se puede mostrar, `demolerTodoElSpreadsheet()` no borra: guarda la propiedad de script `DEMOLER_PEDIDO_TS` y dice en el registro que hay que correr `confirmarDemolerTodoElSpreadsheet()` en los próximos 5 minutos. Esa función borra solo si la solicitud existe y tiene menos de 5 minutos, y la consume siempre (una solicitud sirve una vez). Ambas pasan por `_demolerConCandado_()`, que toma el candado de ejecución antes de llamar a `_demolerHojas_()`.
+3. **Qué no se hizo.** No se quitó la confirmación ni se borra sin ella: la regla de `§PF757` (nada se borra sin una confirmación deliberada) se mantiene. Con el cuadro disponible el flujo es el de `§PF757`.
+4. **Pruebas.** `node --check`, `validar_proyecto_gs.js Base` y los verificadores de idioma y clanes. **Sin probar en Apps Script real.**
