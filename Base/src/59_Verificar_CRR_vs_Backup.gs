@@ -2825,8 +2825,3 @@ function _vcrrResumenDeSeries_(series) {
   return out;
 }
 
-/** El resumen de un jugador y semana con los JSON de todos sus clanes (§PF302). null si no hay JSON suyos esa semana. */
-function _vcrrResumenJugadorSemana_(temporada, semana, tag) {
-  var series = _vcrrSeriesDeTag_(temporada, semana, tag);
-  return series.length ? _vcrrResumenDeSeries_(series) : null;
-}

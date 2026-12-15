@@ -2331,12 +2331,6 @@ function _leerNotasCalendario2PorSemana(temporada) {
   return mapa;
 }
 
-function _probarCentradoControl() {
-  capturarApiClanes_(CFG.CLANES_PROGRESO_MAX_EDAD_MS, 'ControlCalendario');
-  updateControlSheet();
-  _aplicarTablasYGridlines();
-}
-
 // Corresponde a la columna agregada "%" de Puntaje (Prom / Min_G).
 function _reglaCondFmtPuntajePct(rangoPct, letr) {
   return [
