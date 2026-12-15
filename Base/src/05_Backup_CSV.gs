@@ -1808,29 +1808,36 @@ function _logCambioArchivo_(nombre, textoAntes, textoDespues, esNuevo) {
  * Un texto de N caracteres ocupa al menos N bytes en UTF-8, así que un archivo que pesa menos que el largo del texto quedó mal escrito.
  * Si pasa, espera y vuelve a medir (Drive puede tardar en reflejar el tamaño); si sigue corto, reescribe hasta ESCRITURA_VERIF_REINTENTOS
  * veces dejando [ALERTA PROTECCIÓN] en el log; si no se arregla, lanza un error en vez de dejar el archivo roto sin avisar. Si no se puede
- * medir el archivo, no hace nada. Un texto vacío no se verifica. [→ Contexto_Base_Web.md §PF291]
+ * medir el archivo, no hace nada. Un texto vacío no se verifica. §PF760 (H-009): se compara con el peso exacto en UTF-8; si tras los reintentos
+ * el archivo llega al largo en caracteres pero no al peso exacto, solo se avisa (no se lanza error). [→ Contexto_Base_Web.md §PF291]
  */
 function _asegurarEscrituraCompleta_(file, contenido, nombre) {
   if (contenido === null || contenido === undefined) return;
   var largo = String(contenido).length;
   if (largo === 0) return;
+  var minimo = largo;
+  try { minimo = Math.max(largo, Utilities.newBlob(String(contenido)).getBytes().length); } catch (eBytes) {} // §PF760 (H-009)
   var tam = _tamanoArchivoSeguro_(file);
-  if (tam === null || tam >= largo) return;
+  if (tam === null || tam >= minimo) return;
   for (var i = 1; i <= ESCRITURA_VERIF_REINTENTOS; i++) {
     Logger.log('[ALERTA PROTECCIÓN] ' + nombre + ': se escribieron ' + largo + ' caracteres y el archivo pesa ' + tam + ' bytes. Se espera ' +
       ESCRITURA_VERIF_ESPERA_MS + ' ms y se vuelve a medir (intento ' + i + ' de ' + ESCRITURA_VERIF_REINTENTOS + ').');
     Utilities.sleep(ESCRITURA_VERIF_ESPERA_MS);
     tam = _tamanoArchivoSeguro_(file);
-    if (tam === null || tam >= largo) {
+    if (tam === null || tam >= minimo) {
       Logger.log('[ALERTA PROTECCIÓN] ' + nombre + ': al volver a medir el archivo pesa ' + tam + ' bytes; la escritura estaba completa.');
       return;
     }
     file.setContent(contenido);
     tam = _tamanoArchivoSeguro_(file);
-    if (tam === null || tam >= largo) {
+    if (tam === null || tam >= minimo) {
       Logger.log('[ALERTA PROTECCIÓN] ' + nombre + ': reescrito; ahora pesa ' + tam + ' bytes.');
       return;
     }
+  }
+  if (tam >= largo) {
+    Logger.log('[ALERTA PROTECCIÓN] ' + nombre + ': pesa ' + tam + ' bytes y se esperaban ' + minimo + '. Revisa que no le falte el final.');
+    return;
   }
   throw new Error('[ALERTA PROTECCIÓN] ' + nombre + ' quedó con ' + tam + ' bytes tras escribir ' + largo + ' caracteres y ' +
     ESCRITURA_VERIF_REINTENTOS + ' reintentos. Revisar el archivo en Drive («Administrar versiones»).');
