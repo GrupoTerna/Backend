@@ -36,7 +36,7 @@ AVISO PARA CUALQUIER IA O PERSONA QUE EDITE ESTE PROYECTO:
    y es más difícil de manejar en archivos largos.
 */
 
-/* CÓDIGO CONSOLIDADO GENERADO EL 14/12/2026 22:35:23 */
+/* CÓDIGO CONSOLIDADO GENERADO EL 15/12/2026 01:06:58 */
 
 
 
@@ -3191,7 +3191,7 @@ function _buscarPasoDeCadenaPorMarca_(nombresPasos, marca, cercaDe) {
 function onEditTrigger(e) {
   if (!e || !e.range) return;
 
-  var sh     = e.source.getActiveSheet();
+  var sh     = e.range.getSheet(); // §PF760 (H-003): la hoja editada, no la activa
   var shName = sh.getName();
   var col    = e.range.getColumn();
   var row    = e.range.getRow();
@@ -10452,29 +10452,36 @@ function _logCambioArchivo_(nombre, textoAntes, textoDespues, esNuevo) {
  * Un texto de N caracteres ocupa al menos N bytes en UTF-8, así que un archivo que pesa menos que el largo del texto quedó mal escrito.
  * Si pasa, espera y vuelve a medir (Drive puede tardar en reflejar el tamaño); si sigue corto, reescribe hasta ESCRITURA_VERIF_REINTENTOS
  * veces dejando [ALERTA PROTECCIÓN] en el log; si no se arregla, lanza un error en vez de dejar el archivo roto sin avisar. Si no se puede
- * medir el archivo, no hace nada. Un texto vacío no se verifica. [→ Contexto_Base_Web.md §PF291]
+ * medir el archivo, no hace nada. Un texto vacío no se verifica. §PF760 (H-009): se compara con el peso exacto en UTF-8; si tras los reintentos
+ * el archivo llega al largo en caracteres pero no al peso exacto, solo se avisa (no se lanza error). [→ Contexto_Base_Web.md §PF291]
  */
 function _asegurarEscrituraCompleta_(file, contenido, nombre) {
   if (contenido === null || contenido === undefined) return;
   var largo = String(contenido).length;
   if (largo === 0) return;
+  var minimo = largo;
+  try { minimo = Math.max(largo, Utilities.newBlob(String(contenido)).getBytes().length); } catch (eBytes) {} // §PF760 (H-009)
   var tam = _tamanoArchivoSeguro_(file);
-  if (tam === null || tam >= largo) return;
+  if (tam === null || tam >= minimo) return;
   for (var i = 1; i <= ESCRITURA_VERIF_REINTENTOS; i++) {
     Logger.log('[ALERTA PROTECCIÓN] ' + nombre + ': se escribieron ' + largo + ' caracteres y el archivo pesa ' + tam + ' bytes. Se espera ' +
       ESCRITURA_VERIF_ESPERA_MS + ' ms y se vuelve a medir (intento ' + i + ' de ' + ESCRITURA_VERIF_REINTENTOS + ').');
     Utilities.sleep(ESCRITURA_VERIF_ESPERA_MS);
     tam = _tamanoArchivoSeguro_(file);
-    if (tam === null || tam >= largo) {
+    if (tam === null || tam >= minimo) {
       Logger.log('[ALERTA PROTECCIÓN] ' + nombre + ': al volver a medir el archivo pesa ' + tam + ' bytes; la escritura estaba completa.');
       return;
     }
     file.setContent(contenido);
     tam = _tamanoArchivoSeguro_(file);
-    if (tam === null || tam >= largo) {
+    if (tam === null || tam >= minimo) {
       Logger.log('[ALERTA PROTECCIÓN] ' + nombre + ': reescrito; ahora pesa ' + tam + ' bytes.');
       return;
     }
+  }
+  if (tam >= largo) {
+    Logger.log('[ALERTA PROTECCIÓN] ' + nombre + ': pesa ' + tam + ' bytes y se esperaban ' + minimo + '. Revisa que no le falte el final.');
+    return;
   }
   throw new Error('[ALERTA PROTECCIÓN] ' + nombre + ' quedó con ' + tam + ' bytes tras escribir ' + largo + ' caracteres y ' +
     ESCRITURA_VERIF_REINTENTOS + ' reintentos. Revisar el archivo en Drive («Administrar versiones»).');
@@ -12327,6 +12334,12 @@ var _ACTIVADORES_DIAS_ = null;
  * activarTodosLosActivadores() [→ Contexto_Base_Web.md §08B004]
  */
 function activarTodosLosActivadores() {
+  // §PF760 (H-004): los días se validan antes de retirar nada, para no dejar la instalación a medias.
+  ACTIVADORES_CONFIG.forEach(function (c) {
+    if (c.activo !== false && c.tipo === 'semanal' && [1, 2, 3, 4, 5, 6, 7].indexOf(c.dia) < 0) {
+      throw new Error('[Activadores] Día inválido para ' + c.handler + ': ' + c.dia + ' (1 = lunes … 7 = domingo). No se cambió ningún activador.');
+    }
+  });
   var retirados = _retirarActivadoresAdministrados_();
   var creados = [], omitidos = [];
   for (var i = 0; i < ACTIVADORES_CONFIG.length; i++) {
@@ -12387,7 +12400,8 @@ function _crearActivador_(c) {
         _ACTIVADORES_DIAS_ = [null, ScriptApp.WeekDay.MONDAY, ScriptApp.WeekDay.TUESDAY, ScriptApp.WeekDay.WEDNESDAY,
           ScriptApp.WeekDay.THURSDAY, ScriptApp.WeekDay.FRIDAY, ScriptApp.WeekDay.SATURDAY, ScriptApp.WeekDay.SUNDAY];
       }
-      b.timeBased().onWeekDay(_ACTIVADORES_DIAS_[c.dia] || ScriptApp.WeekDay.MONDAY).atHour(c.hora).create();
+      if (!_ACTIVADORES_DIAS_[c.dia]) throw new Error('[Activadores] Día inválido para ' + c.handler + ': ' + c.dia + ' (1 = lunes … 7 = domingo).');
+      b.timeBased().onWeekDay(_ACTIVADORES_DIAS_[c.dia]).atHour(c.hora).create();
       break;
     case 'edicion': b.forSpreadsheet(_getSs()).onEdit().create(); break;
     default: throw new Error('[Activadores] Tipo de activador desconocido para ' + c.handler + ': ' + c.tipo);
@@ -48462,12 +48476,6 @@ function _leerNotasCalendario2PorSemana(temporada) {
   return mapa;
 }
 
-function _probarCentradoControl() {
-  capturarApiClanes_(CFG.CLANES_PROGRESO_MAX_EDAD_MS, 'ControlCalendario');
-  updateControlSheet();
-  _aplicarTablasYGridlines();
-}
-
 // Corresponde a la columna agregada "%" de Puntaje (Prom / Min_G).
 function _reglaCondFmtPuntajePct(rangoPct, letr) {
   return [
@@ -81019,6 +81027,11 @@ function _procesarMensajeEntrante(telefono, texto) {
 
   var esAdmin = _esAdministrador(telefono);
   var estado = _getEstadoUsuario(telefono);
+  // §PF761 (H-021): si el rol cambió desde que se guardó la conversación, se descarta; un admin retirado no conserva sus opciones.
+  if (estado && !!estado.esAdmin !== esAdmin) {
+    _clearEstadoUsuario(telefono);
+    estado = null;
+  }
 
   // --- FASE 10: comandos reservados de navegación (antes que cualquier
   // otra lógica de paso, incluidos los guards de "cancelar"). ---
@@ -81070,9 +81083,10 @@ function _procesarMensajeEntrante(telefono, texto) {
     var etiquetas = estado.opciones.map(function(o) { return o.etiqueta; });
     var etiquetaElegida = _matchOpcion(texto, etiquetas);
     if (!etiquetaElegida) return _conOpciones(_msgElegirOpcionClan(estado.opciones), _opcionesDesdeClanContenido(estado.opciones));
-    var opcionElegida = estado.opciones.filter(function(o) { return o.etiqueta === etiquetaElegida; })[0];
+    // §PF761 (H-022): el texto se vuelve a leer al elegir; en el estado solo va la etiqueta.
+    var opcionElegida = _obtenerOpcionesClanCategoria(estado.categoria).filter(function(o) { return o.etiqueta === etiquetaElegida; })[0];
     _setEstadoUsuario(telefono, { paso: 'ELEGIR_CATEGORIA', esAdmin: estado.esAdmin, tag: estado.tag });
-    return opcionElegida.contenido;
+    return opcionElegida ? opcionElegida.contenido : 'Ese contenido ya no está disponible. Escribe 0 para volver al menú.';
   }
 
   if (estado.paso === 'ELEGIR_CLAN_INFO') {
@@ -81567,7 +81581,7 @@ function _iniciarRespuestaCategoria(telefono, categoria, estado) {
 
   _avanzarEstado(telefono, {
     paso: 'ELEGIR_CLAN_CONTENIDO', esAdmin: estado.esAdmin, tag: estado.tag,
-    categoria: categoria, opciones: opciones
+    categoria: categoria, opciones: opciones.map(function(o) { return { etiqueta: o.etiqueta }; })
   }, estado);
   return _conOpciones(_msgElegirOpcionClan(opciones), _opcionesDesdeClanContenido(opciones));
 }
@@ -94668,11 +94682,6 @@ function _vcrrResumenDeSeries_(series) {
   return out;
 }
 
-/** El resumen de un jugador y semana con los JSON de todos sus clanes (§PF302). null si no hay JSON suyos esa semana. */
-function _vcrrResumenJugadorSemana_(temporada, semana, tag) {
-  var series = _vcrrSeriesDeTag_(temporada, semana, tag);
-  return series.length ? _vcrrResumenDeSeries_(series) : null;
-}
 
 
 // --- ARCHIVO: 60_Control_Medallas_API.gs ---
@@ -96520,25 +96529,33 @@ function _juNoPedirCelular_(tag) {
 
 /** La llama onEditTrigger(): sella quién y cuándo, completa las filas escritas a mano y respalda. */
 function _juAlEditarHoja_(sh, range) {
-  var corrimiento = _juMigrarColumnaNumero_(sh) ? 1 : 0; // la edición llegó con las columnas de antes
-  var col1 = range.getColumn() + corrimiento, col2 = col1 + range.getNumColumns() - 1;
-  if (col1 > JU.MOTIVO) return;
-  var desde = Math.max(2, range.getRow()), hasta = range.getRow() + range.getNumRows() - 1;
-  if (hasta < desde) return;
-  var filas = sh.getRange(desde, 1, hasta - desde + 1, JU_TOTAL_COLS).getValues();
-  var activos = null;
-  for (var i = 0; i < filas.length; i++) {
-    var r = filas[i];
-    var tag = String(r[JU.TAG - 1] || '').trim().toUpperCase();
-    if (!tag) continue;
-    if (r[JU.NUMERO - 1] === '') sh.getRange(desde + i, JU.NUMERO).setValue(desde + i - 1);
-    if (tag.charAt(0) !== '#') tag = '#' + tag;
-    if (tag !== r[JU.TAG - 1]) sh.getRange(desde + i, JU.TAG).setValue(tag);
-    if (!String(r[JU.NOMBRE - 1] || '').trim()) {
-      activos = activos || _juActivosTerna_(sh.getParent());
-      if (activos[tag]) sh.getRange(desde + i, JU.NOMBRE, 1, 3).setValues([[activos[tag].nombre, _juNombreClan_(activos[tag].clanTag), activos[tag].clanTag]]);
+  // §PF760 (H-020): mismo candado de documento que las otras escrituras de la hoja. Si está ocupado, se sigue igual para no perder el sello.
+  var lock = LockService.getDocumentLock();
+  var conCandado = lock.tryLock(20000);
+  if (!conCandado) Logger.log('[Justificaciones] Hoja ocupada; la edición manual se procesa sin candado.');
+  try {
+    var corrimiento = _juMigrarColumnaNumero_(sh) ? 1 : 0; // la edición llegó con las columnas de antes
+    var col1 = range.getColumn() + corrimiento, col2 = col1 + range.getNumColumns() - 1;
+    if (col1 > JU.MOTIVO) return;
+    var desde = Math.max(2, range.getRow()), hasta = range.getRow() + range.getNumRows() - 1;
+    if (hasta < desde) return;
+    var filas = sh.getRange(desde, 1, hasta - desde + 1, JU_TOTAL_COLS).getValues();
+    var activos = null;
+    for (var i = 0; i < filas.length; i++) {
+      var r = filas[i];
+      var tag = String(r[JU.TAG - 1] || '').trim().toUpperCase();
+      if (!tag) continue;
+      if (r[JU.NUMERO - 1] === '') sh.getRange(desde + i, JU.NUMERO).setValue(desde + i - 1);
+      if (tag.charAt(0) !== '#') tag = '#' + tag;
+      if (tag !== r[JU.TAG - 1]) sh.getRange(desde + i, JU.TAG).setValue(tag);
+      if (!String(r[JU.NOMBRE - 1] || '').trim()) {
+        activos = activos || _juActivosTerna_(sh.getParent());
+        if (activos[tag]) sh.getRange(desde + i, JU.NOMBRE, 1, 3).setValues([[activos[tag].nombre, _juNombreClan_(activos[tag].clanTag), activos[tag].clanTag]]);
+      }
+      if (col2 >= JU.DECISION) sh.getRange(desde + i, JU.DECIDIDO_POR, 1, 2).setValues([['Hoja', new Date()]]);
     }
-    if (col2 >= JU.DECISION) sh.getRange(desde + i, JU.DECIDIDO_POR, 1, 2).setValues([['Hoja', new Date()]]);
+  } finally {
+    if (conCandado) lock.releaseLock();
   }
   _JU_MEMO_ = null;
   respaldarJustificacionesCSV();
@@ -96888,6 +96905,9 @@ function _vjugRevisarTodos_() {
         if (v.ok) {
           f[VJ_C.ESTADO] = 'Vetado'; f[VJ_C.NOTA] = 'Vetado automáticamente el ' + ahora; vetos++;
           hist.push([ahora, f[VJ_C.TAG], f[VJ_C.NOMBRE], 'Veto aplicado', perfil.clan, perfil.clanTag, perfil.rol, f[VJ_C.RAZON]]);
+          // §PF760 (H-019): se guarda enseguida para que la lista no quede atrás del veto si la ejecución se corta.
+          _vjugGuardar_(filas);
+          _vjugGuardarHist_(hist);
         } else {
           f[VJ_C.NOTA] = 'Veto pendiente: ' + v.error;
         }
