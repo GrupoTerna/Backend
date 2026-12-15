@@ -13647,3 +13647,9 @@ Se tomó cada falla corregida en `§PF730`, `§PF731` y `§PF732` y se buscó la
 6. **H-006.** Se quitaron `_probarCentradoControl` (`22_ControlCalendario.gs`) y `_vcrrResumenJugadorSemana_` (`59_Verificar_CRR_vs_Backup.gs`), sin llamadas.
 7. **H-008.** El 15-dic-2026, la búsqueda en Drive de elementos compartidos por enlace no devolvió ninguna carpeta (sí documentos y formularios sueltos), y las carpetas CSV, JSON y Respaldo solo tienen al propietario. No se pasan los IDs a Propiedades del script: seguirían en el historial de git.
 8. **Pruebas.** `validar_proyecto_gs.js Base`, verificadores y las 46 pruebas de `correr_pruebas.sh`. **Sin probar en Apps Script real.**
+
+### PF761 — Bot de WhatsApp: rol retirado y tamaño del estado (H-021, H-022) (15-dic-2026, Lima; revisión de B17)
+
+1. **Rol.** `_procesarMensajeEntrante()` (`44_BotWhatsApp.gs`) descarta la conversación guardada si `esAdmin` ya no coincide con el Directorio y vuelve a la bienvenida.
+2. **Estado sin textos.** En `ELEGIR_CLAN_CONTENIDO` solo se guardan las etiquetas; el texto se vuelve a leer con `_obtenerOpcionesClanCategoria()` al elegir. No volver a guardar documentos en Propiedades del script (límite documentado: 9 KB por valor).
+3. **Prueba.** `Consolidados de cambios/prueba_bot_estado_y_admin.js`. Sin probar en Apps Script real.
