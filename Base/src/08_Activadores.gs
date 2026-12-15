@@ -62,6 +62,12 @@ var _ACTIVADORES_DIAS_ = null;
  * activarTodosLosActivadores() [→ Contexto_Base_Web.md §08B004]
  */
 function activarTodosLosActivadores() {
+  // §PF760 (H-004): los días se validan antes de retirar nada, para no dejar la instalación a medias.
+  ACTIVADORES_CONFIG.forEach(function (c) {
+    if (c.activo !== false && c.tipo === 'semanal' && [1, 2, 3, 4, 5, 6, 7].indexOf(c.dia) < 0) {
+      throw new Error('[Activadores] Día inválido para ' + c.handler + ': ' + c.dia + ' (1 = lunes … 7 = domingo). No se cambió ningún activador.');
+    }
+  });
   var retirados = _retirarActivadoresAdministrados_();
   var creados = [], omitidos = [];
   for (var i = 0; i < ACTIVADORES_CONFIG.length; i++) {
@@ -122,7 +128,8 @@ function _crearActivador_(c) {
         _ACTIVADORES_DIAS_ = [null, ScriptApp.WeekDay.MONDAY, ScriptApp.WeekDay.TUESDAY, ScriptApp.WeekDay.WEDNESDAY,
           ScriptApp.WeekDay.THURSDAY, ScriptApp.WeekDay.FRIDAY, ScriptApp.WeekDay.SATURDAY, ScriptApp.WeekDay.SUNDAY];
       }
-      b.timeBased().onWeekDay(_ACTIVADORES_DIAS_[c.dia] || ScriptApp.WeekDay.MONDAY).atHour(c.hora).create();
+      if (!_ACTIVADORES_DIAS_[c.dia]) throw new Error('[Activadores] Día inválido para ' + c.handler + ': ' + c.dia + ' (1 = lunes … 7 = domingo).');
+      b.timeBased().onWeekDay(_ACTIVADORES_DIAS_[c.dia]).atHour(c.hora).create();
       break;
     case 'edicion': b.forSpreadsheet(_getSs()).onEdit().create(); break;
     default: throw new Error('[Activadores] Tipo de activador desconocido para ' + c.handler + ': ' + c.tipo);
