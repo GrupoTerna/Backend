@@ -105,6 +105,7 @@ function verDiagnosticoGuerraVivo() {
   var dash = cache.get(DIAG_GUERRA_VIVO_DASH_KEY);
   var txt  = cache.get(DIAG_GUERRA_VIVO_KEY);
   var salida = [];
+  try { salida.push(_avisarCuotaActivadores_()); } catch (eCuota) {} // §PF759 (H-001)
   if (dash) salida.push('Última medición [Dashboard]:\n' + dash);
   if (txt)  salida.push('Últimas líneas, sin "caché HIT" (la más reciente primero):\n' + txt);
   Logger.log(salida.length ? salida.join('\n\n')

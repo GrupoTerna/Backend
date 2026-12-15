@@ -74,6 +74,7 @@ function activarTodosLosActivadores() {
     ' -> ' + creados.join(' | ') +
     (omitidos.length ? '. Omitidos (activo:false): ' + omitidos.join(', ') : '') +
     '. El torneo en vivo y las continuaciones automaticas no se tocaron.');
+  _avisarCuotaActivadores_();
 }
 
 /**
@@ -126,6 +127,19 @@ function _crearActivador_(c) {
     case 'edicion': b.forSpreadsheet(_getSs()).onEdit().create(); break;
     default: throw new Error('[Activadores] Tipo de activador desconocido para ' + c.handler + ': ' + c.tipo);
   }
+}
+
+/**
+ * _avisarCuotaActivadores_() [§PF759, H-001]
+ * Apps Script permite 20 activadores por proyecto y usuario. Los permanentes de ACTIVADORES_CONFIG ocupan 17; los dinámicos (torneo en vivo,
+ * continuaciones) usan el resto. Escribe en el registro cuántos hay y avisa al pasar de 17. Devuelve el texto (para el diagnóstico).
+ */
+function _avisarCuotaActivadores_() {
+  var n = ScriptApp.getProjectTriggers().length;
+  var txt = '[Activadores] ' + n + ' de 20 activadores en uso.' +
+    (n > 17 ? ' AVISO: quedan ' + (20 - n) + ' de margen; con 20, Apps Script rechaza crear continuaciones y el torneo en vivo.' : '');
+  Logger.log(txt);
+  return txt;
 }
 
 /** Texto corto del horario de un activador, para el log. */
