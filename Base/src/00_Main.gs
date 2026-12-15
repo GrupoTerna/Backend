@@ -794,25 +794,14 @@ function cancelarEjecucion() {
 // demolerTodoElSpreadsheet() — MOVIDA desde 48_Herramientas_Debug.gs a este archivo, justo [→ Contexto_Base_Web.md §B083]
 
 function demolerTodoElSpreadsheet() {
-  // §PF757 / §PF758: pide escribir BORRAR y toma el candado. Si el cuadro no se puede mostrar (por ejemplo al ejecutar desde el editor
-  // sin la hoja de cálculo abierta en otra pestaña), no borra: deja una solicitud con vigencia y pide confirmarla con otra función.
-  var confirmado = false;
-  try {
-    var ui = SpreadsheetApp.getUi();
-    var resp = ui.prompt('Demoler todo el archivo', 'Se borrarán TODAS las hojas. Escribe BORRAR para continuar.', ui.ButtonSet.OK_CANCEL);
-    confirmado = resp.getSelectedButton() === ui.Button.OK && String(resp.getResponseText()).trim() === 'BORRAR';
-  } catch (e) {
-    PropertiesService.getScriptProperties().setProperty('DEMOLER_PEDIDO_TS', String(Date.now()));
-    Logger.log('[Demoler] No se pudo mostrar el cuadro (' + e.message + '). No se borró nada. ' +
-      'Para borrar sin cuadro, corre confirmarDemolerTodoElSpreadsheet() (proyecto Base, archivo 00_Main.gs) en los próximos 5 minutos. ' +
-      'Si prefieres el cuadro, abre la hoja de cálculo en otra pestaña y vuelve a correr demolerTodoElSpreadsheet().');
-    return;
-  }
-  if (!confirmado) { Logger.log('[Demoler] Sin confirmación: no se borró nada.'); return; }
-  _demolerConCandado_();
+  // §PF757 / §PF758: confirmación en dos pasos SIN interfaz (Regla 1 de Reglas Globales: prohibido getUi(), alert() y toast()).
+  // Este primer paso no borra nada: deja una solicitud con vigencia de 5 minutos y pide confirmarla con otra función.
+  PropertiesService.getScriptProperties().setProperty('DEMOLER_PEDIDO_TS', String(Date.now()));
+  Logger.log('[Demoler] No se borró nada. Se registró la solicitud. Para borrar TODAS las hojas, corre ' +
+    'confirmarDemolerTodoElSpreadsheet() (proyecto Base, archivo 00_Main.gs) en los próximos 5 minutos.');
 }
 
-// §PF758: segundo paso de la confirmación cuando no hay cuadro. Solo borra si demolerTodoElSpreadsheet() dejó una solicitud de hace menos de 5 minutos.
+// §PF758: segundo paso de la confirmación. Solo borra si demolerTodoElSpreadsheet() dejó una solicitud de hace menos de 5 minutos.
 function confirmarDemolerTodoElSpreadsheet() {
   var props = PropertiesService.getScriptProperties();
   var ts = Number(props.getProperty('DEMOLER_PEDIDO_TS'));
