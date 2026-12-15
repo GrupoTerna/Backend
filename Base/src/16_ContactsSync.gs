@@ -418,6 +418,21 @@ function SincronizarContactosNube() {
   var eliminados = 0;
   var resumenEliminados = []; // {nombre, clan}, para el resumen final por clan
 
+  // §PF759 (H-011): tope al borrado. Si los huérfanos pasan de 15 o del 20 % de los contactos existentes (por ejemplo, un Directorio a medias
+  // tras una reconstrucción), no se borra nada y se deja la alerta en el registro. Para permitirlo una vez: propiedad de script CONTACTOS_PERMITIR_BORRADO_MASIVO = SI.
+  var totalExistentes = Object.keys(existingContacts).length;
+  var topeSuperado = orphanPhones.length > 15 || (totalExistentes > 0 && orphanPhones.length > totalExistentes * 0.2);
+  if (topeSuperado) {
+    if (PropertiesService.getScriptProperties().getProperty('CONTACTOS_PERMITIR_BORRADO_MASIVO') === 'SI') {
+      Logger.log('[ContactsSync] AVISO: ' + orphanPhones.length + ' de ' + totalExistentes + ' contactos serían eliminados; se permite porque CONTACTOS_PERMITIR_BORRADO_MASIVO = SI.');
+    } else {
+      Logger.log('[ContactsSync] ALERTA: ' + orphanPhones.length + ' de ' + totalExistentes + ' contactos no coinciden con el Directorio (tope: 15 o 20 %). ' +
+        'NO se eliminó ninguno. Revisa que el Directorio esté completo; si de verdad hay que borrarlos, crea la propiedad de script CONTACTOS_PERMITIR_BORRADO_MASIVO con el valor SI y vuelve a correr.');
+      orphanPhones = [];
+    }
+  }
+
+  var fallosBorrado = 0;
   for (var oi = 0; oi < orphanPhones.length; oi++) {
     var orphanPhone = orphanPhones[oi];
     var personOrfano = existingContacts[orphanPhone];
@@ -431,8 +446,12 @@ function SincronizarContactosNube() {
       People.People.deleteContact(personOrfano.resourceName);
       eliminados++;
       resumenEliminados.push({ nombre: nombreOrfano, clan: clanOrfano });
-    } catch(e) {}
+    } catch(e) {
+      fallosBorrado++;
+      Logger.log('[ContactsSync] No se pudo eliminar el contacto "' + nombreOrfano + '": ' + e.message);
+    }
   }
+  if (fallosBorrado > 0) Logger.log('[ContactsSync] Contactos que no se pudieron eliminar: ' + fallosBorrado);
 
   if (eliminados > 0) {
     Logger.log('[ContactsSync] Eliminados (inactivos antiguos): ' + eliminados);
