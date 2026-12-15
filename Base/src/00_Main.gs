@@ -3148,7 +3148,7 @@ function _buscarPasoDeCadenaPorMarca_(nombresPasos, marca, cercaDe) {
 function onEditTrigger(e) {
   if (!e || !e.range) return;
 
-  var sh     = e.source.getActiveSheet();
+  var sh     = e.range.getSheet(); // §PF760 (H-003): la hoja editada, no la activa
   var shName = sh.getName();
   var col    = e.range.getColumn();
   var row    = e.range.getRow();
