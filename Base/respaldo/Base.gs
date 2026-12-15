@@ -36,7 +36,7 @@ AVISO PARA CUALQUIER IA O PERSONA QUE EDITE ESTE PROYECTO:
    y es más difícil de manejar en archivos largos.
 */
 
-/* CÓDIGO CONSOLIDADO GENERADO EL 14/12/2026 18:36:48 */
+/* CÓDIGO CONSOLIDADO GENERADO EL 14/12/2026 22:35:23 */
 
 
 
@@ -837,17 +837,26 @@ function cancelarEjecucion() {
 // demolerTodoElSpreadsheet() — MOVIDA desde 48_Herramientas_Debug.gs a este archivo, justo [→ Contexto_Base_Web.md §B083]
 
 function demolerTodoElSpreadsheet() {
-  // §PF757: pide escribir BORRAR y toma el candado. El cuadro aparece en la pestaña de la hoja de cálculo, no en el editor.
-  var confirmado = false;
-  try {
-    var ui = SpreadsheetApp.getUi();
-    var resp = ui.prompt('Demoler todo el archivo', 'Se borrarán TODAS las hojas. Escribe BORRAR para continuar.', ui.ButtonSet.OK_CANCEL);
-    confirmado = resp.getSelectedButton() === ui.Button.OK && String(resp.getResponseText()).trim() === 'BORRAR';
-  } catch (e) {
-    Logger.log('[Demoler] No se pudo pedir la confirmación (' + e.message + '). No se borró nada.');
+  // §PF757 / §PF758: confirmación en dos pasos SIN interfaz (Regla 1 de Reglas Globales: prohibido getUi(), alert() y toast()).
+  // Este primer paso no borra nada: deja una solicitud con vigencia de 5 minutos y pide confirmarla con otra función.
+  PropertiesService.getScriptProperties().setProperty('DEMOLER_PEDIDO_TS', String(Date.now()));
+  Logger.log('[Demoler] No se borró nada. Se registró la solicitud. Para borrar TODAS las hojas, corre ' +
+    'confirmarDemolerTodoElSpreadsheet() (proyecto Base, archivo 00_Main.gs) en los próximos 5 minutos.');
+}
+
+// §PF758: segundo paso de la confirmación. Solo borra si demolerTodoElSpreadsheet() dejó una solicitud de hace menos de 5 minutos.
+function confirmarDemolerTodoElSpreadsheet() {
+  var props = PropertiesService.getScriptProperties();
+  var ts = Number(props.getProperty('DEMOLER_PEDIDO_TS'));
+  props.deleteProperty('DEMOLER_PEDIDO_TS');
+  if (!ts || Date.now() - ts > 5 * 60 * 1000) {
+    Logger.log('[Demoler] No hay una solicitud vigente (o venció): no se borró nada. Corre primero demolerTodoElSpreadsheet().');
     return;
   }
-  if (!confirmado) { Logger.log('[Demoler] Sin confirmación: no se borró nada.'); return; }
+  _demolerConCandado_();
+}
+
+function _demolerConCandado_() {
   if (!_adquirirLockEjecucion('demolerTodoElSpreadsheet')) { Logger.log('[Demoler] Hay otra ejecución en curso: no se borró nada. Inténtalo en unos minutos.'); return; }
   try {
     _demolerHojas_();
@@ -9084,11 +9093,11 @@ function exportarBackupCelulares() {
   try {
     var folder = DriveApp.getFolderById(DRIVE_FOLDER_ID_OTROS);
     var filename = 'ClanSystem_Backup_Celulares.json';
-    var files = folder.getFilesByName(filename);
+    var archivoExistente = _archivoUnicoPorNombre_(folder, filename);
     var content = JSON.stringify(backupData, null, 2);
 
-    if (files.hasNext()) {
-      _setContentConConteo_(files.next(), content);
+    if (archivoExistente) {
+      _setContentConConteo_(archivoExistente, content);
     } else {
       _createFileConConteo_(folder, filename, content, MimeType.PLAIN_TEXT);
     }
@@ -9157,9 +9166,9 @@ function _registrarCelularesHistorico_(pares) {
   if (cambios === 0) return 0;
   try {
     var folder = DriveApp.getFolderById(DRIVE_FOLDER_ID_OTROS);
-    var files = folder.getFilesByName(NOMBRE_JSON_CELULARES_HISTORICO_);
+    var archivoHist = _archivoUnicoPorNombre_(folder, NOMBRE_JSON_CELULARES_HISTORICO_);
     var contenido = JSON.stringify(mapa);
-    if (files.hasNext()) _setContentConConteo_(files.next(), contenido);
+    if (archivoHist) _setContentConConteo_(archivoHist, contenido);
     else _createFileConConteo_(folder, NOMBRE_JSON_CELULARES_HISTORICO_, contenido, MimeType.PLAIN_TEXT);
     Logger.log('[Celular-Historico] ' + NOMBRE_JSON_CELULARES_HISTORICO_ + ' actualizado: ' + cambios + ' tag(s) agregado(s) o cambiado(s); total ' + Object.keys(mapa).length + '.');
   } catch (e2) {
@@ -10340,16 +10349,34 @@ function _createFileConConteo_(folder, nombre, contenido, mime) {
 }
 
 /**
+ * _archivoUnicoPorNombre_(folder, nombre) [§PF759, H-007]
+ * Devuelve el primer archivo de la carpeta con ese nombre (o null si no hay), igual que antes, pero si hay más de uno deja un aviso en el
+ * registro (una vez por nombre y ejecución). Drive permite nombres repetidos y el código siempre toma el primero; ya pasó (§PF370).
+ */
+var _avisadosRepetidos_ = {};
+function _archivoUnicoPorNombre_(folder, nombre) {
+  var it = folder.getFilesByName(nombre);
+  if (!it.hasNext()) return null;
+  var primero = it.next();
+  if (it.hasNext() && !_avisadosRepetidos_[nombre]) {
+    _avisadosRepetidos_[nombre] = true;
+    var extra = 0;
+    while (it.hasNext() && extra < 20) { it.next(); extra++; }
+    Logger.log('[Archivo] AVISO: hay ' + (1 + extra) + ' archivos llamados "' + nombre + '" en la misma carpeta; se escribe en el primero (' +
+      primero.getId() + '). Borra a mano los repetidos para evitar leer o escribir uno equivocado.');
+  }
+  return primero;
+}
+
+/**
  * _guardarArchivoProgresoVerificado_(folder, nombre, contenido) - Guarda un archivo de progreso o checkpoint (JSON) en la carpeta: si ya existe lo
  * sobrescribe con setContent() y si no lo crea; en los dos casos comprueba que no quedó vacío o recortado con _asegurarEscrituraCompleta_() (PF291).
  * No deja registro de filas (los archivos de progreso se guardan muchas veces por ejecución; PF290, punto 4) y devuelve el archivo. Si la comprobación
  * lanza error, lo propaga: los cinco sitios que la llaman lo atrapan con su propio try y lo dejan en el registro. [→ Contexto_Base_Web.md §PF291]
  */
 function _guardarArchivoProgresoVerificado_(folder, nombre, contenido) {
-  var it = folder.getFilesByName(nombre);
-  var archivo;
-  if (it.hasNext()) {
-    archivo = it.next();
+  var archivo = _archivoUnicoPorNombre_(folder, nombre);
+  if (archivo) {
     archivo.setContent(contenido);
   } else {
     archivo = folder.createFile(nombre, contenido, MimeType.PLAIN_TEXT);
@@ -11346,10 +11373,10 @@ function _guardarExtraColsInactivosBatch(nuevosPorTag) {
     // (25-sep-2026, FASE B) Ahora en "Otros" (DRIVE_FOLDER_ID_OTROS), igual [→ Contexto_Base_Web.md §05B089]
     var folder = DriveApp.getFolderById(DRIVE_FOLDER_ID_OTROS);
     var filename = 'ClanSystem_Backup_InactivosExtra.json';
-    var files = folder.getFilesByName(filename);
+    var archivoExtra = _archivoUnicoPorNombre_(folder, filename);
     var content = JSON.stringify(mapa, null, 2);
-    if (files.hasNext()) {
-      _setContentConConteo_(files.next(), content);
+    if (archivoExtra) {
+      _setContentConConteo_(archivoExtra, content);
     } else {
       _createFileConConteo_(folder, filename, content, MimeType.PLAIN_TEXT);
     }
@@ -11376,10 +11403,10 @@ function _eliminarExtraColsInactivosPorTags(tags) {
     // que _cargarExtraColsInactivos() más arriba en este archivo.
     var folder = DriveApp.getFolderById(DRIVE_FOLDER_ID_OTROS);
     var filename = 'ClanSystem_Backup_InactivosExtra.json';
-    var files = folder.getFilesByName(filename);
+    var archivoExtra = _archivoUnicoPorNombre_(folder, filename);
     var content = JSON.stringify(mapa, null, 2);
-    if (files.hasNext()) {
-      _setContentConConteo_(files.next(), content);
+    if (archivoExtra) {
+      _setContentConConteo_(archivoExtra, content);
     } else {
       _createFileConConteo_(folder, filename, content, MimeType.PLAIN_TEXT);
     }
@@ -12312,6 +12339,7 @@ function activarTodosLosActivadores() {
     ' -> ' + creados.join(' | ') +
     (omitidos.length ? '. Omitidos (activo:false): ' + omitidos.join(', ') : '') +
     '. El torneo en vivo y las continuaciones automaticas no se tocaron.');
+  _avisarCuotaActivadores_();
 }
 
 /**
@@ -12364,6 +12392,19 @@ function _crearActivador_(c) {
     case 'edicion': b.forSpreadsheet(_getSs()).onEdit().create(); break;
     default: throw new Error('[Activadores] Tipo de activador desconocido para ' + c.handler + ': ' + c.tipo);
   }
+}
+
+/**
+ * _avisarCuotaActivadores_() [§PF759, H-001]
+ * Apps Script permite 20 activadores por proyecto y usuario. Los permanentes de ACTIVADORES_CONFIG ocupan 17; los dinámicos (torneo en vivo,
+ * continuaciones) usan el resto. Escribe en el registro cuántos hay y avisa al pasar de 17. Devuelve el texto (para el diagnóstico).
+ */
+function _avisarCuotaActivadores_() {
+  var n = ScriptApp.getProjectTriggers().length;
+  var txt = '[Activadores] ' + n + ' de 20 activadores en uso.' +
+    (n > 17 ? ' AVISO: quedan ' + (20 - n) + ' de margen; con 20, Apps Script rechaza crear continuaciones y el torneo en vivo.' : '');
+  Logger.log(txt);
+  return txt;
 }
 
 /** Texto corto del horario de un activador, para el log. */
@@ -26466,6 +26507,21 @@ function SincronizarContactosNube() {
   var eliminados = 0;
   var resumenEliminados = []; // {nombre, clan}, para el resumen final por clan
 
+  // §PF759 (H-011): tope al borrado. Si los huérfanos pasan de 15 o del 20 % de los contactos existentes (por ejemplo, un Directorio a medias
+  // tras una reconstrucción), no se borra nada y se deja la alerta en el registro. Para permitirlo una vez: propiedad de script CONTACTOS_PERMITIR_BORRADO_MASIVO = SI.
+  var totalExistentes = Object.keys(existingContacts).length;
+  var topeSuperado = orphanPhones.length > 15 || (totalExistentes > 0 && orphanPhones.length > totalExistentes * 0.2);
+  if (topeSuperado) {
+    if (PropertiesService.getScriptProperties().getProperty('CONTACTOS_PERMITIR_BORRADO_MASIVO') === 'SI') {
+      Logger.log('[ContactsSync] AVISO: ' + orphanPhones.length + ' de ' + totalExistentes + ' contactos serían eliminados; se permite porque CONTACTOS_PERMITIR_BORRADO_MASIVO = SI.');
+    } else {
+      Logger.log('[ContactsSync] ALERTA: ' + orphanPhones.length + ' de ' + totalExistentes + ' contactos no coinciden con el Directorio (tope: 15 o 20 %). ' +
+        'NO se eliminó ninguno. Revisa que el Directorio esté completo; si de verdad hay que borrarlos, crea la propiedad de script CONTACTOS_PERMITIR_BORRADO_MASIVO con el valor SI y vuelve a correr.');
+      orphanPhones = [];
+    }
+  }
+
+  var fallosBorrado = 0;
   for (var oi = 0; oi < orphanPhones.length; oi++) {
     var orphanPhone = orphanPhones[oi];
     var personOrfano = existingContacts[orphanPhone];
@@ -26479,8 +26535,12 @@ function SincronizarContactosNube() {
       People.People.deleteContact(personOrfano.resourceName);
       eliminados++;
       resumenEliminados.push({ nombre: nombreOrfano, clan: clanOrfano });
-    } catch(e) {}
+    } catch(e) {
+      fallosBorrado++;
+      Logger.log('[ContactsSync] No se pudo eliminar el contacto "' + nombreOrfano + '": ' + e.message);
+    }
   }
+  if (fallosBorrado > 0) Logger.log('[ContactsSync] Contactos que no se pudieron eliminar: ' + fallosBorrado);
 
   if (eliminados > 0) {
     Logger.log('[ContactsSync] Eliminados (inactivos antiguos): ' + eliminados);
@@ -46900,16 +46960,17 @@ function _redibujarPorEdicionMostrarT_(ss) {
   if (!temporada) return;
 
   if (!_adquirirLockEjecucion('mostrarTemporadaEnControl')) {
-    ss.toast('Hay otra ejecución en curso. Vuelve a escribir la temporada en unos minutos.', 'Mostrar_T', 15);
+    // §PF758: sin toast (Regla 1 de Reglas Globales); el aviso queda en el registro.
+    Logger.log('[Mostrar_T] Hay otra ejecución en curso. Vuelve a escribir la temporada en unos minutos.');
     return;
   }
   var inicio = Date.now();
   try {
     for (var vuelta = 0; vuelta < 2 && temporada; vuelta++) {
-      ss.toast('Redibujando Control con la temporada ' + temporada + '. Tarda cerca de 2 minutos.', 'Mostrar_T', 30);
+      Logger.log('[Mostrar_T] Redibujando Control con la temporada ' + temporada + '. Tarda cerca de 2 minutos.');
       var ok = mostrarTemporadaEnControl();
-      ss.toast(ok ? 'Control redibujado con la temporada ' + temporada + '.'
-                  : 'No se pudo redibujar Control con la temporada ' + temporada + '. Revisa el registro de ejecución.', 'Mostrar_T', 15);
+      Logger.log('[Mostrar_T] ' + (ok ? 'Control redibujado con la temporada ' + temporada + '.'
+                  : 'No se pudo redibujar Control con la temporada ' + temporada + '. Revisa el registro de ejecución.'));
       var nueva = Number(celda.getValue());
       if (nueva === temporada || Date.now() - inicio > 150000) break;
       temporada = nueva;
@@ -74445,6 +74506,7 @@ function verDiagnosticoGuerraVivo() {
   var dash = cache.get(DIAG_GUERRA_VIVO_DASH_KEY);
   var txt  = cache.get(DIAG_GUERRA_VIVO_KEY);
   var salida = [];
+  try { salida.push(_avisarCuotaActivadores_()); } catch (eCuota) {} // §PF759 (H-001)
   if (dash) salida.push('Última medición [Dashboard]:\n' + dash);
   if (txt)  salida.push('Últimas líneas, sin "caché HIT" (la más reciente primero):\n' + txt);
   Logger.log(salida.length ? salida.join('\n\n')
@@ -87558,6 +87620,15 @@ function _ghPublicarArchivo_(token, repo, rama, archivo, b64, mensaje) {
 }
 
 /**
+ * _ramaDatosPermitida_(rama) [§PF759, H-013]
+ * Verdadero solo si el nombre de la rama empieza por «data» (sin distinguir mayúsculas) y no es main ni master.
+ */
+function _ramaDatosPermitida_(rama) {
+  var r = String(rama || '').trim().toLowerCase();
+  return /^data/.test(r) && r !== 'main' && r !== 'master';
+}
+
+/**
  * _ghPublicarArchivos_(token, repo, rama, archivos, mensaje)
  * NUEVO 08-oct-2026. Publica uno o varios archivos ({path, b64}) en UN solo commit sin padre, conservando
  * los demás archivos de la rama (tree con base_tree = árbol del commit actual). Bajo
@@ -87566,6 +87637,14 @@ function _ghPublicarArchivo_(token, repo, rama, archivo, b64, mensaje) {
  * @returns {{ok:boolean, paso?:string, r?:Object}}
  */
 function _ghPublicarArchivos_(token, repo, rama, archivos, mensaje) {
+  // §PF759 (H-013): guarda de rama. El commit no tiene padre, así que publicar en main o master reescribiría la historia de esa rama.
+  // Solo se publica en ramas cuyo nombre empiece por «data» (la de por defecto es «data»).
+  if (!_ramaDatosPermitida_(rama)) {
+    var msgRama = '[Publicar] GITHUB_RAMA_DATOS = "' + rama + '" no está permitida (debe empezar por "data"; nunca main ni master). No se publicó nada.';
+    Logger.log(msgRama);
+    try { _diagGuerraVivo_(msgRama); } catch (eDiag) {}
+    return { ok: false, paso: 'rama no permitida', r: { code: 0, text: msgRama } };
+  }
   var lock = LockService.getScriptLock();
   var tieneLock = false;
   try { lock.waitLock(30000); tieneLock = true; } catch (eLock) { return { ok: false, paso: 'lock', r: { code: 0, text: String(eLock) } }; }
