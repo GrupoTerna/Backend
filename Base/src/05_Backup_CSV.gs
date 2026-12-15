@@ -449,11 +449,11 @@ function exportarBackupCelulares() {
   try {
     var folder = DriveApp.getFolderById(DRIVE_FOLDER_ID_OTROS);
     var filename = 'ClanSystem_Backup_Celulares.json';
-    var files = folder.getFilesByName(filename);
+    var archivoExistente = _archivoUnicoPorNombre_(folder, filename);
     var content = JSON.stringify(backupData, null, 2);
 
-    if (files.hasNext()) {
-      _setContentConConteo_(files.next(), content);
+    if (archivoExistente) {
+      _setContentConConteo_(archivoExistente, content);
     } else {
       _createFileConConteo_(folder, filename, content, MimeType.PLAIN_TEXT);
     }
@@ -522,9 +522,9 @@ function _registrarCelularesHistorico_(pares) {
   if (cambios === 0) return 0;
   try {
     var folder = DriveApp.getFolderById(DRIVE_FOLDER_ID_OTROS);
-    var files = folder.getFilesByName(NOMBRE_JSON_CELULARES_HISTORICO_);
+    var archivoHist = _archivoUnicoPorNombre_(folder, NOMBRE_JSON_CELULARES_HISTORICO_);
     var contenido = JSON.stringify(mapa);
-    if (files.hasNext()) _setContentConConteo_(files.next(), contenido);
+    if (archivoHist) _setContentConConteo_(archivoHist, contenido);
     else _createFileConConteo_(folder, NOMBRE_JSON_CELULARES_HISTORICO_, contenido, MimeType.PLAIN_TEXT);
     Logger.log('[Celular-Historico] ' + NOMBRE_JSON_CELULARES_HISTORICO_ + ' actualizado: ' + cambios + ' tag(s) agregado(s) o cambiado(s); total ' + Object.keys(mapa).length + '.');
   } catch (e2) {
@@ -1705,16 +1705,34 @@ function _createFileConConteo_(folder, nombre, contenido, mime) {
 }
 
 /**
+ * _archivoUnicoPorNombre_(folder, nombre) [§PF759, H-007]
+ * Devuelve el primer archivo de la carpeta con ese nombre (o null si no hay), igual que antes, pero si hay más de uno deja un aviso en el
+ * registro (una vez por nombre y ejecución). Drive permite nombres repetidos y el código siempre toma el primero; ya pasó (§PF370).
+ */
+var _avisadosRepetidos_ = {};
+function _archivoUnicoPorNombre_(folder, nombre) {
+  var it = folder.getFilesByName(nombre);
+  if (!it.hasNext()) return null;
+  var primero = it.next();
+  if (it.hasNext() && !_avisadosRepetidos_[nombre]) {
+    _avisadosRepetidos_[nombre] = true;
+    var extra = 0;
+    while (it.hasNext() && extra < 20) { it.next(); extra++; }
+    Logger.log('[Archivo] AVISO: hay ' + (1 + extra) + ' archivos llamados "' + nombre + '" en la misma carpeta; se escribe en el primero (' +
+      primero.getId() + '). Borra a mano los repetidos para evitar leer o escribir uno equivocado.');
+  }
+  return primero;
+}
+
+/**
  * _guardarArchivoProgresoVerificado_(folder, nombre, contenido) - Guarda un archivo de progreso o checkpoint (JSON) en la carpeta: si ya existe lo
  * sobrescribe con setContent() y si no lo crea; en los dos casos comprueba que no quedó vacío o recortado con _asegurarEscrituraCompleta_() (PF291).
  * No deja registro de filas (los archivos de progreso se guardan muchas veces por ejecución; PF290, punto 4) y devuelve el archivo. Si la comprobación
  * lanza error, lo propaga: los cinco sitios que la llaman lo atrapan con su propio try y lo dejan en el registro. [→ Contexto_Base_Web.md §PF291]
  */
 function _guardarArchivoProgresoVerificado_(folder, nombre, contenido) {
-  var it = folder.getFilesByName(nombre);
-  var archivo;
-  if (it.hasNext()) {
-    archivo = it.next();
+  var archivo = _archivoUnicoPorNombre_(folder, nombre);
+  if (archivo) {
     archivo.setContent(contenido);
   } else {
     archivo = folder.createFile(nombre, contenido, MimeType.PLAIN_TEXT);
@@ -2711,10 +2729,10 @@ function _guardarExtraColsInactivosBatch(nuevosPorTag) {
     // (25-sep-2026, FASE B) Ahora en "Otros" (DRIVE_FOLDER_ID_OTROS), igual [→ Contexto_Base_Web.md §05B089]
     var folder = DriveApp.getFolderById(DRIVE_FOLDER_ID_OTROS);
     var filename = 'ClanSystem_Backup_InactivosExtra.json';
-    var files = folder.getFilesByName(filename);
+    var archivoExtra = _archivoUnicoPorNombre_(folder, filename);
     var content = JSON.stringify(mapa, null, 2);
-    if (files.hasNext()) {
-      _setContentConConteo_(files.next(), content);
+    if (archivoExtra) {
+      _setContentConConteo_(archivoExtra, content);
     } else {
       _createFileConConteo_(folder, filename, content, MimeType.PLAIN_TEXT);
     }
@@ -2741,10 +2759,10 @@ function _eliminarExtraColsInactivosPorTags(tags) {
     // que _cargarExtraColsInactivos() más arriba en este archivo.
     var folder = DriveApp.getFolderById(DRIVE_FOLDER_ID_OTROS);
     var filename = 'ClanSystem_Backup_InactivosExtra.json';
-    var files = folder.getFilesByName(filename);
+    var archivoExtra = _archivoUnicoPorNombre_(folder, filename);
     var content = JSON.stringify(mapa, null, 2);
-    if (files.hasNext()) {
-      _setContentConConteo_(files.next(), content);
+    if (archivoExtra) {
+      _setContentConConteo_(archivoExtra, content);
     } else {
       _createFileConConteo_(folder, filename, content, MimeType.PLAIN_TEXT);
     }
