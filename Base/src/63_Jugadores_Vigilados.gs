@@ -212,6 +212,9 @@ function _vjugRevisarTodos_() {
         if (v.ok) {
           f[VJ_C.ESTADO] = 'Vetado'; f[VJ_C.NOTA] = 'Vetado automáticamente el ' + ahora; vetos++;
           hist.push([ahora, f[VJ_C.TAG], f[VJ_C.NOMBRE], 'Veto aplicado', perfil.clan, perfil.clanTag, perfil.rol, f[VJ_C.RAZON]]);
+          // §PF760 (H-019): se guarda enseguida para que la lista no quede atrás del veto si la ejecución se corta.
+          _vjugGuardar_(filas);
+          _vjugGuardarHist_(hist);
         } else {
           f[VJ_C.NOTA] = 'Veto pendiente: ' + v.error;
         }
