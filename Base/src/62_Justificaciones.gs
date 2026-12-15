@@ -490,25 +490,33 @@ function _juNoPedirCelular_(tag) {
 
 /** La llama onEditTrigger(): sella quién y cuándo, completa las filas escritas a mano y respalda. */
 function _juAlEditarHoja_(sh, range) {
-  var corrimiento = _juMigrarColumnaNumero_(sh) ? 1 : 0; // la edición llegó con las columnas de antes
-  var col1 = range.getColumn() + corrimiento, col2 = col1 + range.getNumColumns() - 1;
-  if (col1 > JU.MOTIVO) return;
-  var desde = Math.max(2, range.getRow()), hasta = range.getRow() + range.getNumRows() - 1;
-  if (hasta < desde) return;
-  var filas = sh.getRange(desde, 1, hasta - desde + 1, JU_TOTAL_COLS).getValues();
-  var activos = null;
-  for (var i = 0; i < filas.length; i++) {
-    var r = filas[i];
-    var tag = String(r[JU.TAG - 1] || '').trim().toUpperCase();
-    if (!tag) continue;
-    if (r[JU.NUMERO - 1] === '') sh.getRange(desde + i, JU.NUMERO).setValue(desde + i - 1);
-    if (tag.charAt(0) !== '#') tag = '#' + tag;
-    if (tag !== r[JU.TAG - 1]) sh.getRange(desde + i, JU.TAG).setValue(tag);
-    if (!String(r[JU.NOMBRE - 1] || '').trim()) {
-      activos = activos || _juActivosTerna_(sh.getParent());
-      if (activos[tag]) sh.getRange(desde + i, JU.NOMBRE, 1, 3).setValues([[activos[tag].nombre, _juNombreClan_(activos[tag].clanTag), activos[tag].clanTag]]);
+  // §PF760 (H-020): mismo candado de documento que las otras escrituras de la hoja. Si está ocupado, se sigue igual para no perder el sello.
+  var lock = LockService.getDocumentLock();
+  var conCandado = lock.tryLock(20000);
+  if (!conCandado) Logger.log('[Justificaciones] Hoja ocupada; la edición manual se procesa sin candado.');
+  try {
+    var corrimiento = _juMigrarColumnaNumero_(sh) ? 1 : 0; // la edición llegó con las columnas de antes
+    var col1 = range.getColumn() + corrimiento, col2 = col1 + range.getNumColumns() - 1;
+    if (col1 > JU.MOTIVO) return;
+    var desde = Math.max(2, range.getRow()), hasta = range.getRow() + range.getNumRows() - 1;
+    if (hasta < desde) return;
+    var filas = sh.getRange(desde, 1, hasta - desde + 1, JU_TOTAL_COLS).getValues();
+    var activos = null;
+    for (var i = 0; i < filas.length; i++) {
+      var r = filas[i];
+      var tag = String(r[JU.TAG - 1] || '').trim().toUpperCase();
+      if (!tag) continue;
+      if (r[JU.NUMERO - 1] === '') sh.getRange(desde + i, JU.NUMERO).setValue(desde + i - 1);
+      if (tag.charAt(0) !== '#') tag = '#' + tag;
+      if (tag !== r[JU.TAG - 1]) sh.getRange(desde + i, JU.TAG).setValue(tag);
+      if (!String(r[JU.NOMBRE - 1] || '').trim()) {
+        activos = activos || _juActivosTerna_(sh.getParent());
+        if (activos[tag]) sh.getRange(desde + i, JU.NOMBRE, 1, 3).setValues([[activos[tag].nombre, _juNombreClan_(activos[tag].clanTag), activos[tag].clanTag]]);
+      }
+      if (col2 >= JU.DECISION) sh.getRange(desde + i, JU.DECIDIDO_POR, 1, 2).setValues([['Hoja', new Date()]]);
     }
-    if (col2 >= JU.DECISION) sh.getRange(desde + i, JU.DECIDIDO_POR, 1, 2).setValues([['Hoja', new Date()]]);
+  } finally {
+    if (conCandado) lock.releaseLock();
   }
   _JU_MEMO_ = null;
   respaldarJustificacionesCSV();
