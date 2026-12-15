@@ -13636,3 +13636,14 @@ Se tomó cada falla corregida en `§PF730`, `§PF731` y `§PF732` y se buscó la
 5. **H-012 (`Web`: `assets/js/core/api.js`, `_fetchYParsearInterno()` y `_leerConSesionPorPost()`; `sorteo.html`, `leerAdminPorPost()`; `sw.js` v434).** El respaldo por GET (que pone el `sessionToken` en la URL) solo se activa si el cuerpo de la respuesta del POST es exactamente «OK» (backend sin `webLeer`). Una página HTML de error u otro texto sube como error. **No se retiró el respaldo**: eso sigue atado a la prueba de `PF651` (grupo D de `Pendientes.md`).
 6. **Pruebas.** `node --check`, `validar_proyecto_gs.js Base`, verificadores de idioma y clanes, una prueba en Node de `_ramaDatosPermitida_` y de `_archivoUnicoPorNombre_` (no guardada como archivo), y en `Web` la suite completa (1573 pruebas, con dos pruebas nuevas del caso HTML). **Sin probar en Apps Script real ni en navegador real.**
 7. **No aplicados (esperan decisión):** H-003, H-004, H-006, H-008, H-009, H-019 y H-020.
+
+### PF760 — Siete hallazgos restantes de la revisión de código: H-003, H-004, H-006, H-008, H-009, H-019 y H-020 (15-dic-2026, Lima; pedido de la usuaria)
+
+1. **H-003 (`00_Main.gs`, `onEditTrigger`).** La hoja se toma de `e.range.getSheet()`.
+2. **H-004 (`08_Activadores.gs`).** Un día inválido en un activador semanal da error. `activarTodosLosActivadores()` valida los días antes de retirar nada.
+3. **H-009 (`05_Backup_CSV.gs`, `_asegurarEscrituraCompleta_`).** Compara con el peso exacto en UTF-8. Si tras los reintentos el archivo llega al largo en caracteres pero no al peso exacto, avisa sin lanzar error.
+4. **H-019 (`63_Jugadores_Vigilados.gs`, `_vjugRevisarTodos_`).** Guarda lista e historial apenas se aplica un veto.
+5. **H-020 (`62_Justificaciones.gs`, `_juAlEditarHoja_`).** Usa el candado de documento; si está ocupado 20 s, procesa la edición sin candado y lo dice en el registro.
+6. **H-006.** Se quitaron `_probarCentradoControl` (`22_ControlCalendario.gs`) y `_vcrrResumenJugadorSemana_` (`59_Verificar_CRR_vs_Backup.gs`), sin llamadas.
+7. **H-008.** El 15-dic-2026, la búsqueda en Drive de elementos compartidos por enlace no devolvió ninguna carpeta (sí documentos y formularios sueltos), y las carpetas CSV, JSON y Respaldo solo tienen al propietario. No se pasan los IDs a Propiedades del script: seguirían en el historial de git.
+8. **Pruebas.** `validar_proyecto_gs.js Base`, verificadores y las 46 pruebas de `correr_pruebas.sh`. **Sin probar en Apps Script real.**
