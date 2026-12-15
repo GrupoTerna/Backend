@@ -390,6 +390,11 @@ function _procesarMensajeEntrante(telefono, texto) {
 
   var esAdmin = _esAdministrador(telefono);
   var estado = _getEstadoUsuario(telefono);
+  // §PF761 (H-021): si el rol cambió desde que se guardó la conversación, se descarta; un admin retirado no conserva sus opciones.
+  if (estado && !!estado.esAdmin !== esAdmin) {
+    _clearEstadoUsuario(telefono);
+    estado = null;
+  }
 
   // --- FASE 10: comandos reservados de navegación (antes que cualquier
   // otra lógica de paso, incluidos los guards de "cancelar"). ---
@@ -441,9 +446,10 @@ function _procesarMensajeEntrante(telefono, texto) {
     var etiquetas = estado.opciones.map(function(o) { return o.etiqueta; });
     var etiquetaElegida = _matchOpcion(texto, etiquetas);
     if (!etiquetaElegida) return _conOpciones(_msgElegirOpcionClan(estado.opciones), _opcionesDesdeClanContenido(estado.opciones));
-    var opcionElegida = estado.opciones.filter(function(o) { return o.etiqueta === etiquetaElegida; })[0];
+    // §PF761 (H-022): el texto se vuelve a leer al elegir; en el estado solo va la etiqueta.
+    var opcionElegida = _obtenerOpcionesClanCategoria(estado.categoria).filter(function(o) { return o.etiqueta === etiquetaElegida; })[0];
     _setEstadoUsuario(telefono, { paso: 'ELEGIR_CATEGORIA', esAdmin: estado.esAdmin, tag: estado.tag });
-    return opcionElegida.contenido;
+    return opcionElegida ? opcionElegida.contenido : 'Ese contenido ya no está disponible. Escribe 0 para volver al menú.';
   }
 
   if (estado.paso === 'ELEGIR_CLAN_INFO') {
@@ -938,7 +944,7 @@ function _iniciarRespuestaCategoria(telefono, categoria, estado) {
 
   _avanzarEstado(telefono, {
     paso: 'ELEGIR_CLAN_CONTENIDO', esAdmin: estado.esAdmin, tag: estado.tag,
-    categoria: categoria, opciones: opciones
+    categoria: categoria, opciones: opciones.map(function(o) { return { etiqueta: o.etiqueta }; })
   }, estado);
   return _conOpciones(_msgElegirOpcionClan(opciones), _opcionesDesdeClanContenido(opciones));
 }
