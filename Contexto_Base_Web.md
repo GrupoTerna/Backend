@@ -13653,3 +13653,8 @@ Se tomó cada falla corregida en `§PF730`, `§PF731` y `§PF732` y se buscó la
 1. **Rol.** `_procesarMensajeEntrante()` (`44_BotWhatsApp.gs`) descarta la conversación guardada si `esAdmin` ya no coincide con el Directorio y vuelve a la bienvenida.
 2. **Estado sin textos.** En `ELEGIR_CLAN_CONTENIDO` solo se guardan las etiquetas; el texto se vuelve a leer con `_obtenerOpcionesClanCategoria()` al elegir. No volver a guardar documentos en Propiedades del script (límite documentado: 9 KB por valor).
 3. **Prueba.** `Consolidados de cambios/prueba_bot_estado_y_admin.js`. Sin probar en Apps Script real.
+
+### PF762 — Guerra: candado en tres reparaciones manuales (H-026) (15-dic-2026, Lima; revisión de B05)
+
+1. `rellenarTemporada2Historico`, `corregirTemporadasFantasma` y `REPARAR_duplicadosGuerra` (`17_GuerraSheet.gs`) toman el candado del script (30 s) antes de escribir; si está ocupado se cancelan y lo dicen en el registro. El trabajo está en `_<nombre>Impl_`; los nombres para el editor no cambian.
+2. Sin probar en Apps Script real.
