@@ -1971,8 +1971,12 @@ function _extraerValoresConLinksReales(sh, numRows, numCols, colConHoraForzada, 
 
   // §PF744 (12-dic-2026): antes se hacía una lectura de Sheets por cada columna con enlaces, con fechas, con minutos o con miles (hasta una por columna; la hoja Links de 108 filas tardó 164 s el 9-dic). Ahora se detectan primero las columnas con enlaces y, si son 2 o más, se leen todas con UNA sola llamada; las fechas, los minutos y los miles salen de UN solo bloque de getValues(). El resultado es el mismo.
   var colsConEnlace = [];
+  // §PF765 (H-033): cada getLinkUrl() es una llamada al servicio de Sheets (unos 17 a 25 ms): con la muestra de 200 filas de Inactivos (44 columnas) y de Guerra_Logs (27) el bucle hacía 8.800 y 5.400 llamadas y dejaba la ejecución colgada más de 200 s sin ninguna línea de registro (16-dic y 13-dic-2026). Una celda sin texto visible, o con solo números, fechas o signos (nunca el texto de un enlace: makeLink() usa «Link», «Mazos», «WhatsApp» o un nombre), no se pregunta.
+  var reSinTextoDeEnlace_ = /^[\d.,:\/\-+%\s]*$/;
   for (var c = 0; c < numCols; c++) {
     for (var rm = 0; rm < TAM_MUESTRA; rm++) {
+      var textoVisible_ = valores[rm + 1] ? valores[rm + 1][c] : '';
+      if (typeof textoVisible_ === 'string' && reSinTextoDeEnlace_.test(textoVisible_)) continue;
       if (richMuestra[rm][c].getLinkUrl()) { colsConEnlace.push(c); break; }
     }
   }

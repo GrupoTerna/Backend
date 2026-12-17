@@ -19,7 +19,7 @@ function hoja(filas, cols, contador) {
       else if (c === 2 || c === 4 || c === 6) { val = 'x' + r; d = val; url = 'https://e.com/' + c + '/' + r; }
       else if (c === 7) { val = 1.5 * r; d = String(val); }
       else { val = 't' + r + c; d = val; }
-      v[r].push(val); disp[r].push(d); rich[r].push({ getLinkUrl: () => url });
+      v[r].push(val); disp[r].push(d); rich[r].push({ getLinkUrl: () => { contador.l = (contador.l || 0) + 1; return url; } });
     }
   }
   for (let c = 0; c < cols; c++) fm.push(c === 3 || c === 5 ? '#,##0' : 'General');
@@ -35,7 +35,7 @@ function correr(codigo, filas, cols, minutos) {
   const sb = { _formatFechaCanonica: (d, h) => d.toISOString() + (h ? 'h' : ''), _combinarHeaderDosFilas: () => [], Date, isNaN, String, Math };
   vm.createContext(sb); vm.runInContext(codigo, sb);
   const out = sb._extraerValoresConLinksReales(hoja(filas + 1, cols, cont), filas + 1, cols, 2, null, 1, minutos);
-  return { out: JSON.stringify(out), n: cont.n };
+  return { out: JSON.stringify(out), n: cont.n, l: cont.l || 0 };
 }
 // Versión anterior reconstruida: una lectura por columna (el patrón que se reemplazó).
 const antes = fn
@@ -49,5 +49,9 @@ for (const [filas, cols, min] of [[108, 12, null], [1080, 25, null], [400, 12, {
   assert.strictEqual(b.out, a.out, 'distinto resultado con ' + filas + ' filas');
   assert.ok(b.n <= a.n, 'no debe leer más');
   console.log(filas + ' filas x ' + cols + ' col.: ' + a.n + ' lecturas antes, ' + b.n + ' ahora');
+  // §PF765 (H-033): las celdas sin texto visible o solo con números no se preguntan por su enlace (cada getLinkUrl es una llamada al servicio).
+  assert.ok(b.l <= a.l, 'no debe preguntar más enlaces');
+  if (filas >= 108) assert.ok(b.l < a.l, 'debe preguntar menos enlaces (' + b.l + ' contra ' + a.l + ')');
+  console.log('   getLinkUrl: ' + a.l + ' antes, ' + b.l + ' ahora');
 }
 console.log('OK: prueba_extraer_valores_pocas_lecturas.js');
