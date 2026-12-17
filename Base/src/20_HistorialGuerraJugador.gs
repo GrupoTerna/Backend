@@ -132,6 +132,11 @@ var _HISTORIAL_GUERRA_GRUPAL_CSV_MOVIDO = false;
  * resolverAlertasHistorialGuerra() [→ Contexto_Base_Web.md §20B010]
  */
 function resolverAlertasHistorialGuerra() {
+  // §PF763 (H-029): borra filas por número tras escribir en Drive; con la marca de ejecución no se cruza con runHistoriales (que agrega alertas).
+  _ejecutarConLockManual_('resolverAlertasHistorialGuerra', _resolverAlertasHistorialGuerraImpl_);
+}
+
+function _resolverAlertasHistorialGuerraImpl_() {
   if (_bloquearSiReenumerando_('resolverAlertasHistorialGuerra')) return; // PF260
   var ss = _getSs();
   var sh = ss.getSheetByName(CFG.SHEETS.ALERTAS_HISTORIAL_GUERRA);
