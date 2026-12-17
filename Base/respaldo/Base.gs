@@ -36,7 +36,7 @@ AVISO PARA CUALQUIER IA O PERSONA QUE EDITE ESTE PROYECTO:
    y es más difícil de manejar en archivos largos.
 */
 
-/* CÓDIGO CONSOLIDADO GENERADO EL 16/12/2026 20:27:07 */
+/* CÓDIGO CONSOLIDADO GENERADO EL 16/12/2026 20:53:07 */
 
 
 
@@ -2119,7 +2119,7 @@ function runRepararRazon() {
  */
 function runLimpiarHistorialDuplicado() {
   Logger.log('[Limpieza Historial] Iniciando...');
-  limpiarDuplicadosHistorial();
+  _ejecutarConLockManual_('runLimpiarHistorialDuplicado', limpiarDuplicadosHistorial); // §PF764 (H-031): borra filas por número; con la marca de ejecución no se cruza con la cadena que agrega al Historial
   Logger.log('[Limpieza Historial] Completado.');
 }
 
@@ -10615,25 +10615,46 @@ function _extraerValoresConLinksReales(sh, numRows, numCols, colConHoraForzada, 
 
   // §PF744 (12-dic-2026): antes se hacía una lectura de Sheets por cada columna con enlaces, con fechas, con minutos o con miles (hasta una por columna; la hoja Links de 108 filas tardó 164 s el 9-dic). Ahora se detectan primero las columnas con enlaces y, si son 2 o más, se leen todas con UNA sola llamada; las fechas, los minutos y los miles salen de UN solo bloque de getValues(). El resultado es el mismo.
   var colsConEnlace = [];
-  for (var c = 0; c < numCols; c++) {
-    for (var rm = 0; rm < TAM_MUESTRA; rm++) {
-      if (richMuestra[rm][c].getLinkUrl()) { colsConEnlace.push(c); break; }
+  // §PF765 (H-033): cada getLinkUrl() es una llamada al servicio de Sheets (unos 17 a 25 ms): con la muestra de 200 filas de Inactivos (44 columnas) y de Guerra_Logs (27) el bucle hacía 8.800 y 5.400 llamadas y dejaba la ejecución colgada más de 200 s sin ninguna línea de registro (16-dic y 13-dic-2026). Una celda sin texto visible, o con solo números, fechas o signos (nunca el texto de un enlace: makeLink() usa «Link», «Mazos», «WhatsApp» o un nombre), no se pregunta.
+  var reSinTextoDeEnlace_ = /^[\d.,:\/\-+%\s]*$/;
+  var nConsultasEnlace_ = 0; // §PF766: cuántas veces se llamó a getLinkUrl() en esta hoja (detección y lectura de columnas), para el registro
+  leer_('detectar columnas con enlace (getLinkUrl en la muestra)', function () {
+    for (var c = 0; c < numCols; c++) {
+      for (var rm = 0; rm < TAM_MUESTRA; rm++) {
+        var textoVisible_ = valores[rm + 1] ? valores[rm + 1][c] : '';
+        if (typeof textoVisible_ === 'string' && reSinTextoDeEnlace_.test(textoVisible_)) continue;
+        nConsultasEnlace_++;
+        if (richMuestra[rm][c].getLinkUrl()) { colsConEnlace.push(c); break; }
+      }
     }
-  }
+    return null;
+  });
+  if (medir_) Logger.log('[Extraer] ' + sh.getName() + ': detección de enlaces: ' + nConsultasEnlace_ + ' consulta(s) a getLinkUrl de ' + (TAM_MUESTRA * numCols) + ' celdas de la muestra; columnas con enlace: ' + colsConEnlace.length + '.');
   // Columna con enlaces confirmada: recién aquí se lee completa con [→ Contexto_Base_Web.md §05B074]
   if (colsConEnlace.length === 1) {
     var richCol = leer_('enlaces de una columna', function () { return sh.getRange(primeraFilaDatos, colsConEnlace[0] + 1, filasDatos, 1).getRichTextValues(); });
-    for (var r2 = 0; r2 < richCol.length; r2++) {
-      valores[r2 + 1][colsConEnlace[0]] = richCol[r2][0].getLinkUrl() || '';
-    }
+    leer_('asignar los enlaces de una columna (getLinkUrl)', function () {
+      for (var r2 = 0; r2 < richCol.length; r2++) {
+        if (valores[r2 + 1][colsConEnlace[0]] === '') continue; // §PF765: sin texto visible no hay enlace; sigue quedando '' como antes y se ahorra la llamada
+        nConsultasEnlace_++;
+        valores[r2 + 1][colsConEnlace[0]] = richCol[r2][0].getLinkUrl() || '';
+      }
+      return null;
+    });
   } else if (colsConEnlace.length > 1) {
     var richBloque = leer_('enlaces de todo el bloque', function () { return sh.getRange(primeraFilaDatos, 1, filasDatos, numCols).getRichTextValues(); });
-    for (var ce = 0; ce < colsConEnlace.length; ce++) {
-      var cEnl = colsConEnlace[ce];
-      for (var r2b = 0; r2b < filasDatos; r2b++) {
-        valores[r2b + 1][cEnl] = richBloque[r2b][cEnl].getLinkUrl() || '';
+    leer_('asignar los enlaces de ' + colsConEnlace.length + ' columnas (getLinkUrl)', function () {
+      for (var ce = 0; ce < colsConEnlace.length; ce++) {
+        var cEnl = colsConEnlace[ce];
+        for (var r2b = 0; r2b < filasDatos; r2b++) {
+          if (valores[r2b + 1][cEnl] === '') continue; // §PF765: sin texto visible no hay enlace; sigue quedando '' como antes
+          nConsultasEnlace_++;
+          valores[r2b + 1][cEnl] = richBloque[r2b][cEnl].getLinkUrl() || '';
+        }
       }
-    }
+      return null;
+    });
+    if (medir_) Logger.log('[Extraer] ' + sh.getName() + ': en total ' + nConsultasEnlace_ + ' consulta(s) a getLinkUrl.');
   }
 
   // FASE 1 (Lista_de_cambios.md, 18-jul-2026): detección automática de [→ Contexto_Base_Web.md §05B075]
@@ -52787,6 +52808,11 @@ function ordenarYFormatearListasYAsistencias() { return _ordenarYFormatearListas
  * repararTorneosViejosDesdeAPI() [→ Contexto_Base_Web.md §26B177]
  */
 function repararTorneosViejosDesdeAPI() {
+  // §PF764 (H-031): escribe celda por celda en T_Lista durante varias consultas; con la marca de ejecución no se cruza con procesarTorneos.
+  _ejecutarConLockManual_('repararTorneosViejosDesdeAPI', _repararTorneosViejosDesdeAPIImpl_);
+}
+
+function _repararTorneosViejosDesdeAPIImpl_() {
   var ss = _getSs();
   var sh = ss.getSheetByName(CFG.SHEETS.T_LISTA);
   if (!sh || sh.getLastRow() < 3) {
@@ -83827,6 +83853,11 @@ function alinearNumeracionGrupal() {
 // moverClanVetadoAConflictos(): el clan vetado de siempre (CFG.VETADO_TAG, NARANJA x) estaba como una fila «Vetado» de la hoja Clan, mientras que los clanes que se vetan desde la web («Buscar clan», §PF368) van a Conflictos. Esto los deja guardados igual: agrega NARANJA x a Conflictos (con el nombre que tenía en Clan) y quita su fila de la hoja Clan y de Backup_Clan.csv.
 // Primero escribe en Conflictos y solo después borra de Clan: si algo falla en el primer paso, la hoja Clan queda intacta. Se puede correr otra vez sin duplicar nada. Con la fila fuera de Clan, la web, el bot y los mensajes ya no ven NARANJA x como clan de la Familia ni como «Vetado» de la hoja Clan; NARANJA x sigue en CFG.CLAN_TAGS y se detecta por su Tag como antes. [→ Contexto_Base_Web.md §PF369]
 function moverClanVetadoAConflictos() {
+  // §PF764 (H-031): agrega a Conflictos y borra de Clan; con la marca de ejecución no se cruza con otras cadenas.
+  _ejecutarConLockManual_('moverClanVetadoAConflictos', _moverClanVetadoAConflictosImpl_);
+}
+
+function _moverClanVetadoAConflictosImpl_() {
   var ss = _getSs();
   var tagVet = cleanTag(CFG.VETADO_TAG);
   if (!tagVet) { Logger.log('[ClanVetado] CFG.VETADO_TAG está vacío: no hay nada que mover.'); return; }
@@ -88396,6 +88427,12 @@ function corregirAnomaliasAtaquesSemanaAplicar() { _corregirAnomaliasAtaquesSema
 // ----- Anomalías de ataques por semana: motor común y evaluación -----
 
 function _corregirAnomaliasAtaquesSemana_(aplicar) {
+  // §PF764 (H-032): al aplicar toma la marca de ejecución que respeta runGuerra() (no solo el candado del script, que runGuerra no mira); el informe no escribe datos y queda como estaba.
+  if (aplicar) return _ejecutarConLockManual_('corregirAnomaliasAtaquesSemanaAplicar', function () { return _corregirAnomaliasAtaquesSemanaImpl_(aplicar); });
+  return _corregirAnomaliasAtaquesSemanaImpl_(aplicar);
+}
+
+function _corregirAnomaliasAtaquesSemanaImpl_(aplicar) {
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(30000)) { Logger.log('[AnomaliasAtaquesSemana] Hay otra ejecucion en curso; se cancela para no pisar datos. Reintentar en unos minutos.'); return; }
   try {
@@ -88765,6 +88802,12 @@ function repararDiaInfladoColiseoAplicar() { _repararDiaInfladoColiseo_(true); }
 // --- Tema: reparar días con exceso ---
 
 function _repararDiasConExceso_(aplicar, clases) {
+  // §PF764 (H-032): al aplicar toma la marca de ejecución que respeta runGuerra() (no solo el candado del script, que runGuerra no mira); el informe no escribe datos y queda como estaba.
+  if (aplicar) return _ejecutarConLockManual_('repararDiasConExcesoAplicar', function () { return _repararDiasConExcesoImpl_(aplicar, clases); });
+  return _repararDiasConExcesoImpl_(aplicar, clases);
+}
+
+function _repararDiasConExcesoImpl_(aplicar, clases) {
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(30000)) { Logger.log('[DiasConExceso] Hay otra ejecucion en curso; se cancela para no pisar datos. Reintentar en unos minutos.'); return; }
   try {
@@ -89440,6 +89483,12 @@ function _excDiasVerificar(filasAntes, filasDespues, plan, creadasEsperadas) {
 // --- Tema: fame por día real de los 52 casos con CurrentRiverRace ---
 
 function _fameCrr52_(aplicar) {
+  // §PF764 (H-032): al aplicar toma la marca de ejecución que respeta runGuerra() (no solo el candado del script, que runGuerra no mira); el informe no escribe datos y queda como estaba.
+  if (aplicar) return _ejecutarConLockManual_('aplicarFameCurrentRiverRace52', function () { return _fameCrr52Impl_(aplicar); });
+  return _fameCrr52Impl_(aplicar);
+}
+
+function _fameCrr52Impl_(aplicar) {
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(30000)) { Logger.log('[FameCRR52] Hay otra ejecucion en curso; se cancela para no pisar datos. Reintentar en unos minutos.'); return; }
   try {
@@ -89614,6 +89663,12 @@ function _fameCrr52Verificar_(filasAntes, filasDespues, plan) {
  * Recalcula la merma, deja vacía «Comprobada» de las filas que cambian y pone Origen «Corregido» (si era vacío u «Original»). Guarda un respaldo previo y verifica releyendo.
  */
 function _repararDiaInfladoColiseo_(aplicar) {
+  // §PF764 (H-032): al aplicar toma la marca de ejecución que respeta runGuerra() (no solo el candado del script, que runGuerra no mira); el informe no escribe datos y queda como estaba.
+  if (aplicar) return _ejecutarConLockManual_('repararDiaInfladoColiseoAplicar', function () { return _repararDiaInfladoColiseoImpl_(aplicar); });
+  return _repararDiaInfladoColiseoImpl_(aplicar);
+}
+
+function _repararDiaInfladoColiseoImpl_(aplicar) {
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(30000)) { Logger.log('[DiaInfladoColiseo] Hay otra ejecucion en curso; se cancela para no pisar datos. Reintentar en unos minutos.'); return; }
   try {
@@ -90471,6 +90526,12 @@ function totalesSemanaPorDiasReiniciar() {
 // ---------------------------------------------------------------------------------------------------------------
 
 function _totSemanaPorDias_(aplicar, esContinuacion) {
+  // §PF764 (H-032): al aplicar toma la marca de ejecución que respeta runGuerra() (no solo el candado del script, que runGuerra no mira); el informe y sus continuaciones no escriben datos y quedan como estaban.
+  if (aplicar) return _ejecutarConLockManual_('aplicarTotalesSemanaDesdeHistorialAplicar', function () { return _totSemanaPorDiasImpl_(aplicar, esContinuacion); });
+  return _totSemanaPorDiasImpl_(aplicar, esContinuacion);
+}
+
+function _totSemanaPorDiasImpl_(aplicar, esContinuacion) {
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(30000)) { Logger.log('[Semana por dias] Hay otra ejecucion en curso; se cancela para no pisar datos. Reintentar en unos minutos.'); return; }
   try {
