@@ -1962,6 +1962,13 @@ function repararClanVacioGuerraAplicar() { _repararClanVacioGuerra_(true); }
  * rellenarTemporada2Historico() [→ Contexto_Base_Web.md §17B159]
  */
 function rellenarTemporada2Historico() {
+  // §PF762 (H-026): mismo candado que el resto de las reparaciones de este archivo; runGuerra corre cada 5 minutos y no debe cruzarse con esta escritura.
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(30000)) { Logger.log('[Temporada2] Hay otra ejecucion en curso; se cancela para no pisar datos. Reintentar en unos minutos.'); return; }
+  try { _rellenarTemporada2HistoricoImpl_(); } finally { lock.releaseLock(); }
+}
+
+function _rellenarTemporada2HistoricoImpl_() {
   var ss = _getSs();
   var offsetVigente = _getTemporadaOffsetRoyaleApi();
   var rellenadasCsv = 0, rellenadasHoja = 0, origenRellenadoCsv = 0, origenRellenadoHoja = 0;
@@ -2032,6 +2039,13 @@ function rellenarTemporada2Historico() {
  * MANTENIMIENTO MANUAL — ejecutar UNA sola vez desde el editor de Apps Script [→ Contexto_Base_Web.md §17B022]
  */
 function corregirTemporadasFantasma() {
+  // §PF762 (H-026): mismo candado que el resto de las reparaciones de este archivo; runGuerra corre cada 5 minutos y no debe cruzarse con esta escritura.
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(30000)) { Logger.log('[TemporadasFantasma] Hay otra ejecucion en curso; se cancela para no pisar datos. Reintentar en unos minutos.'); return; }
+  try { _corregirTemporadasFantasmaImpl_(); } finally { lock.releaseLock(); }
+}
+
+function _corregirTemporadasFantasmaImpl_() {
   var ss  = _getSs();
   var ctx = _getCtx();
   var temporadaCorrecta = Number(ctx.temporada) || 1;
@@ -2073,6 +2087,13 @@ function corregirTemporadasFantasma() {
  * REPARAR_duplicadosGuerra() [→ Contexto_Base_Web.md §17B027]
  */
 function REPARAR_duplicadosGuerra() {
+  // §PF762 (H-026): mismo candado que el resto de las reparaciones de este archivo; runGuerra corre cada 5 minutos y no debe cruzarse con esta escritura.
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(30000)) { Logger.log('[DuplicadosGuerra] Hay otra ejecucion en curso; se cancela para no pisar datos. Reintentar en unos minutos.'); return; }
+  try { _rEPARAR_duplicadosGuerraImpl_(); } finally { lock.releaseLock(); }
+}
+
+function _rEPARAR_duplicadosGuerraImpl_() {
   var ss = _getSs();
   var sh = ss.getSheetByName(CFG.SHEETS.GUERRA);
   if (!sh) { Logger.log('[Reparar] Hoja Guerra no encontrada.'); return; }
