@@ -13666,3 +13666,10 @@ Se tomó cada falla corregida en `§PF730`, `§PF731` y `§PF732` y se buscó la
 1. `aprobarCorreccionesRiverRacePendientes` (`19_CorreccionRiverRace.gs`) y `resolverAlertasHistorialGuerra` (`20_HistorialGuerraJugador.gs`) pasan por `_ejecutarConLockManual_` (ver §PF762). El trabajo está en `_<nombre>Impl_`; los nombres para el editor no cambian.
 2. **No se tocó** la verificación web (`_procesarVerificacionRiverRace`): sigue sin candado y comparte `Correcciones_RiverRace_Pendientes.csv` con las dos limpiezas (H-030 en `Consolidado_Revision_Codigo.md`).
 3. **Prueba.** `prueba_lock_manual_guerra.js` ahora cubre ocho herramientas. Sin probar en Apps Script real.
+
+### PF764 — Marca de ejecución en ocho herramientas manuales más (H-031, H-032) (16-dic-2026, Lima; revisión de B08 y B09 y búsqueda en `Base`)
+
+1. **H-031.** `runLimpiarHistorialDuplicado` (`00_Main.gs`), `repararTorneosViejosDesdeAPI` (`26_Torneos_Core.gs`) y `moverClanVetadoAConflictos` (`47_Migraciones.gs`) pasan por `_ejecutarConLockManual_` (ver §PF762). Las dos últimas trabajan en `_<nombre>Impl_`; los nombres para el editor no cambian.
+2. **H-032.** Las cinco reparaciones de Guerra que solo tenían el candado del script toman ahora la marca de ejecución **solo al aplicar**: `corregirAnomaliasAtaquesSemanaAplicar` (`54_Correccion_AtaquesSemana_Anomalias.gs`), `repararDiasConExcesoAplicar` y `repararDiasConExcesoAplicarUnicas`, `aplicarFameCurrentRiverRace52` y `repararDiaInfladoColiseoAplicar` (`55_Reparar_DiasConExceso.gs`) y `aplicarTotalesSemanaDesdeHistorialAplicar` (`57_ReconstruirSemanaPorDias.gs`, motor `_totSemanaPorDias_`). Los informes y las continuaciones del informe de `57` no escriben datos y quedan como estaban. El motor de cada una es ahora `_<nombre>Impl_` y conserva el candado del script.
+3. **Ya la tenían:** `59_Verificar_CRR_vs_Backup.gs` (las ocho herramientas que escriben) y `56_CurrentRiverRace_Dias.gs` no escribe datos.
+4. **Prueba.** La prueba que §PF762 y §PF763 citan (`prueba_lock_manual_guerra.js`) **no está en el repo** (no figura en ningún commit): no hay prueba automática de ninguna de estas herramientas. Sin probar en Apps Script real.
