@@ -13689,3 +13689,10 @@ Se tomó cada falla corregida en `§PF730`, `§PF731` y `§PF732` y se buscó la
 2. **Cuáles duplicaban (leído en el código).** `_planificarTorneoDesdeBot`, `_planificarSorteoDesdeBot`, `_registrarSorteoDesdeBot` y `_webCRListaGuardar` al crear un par agregan filas sin buscar una igual. `_registrarTorneoDesdeBot` compara el link; se incluye igual por cautela.
 3. **Cambio.** Esas cinco acciones salen una sola vez y, si no llega la confirmación, el mensaje es «No se pudo confirmar si se guardó. Revisa la lista antes de volver a enviarlo.» (el anterior pedía reintentar). El resto de POST se sigue reintentando: `webAdminVetarClan` rechaza el clan repetido y `webPermisosManual` tiene freno y reutiliza el documento. No se revisaron a fondo las demás escrituras; el análisis de ellas queda para B12, B13 y B16.
 4. **Qué no se probó.** No hay un duplicado observado en los datos: es un riesgo deducido del código. Probado con `fetch` simulado (`npm test`, 1575 pruebas), no contra Apps Script.
+
+### PF768 — `guerra.html` dejaba dos temporizadores de recarga (H-035) (17-dic-2026, Lima; revisión de W05; `Web`: `guerra.html`, `test/guerra-recarga-automatica.test.js`, `sw.js` v436)
+
+1. **Qué pasaba.** El temporizador de 60 s se crea al cargar la página; al pasar a visible se creaba otro sin apagar el anterior. Si la página se abría en segundo plano (primer cambio de visibilidad hacia visible), quedaban dos y al ocultarla solo se apagaba el último: el otro seguía pidiendo datos.
+2. **Cambio.** `clearInterval(intervaloRefresh)` antes de crear el nuevo.
+3. **No se tocó:** una página que se abre en segundo plano y nunca se mira sigue recargando con su único temporizador hasta el primer cambio de visibilidad.
+4. **Prueba.** La prueba nueva ejecuta en `vm` el bloque real de la página con temporizadores simulados. No se probó en un navegador real.
