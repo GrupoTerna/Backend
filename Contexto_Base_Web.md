@@ -13660,3 +13660,9 @@ Se tomó cada falla corregida en `§PF730`, `§PF731` y `§PF732` y se buscó la
 2. **Cambio.** `_ejecutarConLockManual_(nombreFn, fn)` (`18_CorreccionGuerra.gs`) toma la marca y la libera siempre. Lo usan `rellenarTemporada2Historico`, `corregirTemporadasFantasma` y `REPARAR_duplicadosGuerra` (`17_GuerraSheet.gs`, que además mantienen el candado del script), y `corregirGuerraYControlDesdeControl2`, `aplicarCorreccionGuerraATemporadaSeleccionada` y `auditarPisoBarcosAtaques` (`18_CorreccionGuerra.gs`). El trabajo está en `_<nombre>Impl_`; los nombres para el editor no cambian.
 3. **Efecto.** Si hay otra ejecución o la ventana de guerra está protegida (de 3:40 a 5:00 a. m. Lima: 20 minutos antes de las 4:00 y hasta las 5:00, según `CFG.VENTANA_GUERRA_*`), la herramienta no hace nada y lo dice en el registro.
 4. **Prueba.** `Consolidados de cambios/prueba_lock_manual_guerra.js`. Sin probar en Apps Script real.
+
+### PF763 — River Race e historial: marca de ejecución en dos herramientas manuales (H-028, H-029) (16-dic-2026, Lima; revisión de B07)
+
+1. `aprobarCorreccionesRiverRacePendientes` (`19_CorreccionRiverRace.gs`) y `resolverAlertasHistorialGuerra` (`20_HistorialGuerraJugador.gs`) pasan por `_ejecutarConLockManual_` (ver §PF762). El trabajo está en `_<nombre>Impl_`; los nombres para el editor no cambian.
+2. **No se tocó** la verificación web (`_procesarVerificacionRiverRace`): sigue sin candado y comparte `Correcciones_RiverRace_Pendientes.csv` con las dos limpiezas (H-030 en `Consolidado_Revision_Codigo.md`).
+3. **Prueba.** `prueba_lock_manual_guerra.js` ahora cubre ocho herramientas. Sin probar en Apps Script real.
