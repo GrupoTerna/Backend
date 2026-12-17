@@ -240,6 +240,10 @@ El de `§PF584`: decidido el 6-dic-2026 (`§PF584` punto 25). La opción B (`poi
 
 `Web` se publica al subir a `main` y su `sw.js` vigente la da `estado_subidas.py` (las versiones que nombran las filas, v125 a v285, están superadas). Cuando una fila dice «[+ Apps Script]», se mira el mismo script: si `Base` figura al día, ese paso ya está hecho. Las líneas no traen el paso a paso completo: está en su `§PF` y en la fila original (comando de arriba).
 
+### admin.html
+
+- [ ] `PF767` — **Guardar torneos, sorteos y cambio de rango (17-dic-2026).** Con sesión de admin, planificar o registrar un torneo o un sorteo y guardar un cambio de rango: cada envío debe crear un solo registro y mostrar la confirmación de siempre. Si sale «No se pudo confirmar si se guardó», mirar la lista antes de repetir.
+
 ### guerra.html
 
 - [ ] `PF651` — **Secciones que se cargan al abrirse (`§PF651` punto 14).** En `admin.html` con sesión: al entrar no deben salir `webAdminGanadoresTorneoDetalle` ni `webAdminAscensosEditables`; al abrir «Ganadores del torneo más reciente» y «Editar autor de ascenso» deben salir y mostrar sus listas.
