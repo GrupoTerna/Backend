@@ -36,7 +36,7 @@ AVISO PARA CUALQUIER IA O PERSONA QUE EDITE ESTE PROYECTO:
    y es más difícil de manejar en archivos largos.
 */
 
-/* CÓDIGO CONSOLIDADO GENERADO EL 15/12/2026 01:06:58 */
+/* CÓDIGO CONSOLIDADO GENERADO EL 16/12/2026 20:27:07 */
 
 
 
@@ -28638,6 +28638,15 @@ function repararClanVacioGuerraAplicar() { _repararClanVacioGuerra_(true); }
  * rellenarTemporada2Historico() [→ Contexto_Base_Web.md §17B159]
  */
 function rellenarTemporada2Historico() {
+  // §PF762 (H-026): marca de ejecución (la que respeta runGuerra) y candado del script (el de las correcciones web y las demás reparaciones).
+  _ejecutarConLockManual_('rellenarTemporada2Historico', function () {
+    var lock = LockService.getScriptLock();
+    if (!lock.tryLock(30000)) { Logger.log('[Temporada2] Hay otra ejecucion en curso; se cancela para no pisar datos. Reintentar en unos minutos.'); return; }
+    try { _rellenarTemporada2HistoricoImpl_(); } finally { lock.releaseLock(); }
+  });
+}
+
+function _rellenarTemporada2HistoricoImpl_() {
   var ss = _getSs();
   var offsetVigente = _getTemporadaOffsetRoyaleApi();
   var rellenadasCsv = 0, rellenadasHoja = 0, origenRellenadoCsv = 0, origenRellenadoHoja = 0;
@@ -28708,6 +28717,15 @@ function rellenarTemporada2Historico() {
  * MANTENIMIENTO MANUAL — ejecutar UNA sola vez desde el editor de Apps Script [→ Contexto_Base_Web.md §17B022]
  */
 function corregirTemporadasFantasma() {
+  // §PF762 (H-026): marca de ejecución (la que respeta runGuerra) y candado del script (el de las correcciones web y las demás reparaciones).
+  _ejecutarConLockManual_('corregirTemporadasFantasma', function () {
+    var lock = LockService.getScriptLock();
+    if (!lock.tryLock(30000)) { Logger.log('[TemporadasFantasma] Hay otra ejecucion en curso; se cancela para no pisar datos. Reintentar en unos minutos.'); return; }
+    try { _corregirTemporadasFantasmaImpl_(); } finally { lock.releaseLock(); }
+  });
+}
+
+function _corregirTemporadasFantasmaImpl_() {
   var ss  = _getSs();
   var ctx = _getCtx();
   var temporadaCorrecta = Number(ctx.temporada) || 1;
@@ -28749,6 +28767,15 @@ function corregirTemporadasFantasma() {
  * REPARAR_duplicadosGuerra() [→ Contexto_Base_Web.md §17B027]
  */
 function REPARAR_duplicadosGuerra() {
+  // §PF762 (H-026): marca de ejecución (la que respeta runGuerra) y candado del script (el de las correcciones web y las demás reparaciones).
+  _ejecutarConLockManual_('REPARAR_duplicadosGuerra', function () {
+    var lock = LockService.getScriptLock();
+    if (!lock.tryLock(30000)) { Logger.log('[DuplicadosGuerra] Hay otra ejecucion en curso; se cancela para no pisar datos. Reintentar en unos minutos.'); return; }
+    try { _rEPARAR_duplicadosGuerraImpl_(); } finally { lock.releaseLock(); }
+  });
+}
+
+function _rEPARAR_duplicadosGuerraImpl_() {
   var ss = _getSs();
   var sh = ss.getSheetByName(CFG.SHEETS.GUERRA);
   if (!sh) { Logger.log('[Reparar] Hoja Guerra no encontrada.'); return; }
@@ -34962,6 +34989,11 @@ function generarGuerraDesglose() {
  * corregirGuerraYControlDesdeControl2() [→ Contexto_Base_Web.md §18B063]
  */
 function corregirGuerraYControlDesdeControl2() {
+  // §PF762 (H-027): marca de ejecución como el resto de las herramientas que reescriben Guerra.
+  _ejecutarConLockManual_('corregirGuerraYControlDesdeControl2', _corregirGuerraYControlDesdeControl2Impl_);
+}
+
+function _corregirGuerraYControlDesdeControl2Impl_() {
   var ss = _getSs();
 
   // FIX (20-ago-2026, pedido usuario): "corregirGuerraYControlDesdeControl2() [→ Contexto_Base_Web.md §18B064]
@@ -35115,6 +35147,11 @@ function corregirGuerraYControlDesdeControl2() {
  * aplicarCorreccionGuerraATemporadaSeleccionada() [→ Contexto_Base_Web.md §18B066]
  */
 function aplicarCorreccionGuerraATemporadaSeleccionada() {
+  // §PF762 (H-027): marca de ejecución como el resto de las herramientas que reescriben Guerra.
+  _ejecutarConLockManual_('aplicarCorreccionGuerraATemporadaSeleccionada', _aplicarCorreccionGuerraATemporadaSeleccionadaImpl_);
+}
+
+function _aplicarCorreccionGuerraATemporadaSeleccionadaImpl_() {
   var ss = _getSs();
   var ctxReal = _getCtx();
   var temporadaMostrar = ctxReal.temporada;
@@ -35655,6 +35692,11 @@ function _quitarDiasCeroSinClubGuerra_(aplicar) {
  * auditarPisoBarcosAtaques() [→ Contexto_Base_Web.md §18B081]
  */
 function auditarPisoBarcosAtaques() {
+  // §PF762 (H-027): marca de ejecución como el resto de las herramientas que reescriben Guerra.
+  _ejecutarConLockManual_('auditarPisoBarcosAtaques', _auditarPisoBarcosAtaquesImpl_);
+}
+
+function _auditarPisoBarcosAtaquesImpl_() {
   var ctxReal = _getCtx();
   var stats = { revisadas: 0, violaciones: 0, corregidas: 0 };
 
@@ -42478,6 +42520,19 @@ function _repararSemanaDesdeJsonRoyaleApi_(aplicar) {
   }
 }
 
+// _ejecutarConLockManual_(nombreFn, fn): §PF762 (H-026, H-027). Para las herramientas manuales que reescriben la hoja Guerra o sus CSV: toma la marca de ejecución que respeta runGuerra() (_adquirirLockEjecucion), no solo el candado de LockService, que runGuerra no mantiene mientras corre. Si no se puede, no hace nada y lo dice en el registro.
+function _ejecutarConLockManual_(nombreFn, fn) {
+  if (!_adquirirLockEjecucion(nombreFn)) {
+    Logger.log('[' + nombreFn + '] No se ejecutó: hay otra ejecución en curso o la ventana de guerra está protegida. Reintentar en unos minutos; no se cambió nada.');
+    return;
+  }
+  try {
+    return fn();
+  } finally {
+    _liberarLockEjecucion();
+  }
+}
+
 
 // --- ARCHIVO: 19_CorreccionRiverRace.gs ---
 // 19_CorreccionRiverRace.gs
@@ -42537,6 +42592,11 @@ var VERIFICAR_RIVERRACE_TOKEN = _scriptToken('VERIFICAR_RIVERRACE_TOKEN');
 // NOTA DE REORDEN (23-ago-2026, pedido usuario): las funciones manuales [→ Contexto_Base_Web.md §19B006]
 
 function aprobarCorreccionesRiverRacePendientes() {
+  // §PF763 (H-028): escribe la hoja Guerra a partir de una lectura anterior; con la marca de ejecución no se cruza con runGuerra.
+  _ejecutarConLockManual_('aprobarCorreccionesRiverRacePendientes', _aprobarCorreccionesRiverRacePendientesImpl_);
+}
+
+function _aprobarCorreccionesRiverRacePendientesImpl_() {
   var ss = _getSs();
 
   try {
@@ -43402,6 +43462,11 @@ var _HISTORIAL_GUERRA_GRUPAL_CSV_MOVIDO = false;
  * resolverAlertasHistorialGuerra() [→ Contexto_Base_Web.md §20B010]
  */
 function resolverAlertasHistorialGuerra() {
+  // §PF763 (H-029): borra filas por número tras escribir en Drive; con la marca de ejecución no se cruza con runHistoriales (que agrega alertas).
+  _ejecutarConLockManual_('resolverAlertasHistorialGuerra', _resolverAlertasHistorialGuerraImpl_);
+}
+
+function _resolverAlertasHistorialGuerraImpl_() {
   if (_bloquearSiReenumerando_('resolverAlertasHistorialGuerra')) return; // PF260
   var ss = _getSs();
   var sh = ss.getSheetByName(CFG.SHEETS.ALERTAS_HISTORIAL_GUERRA);
