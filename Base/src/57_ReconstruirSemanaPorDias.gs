@@ -139,6 +139,12 @@ function totalesSemanaPorDiasReiniciar() {
 // ---------------------------------------------------------------------------------------------------------------
 
 function _totSemanaPorDias_(aplicar, esContinuacion) {
+  // §PF764 (H-032): al aplicar toma la marca de ejecución que respeta runGuerra() (no solo el candado del script, que runGuerra no mira); el informe y sus continuaciones no escriben datos y quedan como estaban.
+  if (aplicar) return _ejecutarConLockManual_('aplicarTotalesSemanaDesdeHistorialAplicar', function () { return _totSemanaPorDiasImpl_(aplicar, esContinuacion); });
+  return _totSemanaPorDiasImpl_(aplicar, esContinuacion);
+}
+
+function _totSemanaPorDiasImpl_(aplicar, esContinuacion) {
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(30000)) { Logger.log('[Semana por dias] Hay otra ejecucion en curso; se cancela para no pisar datos. Reintentar en unos minutos.'); return; }
   try {
