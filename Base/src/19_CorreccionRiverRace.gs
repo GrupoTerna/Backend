@@ -55,6 +55,11 @@ var VERIFICAR_RIVERRACE_TOKEN = _scriptToken('VERIFICAR_RIVERRACE_TOKEN');
 // NOTA DE REORDEN (23-ago-2026, pedido usuario): las funciones manuales [→ Contexto_Base_Web.md §19B006]
 
 function aprobarCorreccionesRiverRacePendientes() {
+  // §PF763 (H-028): escribe la hoja Guerra a partir de una lectura anterior; con la marca de ejecución no se cruza con runGuerra.
+  _ejecutarConLockManual_('aprobarCorreccionesRiverRacePendientes', _aprobarCorreccionesRiverRacePendientesImpl_);
+}
+
+function _aprobarCorreccionesRiverRacePendientesImpl_() {
   var ss = _getSs();
 
   try {
