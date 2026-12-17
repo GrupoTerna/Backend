@@ -2076,7 +2076,7 @@ function runRepararRazon() {
  */
 function runLimpiarHistorialDuplicado() {
   Logger.log('[Limpieza Historial] Iniciando...');
-  limpiarDuplicadosHistorial();
+  _ejecutarConLockManual_('runLimpiarHistorialDuplicado', limpiarDuplicadosHistorial); // §PF764 (H-031): borra filas por número; con la marca de ejecución no se cruza con la cadena que agrega al Historial
   Logger.log('[Limpieza Historial] Completado.');
 }
 

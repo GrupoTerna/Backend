@@ -785,6 +785,11 @@ function alinearNumeracionGrupal() {
 // moverClanVetadoAConflictos(): el clan vetado de siempre (CFG.VETADO_TAG, NARANJA x) estaba como una fila «Vetado» de la hoja Clan, mientras que los clanes que se vetan desde la web («Buscar clan», §PF368) van a Conflictos. Esto los deja guardados igual: agrega NARANJA x a Conflictos (con el nombre que tenía en Clan) y quita su fila de la hoja Clan y de Backup_Clan.csv.
 // Primero escribe en Conflictos y solo después borra de Clan: si algo falla en el primer paso, la hoja Clan queda intacta. Se puede correr otra vez sin duplicar nada. Con la fila fuera de Clan, la web, el bot y los mensajes ya no ven NARANJA x como clan de la Familia ni como «Vetado» de la hoja Clan; NARANJA x sigue en CFG.CLAN_TAGS y se detecta por su Tag como antes. [→ Contexto_Base_Web.md §PF369]
 function moverClanVetadoAConflictos() {
+  // §PF764 (H-031): agrega a Conflictos y borra de Clan; con la marca de ejecución no se cruza con otras cadenas.
+  _ejecutarConLockManual_('moverClanVetadoAConflictos', _moverClanVetadoAConflictosImpl_);
+}
+
+function _moverClanVetadoAConflictosImpl_() {
   var ss = _getSs();
   var tagVet = cleanTag(CFG.VETADO_TAG);
   if (!tagVet) { Logger.log('[ClanVetado] CFG.VETADO_TAG está vacío: no hay nada que mover.'); return; }

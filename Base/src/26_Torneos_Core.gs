@@ -760,6 +760,11 @@ function ordenarYFormatearListasYAsistencias() { return _ordenarYFormatearListas
  * repararTorneosViejosDesdeAPI() [→ Contexto_Base_Web.md §26B177]
  */
 function repararTorneosViejosDesdeAPI() {
+  // §PF764 (H-031): escribe celda por celda en T_Lista durante varias consultas; con la marca de ejecución no se cruza con procesarTorneos.
+  _ejecutarConLockManual_('repararTorneosViejosDesdeAPI', _repararTorneosViejosDesdeAPIImpl_);
+}
+
+function _repararTorneosViejosDesdeAPIImpl_() {
   var ss = _getSs();
   var sh = ss.getSheetByName(CFG.SHEETS.T_LISTA);
   if (!sh || sh.getLastRow() < 3) {
