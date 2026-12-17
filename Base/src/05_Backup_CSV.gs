@@ -1984,6 +1984,7 @@ function _extraerValoresConLinksReales(sh, numRows, numCols, colConHoraForzada, 
   if (colsConEnlace.length === 1) {
     var richCol = leer_('enlaces de una columna', function () { return sh.getRange(primeraFilaDatos, colsConEnlace[0] + 1, filasDatos, 1).getRichTextValues(); });
     for (var r2 = 0; r2 < richCol.length; r2++) {
+      if (valores[r2 + 1][colsConEnlace[0]] === '') continue; // §PF765: sin texto visible no hay enlace; sigue quedando '' como antes y se ahorra la llamada
       valores[r2 + 1][colsConEnlace[0]] = richCol[r2][0].getLinkUrl() || '';
     }
   } else if (colsConEnlace.length > 1) {
@@ -1991,6 +1992,7 @@ function _extraerValoresConLinksReales(sh, numRows, numCols, colConHoraForzada, 
     for (var ce = 0; ce < colsConEnlace.length; ce++) {
       var cEnl = colsConEnlace[ce];
       for (var r2b = 0; r2b < filasDatos; r2b++) {
+        if (valores[r2b + 1][cEnl] === '') continue; // §PF765: sin texto visible no hay enlace; sigue quedando '' como antes
         valores[r2b + 1][cEnl] = richBloque[r2b][cEnl].getLinkUrl() || '';
       }
     }
