@@ -13696,3 +13696,11 @@ Se tomó cada falla corregida en `§PF730`, `§PF731` y `§PF732` y se buscó la
 2. **Cambio.** `clearInterval(intervaloRefresh)` antes de crear el nuevo.
 3. **No se tocó:** una página que se abre en segundo plano y nunca se mira sigue recargando con su único temporizador hasta el primer cambio de visibilidad.
 4. **Prueba.** La prueba nueva ejecuta en `vm` el bloque real de la página con temporizadores simulados. No se probó en un navegador real.
+
+### PF769 — `admin.html`: `lunesIso` sin escapar en las semanas recientes (H-036) (17-dic-2026, Lima; revisión de W10, W11 y W12; `Web`: `admin.html`, `test/admin-semanas-recientes-escapa-lunes.test.js`, `sw.js` v437)
+
+1. **Qué se revisó.** `admin.html` entero (HTML, CSS y JS inline) con búsquedas de patrones y lectura de cada candidata: datos del backend dentro de plantillas HTML, `eval`, `setInterval`, `sessionToken=` en la URL, escuchas dentro de funciones, enlaces externos y campos sin etiqueta.
+2. **Hallazgo.** En `pintarSemanasSelector`, `data-lunes-iso` llevaba `${s.lunesIso}` sin `esc()`. Es una fecha ISO que genera el servidor y no había riesgo real, pero era el único dato del backend sin escapar de esa plantilla.
+3. **Cambio.** `data-lunes-iso="${esc(s.lunesIso)}"`. El valor leído después (`chk.dataset.lunesIso`) es el mismo, porque una fecha ISO no cambia al escaparse.
+4. **No era hallazgo:** los demás campos sin etiqueta propia están dentro de un `<label>` o son el campo oculto de un par fecha/hora con su texto visible; `_ceEnlacesExternos` recibe `tipo` solo con `'player'` o `'clan'` y el Tag pasa por `_ceTagUrl`.
+5. **Prueba.** La prueba nueva lee `admin.html` y exige el atributo escapado. No se probó en un navegador real.
