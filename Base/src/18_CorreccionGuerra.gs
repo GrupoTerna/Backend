@@ -876,6 +876,11 @@ function generarGuerraDesglose() {
  * corregirGuerraYControlDesdeControl2() [→ Contexto_Base_Web.md §18B063]
  */
 function corregirGuerraYControlDesdeControl2() {
+  // §PF762 (H-027): marca de ejecución como el resto de las herramientas que reescriben Guerra.
+  _ejecutarConLockManual_('corregirGuerraYControlDesdeControl2', _corregirGuerraYControlDesdeControl2Impl_);
+}
+
+function _corregirGuerraYControlDesdeControl2Impl_() {
   var ss = _getSs();
 
   // FIX (20-ago-2026, pedido usuario): "corregirGuerraYControlDesdeControl2() [→ Contexto_Base_Web.md §18B064]
@@ -1029,6 +1034,11 @@ function corregirGuerraYControlDesdeControl2() {
  * aplicarCorreccionGuerraATemporadaSeleccionada() [→ Contexto_Base_Web.md §18B066]
  */
 function aplicarCorreccionGuerraATemporadaSeleccionada() {
+  // §PF762 (H-027): marca de ejecución como el resto de las herramientas que reescriben Guerra.
+  _ejecutarConLockManual_('aplicarCorreccionGuerraATemporadaSeleccionada', _aplicarCorreccionGuerraATemporadaSeleccionadaImpl_);
+}
+
+function _aplicarCorreccionGuerraATemporadaSeleccionadaImpl_() {
   var ss = _getSs();
   var ctxReal = _getCtx();
   var temporadaMostrar = ctxReal.temporada;
@@ -1569,6 +1579,11 @@ function _quitarDiasCeroSinClubGuerra_(aplicar) {
  * auditarPisoBarcosAtaques() [→ Contexto_Base_Web.md §18B081]
  */
 function auditarPisoBarcosAtaques() {
+  // §PF762 (H-027): marca de ejecución como el resto de las herramientas que reescriben Guerra.
+  _ejecutarConLockManual_('auditarPisoBarcosAtaques', _auditarPisoBarcosAtaquesImpl_);
+}
+
+function _auditarPisoBarcosAtaquesImpl_() {
   var ctxReal = _getCtx();
   var stats = { revisadas: 0, violaciones: 0, corregidas: 0 };
 
@@ -8389,5 +8404,18 @@ function _repararSemanaDesdeJsonRoyaleApi_(aplicar) {
       (aplicar ? ' Si cambio la hoja, corre updateControlSheet() y actualizarControl2() para refrescar los controles.' : ' (No se escribio nada en Guerra; corre repararSemanaDesdeJsonRoyaleApiAplicar() para aplicar.)'));
   } finally {
     lock.releaseLock();
+  }
+}
+
+// _ejecutarConLockManual_(nombreFn, fn): §PF762 (H-026, H-027). Para las herramientas manuales que reescriben la hoja Guerra o sus CSV: toma la marca de ejecución que respeta runGuerra() (_adquirirLockEjecucion), no solo el candado de LockService, que runGuerra no mantiene mientras corre. Si no se puede, no hace nada y lo dice en el registro.
+function _ejecutarConLockManual_(nombreFn, fn) {
+  if (!_adquirirLockEjecucion(nombreFn)) {
+    Logger.log('[' + nombreFn + '] No se ejecutó: hay otra ejecución en curso o la ventana de guerra está protegida. Reintentar en unos minutos; no se cambió nada.');
+    return;
+  }
+  try {
+    return fn();
+  } finally {
+    _liberarLockEjecucion();
   }
 }

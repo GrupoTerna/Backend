@@ -1962,10 +1962,12 @@ function repararClanVacioGuerraAplicar() { _repararClanVacioGuerra_(true); }
  * rellenarTemporada2Historico() [→ Contexto_Base_Web.md §17B159]
  */
 function rellenarTemporada2Historico() {
-  // §PF762 (H-026): mismo candado que el resto de las reparaciones de este archivo; runGuerra corre cada 5 minutos y no debe cruzarse con esta escritura.
-  var lock = LockService.getScriptLock();
-  if (!lock.tryLock(30000)) { Logger.log('[Temporada2] Hay otra ejecucion en curso; se cancela para no pisar datos. Reintentar en unos minutos.'); return; }
-  try { _rellenarTemporada2HistoricoImpl_(); } finally { lock.releaseLock(); }
+  // §PF762 (H-026): marca de ejecución (la que respeta runGuerra) y candado del script (el de las correcciones web y las demás reparaciones).
+  _ejecutarConLockManual_('rellenarTemporada2Historico', function () {
+    var lock = LockService.getScriptLock();
+    if (!lock.tryLock(30000)) { Logger.log('[Temporada2] Hay otra ejecucion en curso; se cancela para no pisar datos. Reintentar en unos minutos.'); return; }
+    try { _rellenarTemporada2HistoricoImpl_(); } finally { lock.releaseLock(); }
+  });
 }
 
 function _rellenarTemporada2HistoricoImpl_() {
@@ -2039,10 +2041,12 @@ function _rellenarTemporada2HistoricoImpl_() {
  * MANTENIMIENTO MANUAL — ejecutar UNA sola vez desde el editor de Apps Script [→ Contexto_Base_Web.md §17B022]
  */
 function corregirTemporadasFantasma() {
-  // §PF762 (H-026): mismo candado que el resto de las reparaciones de este archivo; runGuerra corre cada 5 minutos y no debe cruzarse con esta escritura.
-  var lock = LockService.getScriptLock();
-  if (!lock.tryLock(30000)) { Logger.log('[TemporadasFantasma] Hay otra ejecucion en curso; se cancela para no pisar datos. Reintentar en unos minutos.'); return; }
-  try { _corregirTemporadasFantasmaImpl_(); } finally { lock.releaseLock(); }
+  // §PF762 (H-026): marca de ejecución (la que respeta runGuerra) y candado del script (el de las correcciones web y las demás reparaciones).
+  _ejecutarConLockManual_('corregirTemporadasFantasma', function () {
+    var lock = LockService.getScriptLock();
+    if (!lock.tryLock(30000)) { Logger.log('[TemporadasFantasma] Hay otra ejecucion en curso; se cancela para no pisar datos. Reintentar en unos minutos.'); return; }
+    try { _corregirTemporadasFantasmaImpl_(); } finally { lock.releaseLock(); }
+  });
 }
 
 function _corregirTemporadasFantasmaImpl_() {
@@ -2087,10 +2091,12 @@ function _corregirTemporadasFantasmaImpl_() {
  * REPARAR_duplicadosGuerra() [→ Contexto_Base_Web.md §17B027]
  */
 function REPARAR_duplicadosGuerra() {
-  // §PF762 (H-026): mismo candado que el resto de las reparaciones de este archivo; runGuerra corre cada 5 minutos y no debe cruzarse con esta escritura.
-  var lock = LockService.getScriptLock();
-  if (!lock.tryLock(30000)) { Logger.log('[DuplicadosGuerra] Hay otra ejecucion en curso; se cancela para no pisar datos. Reintentar en unos minutos.'); return; }
-  try { _rEPARAR_duplicadosGuerraImpl_(); } finally { lock.releaseLock(); }
+  // §PF762 (H-026): marca de ejecución (la que respeta runGuerra) y candado del script (el de las correcciones web y las demás reparaciones).
+  _ejecutarConLockManual_('REPARAR_duplicadosGuerra', function () {
+    var lock = LockService.getScriptLock();
+    if (!lock.tryLock(30000)) { Logger.log('[DuplicadosGuerra] Hay otra ejecucion en curso; se cancela para no pisar datos. Reintentar en unos minutos.'); return; }
+    try { _rEPARAR_duplicadosGuerraImpl_(); } finally { lock.releaseLock(); }
+  });
 }
 
 function _rEPARAR_duplicadosGuerraImpl_() {
