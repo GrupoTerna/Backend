@@ -13654,7 +13654,9 @@ Se tomó cada falla corregida en `§PF730`, `§PF731` y `§PF732` y se buscó la
 2. **Estado sin textos.** En `ELEGIR_CLAN_CONTENIDO` solo se guardan las etiquetas; el texto se vuelve a leer con `_obtenerOpcionesClanCategoria()` al elegir. No volver a guardar documentos en Propiedades del script (límite documentado: 9 KB por valor).
 3. **Prueba.** `Consolidados de cambios/prueba_bot_estado_y_admin.js`. Sin probar en Apps Script real.
 
-### PF762 — Guerra: candado en tres reparaciones manuales (H-026) (15-dic-2026, Lima; revisión de B05)
+### PF762 — Guerra: marca de ejecución en herramientas manuales (H-026, H-027) (15 y 16-dic-2026, Lima; revisión de B05 y B06)
 
-1. `rellenarTemporada2Historico`, `corregirTemporadasFantasma` y `REPARAR_duplicadosGuerra` (`17_GuerraSheet.gs`) toman el candado del script (30 s) antes de escribir; si está ocupado se cancelan y lo dicen en el registro. El trabajo está en `_<nombre>Impl_`; los nombres para el editor no cambian.
-2. Sin probar en Apps Script real.
+1. **Qué protege qué.** `runGuerra` y las demás cadenas se protegen con la propiedad `EJECUCION_EN_CURSO` (`_adquirirLockEjecucion`, `00_Main.gs`). El candado de `LockService` (script) solo lo toman las correcciones web y las reparaciones `...Aplicar`; **no** excluye a `runGuerra`.
+2. **Cambio.** `_ejecutarConLockManual_(nombreFn, fn)` (`18_CorreccionGuerra.gs`) toma la marca y la libera siempre. Lo usan `rellenarTemporada2Historico`, `corregirTemporadasFantasma` y `REPARAR_duplicadosGuerra` (`17_GuerraSheet.gs`, que además mantienen el candado del script), y `corregirGuerraYControlDesdeControl2`, `aplicarCorreccionGuerraATemporadaSeleccionada` y `auditarPisoBarcosAtaques` (`18_CorreccionGuerra.gs`). El trabajo está en `_<nombre>Impl_`; los nombres para el editor no cambian.
+3. **Efecto.** Si hay otra ejecución o la ventana de guerra está protegida (de 3:40 a 5:00 a. m. Lima: 20 minutos antes de las 4:00 y hasta las 5:00, según `CFG.VENTANA_GUERRA_*`), la herramienta no hace nada y lo dice en el registro.
+4. **Prueba.** `Consolidados de cambios/prueba_lock_manual_guerra.js`. Sin probar en Apps Script real.
