@@ -78,6 +78,12 @@ function corregirAnomaliasAtaquesSemanaAplicar() { _corregirAnomaliasAtaquesSema
 // ----- Anomalías de ataques por semana: motor común y evaluación -----
 
 function _corregirAnomaliasAtaquesSemana_(aplicar) {
+  // §PF764 (H-032): al aplicar toma la marca de ejecución que respeta runGuerra() (no solo el candado del script, que runGuerra no mira); el informe no escribe datos y queda como estaba.
+  if (aplicar) return _ejecutarConLockManual_('corregirAnomaliasAtaquesSemanaAplicar', function () { return _corregirAnomaliasAtaquesSemanaImpl_(aplicar); });
+  return _corregirAnomaliasAtaquesSemanaImpl_(aplicar);
+}
+
+function _corregirAnomaliasAtaquesSemanaImpl_(aplicar) {
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(30000)) { Logger.log('[AnomaliasAtaquesSemana] Hay otra ejecucion en curso; se cancela para no pisar datos. Reintentar en unos minutos.'); return; }
   try {

@@ -145,6 +145,12 @@ function repararDiaInfladoColiseoAplicar() { _repararDiaInfladoColiseo_(true); }
 // --- Tema: reparar días con exceso ---
 
 function _repararDiasConExceso_(aplicar, clases) {
+  // §PF764 (H-032): al aplicar toma la marca de ejecución que respeta runGuerra() (no solo el candado del script, que runGuerra no mira); el informe no escribe datos y queda como estaba.
+  if (aplicar) return _ejecutarConLockManual_('repararDiasConExcesoAplicar', function () { return _repararDiasConExcesoImpl_(aplicar, clases); });
+  return _repararDiasConExcesoImpl_(aplicar, clases);
+}
+
+function _repararDiasConExcesoImpl_(aplicar, clases) {
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(30000)) { Logger.log('[DiasConExceso] Hay otra ejecucion en curso; se cancela para no pisar datos. Reintentar en unos minutos.'); return; }
   try {
@@ -820,6 +826,12 @@ function _excDiasVerificar(filasAntes, filasDespues, plan, creadasEsperadas) {
 // --- Tema: fame por día real de los 52 casos con CurrentRiverRace ---
 
 function _fameCrr52_(aplicar) {
+  // §PF764 (H-032): al aplicar toma la marca de ejecución que respeta runGuerra() (no solo el candado del script, que runGuerra no mira); el informe no escribe datos y queda como estaba.
+  if (aplicar) return _ejecutarConLockManual_('aplicarFameCurrentRiverRace52', function () { return _fameCrr52Impl_(aplicar); });
+  return _fameCrr52Impl_(aplicar);
+}
+
+function _fameCrr52Impl_(aplicar) {
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(30000)) { Logger.log('[FameCRR52] Hay otra ejecucion en curso; se cancela para no pisar datos. Reintentar en unos minutos.'); return; }
   try {
@@ -994,6 +1006,12 @@ function _fameCrr52Verificar_(filasAntes, filasDespues, plan) {
  * Recalcula la merma, deja vacía «Comprobada» de las filas que cambian y pone Origen «Corregido» (si era vacío u «Original»). Guarda un respaldo previo y verifica releyendo.
  */
 function _repararDiaInfladoColiseo_(aplicar) {
+  // §PF764 (H-032): al aplicar toma la marca de ejecución que respeta runGuerra() (no solo el candado del script, que runGuerra no mira); el informe no escribe datos y queda como estaba.
+  if (aplicar) return _ejecutarConLockManual_('repararDiaInfladoColiseoAplicar', function () { return _repararDiaInfladoColiseoImpl_(aplicar); });
+  return _repararDiaInfladoColiseoImpl_(aplicar);
+}
+
+function _repararDiaInfladoColiseoImpl_(aplicar) {
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(30000)) { Logger.log('[DiaInfladoColiseo] Hay otra ejecucion en curso; se cancela para no pisar datos. Reintentar en unos minutos.'); return; }
   try {
