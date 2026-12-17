@@ -74,7 +74,7 @@
 | ID | Sección | Alcance | Tamaño | Estado | Revisada | Hallazgos |
 |---|---|---|---|---|---|---|
 | **W01** | Núcleo JS compartido | `config.js`, `api.js`, `auth.js`, `util.js`, `common.js` | 1.659 líneas · 93 KB | Revisada (dirigida) | 17-dic-2026. Leídos: `config.js`, `auth.js`, `common.js`, `util.js` y el código de `api.js` (entrada de lecturas, reintentos, POST y respaldos estáticos). Lint y 1575 pruebas OK | H-034 |
-| **W02** | UI compartida y datos estáticos | `tables.js`, `filters.js`, `effects.js`, `imagenes-respaldo.js`, `cards-es.js`, `clan-badges.js` | 865 líneas · 47 KB | Pendiente | — | — |
+| **W02** | UI compartida y datos estáticos | `tables.js`, `filters.js`, `effects.js`, `imagenes-respaldo.js`, `cards-es.js`, `clan-badges.js` | 865 líneas · 47 KB | Revisada (dirigida) | 17-dic-2026. Leído el código de `tables.js`, `filters.js`, `effects.js`, `imagenes-respaldo.js` e `iconoBadgeClanHtml`; los datos de `cards-es.js` y `clan-badges.js` no se cotejaron uno por uno. Observación menor, sin cambio: `activarBarraScrollTablas` vuelve a agregar los escuchas de desplazamiento si se prepara otra vez el mismo contenedor | Sin hallazgos |
 | **W03** | Páginas públicas simples y PWA | `index.html`, `404.html`, `comunidad.html`, `noticias.html`, `manifest.json`, `robots.txt`, `sitemap.xml` | 2.486 líneas · 162 KB | Pendiente | — | — |
 | **W04** | Service worker | `sw.js` | 548 líneas · 86 KB | Pendiente | — | — |
 | **W05** | Guerra (página y funciones) | `guerra.html`, `grid-guerra.js`, `promedio-general-guerra.js`, `timeline-svg.js`, `vista-grafica.js`, `pdf-temporada.js` | 4.490 líneas · 311 KB | Pendiente | — | — |
@@ -192,3 +192,4 @@
 | 16-dic-2026 | B08, B09 y global | Revisadas (dirigidas). H-031 (tres herramientas manuales) y H-032 (cinco reparaciones de Guerra) aplicados. B09 ya usaba la marca. | `55320784`, `c4431a48`, `41b38e71` y el commit del contexto |
 | 16-dic-2026 | B02 y `log.txt` | H-033 aplicado: la detección de enlaces ya no pregunta por celdas vacías o numéricas. | (este commit) |
 | 17-dic-2026 | W01 | Revisada (dirigida). H-034 aplicado. | (este commit) |
+| 17-dic-2026 | W02 | Revisada (dirigida). Sin hallazgos ni cambios de código. | (este commit) |
