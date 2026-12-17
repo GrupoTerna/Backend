@@ -1973,29 +1973,44 @@ function _extraerValoresConLinksReales(sh, numRows, numCols, colConHoraForzada, 
   var colsConEnlace = [];
   // §PF765 (H-033): cada getLinkUrl() es una llamada al servicio de Sheets (unos 17 a 25 ms): con la muestra de 200 filas de Inactivos (44 columnas) y de Guerra_Logs (27) el bucle hacía 8.800 y 5.400 llamadas y dejaba la ejecución colgada más de 200 s sin ninguna línea de registro (16-dic y 13-dic-2026). Una celda sin texto visible, o con solo números, fechas o signos (nunca el texto de un enlace: makeLink() usa «Link», «Mazos», «WhatsApp» o un nombre), no se pregunta.
   var reSinTextoDeEnlace_ = /^[\d.,:\/\-+%\s]*$/;
-  for (var c = 0; c < numCols; c++) {
-    for (var rm = 0; rm < TAM_MUESTRA; rm++) {
-      var textoVisible_ = valores[rm + 1] ? valores[rm + 1][c] : '';
-      if (typeof textoVisible_ === 'string' && reSinTextoDeEnlace_.test(textoVisible_)) continue;
-      if (richMuestra[rm][c].getLinkUrl()) { colsConEnlace.push(c); break; }
+  var nConsultasEnlace_ = 0; // §PF766: cuántas veces se llamó a getLinkUrl() en esta hoja (detección y lectura de columnas), para el registro
+  leer_('detectar columnas con enlace (getLinkUrl en la muestra)', function () {
+    for (var c = 0; c < numCols; c++) {
+      for (var rm = 0; rm < TAM_MUESTRA; rm++) {
+        var textoVisible_ = valores[rm + 1] ? valores[rm + 1][c] : '';
+        if (typeof textoVisible_ === 'string' && reSinTextoDeEnlace_.test(textoVisible_)) continue;
+        nConsultasEnlace_++;
+        if (richMuestra[rm][c].getLinkUrl()) { colsConEnlace.push(c); break; }
+      }
     }
-  }
+    return null;
+  });
+  if (medir_) Logger.log('[Extraer] ' + sh.getName() + ': detección de enlaces: ' + nConsultasEnlace_ + ' consulta(s) a getLinkUrl de ' + (TAM_MUESTRA * numCols) + ' celdas de la muestra; columnas con enlace: ' + colsConEnlace.length + '.');
   // Columna con enlaces confirmada: recién aquí se lee completa con [→ Contexto_Base_Web.md §05B074]
   if (colsConEnlace.length === 1) {
     var richCol = leer_('enlaces de una columna', function () { return sh.getRange(primeraFilaDatos, colsConEnlace[0] + 1, filasDatos, 1).getRichTextValues(); });
-    for (var r2 = 0; r2 < richCol.length; r2++) {
-      if (valores[r2 + 1][colsConEnlace[0]] === '') continue; // §PF765: sin texto visible no hay enlace; sigue quedando '' como antes y se ahorra la llamada
-      valores[r2 + 1][colsConEnlace[0]] = richCol[r2][0].getLinkUrl() || '';
-    }
+    leer_('asignar los enlaces de una columna (getLinkUrl)', function () {
+      for (var r2 = 0; r2 < richCol.length; r2++) {
+        if (valores[r2 + 1][colsConEnlace[0]] === '') continue; // §PF765: sin texto visible no hay enlace; sigue quedando '' como antes y se ahorra la llamada
+        nConsultasEnlace_++;
+        valores[r2 + 1][colsConEnlace[0]] = richCol[r2][0].getLinkUrl() || '';
+      }
+      return null;
+    });
   } else if (colsConEnlace.length > 1) {
     var richBloque = leer_('enlaces de todo el bloque', function () { return sh.getRange(primeraFilaDatos, 1, filasDatos, numCols).getRichTextValues(); });
-    for (var ce = 0; ce < colsConEnlace.length; ce++) {
-      var cEnl = colsConEnlace[ce];
-      for (var r2b = 0; r2b < filasDatos; r2b++) {
-        if (valores[r2b + 1][cEnl] === '') continue; // §PF765: sin texto visible no hay enlace; sigue quedando '' como antes
-        valores[r2b + 1][cEnl] = richBloque[r2b][cEnl].getLinkUrl() || '';
+    leer_('asignar los enlaces de ' + colsConEnlace.length + ' columnas (getLinkUrl)', function () {
+      for (var ce = 0; ce < colsConEnlace.length; ce++) {
+        var cEnl = colsConEnlace[ce];
+        for (var r2b = 0; r2b < filasDatos; r2b++) {
+          if (valores[r2b + 1][cEnl] === '') continue; // §PF765: sin texto visible no hay enlace; sigue quedando '' como antes
+          nConsultasEnlace_++;
+          valores[r2b + 1][cEnl] = richBloque[r2b][cEnl].getLinkUrl() || '';
+        }
       }
-    }
+      return null;
+    });
+    if (medir_) Logger.log('[Extraer] ' + sh.getName() + ': en total ' + nConsultasEnlace_ + ' consulta(s) a getLinkUrl.');
   }
 
   // FASE 1 (Lista_de_cambios.md, 18-jul-2026): detección automática de [→ Contexto_Base_Web.md §05B075]
