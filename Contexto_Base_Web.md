@@ -13712,3 +13712,11 @@ Se tomó cada falla corregida en `§PF730`, `§PF731` y `§PF732` y se buscó la
 3. **No se tocó:** `ci.yml`. Añadirle `npm run check-changelog` queda a decisión de la usuaria.
 4. **Prueba.** Lint, `check-links`, `check-changelog` y las 1577 pruebas pasan. El script no tiene modo de solo comprobación: se ejecuta y escribe, así que conviene mirar el `git diff` después.
 
+### PF771 — `mensajes.html` limpia el HTML del Doc original (H-037) y el CI ejecuta `check-changelog` (H-038) (18-dic-2026, Lima; `Web`: `mensajes.html`, `test/mensajes-doc-original-limpio.test.js`, `.github/workflows/ci.yml`, `sw.js` v438)
+
+1. **Qué pasaba.** El botón «Ver original» ponía en la página el HTML del Doc tal cual; el backend solo le quita las etiquetas `<script>`.
+2. **Cambio.** `limpiarHtmlDocOriginal()` (con `DOMParser`) quita `script`, `iframe`, `object`, `embed`, `link`, `meta`, `base`, `form`, `svg` y `math`, los atributos `on…`, y los `href`, `src` y similares que no sean `http`, `https`, `mailto`, `tel`, ancla o ruta relativa (las imágenes aceptan además `data:image`). Conserva `<style>` y los estilos en línea. El `.gs` no se tocó.
+3. **CI.** `ci.yml` ejecuta también `npm run check-changelog`; hoy pasa.
+4. **No se tocó:** el `.gs` sigue quitando solo `<script>`; la limpieza vive en la página.
+5. **Prueba.** La prueba nueva ejecuta la función real en jsdom (5 casos). No se probó con el HTML verdadero que exporta Google ni en un navegador real: conviene abrir «Ver original» en un documento y comprobar que se ve igual.
+
