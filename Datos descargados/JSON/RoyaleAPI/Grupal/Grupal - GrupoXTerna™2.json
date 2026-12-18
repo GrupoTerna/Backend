@@ -1,7 +1,7 @@
 {
   "clan": "GrupoXTerna™2",
   "fuente": "log",
-  "fechaUltimaActualizacion": "07/12/2026",
+  "fechaUltimaActualizacion": "18/12/2026",
   "semanas": [
     {
       "temporadaInterna": 34,
@@ -7674,7 +7674,7 @@
         },
         {
           "tag": "#8ULVVPQ8L",
-          "nombre": "",
+          "nombre": "Liltracyxoxo",
           "ataques": 0,
           "fame": 0,
           "barcos": 0
@@ -8522,7 +8522,7 @@
         },
         {
           "tag": "#8ULVVPQ8L",
-          "nombre": "",
+          "nombre": "Liltracyxoxo",
           "ataques": 0,
           "fame": 0,
           "barcos": 0
@@ -9741,7 +9741,7 @@
         },
         {
           "tag": "#8ULVVPQ8L",
-          "nombre": "",
+          "nombre": "Liltracyxoxo",
           "ataques": 0,
           "fame": 0,
           "barcos": 0
@@ -19339,6 +19339,574 @@
           "nombre": "AlxNadal",
           "ataques": 16,
           "fame": 2800,
+          "barcos": 0
+        }
+      ]
+    },
+    {
+      "temporadaInterna": 40,
+      "temporadaRoyaleAPI": 139,
+      "temporadaSupercell": "2026-12",
+      "semana": 1,
+      "jugadores": [
+        {
+          "tag": "#208UVGLV0Q",
+          "nombre": "",
+          "ataques": 5,
+          "fame": 900,
+          "barcos": 0
+        },
+        {
+          "tag": "#20CRJULRVL",
+          "nombre": "",
+          "ataques": 0,
+          "fame": 0,
+          "barcos": 0
+        },
+        {
+          "tag": "#20LC22U02",
+          "nombre": "",
+          "ataques": 3,
+          "fame": 450,
+          "barcos": 0
+        },
+        {
+          "tag": "#20P2UP80UY",
+          "nombre": "ᴳ乂ᵀ ⚜️ SHAKA",
+          "ataques": 16,
+          "fame": 2800,
+          "barcos": 0
+        },
+        {
+          "tag": "#22C090RVJ",
+          "nombre": "",
+          "ataques": 16,
+          "fame": 2700,
+          "barcos": 0
+        },
+        {
+          "tag": "#29RQLLULL",
+          "nombre": "",
+          "ataques": 0,
+          "fame": 0,
+          "barcos": 0
+        },
+        {
+          "tag": "#2J29JJVQ9",
+          "nombre": "Jared",
+          "ataques": 12,
+          "fame": 1600,
+          "barcos": 0
+        },
+        {
+          "tag": "#2RQ0PL0LY",
+          "nombre": "walle",
+          "ataques": 16,
+          "fame": 2750,
+          "barcos": 0
+        },
+        {
+          "tag": "#8CQJJ2URG",
+          "nombre": "aron",
+          "ataques": 16,
+          "fame": 2200,
+          "barcos": 0
+        },
+        {
+          "tag": "#8JPVC0P0V",
+          "nombre": "",
+          "ataques": 0,
+          "fame": 0,
+          "barcos": 0
+        },
+        {
+          "tag": "#8U02V2209",
+          "nombre": "",
+          "ataques": 1,
+          "fame": 200,
+          "barcos": 0
+        },
+        {
+          "tag": "#8VU0Y9LJ0",
+          "nombre": "Yisus Craiz",
+          "ataques": 16,
+          "fame": 2600,
+          "barcos": 0
+        },
+        {
+          "tag": "#8Y9PRGP2L",
+          "nombre": "",
+          "ataques": 0,
+          "fame": 0,
+          "barcos": 0
+        },
+        {
+          "tag": "#8YYJRPJGC",
+          "nombre": "",
+          "ataques": 0,
+          "fame": 0,
+          "barcos": 0
+        },
+        {
+          "tag": "#90QYJQRQ8",
+          "nombre": "",
+          "ataques": 0,
+          "fame": 0,
+          "barcos": 0
+        },
+        {
+          "tag": "#98QY9RPP0",
+          "nombre": "hoZzze",
+          "ataques": 4,
+          "fame": 700,
+          "barcos": 0
+        },
+        {
+          "tag": "#9G0RQR2GV",
+          "nombre": "frank -.-",
+          "ataques": 16,
+          "fame": 2650,
+          "barcos": 0
+        },
+        {
+          "tag": "#9QY9RGYCC",
+          "nombre": "",
+          "ataques": 0,
+          "fame": 0,
+          "barcos": 0
+        },
+        {
+          "tag": "#9R2GGRPQ0",
+          "nombre": "",
+          "ataques": 0,
+          "fame": 0,
+          "barcos": 0
+        },
+        {
+          "tag": "#9U9QUL02R",
+          "nombre": "j y j",
+          "ataques": 16,
+          "fame": 2600,
+          "barcos": 0
+        },
+        {
+          "tag": "#9UGVUGJGJ",
+          "nombre": "",
+          "ataques": 0,
+          "fame": 0,
+          "barcos": 0
+        },
+        {
+          "tag": "#C0U89RQQG",
+          "nombre": "Sebastián",
+          "ataques": 16,
+          "fame": 2700,
+          "barcos": 0
+        },
+        {
+          "tag": "#C289JPLQG",
+          "nombre": "[ TORO ]",
+          "ataques": 16,
+          "fame": 2650,
+          "barcos": 0
+        },
+        {
+          "tag": "#C29J22YRG",
+          "nombre": "",
+          "ataques": 8,
+          "fame": 1100,
+          "barcos": 0
+        },
+        {
+          "tag": "#CUYVVY2PV",
+          "nombre": "",
+          "ataques": 4,
+          "fame": 500,
+          "barcos": 0
+        },
+        {
+          "tag": "#G0V0UC08U",
+          "nombre": "YACI kalpek",
+          "ataques": 16,
+          "fame": 2500,
+          "barcos": 0
+        },
+        {
+          "tag": "#GLPC8YQGV",
+          "nombre": "ᴳ乂ᵀ ⚜️Drill",
+          "ataques": 16,
+          "fame": 3300,
+          "barcos": 0
+        },
+        {
+          "tag": "#GPV9Q29V0",
+          "nombre": "",
+          "ataques": 0,
+          "fame": 0,
+          "barcos": 0
+        },
+        {
+          "tag": "#GQ9CY0CG0",
+          "nombre": "",
+          "ataques": 0,
+          "fame": 0,
+          "barcos": 0
+        },
+        {
+          "tag": "#GU9JY8J9Q",
+          "nombre": "",
+          "ataques": 0,
+          "fame": 0,
+          "barcos": 0
+        },
+        {
+          "tag": "#GYU0R0V29",
+          "nombre": "",
+          "ataques": 0,
+          "fame": 0,
+          "barcos": 0
+        },
+        {
+          "tag": "#J2JJ8LGV9",
+          "nombre": "TUVILOL",
+          "ataques": 12,
+          "fame": 1700,
+          "barcos": 0
+        },
+        {
+          "tag": "#J8CJVRYQR",
+          "nombre": "CheemSprite",
+          "ataques": 12,
+          "fame": 2100,
+          "barcos": 0
+        },
+        {
+          "tag": "#JGGLGVCGU",
+          "nombre": "ᴳ乂ᵀ ⚜️ᴊᴏꜱʜᴜᴀᵖˣʳ",
+          "ataques": 16,
+          "fame": 2850,
+          "barcos": 0
+        },
+        {
+          "tag": "#JJJV8YV",
+          "nombre": "",
+          "ataques": 0,
+          "fame": 0,
+          "barcos": 0
+        },
+        {
+          "tag": "#JRPLLVULV",
+          "nombre": "",
+          "ataques": 0,
+          "fame": 0,
+          "barcos": 0
+        },
+        {
+          "tag": "#JULYPGG0Q",
+          "nombre": "LuisitoEP",
+          "ataques": 16,
+          "fame": 3000,
+          "barcos": 0
+        },
+        {
+          "tag": "#L0Y890R8",
+          "nombre": "santiti_01",
+          "ataques": 8,
+          "fame": 1100,
+          "barcos": 0
+        },
+        {
+          "tag": "#L2Y2J8GL0",
+          "nombre": "Thuangelito2",
+          "ataques": 16,
+          "fame": 2800,
+          "barcos": 0
+        },
+        {
+          "tag": "#LR2PJUL2Y",
+          "nombre": "",
+          "ataques": 0,
+          "fame": 0,
+          "barcos": 0
+        },
+        {
+          "tag": "#P98QG0RCR",
+          "nombre": "",
+          "ataques": 4,
+          "fame": 500,
+          "barcos": 4
+        },
+        {
+          "tag": "#P9L2QJ0UL",
+          "nombre": "",
+          "ataques": 4,
+          "fame": 500,
+          "barcos": 4
+        },
+        {
+          "tag": "#PGRVV0PCL",
+          "nombre": "",
+          "ataques": 6,
+          "fame": 800,
+          "barcos": 0
+        },
+        {
+          "tag": "#PJ2PYLJ2P",
+          "nombre": "",
+          "ataques": 0,
+          "fame": 0,
+          "barcos": 0
+        },
+        {
+          "tag": "#PJL9GL8U2",
+          "nombre": "Luigi",
+          "ataques": 12,
+          "fame": 1700,
+          "barcos": 0
+        },
+        {
+          "tag": "#PRCYCRGP2",
+          "nombre": "",
+          "ataques": 3,
+          "fame": 450,
+          "barcos": 0
+        },
+        {
+          "tag": "#PRJ0PPPC",
+          "nombre": "",
+          "ataques": 0,
+          "fame": 0,
+          "barcos": 0
+        },
+        {
+          "tag": "#PVGLCR098",
+          "nombre": "Condon't_25",
+          "ataques": 16,
+          "fame": 2600,
+          "barcos": 0
+        },
+        {
+          "tag": "#QRQGRCLVC",
+          "nombre": "",
+          "ataques": 0,
+          "fame": 0,
+          "barcos": 0
+        },
+        {
+          "tag": "#QRQULCCV8",
+          "nombre": "ᴳ乂ᵀ ⚜️ Maikel",
+          "ataques": 16,
+          "fame": 2150,
+          "barcos": 0
+        },
+        {
+          "tag": "#RVQ2QUQJ8",
+          "nombre": "Booz",
+          "ataques": 4,
+          "fame": 700,
+          "barcos": 0
+        },
+        {
+          "tag": "#U8RJP0292",
+          "nombre": "",
+          "ataques": 0,
+          "fame": 0,
+          "barcos": 0
+        },
+        {
+          "tag": "#U9G0GCRLC",
+          "nombre": "",
+          "ataques": 0,
+          "fame": 0,
+          "barcos": 0
+        },
+        {
+          "tag": "#UCUCGUQGJ",
+          "nombre": "",
+          "ataques": 3,
+          "fame": 325,
+          "barcos": 3
+        },
+        {
+          "tag": "#UGR89YRL9",
+          "nombre": "",
+          "ataques": 1,
+          "fame": 125,
+          "barcos": 1
+        },
+        {
+          "tag": "#UJ290RJ00",
+          "nombre": "",
+          "ataques": 0,
+          "fame": 0,
+          "barcos": 0
+        },
+        {
+          "tag": "#UJL0GR80Y",
+          "nombre": "j0rdxn_17xd",
+          "ataques": 16,
+          "fame": 2400,
+          "barcos": 0
+        },
+        {
+          "tag": "#UJYP2GYCY",
+          "nombre": "",
+          "ataques": 0,
+          "fame": 0,
+          "barcos": 0
+        },
+        {
+          "tag": "#UPC9P9JUC",
+          "nombre": "Elduro69",
+          "ataques": 16,
+          "fame": 2450,
+          "barcos": 0
+        },
+        {
+          "tag": "#UQCCRYQVU",
+          "nombre": "",
+          "ataques": 3,
+          "fame": 600,
+          "barcos": 0
+        },
+        {
+          "tag": "#UQU9QPGRY",
+          "nombre": "Edinson7",
+          "ataques": 16,
+          "fame": 2400,
+          "barcos": 0
+        },
+        {
+          "tag": "#UR928U2QP",
+          "nombre": "",
+          "ataques": 0,
+          "fame": 0,
+          "barcos": 0
+        },
+        {
+          "tag": "#UVR90VRQJ",
+          "nombre": "",
+          "ataques": 4,
+          "fame": 700,
+          "barcos": 0
+        },
+        {
+          "tag": "#UYQ8RGQQP",
+          "nombre": "",
+          "ataques": 0,
+          "fame": 0,
+          "barcos": 0
+        },
+        {
+          "tag": "#V0UJ0RPVP",
+          "nombre": "ᴳ乂ᵀ ⚜️ᴍᴀꜱꜱɪᴍᴏ",
+          "ataques": 16,
+          "fame": 2700,
+          "barcos": 0
+        },
+        {
+          "tag": "#V8QRRU92J",
+          "nombre": "",
+          "ataques": 0,
+          "fame": 0,
+          "barcos": 0
+        },
+        {
+          "tag": "#V92LJYPVR",
+          "nombre": "",
+          "ataques": 0,
+          "fame": 0,
+          "barcos": 0
+        },
+        {
+          "tag": "#V9L9QY2CP",
+          "nombre": "",
+          "ataques": 0,
+          "fame": 0,
+          "barcos": 0
+        },
+        {
+          "tag": "#V9P20U8RC",
+          "nombre": "kayserleandro",
+          "ataques": 16,
+          "fame": 2700,
+          "barcos": 0
+        },
+        {
+          "tag": "#V9QQL2882",
+          "nombre": "",
+          "ataques": 0,
+          "fame": 0,
+          "barcos": 0
+        },
+        {
+          "tag": "#VP0GPYP80",
+          "nombre": "",
+          "ataques": 8,
+          "fame": 1400,
+          "barcos": 0
+        },
+        {
+          "tag": "#VP2UJ0L8G",
+          "nombre": "",
+          "ataques": 4,
+          "fame": 700,
+          "barcos": 0
+        },
+        {
+          "tag": "#VPQLC289C",
+          "nombre": "",
+          "ataques": 0,
+          "fame": 0,
+          "barcos": 0
+        },
+        {
+          "tag": "#VRCCGPLYJ",
+          "nombre": "",
+          "ataques": 0,
+          "fame": 0,
+          "barcos": 0
+        },
+        {
+          "tag": "#VV9Q0PY2U",
+          "nombre": "",
+          "ataques": 0,
+          "fame": 0,
+          "barcos": 0
+        },
+        {
+          "tag": "#VVYGCGV28",
+          "nombre": "",
+          "ataques": 0,
+          "fame": 0,
+          "barcos": 0
+        },
+        {
+          "tag": "#VY0UJ82PV",
+          "nombre": "Manamunacoc",
+          "ataques": 16,
+          "fame": 2500,
+          "barcos": 0
+        },
+        {
+          "tag": "#VYPGRRL09",
+          "nombre": "ZAJACEMO",
+          "ataques": 0,
+          "fame": 0,
+          "barcos": 0
+        },
+        {
+          "tag": "#YQVQULG0U",
+          "nombre": "jesus",
+          "ataques": 16,
+          "fame": 3050,
+          "barcos": 0
+        },
+        {
+          "tag": "#YYUY2PU2V",
+          "nombre": "AlxNadal",
+          "ataques": 15,
+          "fame": 2350,
           "barcos": 0
         }
       ]
