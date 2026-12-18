@@ -2353,11 +2353,17 @@ function _borrarFilasAsistenciaPorId(sh, id) {
   sh.getDataRange().clearDataValidations();
 
   var ids = sh.getRange(2, TA.ID, sh.getLastRow() - 1, 1).getValues();
+  // §PF774 (H-042): antes un deleteRow por fila (una llamada a la hoja por cada jugador del torneo); ahora se borra cada tramo contiguo de filas con el mismo ID en una sola llamada, de abajo hacia arriba.
+  var finTramo = -1;
   for (var r = ids.length - 1; r >= 0; r--) {
     if (String(ids[r][0] || '') === String(id)) {
-      sh.deleteRow(r + 2);
+      if (finTramo < 0) finTramo = r;
+    } else if (finTramo >= 0) {
+      sh.deleteRows(r + 3, finTramo - r);
+      finTramo = -1;
     }
   }
+  if (finTramo >= 0) sh.deleteRows(2, finTramo + 1);
 }
 
 function _getDirectorioLookupPorTag(ss) {
