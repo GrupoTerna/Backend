@@ -19,7 +19,7 @@
 // (05-oct-2026) Fuente JSON de currentriverrace, reglas de seguridad, límite, ESTADO de la corrida (5 SIN RESOLVER) y fuentes pendientes. Uso: Informe y luego Aplicar. [→ Contexto_Base_Web.md §49B002]
 function repararDomingoT5S4Informe() { _repararDomingoT5S4_(false); }
 
-function repararDomingoT5S4Aplicar() { _repararDomingoT5S4_(true); }
+function repararDomingoT5S4Aplicar() { _ejecutarConLockManual_('repararDomingoT5S4Aplicar', function () { _repararDomingoT5S4_(true); }); } // §PF776 (H-046): reescribe Backup_Guerra.csv; con la marca de ejecución no se cruza con runGuerra
 
 // ----- Diagnóstico de guerra de un día (solo lectura) -----
 

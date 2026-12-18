@@ -138,10 +138,13 @@ function debugAtaquesTag() {
 }
 
 function fixGuerraYControl() {
-  _fetchAllClanData();
-  updateGuerraSheet();
-  updateGuerraLogsSheet();
-  updateControlSheet();
+  // §PF776 (H-044): reescribe Guerra, Guerra_Logs y Control; con la marca de ejecución no se cruza con runGuerra ni con otra cadena.
+  _ejecutarConLockManual_('fixGuerraYControl', function () {
+    _fetchAllClanData();
+    updateGuerraSheet();
+    updateGuerraLogsSheet();
+    updateControlSheet();
+  });
 }
 
 // ----- Pruebas de RoyaleAPI -----
@@ -673,7 +676,7 @@ function aplicarTotalesSemanaDesdeHistorialAplicar() { _totSemanaPorDias_(true);
  * Orden sugerido: informe, aplicar y volver a correr aplicarTotalesSemanaDesdeHistorialInforme() para comprobar que esas series ya no salen OMITIDAS.
  */
 function corregirFilasSeriesCrrInforme() { _ctsCorregir_(false); }
-function corregirFilasSeriesCrrAplicar() { _ctsCorregir_(true); }
+function corregirFilasSeriesCrrAplicar() { _ejecutarConLockManual_('corregirFilasSeriesCrrAplicar', function () { _ctsCorregir_(true); }); } // §PF776 (H-045): reescribe Backup_Guerra.csv; con la marca de ejecución no se cruza con runGuerra
 
 /**
  * informeAnomaliasAtaquesSemana()  -> SOLO INFORMA (no escribe en Guerra ni en Backup_Guerra.csv).
