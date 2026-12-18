@@ -13745,3 +13745,12 @@ Se tomó cada falla corregida en `§PF730`, `§PF731` y `§PF732` y se buscó la
 4. **Revisión de B12.** Dirigida; lo leído y lo que falta está en la fila B12 de `Consolidado_Revision_Codigo.md`. Sin otros hallazgos en lo leído.
 5. **Falta subir.** `subirBaseDesdeGithub()` (proyecto **Generador**, archivo `01_Principal.gs`) antes de cualquier descarga de Base; ya estaba pendiente por `§PF773`.
 
+### PF775 — `webTorneos`: el enlace de inscripción con contraseña solo sale a administradores (H-043) (18-dic-2026, Lima; revisión de B13; `Backend`: `Base/src/37_Web_API.gs`, `Consolidados de cambios/prueba_webtorneos_linkapp.js`)
+
+1. **Qué pasaba.** `_webTorneos()` incluía `linkApp` en cada torneo, también cuando respondía a un visitante. Ese enlace lleva la contraseña del torneo (`pass=`). El `torneos.json` estático ya lo quitaba (`53_Publicar_Torneos.gs`), pero el endpoint en vivo `webTorneos` no. El token de miembro que pide ese endpoint va en la configuración pública de la web, así que no protegía el enlace.
+2. **Cambio.** `linkApp` solo se llena si `opciones.esAdmin` es verdadero (sesión de administrador válida, como ya decide `doGet`); en los demás casos queda como cadena vacía, para no cambiar la forma de la respuesta. Ninguna página de `Web` muestra `linkApp` (decisión de la usuaria del 21-oct-2026), así que no cambia nada visible.
+3. **Prueba.** `prueba_webtorneos_linkapp.js` (en Node, con la hoja simulada): administrador recibe el enlace; visitante y llamada sin opciones reciben vacío. **Sin probar en Apps Script real.**
+4. **Revisión de B13.** Dirigida; lo leído y lo que falta está en la fila B13 de `Consolidado_Revision_Codigo.md`. Lo demás de lo leído no dio hallazgos.
+5. **Falta subir.** `subirBaseDesdeGithub()` (proyecto **Generador**, archivo `01_Principal.gs`) y publicar una versión nueva del Web App; hasta entonces el endpoint sigue entregando el enlace.
+6. **Aviso.** Los enlaces ya entregados antes pudieron ser vistos; si importa, la contraseña de los torneos próximos se cambia al crearlos.
+
