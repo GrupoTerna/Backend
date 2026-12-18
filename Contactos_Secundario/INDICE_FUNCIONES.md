@@ -15,9 +15,9 @@ Ninguno.
 
 | Nombre | Tipo | Archivo | Línea | Ref. contexto |
 |---|---|---|---|---|
-| `_agruparPorClanSec_` | función | Código.gs | 456 |  |
-| `_emparejarContactosSec_` | función | Código.gs | 483 | Contexto_Base_Web.md §PF641 |
-| `_logResumenSecundario_` | función | Código.gs | 396 |  |
-| `_respuestaContactos_` | función | Código.gs | 378 |  |
-| `_usuariosWspDeBioSec_` | función | Código.gs | 474 | Contexto_Base_Web.md §PF641 |
+| `_agruparPorClanSec_` | función | Código.gs | 471 |  |
+| `_emparejarContactosSec_` | función | Código.gs | 498 | Contexto_Base_Web.md §PF641 |
+| `_logResumenSecundario_` | función | Código.gs | 411 |  |
+| `_respuestaContactos_` | función | Código.gs | 393 |  |
+| `_usuariosWspDeBioSec_` | función | Código.gs | 489 | Contexto_Base_Web.md §PF641 |
 | `SincronizarDesdeWebAPI` | función | Código.gs | 59 |  |

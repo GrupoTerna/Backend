@@ -36,7 +36,7 @@ AVISO PARA CUALQUIER IA O PERSONA QUE EDITE ESTE PROYECTO:
    y es más difícil de manejar en archivos largos.
 */
 
-/* CÓDIGO CONSOLIDADO GENERADO EL 05/12/2026 10:45:41 */
+/* CÓDIGO CONSOLIDADO GENERADO EL 18/12/2026 03:45:00 */
 
 
 
@@ -376,6 +376,21 @@ function SincronizarDesdeWebAPI() {
   var orphanPhones = [];
   for (var ePhone in existingContacts) {
     if (!usados[existingContacts[ePhone].resourceName]) orphanPhones.push(ePhone);
+  }
+
+  // §PF772 (H-039): tope al borrado, igual que en SincronizarContactosNube() de Base (§PF759, H-011). Si los huérfanos pasan de 15 o del 20 % de los contactos existentes
+  // (por ejemplo, un Web App que mandó pocos contactos), no se borra nada y se deja la alerta en el registro. Para permitirlo una vez: propiedad de script
+  // CONTACTOS_PERMITIR_BORRADO_MASIVO = SI en ESTE proyecto secundario.
+  var totalExistentes = Object.keys(existingContacts).length;
+  var topeSuperado = orphanPhones.length > 15 || (totalExistentes > 0 && orphanPhones.length > totalExistentes * 0.2);
+  if (topeSuperado) {
+    if (PropertiesService.getScriptProperties().getProperty('CONTACTOS_PERMITIR_BORRADO_MASIVO') === 'SI') {
+      Logger.log('[SecundarioSync] AVISO: ' + orphanPhones.length + ' de ' + totalExistentes + ' contactos serían eliminados; se permite porque CONTACTOS_PERMITIR_BORRADO_MASIVO = SI.');
+    } else {
+      Logger.log('[SecundarioSync] ALERTA: ' + orphanPhones.length + ' de ' + totalExistentes + ' contactos no coinciden con lo que mandó el Web App (tope: 15 o 20 %). ' +
+        'NO se eliminó ninguno. Revisa que el Web App mande todos los contactos; si de verdad hay que borrarlos, crea la propiedad de script CONTACTOS_PERMITIR_BORRADO_MASIVO con el valor SI y vuelve a correr.');
+      orphanPhones = [];
+    }
   }
 
   var eliminados = 0;
