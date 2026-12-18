@@ -1379,6 +1379,7 @@ function _webAdminEditarAutorAscenso(token, datos) {
   if (!datos || !datos.id) return { ok: false, error: 'Falta identificar qué registro editar.' };
   var autorNuevo = String((datos && datos.autorNuevo) || '').trim();
   if (!autorNuevo) return { ok: false, error: 'Ingresa el nuevo autor.' };
+  if (autorNuevo.length > 100) return { ok: false, error: 'El autor es muy largo (máximo 100 caracteres).' }; // §PF773 (H-040)
 
   var idStr = String(datos.id);
   var sepIdx = idStr.indexOf('|');
@@ -1418,7 +1419,7 @@ function _webAdminEditarAutorAscenso(token, datos) {
     '" a "' + autorNuevo + '" por ' + quienEdita + '.';
   var comentarioNuevo = comentarioAnterior ? (comentarioAnterior + ' | ' + lineaAuditoria) : lineaAuditoria;
 
-  shAsc.getRange(filaSheet, ASC.AUTOR).setValue(autorNuevo);
+  shAsc.getRange(filaSheet, ASC.AUTOR).setValue(/^[=+\-@]/.test(autorNuevo) ? "'" + autorNuevo : autorNuevo); // §PF773 (H-040): un autor escrito a mano («Otro») que empiece con = + - @ no se guarda como fórmula (igual que 62_Justificaciones.gs)
   shAsc.getRange(filaSheet, ASC.COMENTARIO).setValue(comentarioNuevo);
 
   return { ok: true, autor: autorNuevo, comentario: comentarioNuevo };
