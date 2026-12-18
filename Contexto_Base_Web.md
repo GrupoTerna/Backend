@@ -13704,3 +13704,11 @@ Se tomó cada falla corregida en `§PF730`, `§PF731` y `§PF732` y se buscó la
 3. **Cambio.** `data-lunes-iso="${esc(s.lunesIso)}"`. El valor leído después (`chk.dataset.lunesIso`) es el mismo, porque una fecha ISO no cambia al escaparse.
 4. **No era hallazgo:** los demás campos sin etiqueta propia están dentro de un `<label>` o son el campo oculto de un par fecha/hora con su texto visible; `_ceEnlacesExternos` recibe `tipo` solo con `'player'` o `'clan'` y el Tag pasa por `_ceTagUrl`.
 5. **Prueba.** La prueba nueva lee `admin.html` y exige el atributo escapado. No se probó en un navegador real.
+
+### PF770 — catálogo de páginas regenerado y CHANGELOG en orden (H-038) (17-dic-2026, Lima; revisión de W16; `Web`: `Paginas.md`, `paginas/*/README.md`, `CHANGELOG.md`)
+
+1. **Qué se encontró.** `Paginas.md` y los 13 README de `paginas/` seguían como el 3-dic-2026 (por ejemplo, `admin.html` figuraba con 45 endpoints y ya tiene 50). Además, `npm run check-changelog` fallaba por el día 13-dic fuera de orden A-Z, y el CI no lo ejecuta.
+2. **Cambio.** Se corrió `node scripts/generar-paginas.js` con `Backend` al lado: todos los endpoints de las páginas tienen su `accion` en el backend. Se ordenaron las viñetas del 13-dic y del 17-dic del `CHANGELOG.md`.
+3. **No se tocó:** `ci.yml`. Añadirle `npm run check-changelog` queda a decisión de la usuaria.
+4. **Prueba.** Lint, `check-links`, `check-changelog` y las 1577 pruebas pasan. El script no tiene modo de solo comprobación: se ejecuta y escribe, así que conviene mirar el `git diff` después.
+
