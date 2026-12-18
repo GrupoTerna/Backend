@@ -36,7 +36,7 @@ AVISO PARA CUALQUIER IA O PERSONA QUE EDITE ESTE PROYECTO:
    y es más difícil de manejar en archivos largos.
 */
 
-/* CÓDIGO CONSOLIDADO GENERADO EL 16/12/2026 20:53:07 */
+/* CÓDIGO CONSOLIDADO GENERADO EL 18/12/2026 03:46:07 */
 
 
 
@@ -50751,6 +50751,7 @@ function _webAdminEditarAutorAscenso(token, datos) {
   if (!datos || !datos.id) return { ok: false, error: 'Falta identificar qué registro editar.' };
   var autorNuevo = String((datos && datos.autorNuevo) || '').trim();
   if (!autorNuevo) return { ok: false, error: 'Ingresa el nuevo autor.' };
+  if (autorNuevo.length > 100) return { ok: false, error: 'El autor es muy largo (máximo 100 caracteres).' }; // §PF773 (H-040)
 
   var idStr = String(datos.id);
   var sepIdx = idStr.indexOf('|');
@@ -50790,7 +50791,7 @@ function _webAdminEditarAutorAscenso(token, datos) {
     '" a "' + autorNuevo + '" por ' + quienEdita + '.';
   var comentarioNuevo = comentarioAnterior ? (comentarioAnterior + ' | ' + lineaAuditoria) : lineaAuditoria;
 
-  shAsc.getRange(filaSheet, ASC.AUTOR).setValue(autorNuevo);
+  shAsc.getRange(filaSheet, ASC.AUTOR).setValue(/^[=+\-@]/.test(autorNuevo) ? "'" + autorNuevo : autorNuevo); // §PF773 (H-040): un autor escrito a mano («Otro») que empiece con = + - @ no se guarda como fórmula (igual que 62_Justificaciones.gs)
   shAsc.getRange(filaSheet, ASC.COMENTARIO).setValue(comentarioNuevo);
 
   return { ok: true, autor: autorNuevo, comentario: comentarioNuevo };
@@ -54401,11 +54402,17 @@ function _borrarFilasAsistenciaPorId(sh, id) {
   sh.getDataRange().clearDataValidations();
 
   var ids = sh.getRange(2, TA.ID, sh.getLastRow() - 1, 1).getValues();
+  // §PF774 (H-042): antes un deleteRow por fila (una llamada a la hoja por cada jugador del torneo); ahora se borra cada tramo contiguo de filas con el mismo ID en una sola llamada, de abajo hacia arriba.
+  var finTramo = -1;
   for (var r = ids.length - 1; r >= 0; r--) {
     if (String(ids[r][0] || '') === String(id)) {
-      sh.deleteRow(r + 2);
+      if (finTramo < 0) finTramo = r;
+    } else if (finTramo >= 0) {
+      sh.deleteRows(r + 3, finTramo - r);
+      finTramo = -1;
     }
   }
+  if (finTramo >= 0) sh.deleteRows(2, finTramo + 1);
 }
 
 function _getDirectorioLookupPorTag(ss) {
@@ -72187,7 +72194,7 @@ function _webTorneos(opciones) {
         clan:        String(f[TL.CLAN - 1] || ''),
         clanTag:     String(f[TL.CLAN_TAG - 1] || ''), // PF406: aditivo, junto a clan
         organizador: String(f[TL.ORGANIZADOR - 1] || ''),
-        linkApp:     String(f[TL.LINK_APP - 1] || ''),
+        linkApp:     (opciones && opciones.esAdmin) ? String(f[TL.LINK_APP - 1] || '') : '', // §PF775 (H-043): el enlace de inscripción trae la contraseña (joinTournament?id=..&pass=..); solo sale con sesión de administrador. Ninguna página de Web lo muestra.
         partes:      idsGrupo.length,
         idsPartes:   idsGrupo.slice()
       };
