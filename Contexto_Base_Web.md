@@ -13762,3 +13762,10 @@ Se tomó cada falla corregida en `§PF730`, `§PF731` y `§PF732` y se buscó la
 4. **Revisión de B18.** Dirigida; lo leído y lo que falta está en la fila B18 de `Consolidado_Revision_Codigo.md`. Quedaron anotados sin aplicar: `H-047` (la guarda de `migrarControlColumnasExtra` ya no frena una segunda corrida), `H-048` (migraciones antiguas sin la marca) y `H-049` (`tot_ejecutar_` sin uso y ids de carpetas repetidos).
 5. **Falta subir.** `subirBaseDesdeGithub()` (proyecto **Generador**, archivo `01_Principal.gs`) antes de cualquier descarga de Base; ya estaba pendiente por `§PF773` a `§PF775`.
 
+### PF777 — Tampermonkey v3.50: el panel escapa lo que muestra (H-051) (18-dic-2026, Lima; revisión de B21; `Backend`: `Tampermonkey/Tampermonkey.md`, `Consolidados de cambios/prueba_tampermonkey_escape_panel.js`)
+
+1. **Qué pasaba.** El panel que el script pinta en las páginas de royaleapi.com armaba su HTML con `innerHTML` y pegaba sin escapar el nombre y el tag del jugador actual, el tag del clan actual (`seccionHtml`) y el mensaje de carga (`mostrarCargando`, que a veces lleva el motivo del fallo anterior que dio el backend). El nombre de un jugador viene del juego y puede traer `<` o `&`: un nombre armado a propósito podía meter HTML en la página. El resto de los `innerHTML` del script (formulario de tokens, diagnóstico, registro y resumen) ya escapaba.
+2. **Cambio.** Esos cuatro textos pasan por `_escHtml()`, la función que el script ya tenía. Versión 3.50. No cambió ninguna lectura, envío ni regla.
+3. **Prueba.** `prueba_tampermonkey_escape_panel.js` (en Node, con las funciones reales del script): un nombre `<img src=x onerror=alert(1)> & Co`, un tag de jugador y uno de clan con etiquetas y un mensaje de carga con HTML salen escapados. `node --check` del script pasa. **Sin probar en el navegador real.**
+4. **Falta subir.** Pegar `Tampermonkey.md` completo en Tampermonkey (editor del script ▸ reemplazar todo ▸ guardar) y recargar RoyaleAPI; la versión que muestra el panel debe ser 3.50.
+
