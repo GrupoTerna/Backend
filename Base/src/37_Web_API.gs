@@ -4740,7 +4740,7 @@ function _webTorneos(opciones) {
         clan:        String(f[TL.CLAN - 1] || ''),
         clanTag:     String(f[TL.CLAN_TAG - 1] || ''), // PF406: aditivo, junto a clan
         organizador: String(f[TL.ORGANIZADOR - 1] || ''),
-        linkApp:     String(f[TL.LINK_APP - 1] || ''),
+        linkApp:     (opciones && opciones.esAdmin) ? String(f[TL.LINK_APP - 1] || '') : '', // §PF775 (H-043): el enlace de inscripción trae la contraseña (joinTournament?id=..&pass=..); solo sale con sesión de administrador. Ninguna página de Web lo muestra.
         partes:      idsGrupo.length,
         idsPartes:   idsGrupo.slice()
       };
