@@ -13736,3 +13736,12 @@ Se tomó cada falla corregida en `§PF730`, `§PF731` y `§PF732` y se buscó la
 4. **Prueba.** `prueba_autor_ascenso_formula.js` (4 grupos en Node, con la hoja simulada): autor normal, los cuatro prefijos, 101 y 100 caracteres, y autor vacío. **Sin probar en Apps Script real.**
 5. **Revisión de B11.** Se leyó lo que escribe o borra datos de `24_Historial_Ascensos.gs` y `25_Doc_AscensosDescensos.gs`; el detalle de lo leído y de lo que falta está en la fila B11 de `Consolidado_Revision_Codigo.md`. **H-041** (listas por clan del documento «Cambio de rango» agrupadas por nombre y no por Tag) queda como mejora pendiente de definir.
 6. **Falta subir.** La usuaria debe correr `subirBaseDesdeGithub()` (proyecto **Generador**, archivo `01_Principal.gs`) antes de cualquier descarga; hasta entonces `estado_subidas.py` marcará `Base` como SIN CONFIRMAR.
+
+### PF774 — `T_Asistencia`: borrado por tramos de filas (H-042) (18-dic-2026, Lima; revisión de B12; `Backend`: `Base/src/26_Torneos_Core.gs`, `Consolidados de cambios/prueba_borrar_asistencia_por_id.js`)
+
+1. **Qué pasaba.** `_borrarFilasAsistenciaPorId(sh, id)` borraba con un `deleteRow` por fila (una llamada por jugador del torneo). Era correcto, pero lento y caro en cuota.
+2. **Cambio.** Recorre igual, de abajo hacia arriba, pero borra cada tramo contiguo de filas con el mismo ID con un solo `deleteRows`. Las filas que quedan son las mismas. Se sigue limpiando la validación de datos al inicio (`§26B256`).
+3. **Prueba.** `prueba_borrar_asistencia_por_id.js` (en Node, con la hoja simulada): 7 distribuciones de IDs (tramo único, varios tramos, al inicio, al final, ninguno, una fila, alternados) comparadas con el borrado por filtro, y se comprueba que un tramo es una llamada. **Sin probar en Apps Script real.**
+4. **Revisión de B12.** Dirigida; lo leído y lo que falta está en la fila B12 de `Consolidado_Revision_Codigo.md`. Sin otros hallazgos en lo leído.
+5. **Falta subir.** `subirBaseDesdeGithub()` (proyecto **Generador**, archivo `01_Principal.gs`) antes de cualquier descarga de Base; ya estaba pendiente por `§PF773`.
+
