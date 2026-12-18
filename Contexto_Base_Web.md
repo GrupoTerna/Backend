@@ -13769,3 +13769,11 @@ Se tomó cada falla corregida en `§PF730`, `§PF731` y `§PF732` y se buscó la
 3. **Prueba.** `prueba_tampermonkey_escape_panel.js` (en Node, con las funciones reales del script): un nombre `<img src=x onerror=alert(1)> & Co`, un tag de jugador y uno de clan con etiquetas y un mensaje de carga con HTML salen escapados. `node --check` del script pasa. **Sin probar en el navegador real.**
 4. **Falta subir.** Pegar `Tampermonkey.md` completo en Tampermonkey (editor del script ▸ reemplazar todo ▸ guardar) y recargar RoyaleAPI; la versión que muestra el panel debe ser 3.50.
 
+### PF778 — CI: búsqueda de secretos en todo el repo (H-052) (18-dic-2026, Lima; revisión de B22; `Backend`: `.github/scripts/buscar_secretos_repo.js`, `.github/workflows/backend-ci.yml`)
+
+1. **Qué faltaba.** El repo es público y lo escriben la usuaria, el Generador y Claude, pero la búsqueda de secretos de `validar_proyecto_gs.js` solo mira archivos `.gs`, `.json` y `.md` dentro de `Base` y `Contactos_Secundario` (y `generador-ci.yml` hace lo mismo en `Generador`). Quedaban sin revisar los `.md` de la raíz (este contexto, `Pendientes.md`, las guías), `Tampermonkey/`, `Consolidados de cambios/`, `.github/` y toda la carpeta `Datos descargados/` cuando el cambio no pasaba por la copia automática de Drive (que sí revisa secretos antes de subir). Además, los patrones no incluían los otros tipos de token de GitHub (`gho_`, `ghs_`, `ghu_`, `ghr_`), claves privadas, claves de AWS ni tokens de Slack.
+2. **Estado actual.** Se escanearon a mano los 10.596 archivos del repo con los patrones nuevos: **sin coincidencias**.
+3. **Cambio.** Script nuevo `buscar_secretos_repo.js` (recorre todos los archivos de texto, salta `.git`, `node_modules` y los binarios, y **nunca imprime el valor**: solo archivo, línea y tipo) y un job `secretos` en `backend-ci.yml` que corre una sola vez, fuera de la matriz. El validador de proyectos no cambió. Tarda unos 5 s.
+4. **Prueba.** Caso limpio: sale 0. Caso con un valor falso con forma de `ghp_` en una carpeta temporal: sale 1 con `::error file=a.md,line=2::Posible secreto (token de GitHub (ghp_))`. **Falta ver el job `secretos` en verde en GitHub** (se mira al subir).
+5. **Falta subir.** Nada en Apps Script ni en Tampermonkey; solo `main`.
+
