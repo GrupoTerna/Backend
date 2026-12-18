@@ -13720,3 +13720,11 @@ Se tomó cada falla corregida en `§PF730`, `§PF731` y `§PF732` y se buscó la
 4. **No se tocó:** el `.gs` sigue quitando solo `<script>`; la limpieza vive en la página.
 5. **Prueba.** La prueba nueva ejecuta la función real en jsdom (5 casos). No se probó con el HTML verdadero que exporta Google ni en un navegador real: conviene abrir «Ver original» en un documento y comprobar que se ve igual.
 
+### PF772 — `Contactos_Secundario`: tope al borrado de contactos (H-039) (18-dic-2026, Lima; revisión de B20; `Backend`: `Contactos_Secundario/src/Código.gs`, `Consolidados de cambios/prueba_contactos_tope_borrado.js`)
+
+1. **Qué pasaba.** `SincronizarDesdeWebAPI()` borraba todo contacto de Clash Royale de la cuenta secundaria que no se emparejaba con lo recibido, sin tope. `Base` ya tenía ese tope desde `§PF759` (H-011), pero el secundario no.
+2. **Cambio.** Mismo criterio que en `Base`: si los huérfanos pasan de 15 o del 20 % de los contactos existentes, no se borra ninguno y el registro lo avisa (`[SecundarioSync] ALERTA …`). La propiedad de script `CONTACTOS_PERMITIR_BORRADO_MASIVO` = `SI` del proyecto secundario lo permite una vez.
+3. **No se tocó:** el resto de la sincronización (token en el cuerpo, corte por tiempo, contactos con escritura fallida).
+4. **Prueba.** `prueba_contactos_tope_borrado.js` (5 grupos en Node, con `People`, `UrlFetchApp` y `PropertiesService` simulados): 29 de 30 no se borra, 5 de 100 se borran, más de 15 no se borra, 30 de 100 no se borra y con `SI` se borran, sin huérfanos no se borra. **Sin probar en Apps Script real.**
+5. **Falta subir.** La usuaria debe correr `subirContactosDesdeGithub()` en el Generador; hasta entonces `estado_subidas.py` mostrará `Contactos_Secundario` como SIN CONFIRMAR.
+
