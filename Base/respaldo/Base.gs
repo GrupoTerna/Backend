@@ -36,7 +36,7 @@ AVISO PARA CUALQUIER IA O PERSONA QUE EDITE ESTE PROYECTO:
    y es más difícil de manejar en archivos largos.
 */
 
-/* CÓDIGO CONSOLIDADO GENERADO EL 19/12/2026 11:21:06 */
+/* CÓDIGO CONSOLIDADO GENERADO EL 19/12/2026 11:46:37 */
 
 
 
@@ -3632,7 +3632,7 @@ var CFG = {
   // PF144 (21-oct-2026): índice 'T|S|P' -> id de archivo de currentriverrace del cruce de meta, en la caché del script. [→ Contexto_Base_Web.md §PF144]
   CRUCE_META_IDX_TTL_SEG: 6 * 60 * 60, // 6 h (máximo de CacheService)
   CRUCE_META_IDX_REFRESCO_MIN_MS: 5 * 60 * 1000, // mínimo entre dos listados de Drive por una clave que falta
-  CRUCE_META_AUSENTE_TTL_SEG: 6 * 60 * 60, // PF634: cuánto se recuerda que un archivo de un periodo ya pasado no existe en Drive (no se vuelve a listar por él)
+  CRUCE_META_AUSENTE_TTL_SEG: 24 * 60 * 60, // PF634: cuánto se recuerda que un archivo de un periodo ya pasado no existe en Drive (no se vuelve a listar por él); §PF779: 24 h (antes 6 h, tope de la caché; ahora vive en una propiedad del script)
 
   // FASE 6 (05-ago-2026, cierre del plan de migración Plantillas -> Menú): [→ Contexto_Base_Web.md §01B055]
 
@@ -46776,10 +46776,12 @@ function updateControlSheet(ctxOverride) {
     }
   }
 
+  var tMedCl_ = _medidorEmpieza_('Control: vaciar el contenido de la hoja Control'); // §PF779: el registro del 17-dic 10:05 p. m. tuvo 60 s sin una línea entre «Actualizando…» y la lectura de la hoja Guerra
   var lastRow = sh.getLastRow();
   if (lastRow >= 4) {
     sh.getRange(4, 1, lastRow - 3, sh.getLastColumn()).clearContent();
   }
+  _medidorTermina_('Control: vaciar el contenido de la hoja Control', tMedCl_, Math.max(lastRow - 3, 0) + ' fila(s)');
 
   // Título en D1:P2 (combinado, ver _buildControlHeaders en 02_Setup_Hojas.gs).
   sh.getRange(1, 4).setFormula(CFG.CONTROL_TITULO_FORMULA);
@@ -46795,7 +46797,9 @@ function updateControlSheet(ctxOverride) {
   }
 
   // Fase C2 (16/07/2026): Nivel/Copas/V_Guerra ahora viven en Players, así [→ Contexto_Base_Web.md §22B013]
+  var tMedDir_ = _medidorEmpieza_('Control: leer el Directorio'); // §PF779
   var dirData = _leerDirectorioFisicoComoDC(ss);
+  _medidorTermina_('Control: leer el Directorio', tMedDir_, dirData.length + ' fila(s)');
   // Fase 10 (17/07/2026): se quita el chequeo de Vetado. Ya exigimos [→ Contexto_Base_Web.md §22B014]
   var jugadores = dirData.filter(function(r) {
     return String(r[DC.ESTADO - 1]) === 'Activo' &&
@@ -46808,11 +46812,15 @@ function updateControlSheet(ctxOverride) {
     return false;
   }
 
+  var tMedGd_ = _medidorEmpieza_('Control: datos de guerra de la temporada'); // §PF779
   var guerraData  = _getDatosGuerraParaControl(ctx, ctxReal.temporada);
+  _medidorTermina_('Control: datos de guerra de la temporada', tMedGd_);
   var ataqCacheMap = _getAtaquesHoyCache();
 
+  var tMedAs_ = _medidorEmpieza_('Control: filas de CR_Lista y Ascenso'); // §PF779: entre «_procesarFilasGuerraParaControl» y «[Ascenso]» hubo 24 s sin línea el 17-dic
   var filasCR = _getFilasCRParaTemporada_(ctx.temporada); // §PF696: la corrida de la temporada que se muestra (o los criterios de la vigente si esa temporada no tiene)
   var ascensoPorTag = _getAscensoPorTag_(jugadores, ctx, filasCR); // §PF694: reglas de Cambio de rango, sobre la temporada mostrada (§PF696)
+  _medidorTermina_('Control: filas de CR_Lista y Ascenso', tMedAs_);
   var filaAscCR = filasCR.filaAsc; // §PF695
 
   // FIX (03-ago-2026): 17->16 / 18->17 (se sacó la columna "Jugador").
@@ -47790,10 +47798,35 @@ function _cruceMetaAusenteEsAntigua_(temporada, pIdx) {
 function _cruceMetaAusenteClave_(nombre, claveArch) {
   return 'CRUCE_META_AUS_' + (_cruceMetaPrefijoCache_().replace('CRUCE_META_IDX_', '')) + nombre + '|' + claveArch;
 }
+/**
+ * §PF779 (19-dic-2026): la marca «este archivo no existe en Drive» (§PF634) ya no vive en CacheService sino en una propiedad del script (CRUCE_META_AUS: un JSON { clave: instante }).
+ * El registro del 17-dic 10:05 p. m. (paso 4 de runGuerra) la encontró ausente en los dos clanes («sin marca en la caché», §PF704) y volvió a listar Drive: 128 s + 48 s de los 361 s
+ * de la ejecución; el 8-dic ya había sido de 70,9 s. La caché del script se vacía sola (las copias de los CSV de respaldo la llenan cada hora) y no avisa; una propiedad no se vacía.
+ * Una sola propiedad pequeña (se podan las vencidas y no pasa de ~8 KB). Al marcar se vuelve a leer la propiedad para no pisar lo que otra ejecución haya anotado en el medio.
+ * Si la propiedad falla, se actúa como antes: se vuelve a listar.
+ */
+var _CRUCE_META_AUS_PROP_ = 'CRUCE_META_AUS';
+var _CRUCE_META_AUS_MEMO_ = null;
+function _cruceMetaAusenteLeerProp_() {
+  var mapa = {};
+  try {
+    var raw = PropertiesService.getScriptProperties().getProperty(_CRUCE_META_AUS_PROP_);
+    if (raw) {
+      var o = JSON.parse(raw);
+      if (o && typeof o === 'object' && !Array.isArray(o)) mapa = o;
+    }
+  } catch (e) { mapa = {}; }
+  return mapa;
+}
+function _cruceMetaAusenteVigente_(mapa, clave) {
+  var t = Number(mapa[clave]);
+  return isFinite(t) && t > 0 && (Date.now() - t) < CFG.CRUCE_META_AUSENTE_TTL_SEG * 1000;
+}
 function _cruceMetaAusenteConfirmada_(nombre, claveArch, temporada, pIdx) {
   try {
     if (!_cruceMetaAusenteEsAntigua_(temporada, pIdx)) return false;
-    return !!CacheService.getScriptCache().get(_cruceMetaAusenteClave_(nombre, claveArch));
+    if (!_CRUCE_META_AUS_MEMO_) _CRUCE_META_AUS_MEMO_ = _cruceMetaAusenteLeerProp_();
+    return _cruceMetaAusenteVigente_(_CRUCE_META_AUS_MEMO_, _cruceMetaAusenteClave_(nombre, claveArch));
   } catch (e) {
     return false;
   }
@@ -47801,22 +47834,39 @@ function _cruceMetaAusenteConfirmada_(nombre, claveArch, temporada, pIdx) {
 function _cruceMetaMarcarAusente_(nombre, claveArch, temporada, pIdx) {
   try {
     if (!_cruceMetaAusenteEsAntigua_(temporada, pIdx)) return;
-    CacheService.getScriptCache().put(_cruceMetaAusenteClave_(nombre, claveArch), '1', CFG.CRUCE_META_AUSENTE_TTL_SEG);
-  } catch (e) { /* sin caché: se vuelve a listar como antes */ }
+    var mapa = _cruceMetaAusenteLeerProp_(); // lectura fresca: otra ejecución pudo anotar otra marca
+    var ahora = Date.now();
+    mapa[_cruceMetaAusenteClave_(nombre, claveArch)] = ahora;
+    var claves = Object.keys(mapa);
+    for (var i = 0; i < claves.length; i++) {
+      if (!_cruceMetaAusenteVigente_(mapa, claves[i])) delete mapa[claves[i]];
+    }
+    var texto = JSON.stringify(mapa);
+    if (texto.length > 8000) { // tope de la propiedad (9 KB): se conservan las más recientes
+      var orden = Object.keys(mapa).sort(function (a, b) { return Number(mapa[b]) - Number(mapa[a]); });
+      var recorte = {};
+      for (var k = 0; k < orden.length && k < 80; k++) recorte[orden[k]] = mapa[orden[k]];
+      mapa = recorte;
+      texto = JSON.stringify(mapa);
+    }
+    PropertiesService.getScriptProperties().setProperty(_CRUCE_META_AUS_PROP_, texto);
+    _CRUCE_META_AUS_MEMO_ = mapa;
+  } catch (e) { /* sin propiedad: se vuelve a listar como antes */ }
 }
 /**
  * _cruceMetaAusenteEstadoTexto_(nombre, claveArch, temporada, pIdx) - §PF704 (8-dic-2026). SOLO LECTURA y solo para el registro: dice si la marca de «este archivo no existe en Drive»
- * (§PF634) está en la caché, para que el aviso de re-listado explique por qué se listó otra vez. El 8-dic 7:06 a. m. el listado de «GQQPPJGR» tardó 70,9 s y el registro no decía
- * si la marca había faltado. Nunca cambia lo que decide _cruceMetaAusenteConfirmada_(); un error devuelve un texto y no corta nada. [→ Contexto_Base_Web.md §PF704]
+ * (§PF634) está guardada, para que el aviso de re-listado explique por qué se listó otra vez. El 8-dic 7:06 a. m. el listado de «GQQPPJGR» tardó 70,9 s y el registro no decía
+ * si la marca había faltado. §PF779: la marca está en una propiedad del script y no en la caché. Nunca cambia lo que decide _cruceMetaAusenteConfirmada_(); un error devuelve un texto y no corta nada. [→ Contexto_Base_Web.md §PF704]
  */
 function _cruceMetaAusenteEstadoTexto_(nombre, claveArch, temporada, pIdx) {
   try {
     if (!_cruceMetaAusenteEsAntigua_(temporada, pIdx)) return 'periodo reciente, su ausencia no se recuerda porque el archivo todavía puede aparecer';
-    return CacheService.getScriptCache().get(_cruceMetaAusenteClave_(nombre, claveArch))
-      ? 'marca guardada en la caché'
-      : 'sin marca en la caché (nunca se guardó, venció o la caché la desalojó)';
+    if (!_CRUCE_META_AUS_MEMO_) _CRUCE_META_AUS_MEMO_ = _cruceMetaAusenteLeerProp_();
+    return _cruceMetaAusenteVigente_(_CRUCE_META_AUS_MEMO_, _cruceMetaAusenteClave_(nombre, claveArch))
+      ? 'marca guardada en la propiedad del script'
+      : 'sin marca guardada (nunca se guardó o ya venció)';
   } catch (e) {
-    return 'no se pudo consultar la caché';
+    return 'no se pudo consultar la marca';
   }
 }
 function _cruceMetaIndiceDesdeCache_(nombre) {
