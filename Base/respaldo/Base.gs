@@ -36,7 +36,7 @@ AVISO PARA CUALQUIER IA O PERSONA QUE EDITE ESTE PROYECTO:
    y es más difícil de manejar en archivos largos.
 */
 
-/* CÓDIGO CONSOLIDADO GENERADO EL 18/12/2026 03:46:07 */
+/* CÓDIGO CONSOLIDADO GENERADO EL 19/12/2026 11:21:06 */
 
 
 
@@ -86116,10 +86116,13 @@ function debugAtaquesTag() {
 }
 
 function fixGuerraYControl() {
-  _fetchAllClanData();
-  updateGuerraSheet();
-  updateGuerraLogsSheet();
-  updateControlSheet();
+  // §PF776 (H-044): reescribe Guerra, Guerra_Logs y Control; con la marca de ejecución no se cruza con runGuerra ni con otra cadena.
+  _ejecutarConLockManual_('fixGuerraYControl', function () {
+    _fetchAllClanData();
+    updateGuerraSheet();
+    updateGuerraLogsSheet();
+    updateControlSheet();
+  });
 }
 
 // ----- Pruebas de RoyaleAPI -----
@@ -86651,7 +86654,7 @@ function aplicarTotalesSemanaDesdeHistorialAplicar() { _totSemanaPorDias_(true);
  * Orden sugerido: informe, aplicar y volver a correr aplicarTotalesSemanaDesdeHistorialInforme() para comprobar que esas series ya no salen OMITIDAS.
  */
 function corregirFilasSeriesCrrInforme() { _ctsCorregir_(false); }
-function corregirFilasSeriesCrrAplicar() { _ctsCorregir_(true); }
+function corregirFilasSeriesCrrAplicar() { _ejecutarConLockManual_('corregirFilasSeriesCrrAplicar', function () { _ctsCorregir_(true); }); } // §PF776 (H-045): reescribe Backup_Guerra.csv; con la marca de ejecución no se cruza con runGuerra
 
 /**
  * informeAnomaliasAtaquesSemana()  -> SOLO INFORMA (no escribe en Guerra ni en Backup_Guerra.csv).
@@ -87402,7 +87405,7 @@ function ano_guardarCsv_(carpeta, nombre, filas) {
 // (05-oct-2026) Fuente JSON de currentriverrace, reglas de seguridad, límite, ESTADO de la corrida (5 SIN RESOLVER) y fuentes pendientes. Uso: Informe y luego Aplicar. [→ Contexto_Base_Web.md §49B002]
 function repararDomingoT5S4Informe() { _repararDomingoT5S4_(false); }
 
-function repararDomingoT5S4Aplicar() { _repararDomingoT5S4_(true); }
+function repararDomingoT5S4Aplicar() { _ejecutarConLockManual_('repararDomingoT5S4Aplicar', function () { _repararDomingoT5S4_(true); }); } // §PF776 (H-046): reescribe Backup_Guerra.csv; con la marca de ejecución no se cruza con runGuerra
 
 // ----- Diagnóstico de guerra de un día (solo lectura) -----
 

@@ -819,8 +819,8 @@ Ninguno.
 | `_csvInformesSubDe_` | función | 01_Config_Global.gs | 1432 | Contexto_Base_Web.md §PF185 |
 | `_csvMedidorFuente_` | función | 05_Backup_CSV.gs | 1314 | Contexto_Base_Web.md §PF627 |
 | `_csvSubcarpetaDe_` | función | 01_Config_Global.gs | 1390 |  |
-| `_ctsCorregir_` | función | 48_Herramientas_Debug.gs | 978 |  |
-| `_ctsLista_` | función | 48_Herramientas_Debug.gs | 965 |  |
+| `_ctsCorregir_` | función | 48_Herramientas_Debug.gs | 981 |  |
+| `_ctsLista_` | función | 48_Herramientas_Debug.gs | 968 |  |
 | `_ctxPorClanDesdeDatos_` | función | 09_API_ClashRoyale.gs | 3438 | Contexto_Base_Web.md §09B156 |
 | `_cuentaParaNuevos_` | función | 37_Web_API.gs | 2309 |  |
 | `_cuentasConVariosClanesEnOverlay_` | función | 18_CorreccionGuerra.gs | 2867 |  |
@@ -2182,7 +2182,7 @@ Ninguno.
 | `_totalesSemanaDesdeAcumulados` | función | 28_Torneos_Docs.gs | 928 | Contexto_Base_Web.md §28B080 |
 | `_totSemanaPorDias_` | función | 57_ReconstruirSemanaPorDias.gs | 141 |  |
 | `_totSemanaPorDiasImpl_` | función | 57_ReconstruirSemanaPorDias.gs | 147 |  |
-| `_tpSumarClaves_` | función | 48_Herramientas_Debug.gs | 887 |  |
+| `_tpSumarClaves_` | función | 48_Herramientas_Debug.gs | 890 |  |
 | `_traducirNombreInsignia` | función | 32_Insignias.gs | 249 | Contexto_Base_Web.md §32B013 |
 | `_truncarTitulo` | función | 44_BotWhatsApp.gs | 272 |  |
 | `_tryCondFmt` | función | 01_Config_Global.gs | 1370 |  |
@@ -2612,17 +2612,17 @@ Ninguno.
 | `alinearTAsistenciaConTLista` | función | 47_Migraciones.gs | 735 |  |
 | `alinearTAsistenciaConTListaRevisar` | función | 47_Migraciones.gs | 731 | Contexto_Base_Web.md §PF286 |
 | `ANCHOS_COLUMNAS_ARCHIVO` | global | 04_Formato_Comun.gs | 20 | Contexto_Base_Web.md §04B032 |
-| `ano_celda_` | función | 48_Herramientas_Debug.gs | 1365 |  |
-| `ano_celdaOpc_` | función | 48_Herramientas_Debug.gs | 1371 |  |
+| `ano_celda_` | función | 48_Herramientas_Debug.gs | 1368 |  |
+| `ano_celdaOpc_` | función | 48_Herramientas_Debug.gs | 1374 |  |
 | `ANO_CFG` | global | 48_Herramientas_Debug.gs | 41 |  |
-| `ano_clan_` | función | 48_Herramientas_Debug.gs | 1387 |  |
-| `ano_clave_` | función | 48_Herramientas_Debug.gs | 1391 |  |
-| `ano_csvCelda_` | función | 48_Herramientas_Debug.gs | 1395 |  |
-| `ano_guardarCsv_` | función | 48_Herramientas_Debug.gs | 1400 |  |
-| `ano_indices_` | función | 48_Herramientas_Debug.gs | 1359 |  |
-| `ano_leerCsv_` | función | 48_Herramientas_Debug.gs | 1349 |  |
-| `ano_num_` | función | 48_Herramientas_Debug.gs | 1376 |  |
-| `ano_tag_` | función | 48_Herramientas_Debug.gs | 1381 |  |
+| `ano_clan_` | función | 48_Herramientas_Debug.gs | 1390 |  |
+| `ano_clave_` | función | 48_Herramientas_Debug.gs | 1394 |  |
+| `ano_csvCelda_` | función | 48_Herramientas_Debug.gs | 1398 |  |
+| `ano_guardarCsv_` | función | 48_Herramientas_Debug.gs | 1403 |  |
+| `ano_indices_` | función | 48_Herramientas_Debug.gs | 1362 |  |
+| `ano_leerCsv_` | función | 48_Herramientas_Debug.gs | 1352 |  |
+| `ano_num_` | función | 48_Herramientas_Debug.gs | 1379 |  |
+| `ano_tag_` | función | 48_Herramientas_Debug.gs | 1384 |  |
 | `ANOM_ATQSEM_CORRECCIONES` | global | 54_Correccion_AtaquesSemana_Anomalias.gs | 32 |  |
 | `ANOM_ATQSEM_PENDIENTES` | global | 54_Correccion_AtaquesSemana_Anomalias.gs | 60 |  |
 | `ANOM_ATQSEM_TOPE_SEMANA` | global | 54_Correccion_AtaquesSemana_Anomalias.gs | 62 |  |
@@ -2638,8 +2638,8 @@ Ninguno.
 | `aplicarFameCurrentRiverRace52` | función | 55_Reparar_DiasConExceso.gs | 136 |  |
 | `aplicarFormatoGlobal` | función | 04_Formato_Comun.gs | 36 | Contexto_Base_Web.md §04B002 |
 | `aplicarNotasColumnas` | función | 02_Setup_Hojas.gs | 146 | Contexto_Base_Web.md §PF286 |
-| `aplicarTotalesSemanaDesdeHistorialAplicar` | función | 48_Herramientas_Debug.gs | 659 |  |
-| `aplicarTotalesSemanaDesdeHistorialInforme` | función | 48_Herramientas_Debug.gs | 658 |  |
+| `aplicarTotalesSemanaDesdeHistorialAplicar` | función | 48_Herramientas_Debug.gs | 662 |  |
+| `aplicarTotalesSemanaDesdeHistorialInforme` | función | 48_Herramientas_Debug.gs | 661 |  |
 | `applyBorderCenter` | función | 01_Config_Global.gs | 1349 |  |
 | `applyHeaderStyle` | función | 01_Config_Global.gs | 1356 |  |
 | `aprobarCorreccionesRiverRacePendientes` | función | 19_CorreccionRiverRace.gs | 57 |  |
@@ -2832,7 +2832,7 @@ Ninguno.
 | `configurarSecretoWebhookWhatsApp` | función | 44_BotWhatsApp.gs | 80 | Contexto_Base_Web.md §PF653 |
 | `configurarUptimeRobotTemporal` | función | 45_Vigilante_UptimeRobot.gs | 41 | Contexto_Base_Web.md §45B009 |
 | `confirmarDemolerTodoElSpreadsheet` | función | 00_Main.gs | 805 |  |
-| `construirIndicePlayers` | función | 48_Herramientas_Debug.gs | 398 |  |
+| `construirIndicePlayers` | función | 48_Herramientas_Debug.gs | 401 |  |
 | `CONTACTOS_TOKEN` | global | 38_Web_Endpoints.gs | 28 | Contexto_Base_Web.md §38B003 |
 | `CONTEO_ARCHIVOS_PRESUPUESTO_MS` | global | 05_Backup_CSV.gs | 62 | Contexto_Base_Web.md §PF290 |
 | `CONTROL2_METRICAS` | global | 23_Control2_GuerraSemanal.gs | 38 | Contexto_Base_Web.md §23B005 |
@@ -2861,8 +2861,8 @@ Ninguno.
 | `corregirFilasManualesGuerraInforme` | función | 17_GuerraSheet.gs | 4894 | Contexto_Base_Web.md §PF564 |
 | `corregirFilasPorListaAplicar` | función | 59_Verificar_CRR_vs_Backup.gs | 403 |  |
 | `corregirFilasPorListaInforme` | función | 59_Verificar_CRR_vs_Backup.gs | 396 |  |
-| `corregirFilasSeriesCrrAplicar` | función | 48_Herramientas_Debug.gs | 676 |  |
-| `corregirFilasSeriesCrrInforme` | función | 48_Herramientas_Debug.gs | 675 |  |
+| `corregirFilasSeriesCrrAplicar` | función | 48_Herramientas_Debug.gs | 679 |  |
+| `corregirFilasSeriesCrrInforme` | función | 48_Herramientas_Debug.gs | 678 |  |
 | `corregirGuerraYControlDesdeControl2` | función | 18_CorreccionGuerra.gs | 878 | Contexto_Base_Web.md §18B063 |
 | `corregirLinksEndpointsDobleCodificados` | función | 05_Backup_CSV.gs | 958 | Contexto_Base_Web.md §05B051 |
 | `corregirTemporadaListasPorFecha` | función | 47_Migraciones.gs | 746 |  |
@@ -2884,17 +2884,17 @@ Ninguno.
 | `crearFilasPorListaAplicar` | función | 59_Verificar_CRR_vs_Backup.gs | 419 |  |
 | `crearFilasPorListaInforme` | función | 59_Verificar_CRR_vs_Backup.gs | 412 |  |
 | `CRR_DIAS_LETRAS` | global | 56_CurrentRiverRace_Dias.gs | 33 |  |
-| `cruce_celda_` | función | 48_Herramientas_Debug.gs | 932 |  |
+| `cruce_celda_` | función | 48_Herramientas_Debug.gs | 935 |  |
 | `CRUCE_CFG` | global | 48_Herramientas_Debug.gs | 22 |  |
-| `cruce_clan_` | función | 48_Herramientas_Debug.gs | 949 |  |
-| `cruce_clave_` | función | 48_Herramientas_Debug.gs | 953 |  |
-| `cruce_csvCelda_` | función | 48_Herramientas_Debug.gs | 957 |  |
-| `cruce_indices_` | función | 48_Herramientas_Debug.gs | 924 |  |
-| `cruce_leerCsv_` | función | 48_Herramientas_Debug.gs | 900 |  |
-| `cruce_leerUltimoInforme_` | función | 48_Herramientas_Debug.gs | 908 |  |
-| `cruce_num_` | función | 48_Herramientas_Debug.gs | 938 |  |
-| `cruce_tag_` | función | 48_Herramientas_Debug.gs | 943 |  |
-| `cruzarSinResolverConHistorialInforme` | función | 48_Herramientas_Debug.gs | 492 |  |
+| `cruce_clan_` | función | 48_Herramientas_Debug.gs | 952 |  |
+| `cruce_clave_` | función | 48_Herramientas_Debug.gs | 956 |  |
+| `cruce_csvCelda_` | función | 48_Herramientas_Debug.gs | 960 |  |
+| `cruce_indices_` | función | 48_Herramientas_Debug.gs | 927 |  |
+| `cruce_leerCsv_` | función | 48_Herramientas_Debug.gs | 903 |  |
+| `cruce_leerUltimoInforme_` | función | 48_Herramientas_Debug.gs | 911 |  |
+| `cruce_num_` | función | 48_Herramientas_Debug.gs | 941 |  |
+| `cruce_tag_` | función | 48_Herramientas_Debug.gs | 946 |  |
+| `cruzarSinResolverConHistorialInforme` | función | 48_Herramientas_Debug.gs | 495 |  |
 | `CSV_CACHE_CHUNK` | global | 05_Backup_CSV.gs | 55 |  |
 | `CSV_CACHE_MAX_CHUNK` | global | 05_Backup_CSV.gs | 57 |  |
 | `CSV_CACHE_TTL_SEG` | global | 05_Backup_CSV.gs | 53 |  |
@@ -2943,7 +2943,7 @@ Ninguno.
 | `DIAGNOSTICO_duplicadosHoy` | función | 48_Herramientas_Debug.gs | 63 |  |
 | `DIAGNOSTICO_totalHoy` | función | 48_Herramientas_Debug.gs | 57 |  |
 | `diagnosticoInactivosVsCSV` | función | 05_Backup_CSV.gs | 356 | Contexto_Base_Web.md §05B033 |
-| `diagnosticoPlayersTag` | función | 48_Herramientas_Debug.gs | 175 | Contexto_Base_Web.md §48B003 |
+| `diagnosticoPlayersTag` | función | 48_Herramientas_Debug.gs | 178 | Contexto_Base_Web.md §48B003 |
 | `diagnosticoRiverRaceHTML` | función | 20_HistorialGuerraJugador.gs | 243 | Contexto_Base_Web.md §20B015 |
 | `diaLetraANombre` | función | 01_Config_Global.gs | 998 | Contexto_Base_Web.md §01B132 |
 | `diasInactividad` | función | 01_Config_Global.gs | 945 |  |
@@ -3148,7 +3148,7 @@ Ninguno.
 | `INDICE_CONTENIDO_CACHE_TTL` | global | 43_Menu_Dinamico.gs | 22 |  |
 | `INDICE_CONTENIDO_CHUNK` | global | 43_Menu_Dinamico.gs | 24 |  |
 | `INDICE_CONTENIDO_FILE` | global | 43_Menu_Dinamico.gs | 18 | Contexto_Base_Web.md §43B009 |
-| `informeAnomaliasAtaquesSemana` | función | 48_Herramientas_Debug.gs | 698 |  |
+| `informeAnomaliasAtaquesSemana` | función | 48_Herramientas_Debug.gs | 701 |  |
 | `informeBattlelogContraGuerra` | función | 18_CorreccionGuerra.gs | 525 | Contexto_Base_Web.md §18B058 |
 | `informeCorreccionConClanTag` | función | 18_CorreccionGuerra.gs | 355 | Contexto_Base_Web.md §18B027 |
 | `informeDefensasContraFuentes` | función | 60_Control_Medallas_API.gs | 142 | Contexto_Base_Web.md §PF585 punto 13 |
@@ -3551,13 +3551,13 @@ Ninguno.
 | `testContactosEndpoint` | función | 38_Web_Endpoints.gs | 72 | Contexto_Base_Web.md §38B068 |
 | `testDashboardEndpoint` | función | 38_Web_Endpoints.gs | 79 | Contexto_Base_Web.md §38B069 |
 | `testParticipacionHoyGuerra` | función | 17_GuerraSheet.gs | 2196 | Contexto_Base_Web.md §17B197 |
-| `testRespaldoRoyaleAPI` | función | 48_Herramientas_Debug.gs | 149 |  |
+| `testRespaldoRoyaleAPI` | función | 48_Herramientas_Debug.gs | 152 |  |
 | `testTamanioGuerraEnVivo` | función | 38_Web_Endpoints.gs | 95 |  |
-| `testTamanioPerfiles` | función | 48_Herramientas_Debug.gs | 239 |  |
-| `testTiempoEstaticos` | función | 48_Herramientas_Debug.gs | 333 |  |
-| `testTiempoPerfil` | función | 48_Herramientas_Debug.gs | 406 |  |
+| `testTamanioPerfiles` | función | 48_Herramientas_Debug.gs | 242 |  |
+| `testTiempoEstaticos` | función | 48_Herramientas_Debug.gs | 336 |  |
+| `testTiempoPerfil` | función | 48_Herramientas_Debug.gs | 409 |  |
 | `testTodosLosEndpoints` | función | 46_Test.gs | 97 |  |
-| `testTorneoJsonDesdeAppsScript` | función | 48_Herramientas_Debug.gs | 162 |  |
+| `testTorneoJsonDesdeAppsScript` | función | 48_Herramientas_Debug.gs | 165 |  |
 | `TEXTO_SIN_GANADORES_SORTEO_DOC` | global | 28_Torneos_Docs.gs | 58 |  |
 | `TIEMPOS_CATEGORIAS_MENSAJES_GENERADOS` | global | 42_Web_TiemposActualizacion.gs | 20 |  |
 | `TIEMPOS_PROP_API` | global | 42_Web_TiemposActualizacion.gs | 14 |  |
@@ -3582,21 +3582,21 @@ Ninguno.
 | `TORNEOS_ESTATICO_MIN_RESTANTE_SOLO_TORNEOS_MS` | global | 53_Publicar_Torneos.gs | 61 | Contexto_Base_Web.md §PF091 |
 | `TORNEOS_ESTATICO_REPUBLICAR_MIN` | global | 53_Publicar_Torneos.gs | 51 |  |
 | `TORNEOS_OPCIONES_MENU` | global | 44_BotWhatsApp.gs | 46 | Contexto_Base_Web.md §44B006 |
-| `tot_buscarArchivo_` | función | 48_Herramientas_Debug.gs | 1266 |  |
-| `tot_celda_` | función | 48_Herramientas_Debug.gs | 1306 |  |
+| `tot_buscarArchivo_` | función | 48_Herramientas_Debug.gs | 1269 |  |
+| `tot_celda_` | función | 48_Herramientas_Debug.gs | 1309 |  |
 | `TOT_CFG` | global | 48_Herramientas_Debug.gs | 31 |  |
-| `tot_clan_` | función | 48_Herramientas_Debug.gs | 1322 |  |
-| `tot_clave_` | función | 48_Herramientas_Debug.gs | 1326 |  |
-| `tot_csvCelda_` | función | 48_Herramientas_Debug.gs | 1330 |  |
-| `tot_ejecutar_` | función | 48_Herramientas_Debug.gs | 1069 |  |
-| `tot_guardarCsv_` | función | 48_Herramientas_Debug.gs | 1341 |  |
-| `tot_indice_` | función | 48_Herramientas_Debug.gs | 1300 |  |
-| `tot_indices_` | función | 48_Herramientas_Debug.gs | 1294 |  |
-| `tot_leerCsv_` | función | 48_Herramientas_Debug.gs | 1272 |  |
-| `tot_leerUltimoInforme_` | función | 48_Herramientas_Debug.gs | 1278 |  |
-| `tot_num_` | función | 48_Herramientas_Debug.gs | 1311 |  |
-| `tot_serializar_` | función | 48_Herramientas_Debug.gs | 1335 |  |
-| `tot_tag_` | función | 48_Herramientas_Debug.gs | 1316 |  |
+| `tot_clan_` | función | 48_Herramientas_Debug.gs | 1325 |  |
+| `tot_clave_` | función | 48_Herramientas_Debug.gs | 1329 |  |
+| `tot_csvCelda_` | función | 48_Herramientas_Debug.gs | 1333 |  |
+| `tot_ejecutar_` | función | 48_Herramientas_Debug.gs | 1072 |  |
+| `tot_guardarCsv_` | función | 48_Herramientas_Debug.gs | 1344 |  |
+| `tot_indice_` | función | 48_Herramientas_Debug.gs | 1303 |  |
+| `tot_indices_` | función | 48_Herramientas_Debug.gs | 1297 |  |
+| `tot_leerCsv_` | función | 48_Herramientas_Debug.gs | 1275 |  |
+| `tot_leerUltimoInforme_` | función | 48_Herramientas_Debug.gs | 1281 |  |
+| `tot_num_` | función | 48_Herramientas_Debug.gs | 1314 |  |
+| `tot_serializar_` | función | 48_Herramientas_Debug.gs | 1338 |  |
+| `tot_tag_` | función | 48_Herramientas_Debug.gs | 1319 |  |
 | `totalesSemanaPorDiasReiniciar` | función | 57_ReconstruirSemanaPorDias.gs | 125 |  |
 | `TR` | global | 26_Torneos_Core.gs | 128 | Contexto_Base_Web.md §26B080 |
 | `TR_TOTAL_COLS` | global | 26_Torneos_Core.gs | 133 |  |
