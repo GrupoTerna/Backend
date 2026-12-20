@@ -13808,3 +13808,11 @@ Se tomó cada falla corregida en `§PF730`, `§PF731` y `§PF732` y se buscó la
 4. **Revisado sin cambios.** `19_CorreccionRiverRace.gs` 566-790 y `20_HistorialGuerraJugador.gs` 490-860. Anotado sin aplicar: `H-069` (CSV grupal existente pero vacío).
 5. **Falta subir.** `subirBaseDesdeGithub()` (proyecto **Generador**, archivo `01_Principal.gs`).
 
+### PF782 — JSON grupal por clan: un lote fallido ya no se da por aplicado (H-070) y un JSON sin semanas ya no se duplica (H-071) (20-dic-2026, Lima; profundización de B07; `Backend`: `Base/src/20_HistorialGuerraJugador.gs`, `Consolidados de cambios/Consolidado_Revision_Codigo.md`)
+
+1. **H-070.** `_actualizarJsonGrupalClanesLote()` captura sus errores (Drive caído, por ejemplo) y devolvía «cero cambios» sin marca de fallo. `_hgReconstruirJsonGrupal_()` (`reconstruirJsonGrupalDesdeIndividuales`) lo tomaba como lote bueno y avanzaba el puntero `st.ultimo` de la propiedad `HG_JSON_GRUPAL_ESTADO`: hasta 60 JSON individuales quedaban sin aplicar a los grupales, sin aviso. Ahora el resultado trae `error` (texto) y `cerrarLote` lanza un error sin avanzar el puntero; el catch general ya guarda el avance hasta el último lote bueno y pide volver a correr la función. El caso «sin candado» (`sinLock`) no cambió: se reintenta en la tanda siguiente. El envío en vivo desde Tampermonkey (que usa la misma función) no cambia de comportamiento.
+2. **H-071.** Si el JSON de un clan es JSON válido pero no trae `semanas` como lista, antes no se cargaba y, con datos de ese clan en el lote, se creaba un segundo archivo con el mismo nombre. Ahora se deja como está y se avisa en el registro.
+3. **Prueba.** En Node, con las funciones reales: Drive caído → `error` con el texto y candado liberado; sin candado → `sinLock` y sin `error`. **Sin probar en Apps Script real.**
+4. **Lectura.** `20_HistorialGuerraJugador.gs` queda leído por completo (860-2217 en esta tanda). Sin hallazgos en las decisiones de `Revision_Guerra.csv` (escribe el dato final antes de tocar la fila de revisión y la devuelve a «Pendiente» si no pudo), en la comparación y el reemplazo de registros, las alertas, `_webHistorialGuerraJugador`, la limpieza de duplicados ni los Tags sin perfil (el CSV y el JSON se respaldan entre sí).
+5. **Falta subir.** `subirBaseDesdeGithub()` (proyecto **Generador**, archivo `01_Principal.gs`).
+
