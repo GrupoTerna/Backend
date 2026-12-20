@@ -1461,7 +1461,10 @@ function _csvCacheBorrar_(filename) {
  * (comillas, comas y saltos de línea dentro de campos).
  */
 function _parseCSV(text) {
-  var rows = [], row = [], inQuotes = false, val = '';
+  // H-059 (20-dic-2026): dos ajustes que solo cambian el resultado en CSV editados a mano (lo que escribe _encodeCSV sale igual que antes):
+  //  1) un último campo vacío entre comillas sin salto final («a,b,""») se conserva como campo vacío; antes la fila quedaba con una columna menos;
+  //  2) en un CSV de más de una columna se descartan las líneas en blanco (fila de un solo campo vacío), que inflaban el conteo de filas y hacían saltar la protección contra reducción.
+  var rows = [], row = [], inQuotes = false, val = '', campoConComillas = false;
   for (var i = 0; i < text.length; i++) {
     var c = text.charAt(i);
     if (inQuotes) {
@@ -1470,16 +1473,18 @@ function _parseCSV(text) {
         else { inQuotes = false; }
       } else { val += c; }
     } else {
-      if (c === '"') { inQuotes = true; }
-      else if (c === ',') { row.push(val); val = ''; }
+      if (c === '"') { inQuotes = true; campoConComillas = true; }
+      else if (c === ',') { row.push(val); val = ''; campoConComillas = false; }
       else if (c === '\n' || c === '\r') {
-        row.push(val); rows.push(row); row = []; val = '';
+        row.push(val); rows.push(row); row = []; val = ''; campoConComillas = false;
         if (c === '\r' && text.charAt(i + 1) === '\n') i++;
       } else { val += c; }
     }
   }
-  if (val || text.charAt(text.length - 1) === ',') row.push(val);
+  if (val || campoConComillas || text.charAt(text.length - 1) === ',') row.push(val);
   if (row.length > 0) rows.push(row);
+  var variasColumnas = rows.some(function (r) { return r.length > 1; });
+  if (variasColumnas) rows = rows.filter(function (r) { return !(r.length === 1 && r[0] === ''); });
   return rows;
 }
 
