@@ -501,7 +501,8 @@ function _procesarVerificacionRiverRace(participantesPayload) {
       }
       // §PF477: sin ataques hoy no puede haber fame ni barcos de hoy; esa diferencia es de días anteriores que Guerra no tiene en ese clan.
       // Proponerla como corrección del día pondría la fame de la semana entera en el día equivocado: se deja aparte, con Estado «Revisar» (la aprobación solo aplica «Pendiente»).
-      var incompleta = (ataquesHoy === 0 && (puntajeHoy > 0 || barcosHoy > 0));
+      // H-065 (20-dic-2026): también «Revisar» si hay ataques hoy pero el puntaje de hoy no cabe en ellos (más de 250 por ataque, el máximo de un duelo): la diferencia sobrante es de un día anterior que Guerra no tiene.
+      var incompleta = (ataquesHoy === 0 && (puntajeHoy > 0 || barcosHoy > 0)) || (ataquesHoy > 0 && puntajeHoy > ataquesHoy * 250);
       if (incompleta) aRevisar++;
       mapa[clave] = {
         temporada: temporada, semana: semana, tag: tag, clanTag: cmp.clanTag,
@@ -554,7 +555,7 @@ function _procesarVerificacionRiverRace(participantesPayload) {
 
   Logger.log('[RiverRace] Verificación semana en curso — Temporada ' + temporada + ', Semana ' + semana +
     ': ' + procesados + ' procesado(s), ' + discrepancias + ' discrepancia(s) nueva(s) (' + discrepanciasPorClan + ' por clan), ' +
-    aRevisar + ' de ellas en «Revisar» (0 ataques y puntaje o barcos > 0: faltan días anteriores en Guerra), ' +
+    aRevisar + ' de ellas en «Revisar» (0 ataques y puntaje o barcos > 0, o puntaje de hoy mayor que 250 por ataque: faltan días anteriores en Guerra), ' +
     cerradasResueltas + ' cerrada(s) por ya no detectarse, ' + cerradasNoVigentes + ' cerrada(s) por ser de otra semana, ' + sinLeer + ' del día sin cerrar (clan o jugador no leído). ' +
     yaResueltas + ' con fila ya resuelta (no sobreescrita), ' + omitidos + ' omitido(s), ' + tagsEnVariosClanes + ' tag(s) en más de un clan; ' +
     tagsPorClan + ' tag(s) comparado(s) por clan y ' + tagsPorTotal + ' por el total (sin Tag de clan en el envío o en alguna fila de Guerra).');
