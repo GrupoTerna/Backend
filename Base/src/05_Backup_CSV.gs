@@ -315,7 +315,11 @@ function syncInactivosCSV() {
   var datosHoja = _extraerValoresConLinksReales(sh, sheetRows, INACTIVOS_TOTAL_COLS);
 
   // Snapshot de las 31 columnas extra (Nivel, Copas, V_Guerra, Cat_disp, [→ Contexto_Base_Web.md §05B030]
-  var extraPorTag = _cargarExtraColsInactivos();
+  var extraPorTag = _cargarExtraColsInactivos(true);
+  if (extraPorTag === null) { // H-061: sin los extras, las 31 columnas saldrían vacías y se perderían también del CSV; se deja el CSV como está
+    Logger.log('[Backup] ' + fileName + ': NO se guarda porque ClanSystem_Backup_InactivosExtra.json no se pudo leer (las columnas extra saldrían vacías). Se conserva el CSV anterior.');
+    return;
+  }
 
   // Encabezados de 60 columnas, mismo layout/orden que Directorio (DC) -- [→ Contexto_Base_Web.md §05B031]
   var headers60 = DC_HEADERS_60_COLS;
@@ -2606,7 +2610,9 @@ function _contarFilasSinFechaRespaldable(valores) {
 /**
  * _cargarExtraColsInactivos() [→ Contexto_Base_Web.md §05B059]
  */
-function _cargarExtraColsInactivos() {
+function _cargarExtraColsInactivos(estricto) {
+  // H-061 (20-dic-2026): con `estricto` verdadero, un fallo de lectura o un JSON roto devuelve null (y no {}), para que quien escribe el archivo sepa que NO debe hacerlo: con {} se
+  // reescribía el archivo entero con solo los tags nuevos y se perdían los extras de los demás inactivos. Sin el parámetro, todo sigue igual (los lectores toleran {}).
   var mapa = {};
   // (25-sep-2026, FASE B) ClanSystem_Backup_InactivosExtra.json se lee y se [→ Contexto_Base_Web.md §05B060]
   try {
@@ -2615,7 +2621,10 @@ function _cargarExtraColsInactivos() {
     if (files.hasNext()) {
       mapa = JSON.parse(files.next().getBlob().getDataAsString('UTF-8')) || {};
     }
-  } catch(e) { Logger.log('[Backup] Error leyendo ClanSystem_Backup_InactivosExtra.json: ' + e.message); }
+  } catch(e) {
+    Logger.log('[Backup] Error leyendo ClanSystem_Backup_InactivosExtra.json: ' + e.message);
+    if (estricto) return null;
+  }
   return mapa;
 }
 
@@ -2751,7 +2760,11 @@ function _compararInactivosConCSV(ss) {
  */
 function _guardarExtraColsInactivosBatch(nuevosPorTag) {
   try {
-    var mapa = _cargarExtraColsInactivos();
+    var mapa = _cargarExtraColsInactivos(true);
+    if (mapa === null) { // H-061: no se pudo leer lo que ya había; escribir ahora borraría los extras de los demás tags
+      Logger.log('[Backup] ClanSystem_Backup_InactivosExtra.json: NO se guardan los ' + Object.keys(nuevosPorTag).length + ' tag(s) frescos porque el archivo no se pudo leer (se evita pisarlo). Se vuelve a intentar en la próxima corrida.');
+      return;
+    }
     for (var tag in nuevosPorTag) mapa[tag] = nuevosPorTag[tag];
 
     // (25-sep-2026, FASE B) Ahora en "Otros" (DRIVE_FOLDER_ID_OTROS), igual [→ Contexto_Base_Web.md §05B089]
@@ -2776,7 +2789,8 @@ function _guardarExtraColsInactivosBatch(nuevosPorTag) {
 function _eliminarExtraColsInactivosPorTags(tags) {
   if (!tags || tags.length === 0) return;
   try {
-    var mapa = _cargarExtraColsInactivos();
+    var mapa = _cargarExtraColsInactivos(true);
+    if (mapa === null) return; // H-061: archivo ilegible; no se escribe nada
     var borrados = 0;
     for (var i = 0; i < tags.length; i++) {
       if (mapa[tags[i]] !== undefined) { delete mapa[tags[i]]; borrados++; }
