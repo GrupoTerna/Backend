@@ -545,13 +545,6 @@ function updateControlSheet(ctxOverride) {
     }
   }
 
-  var tMedCl_ = _medidorEmpieza_('Control: vaciar el contenido de la hoja Control'); // §PF779: el registro del 17-dic 10:05 p. m. tuvo 60 s sin una línea entre «Actualizando…» y la lectura de la hoja Guerra
-  var lastRow = sh.getLastRow();
-  if (lastRow >= 4) {
-    sh.getRange(4, 1, lastRow - 3, sh.getLastColumn()).clearContent();
-  }
-  _medidorTermina_('Control: vaciar el contenido de la hoja Control', tMedCl_, Math.max(lastRow - 3, 0) + ' fila(s)');
-
   // Título en D1:P2 (combinado, ver _buildControlHeaders en 02_Setup_Hojas.gs).
   sh.getRange(1, 4).setFormula(CFG.CONTROL_TITULO_FORMULA);
 
@@ -561,7 +554,7 @@ function updateControlSheet(ctxOverride) {
   var shDir = ss.getSheetByName(CFG.SHEETS.DIRECTORIO);
   if (!shDir || shDir.getLastRow() < 2) {
     Logger.log('[Control] ABORT: Directorio no existe o todavía no tiene filas (getLastRow() < 2) — ' +
-      'Control queda con encabezados pero SIN datos hasta la próxima corrida.');
+      'Control conserva los datos que tenía (no se vació).');
     return false;
   }
 
@@ -577,9 +570,18 @@ function updateControlSheet(ctxOverride) {
 
   if (jugadores.length === 0) {
     Logger.log('[Control] ABORT: Directorio tiene ' + shDir.getLastRow() + ' fila(s), pero ninguna es ' +
-      'Activo + clan Terna — Control queda con encabezados pero SIN datos hasta la próxima corrida.');
+      'Activo + clan Terna — Control conserva los datos que tenía (no se vació).');
     return false;
   }
+
+  // H-066 (20-dic-2026): el vaciado va DESPUÉS de comprobar que el Directorio tiene filas y que hay jugadores «Activo» de clanes Terna. Antes se vaciaba primero y, si una de esas
+  // comprobaciones fallaba, la hoja quedaba sin datos hasta la próxima corrida mientras 00_Main.gs la leía. Ahora, si aborta, Control conserva lo que tenía.
+  var tMedCl_ = _medidorEmpieza_('Control: vaciar el contenido de la hoja Control'); // §PF779: el registro del 17-dic 10:05 p. m. tuvo 60 s sin una línea entre «Actualizando…» y la lectura de la hoja Guerra
+  var lastRow = sh.getLastRow();
+  if (lastRow >= 4) {
+    sh.getRange(4, 1, lastRow - 3, sh.getLastColumn()).clearContent();
+  }
+  _medidorTermina_('Control: vaciar el contenido de la hoja Control', tMedCl_, Math.max(lastRow - 3, 0) + ' fila(s)');
 
   var tMedGd_ = _medidorEmpieza_('Control: datos de guerra de la temporada'); // §PF779
   var guerraData  = _getDatosGuerraParaControl(ctx, ctxReal.temporada);

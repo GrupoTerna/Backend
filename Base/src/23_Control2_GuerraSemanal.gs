@@ -75,18 +75,11 @@ function actualizarControl2() {
 
   // FIX (12-ago-2026): SE QUITA por completo el guardián de CACHE_CLAN_DATA [→ Contexto_Base_Web.md §23B007]
 
-  var lastRow = sh.getLastRow();
-  if (lastRow >= 4) {
-    var tMedC2a_ = _medidorEmpieza_('Control_2: borrar el contenido anterior de la hoja'); // §PF704: este paso quedó 76 s sin una línea de registro el 8-dic
-    sh.getRange(4, 1, lastRow - 3, sh.getLastColumn()).clearContent();
-    _medidorTermina_('Control_2: borrar el contenido anterior', tMedC2a_, (lastRow - 3) + ' fila(s)');
-  }
-
   var shDir = ss.getSheetByName(CFG.SHEETS.DIRECTORIO);
   if (!shDir || shDir.getLastRow() < 2) {
     Logger.log('[Control_2] ABORT: Directorio no existe o todavía no tiene filas (getLastRow() < 2) — ' +
-      'Control_2 queda con encabezados pero SIN datos hasta la próxima corrida (normal justo después de ' +
-      'un Demoler, si esta llamada corrió ANTES de updateDirectorioSheet() en la misma tanda de runAll()).');
+      'Control_2 conserva los datos que tenía (no se vació; pasa justo después de un Demoler, si esta llamada corrió ANTES de ' +
+      'updateDirectorioSheet() en la misma tanda de runAll()).');
     return;
   }
 
@@ -99,8 +92,16 @@ function actualizarControl2() {
   _medidorTermina_('Control_2: leer el Directorio', tMedC2b_, dirData.length + ' fila(s), ' + jugadores.length + ' jugador(es) activo(s) de clanes Terna');
   if (jugadores.length === 0) {
     Logger.log('[Control_2] ABORT: Directorio tiene ' + shDir.getLastRow() + ' fila(s), pero ninguna es ' +
-      'Activo + clan Terna — Control_2 queda con encabezados pero SIN datos hasta la próxima corrida.');
+      'Activo + clan Terna — Control_2 conserva los datos que tenía (no se vació).');
     return;
+  }
+
+  // H-066 (20-dic-2026): el borrado va DESPUÉS de las dos comprobaciones de arriba (ver el mismo cambio en updateControlSheet, 22_ControlCalendario.gs).
+  var lastRow = sh.getLastRow();
+  if (lastRow >= 4) {
+    var tMedC2a_ = _medidorEmpieza_('Control_2: borrar el contenido anterior de la hoja'); // §PF704: este paso quedó 76 s sin una línea de registro el 8-dic
+    sh.getRange(4, 1, lastRow - 3, sh.getLastColumn()).clearContent();
+    _medidorTermina_('Control_2: borrar el contenido anterior', tMedC2a_, (lastRow - 3) + ' fila(s)');
   }
 
   _C2_FILAS_GUERRA_ACTIVO_ = true; _C2_FILAS_GUERRA_ = null; // PF666: la hoja Guerra se lee una sola vez para las dos pasadas de más abajo
