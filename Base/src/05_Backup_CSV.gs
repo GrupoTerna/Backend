@@ -2943,7 +2943,7 @@ function _logTampermonkeyADrive(boton, resultado, errorTexto) {
       ahora,
       ok ? 'OK' : 'ERROR',
       _csvEscapeCampo(ok ? JSON.stringify(resultado || {}) : ''),
-      _csvEscapeCampo(errorTexto || '')
+      _csvEscapeCampo(String(errorTexto || '').replace(/\s*[\r\n]+\s*/g, ' ')) // H-063 (20-dic-2026): sin saltos de línea; el recorte de arriba cuenta líneas físicas y un registro de varias líneas se cortaba por la mitad
     ].join(',');
     lineas.push(lineaNueva);
 
