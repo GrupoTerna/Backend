@@ -1305,7 +1305,7 @@ function _entradaRevisionJsonGrupal_(c, ahora) {
  * Los conflictos van a Revision_Guerra.csv (Estado «Pendiente») cuando ya se soltó el lock. Devuelve { guardados, cambios, conflictos, ignorados, sinLock }.
  */
 function _actualizarJsonGrupalClanesLote(items) {
-  var res = { guardados: 0, cambios: 0, conflictos: 0, ignorados: 0, sinLock: false };
+  var res = { guardados: 0, cambios: 0, conflictos: 0, ignorados: 0, sinLock: false, error: '' }; // H-070: `error` = texto del fallo del lote (vacío si todo bien)
   var utiles = (items || []).filter(function (it) { return it && it.registro && String(it.registro.fuente || '').toLowerCase() === 'log' && it.registro.cerrada !== false; });
   if (!utiles.length) return res;
   var lock = LockService.getScriptLock();
@@ -1341,6 +1341,7 @@ function _actualizarJsonGrupalClanesLote(items) {
     });
   } catch (e) {
     Logger.log('[HistorialGuerra][JSON grupal] Error en el lote: ' + e.message);
+    res.error = String(e && e.message ? e.message : e); // H-070: antes se perdía aquí y quien llama creía que el lote había salido bien
   } finally {
     lock.releaseLock();
   }
@@ -1409,6 +1410,8 @@ function _hgReconstruirJsonGrupal_(esContinuacion) {
       if (!enLote) return true;
       var r = _actualizarJsonGrupalClanesLote(items);
       if (r.sinLock) { sinLock = true; return false; }
+      // H-070 (20-dic-2026): si el lote falló por dentro, NO se avanza el puntero (st.ultimo): esos JSON individuales no llegaron a los grupales y se darían por aplicados. Se corta con error; el avance queda hasta el último lote bueno.
+      if (r.error) throw new Error('falló la escritura de un lote de los JSON grupales (' + r.error + ')');
       st.cambios += r.cambios; st.conflictos += r.conflictos; st.ultimo = ultimoLote; st.leidos += enLote; estaTanda += enLote;
       guardar();
       items = []; enLote = 0;
