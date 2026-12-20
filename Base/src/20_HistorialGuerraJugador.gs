@@ -1326,6 +1326,7 @@ function _actualizarJsonGrupalClanesLote(items) {
       try {
         var d = JSON.parse(f.getBlob().getDataAsString('UTF-8'));
         if (d && Array.isArray(d.semanas)) { docs[clave] = d; archivos[clave] = f; }
+        else { Logger.log('[HistorialGuerra][JSON grupal] AVISO: ' + f.getName() + ' es JSON pero no trae la lista «semanas»; no se toca (H-071: antes se creaba un segundo archivo con el mismo nombre).'); clanes[clave] = null; }
       } catch (eLeer) { Logger.log('[HistorialGuerra][JSON grupal] AVISO: no se pudo leer ' + f.getName() + ' (' + eLeer.message + '); no se toca.'); clanes[clave] = null; }
     });
     var aplicables = utiles.filter(function (it) { var c = _nombreClanJsonGrupal_(it.registro.clan); return c && clanes[_claveClanHistorialGuerra(c)]; });
