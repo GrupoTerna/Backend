@@ -344,7 +344,11 @@ function autoajustarAnchoColumnasCompleto() {
  */
 function autoajustarHojasSinAnchosGuardados() {
   var ss = _getSs();
-  var guardado = _leerAnchosColumnasGuardados();
+  var guardado = _leerAnchosColumnasGuardados(true);
+  if (guardado === null) { // H-058: con la lectura fallida todas las hojas parecerían «sin anchos guardados» y se autoajustarían encima de los anchos que la usuaria fijó
+    Logger.log('[AnchosColumnas] autoajustarHojasSinAnchosGuardados: no se pudo leer el archivo de anchos guardados; no se autoajusta nada en esta corrida.');
+    return;
+  }
   var props = PropertiesService.getScriptProperties();
   var claveIdx = 'AUTOAJUSTE_SIN_GUARDAR_IDX';
 
@@ -406,7 +410,11 @@ function guardarAnchosColumnasFijos(nombreHoja) {
     hojas = ss.getSheets();
   }
 
-  var guardado = _leerAnchosColumnasGuardados(); // mezcla sobre lo existente
+  var guardado = _leerAnchosColumnasGuardados(true); // mezcla sobre lo existente
+  if (guardado === null) { // H-058: archivo ilegible; escribir ahora pisaría los anchos de las demás hojas
+    Logger.log('[AnchosColumnas] No se guardan anchos porque el archivo existente no se pudo leer (se evita pisarlo). Reintenta más tarde.');
+    return;
+  }
   var hojasProcesadas = 0;
   var columnasGuardadas = 0;
   // FIX (pedido usuario, esta corrida): contadores separados para el LOG de [→ Contexto_Base_Web.md §04B052]
@@ -1094,7 +1102,9 @@ function _enviarRespaldosMenuAPapelera() {
 /**
  * _leerAnchosColumnasGuardados() [→ Contexto_Base_Web.md §04B067]
  */
-function _leerAnchosColumnasGuardados() {
+function _leerAnchosColumnasGuardados(estricto) {
+  // H-058 (20-dic-2026): con `estricto` verdadero, un fallo de lectura o un JSON roto devuelve null (distinto de «el archivo no existe», que sigue dando {}), para que
+  // guardarAnchosColumnasFijos no reescriba el archivo con solo una hoja y pierda los anchos de las demás. Sin el parámetro, todo sigue igual.
   // (25-sep-2026, FASE B) Ahora en "Otros" (DRIVE_FOLDER_ID_OTROS) — antes [→ Contexto_Base_Web.md §04B068]
   try {
     var folder = DriveApp.getFolderById(DRIVE_FOLDER_ID_OTROS);
@@ -1103,8 +1113,8 @@ function _leerAnchosColumnasGuardados() {
     var contenido = files.next().getBlob().getDataAsString('UTF-8');
     return contenido ? JSON.parse(contenido) : {};
   } catch (e) {
-    Logger.log('[AnchosColumnas] No se pudo leer ' + ANCHOS_COLUMNAS_ARCHIVO + ' (' + e.message + '), se asume vacío.');
-    return {};
+    Logger.log('[AnchosColumnas] No se pudo leer ' + ANCHOS_COLUMNAS_ARCHIVO + ' (' + e.message + '), ' + (estricto ? 'no se guarda nada.' : 'se asume vacío.'));
+    return estricto ? null : {};
   }
 }
 
