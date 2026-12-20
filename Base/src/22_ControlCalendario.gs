@@ -997,16 +997,17 @@ function GenerarCalendario(mes, anio) {
   var mesActualSheet = String(sh.getRange(4, 2).getValue() || '').toLowerCase();
   var conservarNotas = (mesActualSheet === '' || mesActualSheet.indexOf(mesNombre) !== -1);
 
+  // H-064 (20-dic-2026): las notas se leen por POSICIÓN, no filtrando por contenido. La fila de notas de la semana `s` (0-based) es la 5 + 4*s + 1, columnas D a J, la misma
+  // cuadrícula que escribe este bucle más abajo y que leen `resaltarDiaActual` y `updateCalendario2` (filasTarea 6, 10, 14, 18, 22). Antes se guardaban solo las filas con texto
+  // cuya primera celda no tuviera «Lunes» ni un guion: una semana sin notas no dejaba hueco (las notas de la semana 2 pasaban a la 1) y una nota con guion se descartaba.
+  // notasExtraidas[s] = las 7 celdas de esa semana, o null si no tiene ninguna nota (entonces entra el respaldo de Calendario_2, más abajo).
   var notasExtraidas = [];
   var lastR = sh.getLastRow();
   if (lastR >= 5 && conservarNotas) {
-    var allData = sh.getRange(5, 4, lastR - 4 + 1, 7).getDisplayValues();
-    for (var i = 0; i < allData.length; i++) {
-      var rowText = allData[i].join('');
-      var cell1 = String(allData[i][0] || '');
-      if (rowText.length > 0 && cell1.indexOf('Lunes') === -1 && cell1.indexOf('-') === -1) {
-        notasExtraidas.push(allData[i]);
-      }
+    var allData = sh.getRange(5, 4, lastR - 4, 7).getDisplayValues();
+    for (var sNota = 0; sNota * 4 + 1 < allData.length; sNota++) {
+      var filaNotas = allData[sNota * 4 + 1];
+      notasExtraidas[sNota] = (filaNotas.join('').length > 0) ? filaNotas : null;
     }
   }
 
