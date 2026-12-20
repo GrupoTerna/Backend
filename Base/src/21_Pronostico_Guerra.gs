@@ -89,7 +89,8 @@ function pronosticoGuerraHoy() {
 function _pronosticoRegistrarFotoDia_() {
   if (typeof _clanesBasicoDesdeApiEnEstaEjecucion !== 'undefined' && !_clanesBasicoDesdeApiEnEstaEjecucion) return;
   if (!CACHE_CLAN_DATA) return;
-  var foto = _pronosticoFotoLeer_();
+  var foto = _pronosticoFotoLeer_(true);
+  if (foto === null) return; // H-067: propiedades del script ilegibles; escribir ahora borraría las bases de los otros clanes
   var ahora = Date.now();
   var cambio = false;
   var vistos = {};
@@ -141,16 +142,21 @@ function _pronosticoRegistrarFotoDia_() {
 }
 
 /**
- * _pronosticoFotoLeer_(): lee la foto guardada. Devuelve {} si no existe o está corrupta (no rompe el pronóstico).
+ * _pronosticoFotoLeer_(estricto): lee la foto guardada. Devuelve {} si no existe o está corrupta (no rompe el pronóstico); con `estricto`, null si las propiedades no se pueden leer (H-067).
  */
-function _pronosticoFotoLeer_() {
+function _pronosticoFotoLeer_(estricto) {
+  // H-067 (20-dic-2026): con `estricto` verdadero, si las propiedades del script NO se pueden leer devuelve null (quien escribe no debe reescribir la foto con solo lo de esta captura
+  // y perder las bases de los demás clanes). Una foto corrupta (JSON roto) sí se trata como vacía, porque es desechable y reescribirla es la forma de repararla.
+  var crudo = null;
   try {
-    var crudo = PropertiesService.getScriptProperties().getProperty(PRONOSTICO_FOTO_PROP);
+    crudo = PropertiesService.getScriptProperties().getProperty(PRONOSTICO_FOTO_PROP);
+  } catch (e) { if (estricto) return null; /* propiedades no disponibles: sin estricto se trata como si no hubiera */ }
+  try {
     if (crudo) {
       var obj = JSON.parse(crudo);
       if (obj && typeof obj === 'object') return obj;
     }
-  } catch (e) { /* foto corrupta o propiedades no disponibles: se trata como si no hubiera */ }
+  } catch (e2) { /* foto corrupta: se trata como si no hubiera */ }
   return {};
 }
 
