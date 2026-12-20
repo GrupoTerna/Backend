@@ -514,6 +514,15 @@ function _guardarRegistrosHistorialGuerraIndividual(tag, nombre, clanActual, reg
   try {
     _olvidarMemoHistorialGuerraIndividual_(tag); // §PF675: el guardado lee siempre de Drive y deja la memoria sin este Tag
     var existente = _cargarHistorialGuerraIndividual(tag, true);
+    if (!existente) {
+      // H-068 (20-dic-2026): _cargarHistorialGuerraIndividual devuelve null tanto si el jugador no tiene archivo como si lo tiene y no se pudo leer (fallo de Drive, JSON roto o archivo vacío).
+      // En el segundo caso, seguir con un historial vacío sobrescribía el archivo con solo los registros nuevos y se perdía todo lo anterior del jugador. Si el archivo existe, no se escribe.
+      var archivoIlegible = _getHistorialGuerraDriveIndexPorTag(_carpetaPorId_(DRIVE_FOLDER_ID_ROYALEAPI_INDIVIDUAL))[String(tag).trim()];
+      if (archivoIlegible) {
+        Logger.log('[HistorialGuerra] ' + tag + ': el JSON existe pero no se pudo leer; NO se guarda ' + registrosNuevos.length + ' registro(s) para no pisar su historial. Se reintenta en la próxima corrida.');
+        return;
+      }
+    }
     var historial = existente || _crearHistorialGuerraVacio(tag);
     var registros = historial.registros || [];
     var antes = JSON.stringify(registros);
