@@ -25,6 +25,27 @@
 // _BACKUP_OMITIR_CHECK_CLAVES_: solo la migración de ids de evento (47_Migraciones.gs) la pone en true, mientras rehace los respaldos de las listas y la asistencia, para que la protección por claves no bloquee un cambio de ids intencional. Siempre vuelve a false. [→ Contexto_Base_Web.md §PF286]
 var _BACKUP_OMITIR_CHECK_CLAVES_ = false;
 
+// H-060 y H-062 (20-dic-2026): protección por conteo para Backup_Índice.csv, Backup_Directorio.csv y Backup_Clan.csv, que antes se reemplazaban sin comparar con el CSV existente.
+// Se salta la escritura cuando el CSV ya tenía 20 filas de dato o más y la hoja trae menos de la mitad. Una baja intencional grande se permite de dos formas: poner la propiedad
+// del script BACKUP_PERMITIR_REDUCCION con el valor «si» (se borra después), o borrar a mano el CSV de Drive (entonces se crea de nuevo). [→ Contexto_Base_Web.md §PF780]
+var _BACKUP_PERMITIR_REDUCCION_ = false;
+var BACKUP_REDUCCION_MIN_FILAS_PREVIAS = 20;
+var BACKUP_REDUCCION_FRACCION_MINIMA = 0.5;
+function _reduccionCSVSospechosa_(fileName, filasDatoNuevas) {
+  if (_BACKUP_PERMITIR_REDUCCION_) return false;
+  try {
+    if (PropertiesService.getScriptProperties().getProperty('BACKUP_PERMITIR_REDUCCION') === 'si') return false;
+  } catch (eProp) { /* sin propiedades: se sigue con la comprobación */ }
+  var existente = _loadCSVFromDrive(fileName);
+  if (!existente) return false;
+  var previas = Math.max(_parseCSV(existente).length - 1, 0);
+  if (previas < BACKUP_REDUCCION_MIN_FILAS_PREVIAS) return false;
+  if (filasDatoNuevas >= previas * BACKUP_REDUCCION_FRACCION_MINIMA) return false;
+  Logger.log('[ALERTA PROTECCIÓN] SKIP sobreescritura de ' + fileName + ' (la hoja trae ' + filasDatoNuevas + ' fila(s) de dato y el CSV tiene ' + previas +
+    '). No se guardó. Si la baja es intencional, pon la propiedad del script BACKUP_PERMITIR_REDUCCION = si (y bórrala después) o borra el CSV de Drive.');
+  return true;
+}
+
 // PF146 (21-oct-2026): claves de los 8 respaldos de respaldarIndiceYProtegidasCSV(), en el orden en que se hacen.
 var PROTEGIDAS_CSV_CLAVES = ['INDICE', 'VETADOS', 'T_LISTA', 'S_LISTA', 'CR_LISTA', 'T_ASISTENCIA', 'S_ASISTENCIA', 'EXTRA', 'JUSTIFICACIONES'];
 
@@ -163,6 +184,7 @@ function syncDirectorioCSV() {
     filasDC[d][DC.CLANES_ADMIN - 1] = extra ? extra.clanesAdmin : '';
   }
 
+  if (_reduccionCSVSospechosa_('Backup_Directorio.csv', filasDC.length)) return; // H-062
   var data = [headers].concat(filasDC);
   var tMedSv_ = _medidorEmpieza_('[Backup] Directorio: _saveCSVToDrive(Backup_Directorio.csv, ' + data.length + ' fila(s))'); // §PF630
   _saveCSVToDrive('Backup_Directorio.csv', _encodeCSV(data));
@@ -185,6 +207,7 @@ function syncClanCSV() {
   var numCols = CC.CONDICION;
   var data    = _extraerValoresConLinksReales(sh, lastRow, numCols);
 
+  if (_reduccionCSVSospechosa_('Backup_Clan.csv', data.length - 1)) return; // H-062
   _saveCSVToDrive('Backup_Clan.csv', _encodeCSV(data));
   Logger.log('[Backup] Backup_Clan.csv sincronizado.');
 }
@@ -2281,6 +2304,8 @@ function _respaldarIndiceCSV(ss) {
     Logger.log('[Backup] ' + fileName + ' creado (' + lastRow + ' filas).');
     return;
   }
+
+  if (_reduccionCSVSospechosa_(fileName, valoresHoja.length - 1)) return; // H-060
 
   var parsedCsv = _parseCSV(csvExistente);
   var headersCsv = parsedCsv[0] || [];
