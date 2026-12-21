@@ -36,7 +36,7 @@ AVISO PARA CUALQUIER IA O PERSONA QUE EDITE ESTE PROYECTO:
    y es más difícil de manejar en archivos largos.
 */
 
-/* CÓDIGO CONSOLIDADO GENERADO EL 08/12/2026 18:25:32 */
+/* CÓDIGO CONSOLIDADO GENERADO EL 20/12/2026 20:59:55 */
 
 
 
@@ -5167,6 +5167,8 @@ function _imgApiRecortarPng_(bytes) {
     if ((comp[0] & 15) !== 8 || ((comp[0] << 8) | comp[1]) % 31 !== 0 || (comp[1] & 32)) return { ok: false, esPng: true, motivo: 'cabecera zlib inválida' };
 
     var crudo = _imgApiInflate_(comp, 2, alto * (ancho * 4 + 1));
+    // H-056: el flujo zlib termina con el Adler-32 de los datos sin comprimir; si no coincide, el original está dañado.
+    if (_imgApiAdler32_(crudo) !== _imgApiLeeU32_(comp, comp.length - 4)) return { ok: false, esPng: true, motivo: 'datos dañados (Adler-32 no coincide)' };
 
     var pix = _imgApiQuitarFiltros_(crudo, ancho, alto);
     if (!pix) return { ok: false, esPng: true, motivo: 'filtro de fila inválido' };
