@@ -447,8 +447,9 @@ function migrarControlColumnasExtra() {
   var sh = ss.getSheetByName(CFG.SHEETS.CONTROL);
   if (!sh) { Logger.log('[Migración Control] Hoja no encontrada'); return; }
 
-  if (sh.getMaxColumns() < 116) {
-    Logger.log('[Migración Control] ABORT: la hoja tiene menos de 116 columnas; ' +
+  // H-047: el layout viejo tiene exactamente 116 columnas con datos (16 fijas + 4 métricas x 25).
+  if (sh.getLastColumn() !== 116) {
+    Logger.log('[Migración Control] ABORT: la hoja no tiene exactamente 116 columnas; ' +
       'no parece tener el layout viejo esperado (4 métricas x 25 columnas). ' +
       'Si la hoja ya tiene el layout nuevo, no ejecutes esta función de nuevo.');
     return;
