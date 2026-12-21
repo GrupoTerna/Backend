@@ -1768,11 +1768,11 @@ function _eliminarFilasReconstruidasDeCSV() {
 
 function completarDomingoDesdeJsonRoyaleApiInforme() { _completarDomingoDesdeJsonRoyaleApi_(false); }
 
-function completarDomingoDesdeJsonRoyaleApiAplicar() { _completarDomingoDesdeJsonRoyaleApi_(true); }
+function completarDomingoDesdeJsonRoyaleApiAplicar() { _ejecutarConLockManual_('completarDomingoDesdeJsonRoyaleApiAplicar', function () { _completarDomingoDesdeJsonRoyaleApi_(true); }); } // H-077
 
 function repararSemanaDesdeJsonRoyaleApiInforme() { _repararSemanaDesdeJsonRoyaleApi_(false); }
 
-function repararSemanaDesdeJsonRoyaleApiAplicar() { _repararSemanaDesdeJsonRoyaleApi_(true); }
+function repararSemanaDesdeJsonRoyaleApiAplicar() { _ejecutarConLockManual_('repararSemanaDesdeJsonRoyaleApiAplicar', function () { _repararSemanaDesdeJsonRoyaleApi_(true); }); } // H-077
 
 // ----- Comparar Correcciones_Nuevos.csv con Correcciones_Guerra.csv (§PF329) -----
 
