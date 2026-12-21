@@ -1873,7 +1873,9 @@ function rellenarEstadoGuerraLogsHistorico() {
  * rellenarEstadoGuerraLogsHistoricoAplicar() [→ Contexto_Base_Web.md §17B139]
  */
 function rellenarEstadoGuerraLogsHistoricoAplicar() {
-  _rellenarEstadoGuerraLogsHistorico_(true);
+  _ejecutarConLockManual_('rellenarEstadoGuerraLogsHistoricoAplicar', function () {
+    _rellenarEstadoGuerraLogsHistorico_(true);
+  });
 }
 
 /**
@@ -1887,7 +1889,9 @@ function limpiarFilasColiseoGuerraLogs() {
  * limpiarFilasColiseoGuerraLogsAplicar() [→ Contexto_Base_Web.md §17B146]
  */
 function limpiarFilasColiseoGuerraLogsAplicar() {
-  _limpiarFilasColiseoGuerraLogs_(true);
+  _ejecutarConLockManual_('limpiarFilasColiseoGuerraLogsAplicar', function () {
+    _limpiarFilasColiseoGuerraLogs_(true);
+  });
 }
 
 // ----- Corregir las fechas de Guerra_Logs y de Guerra (informe y aplicar) -----
@@ -1902,14 +1906,18 @@ function limpiarFilasColiseoGuerraLogsAplicar() {
 // la captura debe caer en la fecha del DiaGuerra o en la siguiente; nunca se inventa una hora (sin captura con hora, la fila no se toca).
 function corregirFechaGuerraLogsInforme() { _corregirFechaGuerraLogs_(false); }
 
-function corregirFechaGuerraLogsAplicar() { _corregirFechaGuerraLogs_(true); }
+function corregirFechaGuerraLogsAplicar() {
+  _ejecutarConLockManual_('corregirFechaGuerraLogsAplicar', function () { _corregirFechaGuerraLogs_(true); });
+}
 
 // completarFechaGuerraSinFechaInforme() / completarFechaGuerraSinFechaAplicar(): PF284 (26-oct-2026; pedido de la usuaria). Las 30 filas de entrenamiento T10 S1 día L (05/10/2026) nacieron sin Fecha
 // ni DiaGuerra la madrugada del 05-oct. Completa SOLO la fecha del DiaGuerra, sin hora (00:00:00), como las filas de T2 a T4 de PF063: la hora real de captura se desconoce y no se inventa.
 // Solo toca filas con Fecha vacía y DiaGuerra válido; escribe solo la columna Fecha, por tramos; guarda en Drive el antes y el después. [→ Contexto_Base_Web.md §PF284]
 function completarFechaGuerraSinFechaInforme() { _completarFechaGuerraSinFecha_(false); }
 
-function completarFechaGuerraSinFechaAplicar() { _completarFechaGuerraSinFecha_(true); }
+function completarFechaGuerraSinFechaAplicar() {
+  _ejecutarConLockManual_('completarFechaGuerraSinFechaAplicar', function () { _completarFechaGuerraSinFecha_(true); });
+}
 
 // ----- Reparar ataques, fama y domingos (informe y aplicar) -----
 
@@ -1918,46 +1926,64 @@ function completarFechaGuerraSinFechaAplicar() { _completarFechaGuerraSinFecha_(
  */
 function repararAtaquesHoyGuerraInforme() { _repararAtaquesHoyGuerra_(false); }
 
-function repararAtaquesHoyGuerraAplicar() { _repararAtaquesHoyGuerra_(true); }
+function repararAtaquesHoyGuerraAplicar() {
+  _ejecutarConLockManual_('repararAtaquesHoyGuerraAplicar', function () { _repararAtaquesHoyGuerra_(true); });
+}
 
 /**
  * repararAtaquesHoyGuerraDesdeJSONInforme() / repararAtaquesHoyGuerraDesdeJSONAplicar() [→ Contexto_Base_Web.md §17B162]
  */
 function repararAtaquesHoyGuerraDesdeJSONInforme() { _repararAtaquesHoyGuerraDesdeJSON_(false); }
 
-function repararAtaquesHoyGuerraDesdeJSONAplicar() { _repararAtaquesHoyGuerraDesdeJSON_(true); }
+function repararAtaquesHoyGuerraDesdeJSONAplicar() {
+  _ejecutarConLockManual_('repararAtaquesHoyGuerraDesdeJSONAplicar', function () { _repararAtaquesHoyGuerraDesdeJSON_(true); });
+}
 
 function repararFamaDomingoDesdeJSONInforme() { _repararFamaDomingoDesdeJSON_(false); }
 
-function repararFamaDomingoDesdeJSONAplicar() { _repararFamaDomingoDesdeJSON_(true); }
+function repararFamaDomingoDesdeJSONAplicar() {
+  _ejecutarConLockManual_('repararFamaDomingoDesdeJSONAplicar', function () { _repararFamaDomingoDesdeJSON_(true); });
+}
 
 function repararFamaDomingosAnterioresInforme() { _repararFamaDomingoDesdeJSON_(false, REPARAR_FAMA_DOMINGOS_ANTERIORES); }
 
-function repararFamaDomingosAnterioresAplicar() { _repararFamaDomingoDesdeJSON_(true, REPARAR_FAMA_DOMINGOS_ANTERIORES); }
+function repararFamaDomingosAnterioresAplicar() {
+  _ejecutarConLockManual_('repararFamaDomingosAnterioresAplicar', function () { _repararFamaDomingoDesdeJSON_(true, REPARAR_FAMA_DOMINGOS_ANTERIORES); });
+}
 
 function repararDomingosDesdeCorreccionesInforme() { _repararDomingosDesdeCorrecciones_(false); }
 
-function repararDomingosDesdeCorreccionesAplicar() { _repararDomingosDesdeCorrecciones_(true); }
+function repararDomingosDesdeCorreccionesAplicar() {
+  _ejecutarConLockManual_('repararDomingosDesdeCorreccionesAplicar', function () { _repararDomingosDesdeCorrecciones_(true); });
+}
 
 // Clan con el tag en vez del nombre en Backup_Guerra.csv (PF355): informe primero; aplicar renombra solo las filas que no quedan duplicadas y guarda antes un respaldo. [→ Contexto_Base_Web.md §PF355]
 function repararClanConTagGuerraInforme() { _repararClanConTagGuerra_(false); }
 
-function repararClanConTagGuerraAplicar() { _repararClanConTagGuerra_(true); }
+function repararClanConTagGuerraAplicar() {
+  _ejecutarConLockManual_('repararClanConTagGuerraAplicar', function () { _repararClanConTagGuerra_(true); });
+}
 
 // Borra, de Backup_Guerra.csv, las filas «Reconstruido» con el tag en Clan que ya existen completas con el nombre del clan y no aportan ningun dato (PF355): informe primero; aplicar borra y guarda antes un respaldo. [→ Contexto_Base_Web.md §PF355]
 function borrarDuplicadasClanConTagGuerraInforme() { _borrarDuplicadasClanConTagGuerra_(false); }
 
-function borrarDuplicadasClanConTagGuerraAplicar() { _borrarDuplicadasClanConTagGuerra_(true); }
+function borrarDuplicadasClanConTagGuerraAplicar() {
+  _ejecutarConLockManual_('borrarDuplicadasClanConTagGuerraAplicar', function () { _borrarDuplicadasClanConTagGuerra_(true); });
+}
 
 // Borra, de Backup_Guerra.csv, las filas con la Temporada mal puesta que ya tienen su fila real en la temporada correcta (PF450: 51 filas de T22 S3 domingo 25-oct-2026 con Temporada_2 137, que es la T26): informe primero; aplicar borra solo las que no aportan nada y guarda antes un respaldo. [→ Contexto_Base_Web.md §PF468]
 function borrarFilasTemporadaMalEtiquetadaGuerraInforme() { _borrarFilasTemporadaMalEtiquetadaGuerra_(false); }
 
-function borrarFilasTemporadaMalEtiquetadaGuerraAplicar() { _borrarFilasTemporadaMalEtiquetadaGuerra_(true); }
+function borrarFilasTemporadaMalEtiquetadaGuerraAplicar() {
+  _ejecutarConLockManual_('borrarFilasTemporadaMalEtiquetadaGuerraAplicar', function () { _borrarFilasTemporadaMalEtiquetadaGuerra_(true); });
+}
 
 // Filas de Backup_Guerra.csv con la columna Clan vacia (PF449): informe primero; aplicar borra las que ya existen completas en otra fila y no aportan nada, completa el nombre del clan desde su Clan_Tag y el nombre del jugador desde sus otras filas, y guarda antes un respaldo. No adivina: lo que no se puede confirmar queda como esta. [→ Contexto_Base_Web.md §PF449]
 function repararClanVacioGuerraInforme() { _repararClanVacioGuerra_(false); }
 
-function repararClanVacioGuerraAplicar() { _repararClanVacioGuerra_(true); }
+function repararClanVacioGuerraAplicar() {
+  _ejecutarConLockManual_('repararClanVacioGuerraAplicar', function () { _repararClanVacioGuerra_(true); });
+}
 
 /**
  * rellenarTemporada2Historico() [→ Contexto_Base_Web.md §17B159]
@@ -4557,7 +4583,9 @@ function _repararClanConTagGuerra_(aplicar) {
  */
 function completarClanTagGuerraInforme() { _completarClanTagGuerra_(false); }
 
-function completarClanTagGuerraAplicar() { _completarClanTagGuerra_(true); }
+function completarClanTagGuerraAplicar() {
+  _ejecutarConLockManual_('completarClanTagGuerraAplicar', function () { _completarClanTagGuerra_(true); });
+}
 
 /**
  * completarClanTagInactivosInforme() [→ Contexto_Base_Web.md §PF423]
@@ -4898,7 +4926,9 @@ function corregirFilasManualesGuerraInforme() { _corregirFilasManualesGuerra_(fa
  * corregirFilasManualesGuerraAplicar() [→ Contexto_Base_Web.md §PF564]
  * Aplica solo los campos «CAMBIAR» (los que hoy valen lo esperado), con respaldo previo «Backup_Guerra ANTES de corregir filas <fecha>.csv». Es idempotente: una segunda corrida dice «YA ESTA».
  */
-function corregirFilasManualesGuerraAplicar() { _corregirFilasManualesGuerra_(true); }
+function corregirFilasManualesGuerraAplicar() {
+  _ejecutarConLockManual_('corregirFilasManualesGuerraAplicar', function () { _corregirFilasManualesGuerra_(true); });
+}
 
 function _corregirFilasManualesGuerra_(aplicar) {
   var lock = LockService.getScriptLock();
@@ -4989,7 +5019,9 @@ function borrarFilasFantasmaGuerraInforme() { _borrarFilasFantasmaGuerra_(false)
  * borrarFilasFantasmaGuerraAplicar() [→ Contexto_Base_Web.md §PF565]
  * Borra las filas «BORRAR» con respaldo previo «Backup_Guerra ANTES de borrar filas fantasma <fecha>.csv». Si salen más de 120 candidatas no borra nada. No renumera N° (quedan huecos hasta la siguiente sincronización).
  */
-function borrarFilasFantasmaGuerraAplicar() { _borrarFilasFantasmaGuerra_(true); }
+function borrarFilasFantasmaGuerraAplicar() {
+  _ejecutarConLockManual_('borrarFilasFantasmaGuerraAplicar', function () { _borrarFilasFantasmaGuerra_(true); });
+}
 
 /**
  * borrarFilasSinClanEnCeroGuerraInforme() [→ Contexto_Base_Web.md §PF566]
@@ -5001,7 +5033,9 @@ function borrarFilasSinClanEnCeroGuerraInforme() { _borrarFilasFantasmaGuerra_(f
  * borrarFilasSinClanEnCeroGuerraAplicar() [→ Contexto_Base_Web.md §PF566]
  * Borra esas filas con respaldo previo «Backup_Guerra ANTES de borrar filas sin clan en cero <fecha>.csv». Si salen más de 200 no borra nada. No renumera N° (quedan huecos hasta la siguiente sincronización).
  */
-function borrarFilasSinClanEnCeroGuerraAplicar() { _borrarFilasFantasmaGuerra_(true, true); }
+function borrarFilasSinClanEnCeroGuerraAplicar() {
+  _ejecutarConLockManual_('borrarFilasSinClanEnCeroGuerraAplicar', function () { _borrarFilasFantasmaGuerra_(true, true); });
+}
 
 function _borrarFilasFantasmaGuerra_(aplicar, todas) {
   var BORRAR_TOPE = todas ? 200 : 120;
@@ -5134,9 +5168,11 @@ function informeFilasEnCeroFueraDelClanGuerra() { _filasEnCeroFueraDelClanEjecut
  * Respaldo previo «Backup_Guerra ANTES de borrar filas en cero fuera del clan <fecha>.csv», candado de script y tope de 1 700 filas (si salen más no borra nada). No renumera N° (quedan huecos hasta la siguiente sincronización). Deja «Filas_En_Cero_Fuera_Del_Clan_Guerra <fecha> (aplicado).csv».
  */
 function borrarFilasEnCeroFueraDelClanGuerraAplicar() {
-  var lock = LockService.getScriptLock();
-  if (!lock.tryLock(30000)) { Logger.log('[FilasEnCeroFueraDelClan] Hay otra ejecucion en curso; se cancela para no pisar datos. Reintentar en unos minutos.'); return; }
-  try { _filasEnCeroFueraDelClanEjecutar_(true); } finally { lock.releaseLock(); }
+  _ejecutarConLockManual_('borrarFilasEnCeroFueraDelClanGuerraAplicar', function () {
+    var lock = LockService.getScriptLock();
+    if (!lock.tryLock(30000)) { Logger.log('[FilasEnCeroFueraDelClan] Hay otra ejecucion en curso; se cancela para no pisar datos. Reintentar en unos minutos.'); return; }
+    try { _filasEnCeroFueraDelClanEjecutar_(true); } finally { lock.releaseLock(); }
+  });
 }
 
 function _filasEnCeroFueraDelClanEjecutar_(aplicar) {
@@ -5250,9 +5286,11 @@ function borrarFilasA2ListaFijaGuerraInforme() { _borrarFilasA2ListaFijaGuerra_(
  * Borra de Backup_Guerra.csv las filas de FILAS_A2_LISTA_FIJA_ que sigan coincidiendo (decisión de la usuaria del 24-nov-2026 tras §PF569). Respaldo previo «Backup_Guerra ANTES de borrar lista fija A2 <fecha>.csv», candado de script y tope de 15 filas. No renumera N°. Después correr generarGuerraDesglose().
  */
 function borrarFilasA2ListaFijaGuerraAplicar() {
-  var lock = LockService.getScriptLock();
-  if (!lock.tryLock(30000)) { Logger.log('[FilasA2ListaFija] Hay otra ejecucion en curso; se cancela para no pisar datos. Reintentar en unos minutos.'); return; }
-  try { _borrarFilasA2ListaFijaGuerra_(true); } finally { lock.releaseLock(); }
+  _ejecutarConLockManual_('borrarFilasA2ListaFijaGuerraAplicar', function () {
+    var lock = LockService.getScriptLock();
+    if (!lock.tryLock(30000)) { Logger.log('[FilasA2ListaFija] Hay otra ejecucion en curso; se cancela para no pisar datos. Reintentar en unos minutos.'); return; }
+    try { _borrarFilasA2ListaFijaGuerra_(true); } finally { lock.releaseLock(); }
+  });
 }
 
 function _borrarFilasA2ListaFijaGuerra_(aplicar) {
@@ -5335,9 +5373,11 @@ function borrarFilasN2aListaFijaGuerraInforme() { _borrarFilasN2aListaFijaGuerra
  * Borra de Backup_Guerra.csv las filas de FILAS_N2A_LISTA_FIJA_ que sigan coincidiendo (decisión de la usuaria del 27-nov-2026 tras §PF586). Misma guarda que borrarFilasA2ListaFijaGuerraAplicar(): respaldo previo «Backup_Guerra ANTES de borrar lista fija N2a <fecha>.csv», candado de script y tope (no puede borrar más de las 27 de la lista). No renumera N°. Después correr generarGuerraDesglose().
  */
 function borrarFilasN2aListaFijaGuerraAplicar() {
-  var lock = LockService.getScriptLock();
-  if (!lock.tryLock(30000)) { Logger.log('[FilasN2aListaFija] Hay otra ejecucion en curso; se cancela para no pisar datos. Reintentar en unos minutos.'); return; }
-  try { _borrarFilasN2aListaFijaGuerra_(true); } finally { lock.releaseLock(); }
+  _ejecutarConLockManual_('borrarFilasN2aListaFijaGuerraAplicar', function () {
+    var lock = LockService.getScriptLock();
+    if (!lock.tryLock(30000)) { Logger.log('[FilasN2aListaFija] Hay otra ejecucion en curso; se cancela para no pisar datos. Reintentar en unos minutos.'); return; }
+    try { _borrarFilasN2aListaFijaGuerra_(true); } finally { lock.releaseLock(); }
+  });
 }
 
 /**
