@@ -292,6 +292,12 @@ function _adminDocAplicarClan_(body, equipo, tag, clanNombre) {
 }
 
 // _adminDocGrupo_(body, clave, nombres, despuesDe, titulo): deja el grupo con exactamente esos nombres. Si no existe y hay nombres, lo crea después del grupo «despuesDe» con el encabezado «titulo»; si existe y no hay nombres, lo quita. Devuelve true si cambió algo. [→ Contexto_Base_Web.md §PF186]
+// _adminDocQuitarHijo_(body, i): Docs no deja quitar el último párrafo del cuerpo; si es el último, antes se agrega uno vacío (H-025).
+function _adminDocQuitarHijo_(body, i) {
+  if (i === body.getNumChildren() - 1) body.appendParagraph('');
+  body.removeChild(body.getChild(i));
+}
+
 function _adminDocGrupo_(body, clave, nombres, despuesDe, titulo) {
   var g = _adminDocBuscarGrupo_(body, clave);
 
@@ -334,8 +340,8 @@ function _adminDocGrupo_(body, clave, nombres, despuesDe, titulo) {
 
   // Quitar el grupo si ya no hay nadie que mostrar (solo se da con «Veteranos», «Otros administradores» y «Otros colíderes»).
   if (nombres.length === 0) {
-    for (var q = g.nombres.length - 1; q >= 0; q--) body.removeChild(body.getChild(g.nombres[q].i));
-    body.removeChild(body.getChild(g.iEnc));
+    for (var q = g.nombres.length - 1; q >= 0; q--) _adminDocQuitarHijo_(body, g.nombres[q].i);
+    _adminDocQuitarHijo_(body, g.iEnc);
     return true;
   }
 
@@ -355,7 +361,7 @@ function _adminDocGrupo_(body, clave, nombres, despuesDe, titulo) {
   }
 
   // Se borran todas las líneas salvo la primera (de atrás hacia delante) y se reescribe.
-  for (var r = ultimoN.i; r > primero.i; r--) body.removeChild(body.getChild(r));
+  for (var r = ultimoN.i; r > primero.i; r--) _adminDocQuitarHijo_(body, r);
   _adminDocSetTexto_(primero.par, prefN + '▫️ ' + nombres[0]);
   var pos2 = primero.i + 1;
   for (var k = 1; k < nombres.length; k++) {
