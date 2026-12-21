@@ -2163,6 +2163,9 @@ function _guardarRegistroNuevoMiembroImpl(datos) {
   var celularNum = soloDigitos(datos.celular);
   var nomMulti   = String(datos.nomMulti || '').trim();
   var prestamo   = String(datos.prestamo || '').trim();
+  // H-024: un texto que empieza con = + - @ se guarda con apóstrofo para que Sheets no lo tome como fórmula.
+  if (/^[=+\-@]/.test(nomMulti)) nomMulti = "'" + nomMulti;
+  if (/^[=+\-@]/.test(prestamo)) prestamo = "'" + prestamo;
   // 3-dic-2026 (pedido de la usuaria): Usuario_Wsp. Si el llamador no lo manda (undefined) se conserva el que ya tenga la fila; si lo manda vacío, se borra.
   var usuarioWspManda = datos.usuarioWsp !== undefined;
   var usuarioWsp      = _limpiarUsuarioWsp_(datos.usuarioWsp);
