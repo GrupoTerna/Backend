@@ -13860,3 +13860,11 @@ Pedido: «sigue con los pendientes». Se aplicaron los que no borran código ni 
 ### PF787 — `generarManualesAdministradores()` también sigue sola (20-dic-2026, Lima; pregunta de la usuaria; `Backend`)
 
 Reemplaza, solo para la función manual, el corte a los 270 s sin continuación que describe `§PF607`. Ahora marca `MANUAL_FUERZA_HECHOS` y usa la misma ronda de `§PF786` (respaldo, registro por manual, tope de 12 turnos): rehace todos una vez y, al continuar, no repite los ya hechos. Mientras rehace todos no espera a `runUpdate` ni a `runAll`. Probado en `prueba_manual_respaldo.js`; **sin probar en Apps Script real**.
+
+### PF788 — Trofeos de RoyaleAPI y Fecha sin hora: dos escrituras que podían perder datos (21-dic-2026, Lima; `Backend`)
+
+1. **H-075.** `_leerTrofeosRoyaleApi_()` devolvía `[]` tanto si `Trofeos_Guerra_RoyaleAPI.csv` no existía como si fallaba su lectura, y `_aplicarTrofeosLogRoyaleApi` reescribía el CSV con lo leído más lo recibido: un fallo de Drive habría dejado solo las semanas recién enviadas. Ahora la ruta que escribe llama con `estricto = true` y el envío responde error sin guardar. La lectura para la web sigue tolerante.
+2. **H-076.** `_completarFechaGuerraSinFecha_` reescribía `Backup_Guerra.csv` sin copia previa y, si fallaba, el mensaje final no lo decía. Ahora guarda «Backup_Guerra ANTES de completar Fecha» y el mensaje avisa del fallo.
+3. **Prueba.** `Consolidados de cambios/prueba_trofeos_lectura_fallida.js` (H-075). H-076 solo con el validador. **Sin probar en Apps Script real.**
+4. **Alcance.** Leídos en `17_GuerraSheet.gs`: trofeos de RoyaleAPI, `_completarFechaGuerraSinFecha_`, `_repararAtaquesHoyGuerra_` y partes de la limpieza de coliseo y de la corrección de fecha de Guerra_Logs. Sigue sin leerse línea por línea buena parte de las reparaciones entre `_repararClanConTagGuerra_` y `_repararDomingosDesdeCorrecciones_`.
+
