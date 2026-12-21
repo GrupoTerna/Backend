@@ -747,6 +747,7 @@ function _actualizarFilasHistorialGuerraGrupalLote(items) {
     return res;
   }
   var pendientesHg_ = [];
+  var itemsNuevosHg_ = items;
   try {
     // §PF657: lo que quedó pendiente de una corrida sin candado va ANTES de lo nuevo (es más antiguo; si dos filas chocan, gana la más reciente).
     pendientesHg_ = _hgGrupalLeerPendientes_();
@@ -759,6 +760,12 @@ function _actualizarFilasHistorialGuerraGrupalLote(items) {
     }
     var tHgLee_ = _medidorEmpieza_('[HistorialGuerra][Grupal] leer y parsear HistorialGuerra_Grupal.csv'); // §PF630
     var csvText = _loadHistorialGuerraGrupalCSV();
+    // H-069: null es «no existe»; un archivo que existe pero está vacío no se reescribe solo con este lote.
+    if (csvText !== null && !String(csvText).trim()) {
+      res.encolados = _hgGrupalEncolar_(itemsNuevosHg_) ? itemsNuevosHg_.length : 0;
+      Logger.log('[HistorialGuerra][Grupal] AVISO: HistorialGuerra_Grupal.csv existe pero está vacío; no se reescribe (' + res.encolados + ' actualización(es) quedan pendientes). Restaura una versión anterior en Drive.');
+      return res;
+    }
     var filas = csvText ? _parseCSV(csvText) : [HISTORIAL_GUERRA_GRUPAL_ENCABEZADOS.slice()];
     _medidorTermina_('[HistorialGuerra][Grupal] leer y parsear el CSV', tHgLee_, filas.length + ' fila(s)');
     if (!filas.length) filas = [HISTORIAL_GUERRA_GRUPAL_ENCABEZADOS.slice()];
