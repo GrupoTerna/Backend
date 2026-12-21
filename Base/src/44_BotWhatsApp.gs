@@ -822,6 +822,16 @@ function _msgElegirCategoria(esAdmin, telefono) {
 }
 
 // _matchOpcion(texto, opciones): matching en 3 intentos: número, inicio de opción, substring. [→ Contexto_Base_Web.md §44B032]
+// _elegirIdTorneo_(texto, ids): número de orden (solo dígitos, dentro de la lista) o ID completo sin distinguir mayúsculas; si no, null.
+function _elegirIdTorneo_(texto, ids) {
+  var t = String(texto || '').trim();
+  if (/^\d+$/.test(t) && Number(t) >= 1 && Number(t) <= ids.length) return ids[Number(t) - 1];
+  for (var i = 0; i < ids.length; i++) {
+    if (String(ids[i]).toLowerCase() === t.toLowerCase()) return ids[i];
+  }
+  return null;
+}
+
 function _matchOpcion(texto, opciones) {
   var t = String(texto || '').trim();
 
@@ -1310,7 +1320,8 @@ function _procesarPasoTorneos(telefono, estado, texto) {
 
   if (estado.paso === 'TORNEOS_MOD_LISTA') {
     var idsHoy = estado.torneosHoy.map(function(t) { return String(t.id); });
-    var idElegidoTxt = _matchOpcion(texto, idsHoy);
+    // H-023: solo el número de orden o el ID completo; una coincidencia parcial podía elegir otro torneo.
+    var idElegidoTxt = _elegirIdTorneo_(texto, idsHoy);
     if (!idElegidoTxt) return _conOpciones(_msgTorneosListaHoy(estado.torneosHoy), _opcionesDesdeTorneosHoy(estado.torneosHoy));
     _avanzarEstado(telefono, { paso: 'TORNEOS_MOD_FECHA', esAdmin: estado.esAdmin, tag: estado.tag, idElegido: idElegidoTxt }, estado);
     return _msgTorneosPedirFecha();
