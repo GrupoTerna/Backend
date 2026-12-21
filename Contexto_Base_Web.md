@@ -13833,3 +13833,10 @@ Pedido: «sigue con los pendientes». Se aplicaron los que no borran código ni 
 **Probado en Node** con las funciones reales: H-023, H-041 y H-056 (PNG sano y PNG con el Adler-32 alterado). El resto solo con sintaxis, validador y CI. **Sin probar en Apps Script real.**
 
 **No se tocó:** H-030 (el candado haría responder «ocupado» a la verificación web), H-048, H-049, H-050 y H-054 (retirar código: falta que la usuaria lo apruebe) y H-053 (solo importa si se vuelve a reenumerar).
+
+### PF784 — Profundización de B05: participante repetido (H-072), complemento de H-024 y nombres que empiezan como fórmula (H-073) (20-dic-2026, Lima; `Backend`)
+
+1. **H-072, aplicado** (`17_GuerraSheet.gs`, `updateGuerraSheet`): si `currentriverrace` trajera dos veces al mismo participante sin fila previa, la segunda vuelta buscaba la fila `datosGuerra[true]` y el paso se cortaba con un error. Ahora se salta la repetición. No se ha visto en datos reales.
+2. **Corrección a `§PF783` punto 2 (H-024):** el apóstrofo protege la escritura del registro, pero `_escribirDirectorio()` reescribe la hoja con el valor sin apóstrofo y `Préstamo` no tenía formato de texto. Se agregó `Préstamo` a las columnas de texto forzado. **Falta probar en Apps Script** cómo se ve un valor que empieza con `=` después de registrarlo y de actualizar el Directorio.
+3. **H-073, anotado sin aplicar** (confianza baja, no reproducido): varias escrituras copian nombres del juego o `Nom_Multi` a otras hojas con `setValues` sin formato de texto (por ejemplo, `updatePendientesSheet`); un texto que empiece con `=` o `+` podría tomarse como fórmula.
+4. **Leído sin otros hallazgos:** `updateGuerraSheet` (hasta el final), `updateGuerraLogsSheet` y `updatePendientesSheet` (código, sin los comentarios). **Faltan** las funciones de reparación de `17` (desde la línea 2400 hasta la 6460).
