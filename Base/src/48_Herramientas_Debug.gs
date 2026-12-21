@@ -8,7 +8,7 @@
 //    - Ayuda de testTamanioPerfiles
 //    - Ayudas del cruce con el historial
 //    - Ayudas de la corrección de filas de series CRR
-//    - Totales semanales desde el historial (versión anterior, sin uso, y ayudas)
+//    - Totales semanales desde el historial (ayudas)
 //    - Ayudas del informe de anomalías de ataques
 // Dentro de cada tema, en el orden en que se espera ejecutarlas (diagnosticar antes de corregir; informar antes de aplicar). Al reordenar no se cambió el código de ninguna función.
 
@@ -26,16 +26,6 @@ var CRUCE_CFG = {
   ARCHIVO_BACKUP: 'Backup_Guerra.csv',
   ARCHIVO_HISTORIAL: 'HistorialGuerra_Grupal.csv',
   PREFIJO_INFORME: 'Completar_DomingoDesdeJsonRoyaleApi'
-};
-
-var TOT_CFG = {
-  CARPETA_BACKUP_ID: '1emYkDZMEzYgO5lwmtY-NMhFc5JJd2I3R',
-  CARPETA_HISTORIAL_ID: '1T8PhxVVRZ-p7o2A_U6ARP-LsC3Zg7ObL',
-  CARPETA_INFORMES_ID: '17Mv2oQFTMIdSKlGyHNnrBiApYoHfHg4X',
-  ARCHIVO_BACKUP: 'Backup_Guerra.csv',
-  ARCHIVO_HISTORIAL: 'HistorialGuerra_Grupal.csv',
-  PREFIJO_INFORME: 'Completar_DomingoDesdeJsonRoyaleApi',
-  MAX_CAMBIOS: 60
 };
 
 var ANO_CFG = {
@@ -656,8 +646,7 @@ function cruzarSinResolverConHistorialInforme() {
  */
 
 // §PF139 (21-oct-2026): estas dos entradas ahora llaman a _totSemanaPorDias_() (57_ReconstruirSemanaPorDias.gs), que reconstruye los cuatro dias de cada
-// semana con los registros, el total cerrado de RoyaleAPI y CurrentRiverRace, y corrige o crea las filas. tot_ejecutar_() (la version que solo ponia el
-// total en la ultima fila) queda sin uso.
+// semana con los registros, el total cerrado de RoyaleAPI y CurrentRiverRace, y corrige o crea las filas.
 function aplicarTotalesSemanaDesdeHistorialInforme() { _totSemanaPorDias_(false); }
 function aplicarTotalesSemanaDesdeHistorialAplicar() { _totSemanaPorDias_(true); }
 
@@ -1067,249 +1056,9 @@ function _ctsCorregir_(aplicar) {
   }
 }
 
-// ----- Totales semanales desde el historial (versión anterior, sin uso, y ayudas) -----
-
-function tot_ejecutar_(aplicar) {
-  var t0 = new Date();
-  var zona = Session.getScriptTimeZone();
-  var sello = Utilities.formatDate(new Date(), zona, 'yyyy-MM-dd HH.mm.ss');
-
-  // 1) Series SIN RESOLVER del ultimo informe de completar domingo.
-  var inf = tot_leerUltimoInforme_();
-  var hi = tot_indices_(inf.filas[0]);
-  var objetivos = [];
-  var claves = {};
-  for (var i = 1; i < inf.filas.length; i++) {
-    var f = inf.filas[i];
-    if (tot_celda_(f, hi, 'Fuente') !== 'Backup_Guerra.csv') continue;
-    if (tot_celda_(f, hi, 'Tipo') !== 'SIN RESOLVER') continue;
-    var o = {
-      temporada: tot_num_(tot_celda_(f, hi, 'Temporada')),
-      semana: tot_num_(tot_celda_(f, hi, 'Semana')),
-      tag: tot_tag_(tot_celda_(f, hi, 'Tag')),
-      nombre: tot_celda_(f, hi, 'Nombre'),
-      clan: tot_clan_(tot_celda_(f, hi, 'Clan')),
-      jsonAtaques: tot_num_(tot_celda_(f, hi, 'JSON ataques')),
-      jsonFame: tot_num_(tot_celda_(f, hi, 'JSON fame')),
-      jsonBarcos: tot_num_(tot_celda_(f, hi, 'JSON barcos'))
-    };
-    o.clave = tot_clave_(o.tag, o.temporada, o.semana, o.clan);
-    objetivos.push(o);
-    claves[o.clave] = true;
-  }
-
-  // 2) Backup: lee el texto, comprueba que el formato se reproduce y ubica la ultima fila.
-  var archivoBackup = tot_buscarArchivo_(TOT_CFG.CARPETA_BACKUP_ID, TOT_CFG.ARCHIVO_BACKUP);
-  var texto = archivoBackup.getBlob().getDataAsString('UTF-8');
-  var bom = texto.charCodeAt(0) === 0xFEFF;
-  if (bom) texto = texto.substring(1);
-  var eol = texto.indexOf('\r\n') !== -1 ? '\r\n' : '\n';
-  var terminaEnEol = /\r?\n$/.test(texto);
-  var filas = Utilities.parseCsv(texto);
-  while (filas.length && filas[filas.length - 1].length === 1 && filas[filas.length - 1][0] === '') filas.pop();
-
-  var reproduce = tot_serializar_(filas, eol) === texto.replace(/(\r?\n)+$/, '');
-
-  var hb = tot_indices_(filas[0]);
-  var cAtk = tot_indice_(hb, 'AtaquesSemana');
-  var cFame = tot_indice_(hb, 'Fame');
-  var cBar = tot_indice_(hb, 'Barcos');
-  var ultimo = {};
-  for (var b = 1; b < filas.length; b++) {
-    var r = filas[b];
-    var kb = tot_clave_(
-      tot_tag_(tot_celda_(r, hb, 'Tag')),
-      tot_num_(tot_celda_(r, hb, 'Temporada')),
-      tot_num_(tot_celda_(r, hb, 'Semana')),
-      tot_clan_(tot_celda_(r, hb, 'Clan')));
-    if (!claves[kb]) continue;
-    var pi = tot_num_(tot_celda_(r, hb, 'PeriodIndex'));
-    if (pi % 7 < 3) continue;   // §PF139: solo jueves a domingo (un PeriodIndex no numerico, que da 0, tambien queda fuera)
-    var previo = ultimo[kb];
-    if (!previo || pi >= previo.pi) {
-      ultimo[kb] = {
-        idx: b, pi: pi,
-        ataques: tot_num_(r[cAtk]), fame: tot_num_(r[cFame]), barcos: tot_num_(r[cBar])
-      };
-    }
-  }
-
-  // 3) Historial semanal.
-  var hs = tot_leerCsv_(TOT_CFG.CARPETA_HISTORIAL_ID, TOT_CFG.ARCHIVO_HISTORIAL);
-  var hh = tot_indices_(hs[0]);
-  var historial = {};
-  for (var h = 1; h < hs.length; h++) {
-    var q = hs[h];
-    var kh = tot_clave_(
-      tot_tag_(tot_celda_(q, hh, 'Tag')),
-      tot_num_(tot_celda_(q, hh, 'TemporadaInterna')),
-      tot_num_(tot_celda_(q, hh, 'Semana')),
-      tot_clan_(tot_celda_(q, hh, 'Clan')));
-    if (!claves[kh]) continue;
-    var reg = {
-      ataques: tot_num_(tot_celda_(q, hh, 'Ataques')),
-      fame: tot_num_(tot_celda_(q, hh, 'Fame')),
-      barcos: tot_num_(tot_celda_(q, hh, 'Barcos')),
-      cerrada: String(tot_celda_(q, hh, 'Cerrada')).toLowerCase() === 'true'
-    };
-    var ex = historial[kh];
-    if (!ex || (reg.cerrada && !ex.cerrada)) historial[kh] = reg;
-  }
-
-  // 4) Evaluar cada serie.
-  var salida = [[
-    'Temporada', 'Semana', 'Tag', 'Nombre', 'Clan', 'Linea en Backup', 'PeriodIndex',
-    'Ataques antes', 'Ataques nuevo', 'Fame antes', 'Fame nueva', 'Barcos antes', 'Barcos nuevo',
-    'Decision', 'CRR ataques domingo', 'CRR fame domingo'
-  ]];
-  var cambios = [];
-  var conteo = {};
-  for (var k = 0; k < objetivos.length; k++) {
-    var ob = objetivos[k];
-    var bb = ultimo[ob.clave];
-    var hr = historial[ob.clave];
-    var motivo;
-    if (!bb) motivo = 'SIN_FILA_BACKUP';
-    else if (!hr) motivo = 'SIN_FILA_HISTORIAL';
-    else if (!hr.cerrada) motivo = 'HISTORIAL_ABIERTO';
-    else if (hr.ataques !== ob.jsonAtaques || hr.fame !== ob.jsonFame || hr.barcos !== ob.jsonBarcos) motivo = 'HISTORIAL_DISTINTO_DE_JSON';
-    // §PF139: el total semanal solo se escribe en la fila del DOMINGO. Si la ultima fila que hay es otra (por ejemplo el sabado), no se escribe
-    // nada y se avisa: escribirlo ahi hace que esa fila absorba los ataques del domingo (como paso el 18-oct-2026 en 11 casos de T3 S1 a S3).
-    else if (bb.pi % 7 !== 6) motivo = 'ULTIMA_FILA_NO_ES_DOMINGO';
-    else if (bb.ataques === ob.jsonAtaques && bb.fame === ob.jsonFame && bb.barcos === ob.jsonBarcos) motivo = 'YA_COINCIDE';
-    else if (bb.ataques > ob.jsonAtaques || bb.fame > ob.jsonFame || bb.barcos > ob.jsonBarcos) motivo = 'BACKUP_MAYOR_EN_ALGO';
-    else if (bb.ataques === 0 && bb.fame === 0) motivo = 'SEMANA_VACIA_EN_BACKUP_REVISAR';
-    else motivo = 'APLICAR';
-    // §PF139: CurrentRiverRace como comprobacion. Si con estos totales el domingo (o cualquier dia) saldria imposible, no se escribe y se avisa.
-    var crrDom = null;
-    if (motivo === 'APLICAR' && typeof _crrDomingoParaTotales_ === 'function') {
-      crrDom = _crrDomingoParaTotales_(ob.temporada, ob.semana, ob.tag, ob.jsonAtaques, ob.jsonFame);
-      if (crrDom && crrDom.conflicto) motivo = 'CRR_NO_CUADRA';
-    }
-    conteo[motivo] = (conteo[motivo] || 0) + 1;
-
-    if (motivo === 'APLICAR') {
-      cambios.push({ idx: bb.idx, atk: ob.jsonAtaques, fame: ob.jsonFame, barcos: ob.jsonBarcos });
-    }
-    salida.push([
-      ob.temporada, ob.semana, ob.tag, ob.nombre, ob.clan,
-      bb ? bb.idx + 1 : '', bb ? bb.pi : '',
-      bb ? bb.ataques : '', motivo === 'APLICAR' ? ob.jsonAtaques : '',
-      bb ? bb.fame : '', motivo === 'APLICAR' ? ob.jsonFame : '',
-      bb ? bb.barcos : '', motivo === 'APLICAR' ? ob.jsonBarcos : '',
-      motivo + (crrDom && crrDom.conflicto ? ' (' + crrDom.conflicto + ')' : ''),
-      crrDom && crrDom.ataquesDomingo !== null ? crrDom.ataquesDomingo : '',
-      crrDom && crrDom.fameDomingo !== null ? crrDom.fameDomingo : ''
-    ]);
-  }
-
-  var resumen = Object.keys(conteo).sort().map(function (c) { return c + ' ' + conteo[c]; }).join(' | ');
-  var carpetaInformes = DriveApp.getFolderById(TOT_CFG.CARPETA_INFORMES_ID);
-
-  // 5) Solo informar: guarda el detalle y termina.
-  if (!aplicar) {
-    var nombreInf = 'AplicarTotalesSemana_Historial ' + sello + ' (informe).csv';
-    tot_guardarCsv_(carpetaInformes, nombreInf, salida);
-    Logger.log('[TotalesSemanaHistorial] SOLO INFORMAR (' + Math.round((new Date() - t0) / 1000) + ' s). ' +
-      'Informe base: ' + inf.nombre + '. Series SIN RESOLVER: ' + objetivos.length + '. ' + resumen +
-      '. Cambios que se aplicarian: ' + cambios.length +
-      '. Formato del Backup reproducible: ' + (reproduce ? 'SI' : 'NO (no se podria aplicar)') +
-      '. Detalle en Drive: ' + nombreInf + '. (No se escribio nada.)');
-    return;
-  }
-
-  // 6) Aplicar: validaciones previas.
-  if (!reproduce) {
-    throw new Error('El formato de ' + TOT_CFG.ARCHIVO_BACKUP + ' no se reproduce exactamente al re-serializarlo. No se escribio nada.');
-  }
-  if (cambios.length === 0) {
-    Logger.log('[TotalesSemanaHistorial] APLICAR: no hay nada que cambiar. ' + resumen);
-    return;
-  }
-  if (cambios.length > TOT_CFG.MAX_CAMBIOS) {
-    throw new Error('Se piden ' + cambios.length + ' cambios (limite ' + TOT_CFG.MAX_CAMBIOS + '). No se escribio nada.');
-  }
-
-  // 7) Copia previa, escritura y verificacion.
-  var nombreCopia = 'Backup_Guerra ANTES de aplicar TotalesSemanaDesdeHistorial ' + sello + '.csv';
-  archivoBackup.makeCopy(nombreCopia, carpetaInformes);
-
-  for (var c = 0; c < cambios.length; c++) {
-    var cb = cambios[c];
-    filas[cb.idx][cAtk] = String(cb.atk);
-    filas[cb.idx][cFame] = String(cb.fame);
-    filas[cb.idx][cBar] = String(cb.barcos);
-  }
-  var nuevoTexto = tot_serializar_(filas, eol) + (terminaEnEol ? eol : '');
-  _setContentConConteo_(archivoBackup, (bom ? '﻿' : '') + nuevoTexto);
-
-  var texto2 = archivoBackup.getBlob().getDataAsString('UTF-8');
-  if (texto2.charCodeAt(0) === 0xFEFF) texto2 = texto2.substring(1);
-  var filas2 = Utilities.parseCsv(texto2);
-  while (filas2.length && filas2[filas2.length - 1].length === 1 && filas2[filas2.length - 1][0] === '') filas2.pop();
-  var ok = filas2.length === filas.length;
-  for (var v = 0; ok && v < cambios.length; v++) {
-    var vb = cambios[v];
-    ok = filas2[vb.idx][cAtk] === String(vb.atk) &&
-         filas2[vb.idx][cFame] === String(vb.fame) &&
-         filas2[vb.idx][cBar] === String(vb.barcos);
-  }
-
-  var nombreApl = 'AplicarTotalesSemana_Historial ' + sello + ' (aplicado).csv';
-  tot_guardarCsv_(carpetaInformes, nombreApl, salida);
-  Logger.log('[TotalesSemanaHistorial] APLICADO (' + Math.round((new Date() - t0) / 1000) + ' s). ' +
-    cambios.length + ' fila(s) corregidas en ' + TOT_CFG.ARCHIVO_BACKUP + '. ' + resumen +
-    '. Verificacion tras escribir: ' + (ok ? 'OK' : 'FALLO, restaura la copia previa') +
-    '. Copia previa: ' + nombreCopia + '. Detalle: ' + nombreApl +
-    '. Siguiente: sube Backup_Guerra.csv a GitHub y corre updateControlSheet() y actualizarControl2().');
-}
+// ----- Totales semanales desde el historial (ayudas) -----
 
 // ---------- utilidades ----------
-
-function tot_buscarArchivo_(carpetaId, nombre) {
-  var it = DriveApp.getFolderById(carpetaId).getFilesByName(nombre);
-  if (!it.hasNext()) throw new Error('No encuentro ' + nombre + ' en la carpeta ' + carpetaId);
-  return it.next();
-}
-
-function tot_leerCsv_(carpetaId, nombre) {
-  var texto = tot_buscarArchivo_(carpetaId, nombre).getBlob().getDataAsString('UTF-8');
-  if (texto.charCodeAt(0) === 0xFEFF) texto = texto.substring(1);
-  return Utilities.parseCsv(texto);
-}
-
-function tot_leerUltimoInforme_() {
-  var it = DriveApp.getFolderById(TOT_CFG.CARPETA_INFORMES_ID).getFiles();
-  var mejor = null;
-  while (it.hasNext()) {
-    var f = it.next();
-    var n = f.getName();
-    if (n.indexOf(TOT_CFG.PREFIJO_INFORME) !== 0) continue;
-    if (n.indexOf('(informe).csv') === -1) continue;
-    if (!mejor || f.getDateCreated() > mejor.getDateCreated()) mejor = f;
-  }
-  if (!mejor) throw new Error('No hay informe ' + TOT_CFG.PREFIJO_INFORME + ' en Informes.');
-  var texto = mejor.getBlob().getDataAsString('UTF-8');
-  if (texto.charCodeAt(0) === 0xFEFF) texto = texto.substring(1);
-  return { nombre: mejor.getName(), filas: Utilities.parseCsv(texto) };
-}
-
-function tot_indices_(encabezado) {
-  var m = {};
-  for (var i = 0; i < encabezado.length; i++) m[String(encabezado[i]).trim()] = i;
-  return m;
-}
-
-function tot_indice_(indices, nombre) {
-  var i = indices[nombre];
-  if (i === undefined) throw new Error('Falta la columna "' + nombre + '"');
-  return i;
-}
-
-function tot_celda_(fila, indices, nombre) {
-  var i = tot_indice_(indices, nombre);
-  return fila[i] === undefined ? '' : String(fila[i]).trim();
-}
 
 function tot_num_(v) {
   var n = parseInt(String(v).replace(/[^\d-]/g, ''), 10);
@@ -1328,21 +1077,6 @@ function tot_clan_(v) {
 
 function tot_clave_(tag, temporada, semana, clan) {
   return tag + '|' + temporada + '|' + semana + '|' + clan;
-}
-
-function tot_csvCelda_(v) {
-  var s = (v === null || v === undefined) ? '' : String(v);
-  return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
-}
-
-function tot_serializar_(filas, eol) {
-  return filas.map(function (fila) {
-    return fila.map(tot_csvCelda_).join(',');
-  }).join(eol);
-}
-
-function tot_guardarCsv_(carpeta, nombre, filas) {
-  _createFileConConteo_(carpeta, nombre, tot_serializar_(_informeConIdSemana_(filas), '\r\n'), MimeType.CSV);
 }
 
 // ----- Ayudas del informe de anomalías de ataques -----
