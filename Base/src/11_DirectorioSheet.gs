@@ -1610,7 +1610,7 @@ function _escribirDirectorio(sh, filas) {
   if (filas.length === 0) return;
 
   // FIX (pedido usuario — tag #VJV0QGPJG, nombre "67" aparecía vacío en [→ Contexto_Base_Web.md §11B090]
-  var COLS_TEXTO_FORZADO_NOMBRE_ = [IC.NOMBRE, IC.NOM_MULTI, IC.USUARIO_WSP]; // 3-dic-2026: un usuario solo con dígitos no debe volverse número
+  var COLS_TEXTO_FORZADO_NOMBRE_ = [IC.NOMBRE, IC.NOM_MULTI, IC.PRESTAMO, IC.USUARIO_WSP]; // 3-dic-2026: un usuario solo con dígitos no debe volverse número
   for (var ctf = 0; ctf < COLS_TEXTO_FORZADO_NOMBRE_.length; ctf++) {
     sh.getRange(2, COLS_TEXTO_FORZADO_NOMBRE_[ctf], filas.length, 1).setNumberFormat('@');
   }
