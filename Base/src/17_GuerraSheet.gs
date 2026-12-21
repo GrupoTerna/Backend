@@ -3450,7 +3450,7 @@ var TROFEOS_ROYALEAPI_ENCABEZADOS = ['TemporadaRoyaleAPI', 'Temporada', 'Semana'
 /**
  * _leerTrofeosRoyaleApi_() — filas guardadas del CSV como objetos { tempRoyale, temp, semana, tag, clan, puesto, barcos, cambio, fin, fecha }; [] si no existe o falla.
  */
-function _leerTrofeosRoyaleApi_() {
+function _leerTrofeosRoyaleApi_(estricto) {
   try {
     var texto = _loadCSVFromDrive(TROFEOS_ROYALEAPI_CSV);
     if (!texto) return [];
@@ -3472,6 +3472,7 @@ function _leerTrofeosRoyaleApi_() {
     return out;
   } catch (e) {
     Logger.log('[TrofeosRoyaleApi] No se pudo leer ' + TROFEOS_ROYALEAPI_CSV + ': ' + e.message);
+    if (estricto) throw e; // H-075: quien va a reescribir el CSV no puede tomar un fallo de lectura como «no hay nada»
     return [];
   }
 }
@@ -3524,7 +3525,7 @@ function _aplicarTrofeosLogRoyaleApi(items) {
       for (var w = 0; w < un.semanas.length; w++) baseLogs[tg][un.semanas[w].temporada + '|' + un.semanas[w].semana] = un.semanas[w];
     }
 
-    var guardadas = _leerTrofeosRoyaleApi_();
+    var guardadas = _leerTrofeosRoyaleApi_(true);
     var porClave = {};
     for (var g = 0; g < guardadas.length; g++) porClave[guardadas[g].tempRoyale + '|' + guardadas[g].semana + '|' + guardadas[g].tag] = guardadas[g];
 
@@ -4322,6 +4323,7 @@ function _completarFechaGuerraSinFecha_(aplicar) {
 
   // 2) Backup_Guerra.csv: filas que sigan sin Fecha (por ejemplo, si no estaban en la hoja)
   var filasCsvCambiadas = 0;
+  var errorCsv = '';
   try {
     var txt = _loadCSVFromDrive('Backup_Guerra.csv');
     if (txt) {
@@ -4337,14 +4339,21 @@ function _completarFechaGuerraSinFecha_(aplicar) {
         informe.push(['Backup_Guerra.csv', fr[GC.NUM - 1] || '', fr[GC.TEMPORADA - 1], fr[GC.SEMANA - 1], fr[GC.DIA - 1], fr[GC.CLAN - 1], fr[GC.TAG - 1], dgCsv, '', txtFecha(nuevaCsv)]);
         if (aplicar) { fr[GC.FECHA - 1] = txtFecha(nuevaCsv); filasCsvCambiadas++; }
       }
-      if (aplicar && filasCsvCambiadas > 0) _saveCSVToDrive('Backup_Guerra.csv', _encodeCSV(parsed));
+      if (aplicar && filasCsvCambiadas > 0) {
+        _saveCSVToDrive('Backup_Guerra ANTES de completar Fecha ' + marca + '.csv', txt); // H-076: copia previa
+        _saveCSVToDrive('Backup_Guerra.csv', _encodeCSV(parsed));
+      }
     }
-  } catch (eCsv) { Logger.log('[CompletarFechaGuerra] No se pudo revisar Backup_Guerra.csv: ' + eCsv.message); }
+  } catch (eCsv) {
+    errorCsv = eCsv.message;
+    Logger.log('[CompletarFechaGuerra] No se pudo revisar Backup_Guerra.csv: ' + errorCsv);
+  }
 
   if (aplicar && informe.length > 1) _saveCSVToDrive('Correccion_Fecha_Guerra_SinFecha ' + marca + '.csv', _encodeCSVInforme(informe));
   var msg = '[CompletarFechaGuerra] ' + etiqueta + ' | filas sin Fecha en la hoja Guerra que ' + (aplicar ? 'se completaron' : 'se completarían') + ': ' + enHoja +
     ' | en Backup_Guerra.csv (tras la fusión) que ' + (aplicar ? 'se completaron' : 'se completarían') + ': ' + enCsv +
     ' | sin DiaGuerra válido (no se tocan): ' + sinDia +
+    (errorCsv ? ' | ATENCIÓN: Backup_Guerra.csv no se pudo revisar ni guardar (' + errorCsv + '); vuelve a correr la función' : '') +
     ' | valor puesto: la fecha del DiaGuerra, sin hora (00:00:00)' +
     (aplicar && informe.length > 1 ? ' | detalle guardado en Drive: "Correccion_Fecha_Guerra_SinFecha ' + marca + '.csv"' : '');
   Logger.log(msg);
