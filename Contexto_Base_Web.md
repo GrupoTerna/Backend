@@ -13848,3 +13848,11 @@ Pedido: «sigue con los pendientes». Se aplicaron los que no borran código ni 
 3. **Efecto.** Con otra ejecución en curso o dentro de la ventana de guerra protegida, no hacen nada y lo dicen en el registro.
 4. **Prueba.** `Consolidados de cambios/prueba_lock_reparaciones_guerra.js`: sin la marca no corre ninguna; con ella corre cada una una vez. **Sin probar en Apps Script real.**
 5. **Alcance de la lectura.** De las líneas 2400 a 6460 se revisaron candados y marca, y se leyeron los motores de borrado `_borrarFilasFantasmaGuerra_`, `_filasEnCeroFueraDelClanEjecutar_` y `_borrarFilasA2ListaFijaGuerra_` (guardan copia antes de borrar). El resto del cuerpo de las reparaciones no se leyó línea por línea.
+
+### PF786 — Manuales en PDF: la revisión programada se cortaba por tiempo máximo sin dejar continuación (20-dic-2026, Lima; `Backend`)
+
+1. **Evidencia.** `generarManualesAdministradoresProgramado` empezó el 20-dic a las 3:22:29 p. m. y Google la cortó a los 361 s. El registro pegado por la usuaria solo trae «Excedió el tiempo máximo de ejecución», sin «Se agotó el tiempo».
+2. **Lectura.** El corte propio (270 s) solo se evalúa entre un manual y el siguiente: un paso tardó lo suficiente para saltarlo. La continuación solo se creaba en ese corte, así que no quedó programada. **No se sabe qué paso se demoró**: la ronda no registraba cada manual.
+3. **Cambio** (`37_Web_API.gs`, `_webManualRondaProgramada_`): antes de generar se programa una continuación de respaldo a los 8 min, que se quita al terminar; siempre queda como máximo una. Se registra el inicio y la duración de cada manual. Sigue el tope de 12 turnos.
+4. **Prueba.** `Consolidados de cambios/prueba_manual_respaldo.js`. **Sin probar en Apps Script real.**
+5. **Si se repite:** la última línea «[Manual] N de M (tag)» sin su «listo» dice en qué manual se queda.
