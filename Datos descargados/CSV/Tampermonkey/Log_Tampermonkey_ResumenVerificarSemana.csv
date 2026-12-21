@@ -1,4 +1,13 @@
 Corrida,Tags,Linea
+2026-12-19 18:41:25,,[6:40:50 p.m.] Clan 1/4: #GCRG8L00
+2026-12-19 18:41:25,,[6:40:51 p.m.]   ✔ 107 jugador(es) leído(s); detalle de la temporada: 30 fila(s) clan-día [Detail: pulsado].
+2026-12-19 18:41:25,,[6:40:54 p.m.] Clan 2/4: #GYCU9YRG
+2026-12-19 18:41:25,,[6:40:56 p.m.]   ✔ 98 jugador(es) leído(s); detalle de la temporada: 30 fila(s) clan-día [Detail: pulsado].
+2026-12-19 18:41:25,,[6:40:58 p.m.] Clan 3/4: #GQQPPJGR — sin guerra abierta (no participa esta temporada). Se omite; no es un error.
+2026-12-19 18:41:25,,[6:40:58 p.m.] Clan 4/4: #GG99LCJY — sin guerra abierta (no participa esta temporada). Se omite; no es un error.
+2026-12-19 18:41:25,,[6:40:58 p.m.] Enviando 205 jugador(es) al backend para comparar contra Guerra...
+2026-12-19 18:41:25,,"[6:41:21 p.m.] Detalle de la temporada: 60 fila(s) clan-día (0 sin dato en la web), 15 nueva(s), 0 actualizada(s)."
+2026-12-19 18:41:25,,"[6:41:21 p.m.] ✅ Verificación terminada: 205 jugador(es) comparado(s), 5 discrepancia(s) nueva(s) dejada(s) pendiente(s) de aprobación."
 2026-12-18 03:50:20,,[3:49:49 a.m.] Clan 1/4: #GCRG8L00
 2026-12-18 03:50:20,,[3:49:50 a.m.]   ✔ 99 jugador(es) leído(s); detalle de la temporada: 20 fila(s) clan-día [Detail: pulsado].
 2026-12-18 03:50:20,,[3:49:52 a.m.] Clan 2/4: #GYCU9YRG
@@ -35,10 +44,3 @@ Corrida,Tags,Linea
 2026-12-10 18:03:59,,[6:03:41 p.m.] Enviando 71 jugador(es) al backend para comparar contra Guerra...
 2026-12-10 18:03:59,,"[6:03:57 p.m.] ℹ Detalle de la temporada: no se guardó (el envío no trae el bloque Detail (Tampermonkey anterior a la v3.43, o la página no lo mostró a tiempo))."
 2026-12-10 18:03:59,,"[6:03:57 p.m.] ✅ Verificación terminada: 71 jugador(es) comparado(s), 0 discrepancia(s) nueva(s) dejada(s) pendiente(s) de aprobación."
-2026-12-10 17:58:54,,[5:58:22 p.m.] Clan 1/4: #GCRG8L00
-2026-12-10 17:58:54,,[5:58:34 p.m.]   ⚠ No cargó la tabla de River Race para #GCRG8L00 a tiempo. Se salta este clan.
-2026-12-10 17:58:54,,[5:58:36 p.m.] Clan 2/4: #GYCU9YRG
-2026-12-10 17:58:54,,[5:58:48 p.m.]   ⚠ No cargó la tabla de River Race para #GYCU9YRG a tiempo. Se salta este clan.
-2026-12-10 17:58:54,,[5:58:50 p.m.] Clan 3/4: #GQQPPJGR — sin guerra abierta (no participa esta temporada). Se omite; no es un error.
-2026-12-10 17:58:54,,[5:58:50 p.m.] Clan 4/4: #GG99LCJY — sin guerra abierta (no participa esta temporada). Se omite; no es un error.
-2026-12-10 17:58:54,,[5:58:50 p.m.] ✅ Verificación terminada -- sin jugadores leídos (revisar errores arriba).
