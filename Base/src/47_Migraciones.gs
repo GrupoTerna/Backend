@@ -1627,7 +1627,10 @@ function aplazarReenumClanesExternos() {
     return;
   }
   var indicePaso = parseInt(paso, 10);
-  var indiceClanes = PASOS_REENUMERAR_TEMPORADAS.length - 2; // «Clanes_Externos» es el penúltimo paso de la lista
+  // H-055: el paso se ubica por su nombre, no contando desde el final de la lista.
+  var indiceClanes = -1;
+  NOMBRES_PASOS_REENUMERAR_TEMPORADAS.forEach(function (nombre, i) { if (nombre.indexOf('Clanes_Externos') === 0) indiceClanes = i; });
+  if (indiceClanes < 0) { Logger.log('[Reenumeración] No se aplazó nada: no se encontró el paso de Clanes_Externos en la lista.'); return; }
   if (!isFinite(indicePaso) || indicePaso > indiceClanes) { Logger.log('[Reenumeración] No se aplazó nada: la reenumeración ya pasó el paso de Clanes_Externos (REENUM_PASO = ' + paso + ').'); return; }
   var runId = props.getProperty('REENUM_RUN_ID') || (props.getProperty('REENUM_NUEVA_REF') + '|' + props.getProperty('REENUM_OFFSET_VIEJO') + '|' + delta);
   props.setProperty('REENUM_CLANESEXT_PENDIENTE', JSON.stringify({ runId: runId, delta: delta }));
