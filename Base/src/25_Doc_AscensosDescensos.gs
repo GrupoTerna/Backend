@@ -134,7 +134,7 @@ function _clanesSinGuerraEnTemporadaVigente_() {
  * Devuelve un arreglo { clan, secciones: { ascensos, ascensosClan, descensos, expulsiones, admin } } con TODOS los clanes de `ordenClanes` (aunque no tengan cambios) y, al final, los clanes que aparezcan en los datos y no estén en esa lista.
  * Cada elemento de una sección es { nombre, de, a }; se ordenan por nombre. Un cambio con un tipo que no es de ninguna sección se ignora.
  */
-function _agruparCambiosAplicadosPorClan_(aplicados, ordenClanes) {
+function _agruparCambiosAplicadosPorClan_(aplicados, ordenClanes, nombrePorTag) {
   var porClan = {};
   var orden = (ordenClanes || []).slice();
   function bloqueDe(clan) {
@@ -151,7 +151,9 @@ function _agruparCambiosAplicadosPorClan_(aplicados, ordenClanes) {
     var seccion = null;
     CR_SECCIONES_APLICADOS_.forEach(function (s) { if (s.tipo === r.tipo) seccion = s; });
     if (!seccion) return;
-    bloqueDe(r.clan || 'Sin clan').secciones[seccion.clave].push({ nombre: r.nombre, de: r.rango, a: r.rango2 });
+    // H-041: el bloque se elige por Clan_Tag; el nombre del registro queda de respaldo.
+    var tagClan = String(r.clanTag || '').replace(/#/g, '').trim().toUpperCase();
+    bloqueDe((nombrePorTag && nombrePorTag[tagClan]) || r.clan || 'Sin clan').secciones[seccion.clave].push({ nombre: r.nombre, de: r.rango, a: r.rango2 });
   });
 
   var porNombre = function (a, b) { return String(a.nombre).localeCompare(String(b.nombre), 'es', { sensitivity: 'base' }); };

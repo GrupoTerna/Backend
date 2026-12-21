@@ -426,7 +426,11 @@ function actualizarDocCambioRango(idAscenso, idDescenso) {
   var resumen = _resumenCorridaCambioRango_(corrida);
   var sinGuerra = _clanesSinGuerraEnTemporadaVigente_(); // PF633: sus filas no se escriben (los cambios que aun así tengan se listan al final)
   var ordenClanes = par.filaAscenso.porClan.map(function (b) { return b.clan; }).filter(function (c) { return sinGuerra.indexOf(c) === -1; });
-  var grupos = _agruparCambiosAplicadosPorClan_(corrida.aplicados, ordenClanes);
+  var nombrePorTag = {}; // H-041
+  par.filaAscenso.porClan.forEach(function (b) {
+    if (b.clanTag) nombrePorTag[String(b.clanTag).replace(/#/g, '').trim().toUpperCase()] = b.clan;
+  });
+  var grupos = _agruparCambiosAplicadosPorClan_(corrida.aplicados, ordenClanes, nombrePorTag);
 
   _ncEscribirDocumento(NOMBRE_DOC_CAMBIO_RANGO, 'Cambio de rango',
     requisitos, null, resumen, '', false, DOC_ID_CAMBIO_RANGO,
