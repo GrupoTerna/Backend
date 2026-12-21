@@ -498,6 +498,7 @@ function updateGuerraSheet() {
 
       // ID único de deduplicación: tag + clan + temporada + sectionIndex + periodIndex. [→ Contexto_Base_Web.md §17B046]
       var idGuerra = tag.toUpperCase() + '│' + clanNombre + '│' + ctxClan.temporada + '│' + ctxClan.sectionIndex + '│' + ctxClan.periodIndex;
+      if (existingIds[idGuerra] === true) continue; // H-072: el participante vino repetido en esta respuesta y su fila nueva ya está en la lista
 
       // §PF584 parte 5 (6-dic-2026, pedido de la usuaria): EX-MIEMBROS. Antes solo se registraba a quien estaba en el memberList del clan. Pero los que salen rápido del clan no siempre
       // llegan al memberList y currentriverrace sí los trae, aunque hayan hecho 1 solo ataque: sus ataques y medallas cuentan para el clan igual que los de un activo. Ahora se registra a todo
