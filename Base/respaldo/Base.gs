@@ -36,7 +36,7 @@ AVISO PARA CUALQUIER IA O PERSONA QUE EDITE ESTE PROYECTO:
    y es más difícil de manejar en archivos largos.
 */
 
-/* CÓDIGO CONSOLIDADO GENERADO EL 19/12/2026 11:46:37 */
+/* CÓDIGO CONSOLIDADO GENERADO EL 20/12/2026 21:03:29 */
 
 
 
@@ -7525,9 +7525,7 @@ function aplicarFormatoGlobal() {
   if (shControl) {
     var COL_INICIO_GRID = 17; // FIX (03-ago-2026): 18 -> 17 (Jugador eliminada)
     var lastColCtrl = shControl.getLastColumn();
-    for (var c = COL_INICIO_GRID; c <= lastColCtrl; c++) {
-      shControl.setColumnWidth(c, 45);
-    }
+    if (lastColCtrl >= COL_INICIO_GRID) shControl.setColumnWidths(COL_INICIO_GRID, lastColCtrl - COL_INICIO_GRID + 1, 45); // H-057: una sola llamada
     restaurarAnchosColumnasFijos(CFG.SHEETS.CONTROL); // PF287 (30-oct-2026): vuelven los anchos guardados con guardarAnchosColumnasFijos(), que los 45 px de arriba pisaban (AP, AQ, DQ)
     shControl.setColumnWidth(1, 35);
   }
@@ -7537,9 +7535,7 @@ function aplicarFormatoGlobal() {
     var numDataRows = shMsg.getLastRow() - 1;
     shMsg.getRange(2, 1, numDataRows, shMsg.getLastColumn())
       .setWrapStrategy(SpreadsheetApp.WrapStrategy.CLIP);
-    for (var r = 2; r <= shMsg.getLastRow(); r++) {
-      shMsg.setRowHeight(r, 200);
-    }
+    shMsg.setRowHeights(2, numDataRows, 200); // H-057: una sola llamada
   }
 
   // Mensajes: columna Contenido con ancho fijo de 428px y ajuste de texto [→ Contexto_Base_Web.md §04B006]
@@ -7759,7 +7755,11 @@ function autoajustarAnchoColumnasCompleto() {
  */
 function autoajustarHojasSinAnchosGuardados() {
   var ss = _getSs();
-  var guardado = _leerAnchosColumnasGuardados();
+  var guardado = _leerAnchosColumnasGuardados(true);
+  if (guardado === null) { // H-058: con la lectura fallida todas las hojas parecerían «sin anchos guardados» y se autoajustarían encima de los anchos que la usuaria fijó
+    Logger.log('[AnchosColumnas] autoajustarHojasSinAnchosGuardados: no se pudo leer el archivo de anchos guardados; no se autoajusta nada en esta corrida.');
+    return;
+  }
   var props = PropertiesService.getScriptProperties();
   var claveIdx = 'AUTOAJUSTE_SIN_GUARDAR_IDX';
 
@@ -7821,7 +7821,11 @@ function guardarAnchosColumnasFijos(nombreHoja) {
     hojas = ss.getSheets();
   }
 
-  var guardado = _leerAnchosColumnasGuardados(); // mezcla sobre lo existente
+  var guardado = _leerAnchosColumnasGuardados(true); // mezcla sobre lo existente
+  if (guardado === null) { // H-058: archivo ilegible; escribir ahora pisaría los anchos de las demás hojas
+    Logger.log('[AnchosColumnas] No se guardan anchos porque el archivo existente no se pudo leer (se evita pisarlo). Reintenta más tarde.');
+    return;
+  }
   var hojasProcesadas = 0;
   var columnasGuardadas = 0;
   // FIX (pedido usuario, esta corrida): contadores separados para el LOG de [→ Contexto_Base_Web.md §04B052]
@@ -8509,7 +8513,9 @@ function _enviarRespaldosMenuAPapelera() {
 /**
  * _leerAnchosColumnasGuardados() [→ Contexto_Base_Web.md §04B067]
  */
-function _leerAnchosColumnasGuardados() {
+function _leerAnchosColumnasGuardados(estricto) {
+  // H-058 (20-dic-2026): con `estricto` verdadero, un fallo de lectura o un JSON roto devuelve null (distinto de «el archivo no existe», que sigue dando {}), para que
+  // guardarAnchosColumnasFijos no reescriba el archivo con solo una hoja y pierda los anchos de las demás. Sin el parámetro, todo sigue igual.
   // (25-sep-2026, FASE B) Ahora en "Otros" (DRIVE_FOLDER_ID_OTROS) — antes [→ Contexto_Base_Web.md §04B068]
   try {
     var folder = DriveApp.getFolderById(DRIVE_FOLDER_ID_OTROS);
@@ -8518,8 +8524,8 @@ function _leerAnchosColumnasGuardados() {
     var contenido = files.next().getBlob().getDataAsString('UTF-8');
     return contenido ? JSON.parse(contenido) : {};
   } catch (e) {
-    Logger.log('[AnchosColumnas] No se pudo leer ' + ANCHOS_COLUMNAS_ARCHIVO + ' (' + e.message + '), se asume vacío.');
-    return {};
+    Logger.log('[AnchosColumnas] No se pudo leer ' + ANCHOS_COLUMNAS_ARCHIVO + ' (' + e.message + '), ' + (estricto ? 'no se guarda nada.' : 'se asume vacío.'));
+    return estricto ? null : {};
   }
 }
 
@@ -8669,6 +8675,27 @@ function _agruparColumnasContiguas(cols) {
 // _BACKUP_OMITIR_CHECK_CLAVES_: solo la migración de ids de evento (47_Migraciones.gs) la pone en true, mientras rehace los respaldos de las listas y la asistencia, para que la protección por claves no bloquee un cambio de ids intencional. Siempre vuelve a false. [→ Contexto_Base_Web.md §PF286]
 var _BACKUP_OMITIR_CHECK_CLAVES_ = false;
 
+// H-060 y H-062 (20-dic-2026): protección por conteo para Backup_Índice.csv, Backup_Directorio.csv y Backup_Clan.csv, que antes se reemplazaban sin comparar con el CSV existente.
+// Se salta la escritura cuando el CSV ya tenía 20 filas de dato o más y la hoja trae menos de la mitad. Una baja intencional grande se permite de dos formas: poner la propiedad
+// del script BACKUP_PERMITIR_REDUCCION con el valor «si» (se borra después), o borrar a mano el CSV de Drive (entonces se crea de nuevo). [→ Contexto_Base_Web.md §PF780]
+var _BACKUP_PERMITIR_REDUCCION_ = false;
+var BACKUP_REDUCCION_MIN_FILAS_PREVIAS = 20;
+var BACKUP_REDUCCION_FRACCION_MINIMA = 0.5;
+function _reduccionCSVSospechosa_(fileName, filasDatoNuevas) {
+  if (_BACKUP_PERMITIR_REDUCCION_) return false;
+  try {
+    if (PropertiesService.getScriptProperties().getProperty('BACKUP_PERMITIR_REDUCCION') === 'si') return false;
+  } catch (eProp) { /* sin propiedades: se sigue con la comprobación */ }
+  var existente = _loadCSVFromDrive(fileName);
+  if (!existente) return false;
+  var previas = Math.max(_parseCSV(existente).length - 1, 0);
+  if (previas < BACKUP_REDUCCION_MIN_FILAS_PREVIAS) return false;
+  if (filasDatoNuevas >= previas * BACKUP_REDUCCION_FRACCION_MINIMA) return false;
+  Logger.log('[ALERTA PROTECCIÓN] SKIP sobreescritura de ' + fileName + ' (la hoja trae ' + filasDatoNuevas + ' fila(s) de dato y el CSV tiene ' + previas +
+    '). No se guardó. Si la baja es intencional, pon la propiedad del script BACKUP_PERMITIR_REDUCCION = si (y bórrala después) o borra el CSV de Drive.');
+  return true;
+}
+
 // PF146 (21-oct-2026): claves de los 8 respaldos de respaldarIndiceYProtegidasCSV(), en el orden en que se hacen.
 var PROTEGIDAS_CSV_CLAVES = ['INDICE', 'VETADOS', 'T_LISTA', 'S_LISTA', 'CR_LISTA', 'T_ASISTENCIA', 'S_ASISTENCIA', 'EXTRA', 'JUSTIFICACIONES'];
 
@@ -8807,6 +8834,7 @@ function syncDirectorioCSV() {
     filasDC[d][DC.CLANES_ADMIN - 1] = extra ? extra.clanesAdmin : '';
   }
 
+  if (_reduccionCSVSospechosa_('Backup_Directorio.csv', filasDC.length)) return; // H-062
   var data = [headers].concat(filasDC);
   var tMedSv_ = _medidorEmpieza_('[Backup] Directorio: _saveCSVToDrive(Backup_Directorio.csv, ' + data.length + ' fila(s))'); // §PF630
   _saveCSVToDrive('Backup_Directorio.csv', _encodeCSV(data));
@@ -8829,6 +8857,7 @@ function syncClanCSV() {
   var numCols = CC.CONDICION;
   var data    = _extraerValoresConLinksReales(sh, lastRow, numCols);
 
+  if (_reduccionCSVSospechosa_('Backup_Clan.csv', data.length - 1)) return; // H-062
   _saveCSVToDrive('Backup_Clan.csv', _encodeCSV(data));
   Logger.log('[Backup] Backup_Clan.csv sincronizado.');
 }
@@ -8959,7 +8988,11 @@ function syncInactivosCSV() {
   var datosHoja = _extraerValoresConLinksReales(sh, sheetRows, INACTIVOS_TOTAL_COLS);
 
   // Snapshot de las 31 columnas extra (Nivel, Copas, V_Guerra, Cat_disp, [→ Contexto_Base_Web.md §05B030]
-  var extraPorTag = _cargarExtraColsInactivos();
+  var extraPorTag = _cargarExtraColsInactivos(true);
+  if (extraPorTag === null) { // H-061: sin los extras, las 31 columnas saldrían vacías y se perderían también del CSV; se deja el CSV como está
+    Logger.log('[Backup] ' + fileName + ': NO se guarda porque ClanSystem_Backup_InactivosExtra.json no se pudo leer (las columnas extra saldrían vacías). Se conserva el CSV anterior.');
+    return;
+  }
 
   // Encabezados de 60 columnas, mismo layout/orden que Directorio (DC) -- [→ Contexto_Base_Web.md §05B031]
   var headers60 = DC_HEADERS_60_COLS;
@@ -10101,7 +10134,10 @@ function _csvCacheBorrar_(filename) {
  * (comillas, comas y saltos de línea dentro de campos).
  */
 function _parseCSV(text) {
-  var rows = [], row = [], inQuotes = false, val = '';
+  // H-059 (20-dic-2026): dos ajustes que solo cambian el resultado en CSV editados a mano (lo que escribe _encodeCSV sale igual que antes):
+  //  1) un último campo vacío entre comillas sin salto final («a,b,""») se conserva como campo vacío; antes la fila quedaba con una columna menos;
+  //  2) en un CSV de más de una columna se descartan las líneas en blanco (fila de un solo campo vacío), que inflaban el conteo de filas y hacían saltar la protección contra reducción.
+  var rows = [], row = [], inQuotes = false, val = '', campoConComillas = false;
   for (var i = 0; i < text.length; i++) {
     var c = text.charAt(i);
     if (inQuotes) {
@@ -10110,16 +10146,18 @@ function _parseCSV(text) {
         else { inQuotes = false; }
       } else { val += c; }
     } else {
-      if (c === '"') { inQuotes = true; }
-      else if (c === ',') { row.push(val); val = ''; }
+      if (c === '"') { inQuotes = true; campoConComillas = true; }
+      else if (c === ',') { row.push(val); val = ''; campoConComillas = false; }
       else if (c === '\n' || c === '\r') {
-        row.push(val); rows.push(row); row = []; val = '';
+        row.push(val); rows.push(row); row = []; val = ''; campoConComillas = false;
         if (c === '\r' && text.charAt(i + 1) === '\n') i++;
       } else { val += c; }
     }
   }
-  if (val || text.charAt(text.length - 1) === ',') row.push(val);
+  if (val || campoConComillas || text.charAt(text.length - 1) === ',') row.push(val);
   if (row.length > 0) rows.push(row);
+  var variasColumnas = rows.some(function (r) { return r.length > 1; });
+  if (variasColumnas) rows = rows.filter(function (r) { return !(r.length === 1 && r[0] === ''); });
   return rows;
 }
 
@@ -10917,6 +10955,8 @@ function _respaldarIndiceCSV(ss) {
     return;
   }
 
+  if (_reduccionCSVSospechosa_(fileName, valoresHoja.length - 1)) return; // H-060
+
   var parsedCsv = _parseCSV(csvExistente);
   var headersCsv = parsedCsv[0] || [];
   var idxIdCsv = headersCsv.indexOf('ID');
@@ -11250,7 +11290,9 @@ function _contarFilasSinFechaRespaldable(valores) {
 /**
  * _cargarExtraColsInactivos() [→ Contexto_Base_Web.md §05B059]
  */
-function _cargarExtraColsInactivos() {
+function _cargarExtraColsInactivos(estricto) {
+  // H-061 (20-dic-2026): con `estricto` verdadero, un fallo de lectura o un JSON roto devuelve null (y no {}), para que quien escribe el archivo sepa que NO debe hacerlo: con {} se
+  // reescribía el archivo entero con solo los tags nuevos y se perdían los extras de los demás inactivos. Sin el parámetro, todo sigue igual (los lectores toleran {}).
   var mapa = {};
   // (25-sep-2026, FASE B) ClanSystem_Backup_InactivosExtra.json se lee y se [→ Contexto_Base_Web.md §05B060]
   try {
@@ -11259,7 +11301,10 @@ function _cargarExtraColsInactivos() {
     if (files.hasNext()) {
       mapa = JSON.parse(files.next().getBlob().getDataAsString('UTF-8')) || {};
     }
-  } catch(e) { Logger.log('[Backup] Error leyendo ClanSystem_Backup_InactivosExtra.json: ' + e.message); }
+  } catch(e) {
+    Logger.log('[Backup] Error leyendo ClanSystem_Backup_InactivosExtra.json: ' + e.message);
+    if (estricto) return null;
+  }
   return mapa;
 }
 
@@ -11395,7 +11440,11 @@ function _compararInactivosConCSV(ss) {
  */
 function _guardarExtraColsInactivosBatch(nuevosPorTag) {
   try {
-    var mapa = _cargarExtraColsInactivos();
+    var mapa = _cargarExtraColsInactivos(true);
+    if (mapa === null) { // H-061: no se pudo leer lo que ya había; escribir ahora borraría los extras de los demás tags
+      Logger.log('[Backup] ClanSystem_Backup_InactivosExtra.json: NO se guardan los ' + Object.keys(nuevosPorTag).length + ' tag(s) frescos porque el archivo no se pudo leer (se evita pisarlo). Se vuelve a intentar en la próxima corrida.');
+      return;
+    }
     for (var tag in nuevosPorTag) mapa[tag] = nuevosPorTag[tag];
 
     // (25-sep-2026, FASE B) Ahora en "Otros" (DRIVE_FOLDER_ID_OTROS), igual [→ Contexto_Base_Web.md §05B089]
@@ -11420,7 +11469,8 @@ function _guardarExtraColsInactivosBatch(nuevosPorTag) {
 function _eliminarExtraColsInactivosPorTags(tags) {
   if (!tags || tags.length === 0) return;
   try {
-    var mapa = _cargarExtraColsInactivos();
+    var mapa = _cargarExtraColsInactivos(true);
+    if (mapa === null) return; // H-061: archivo ilegible; no se escribe nada
     var borrados = 0;
     for (var i = 0; i < tags.length; i++) {
       if (mapa[tags[i]] !== undefined) { delete mapa[tags[i]]; borrados++; }
@@ -11568,7 +11618,7 @@ function _logTampermonkeyADrive(boton, resultado, errorTexto) {
       ahora,
       ok ? 'OK' : 'ERROR',
       _csvEscapeCampo(ok ? JSON.stringify(resultado || {}) : ''),
-      _csvEscapeCampo(errorTexto || '')
+      _csvEscapeCampo(String(errorTexto || '').replace(/\s*[\r\n]+\s*/g, ' ')) // H-063 (20-dic-2026): sin saltos de línea; el recorte de arriba cuenta líneas físicas y un registro de varias líneas se cortaba por la mitad
     ].join(',');
     lineas.push(lineaNueva);
 
@@ -19104,6 +19154,9 @@ function _guardarRegistroNuevoMiembroImpl(datos) {
   var celularNum = soloDigitos(datos.celular);
   var nomMulti   = String(datos.nomMulti || '').trim();
   var prestamo   = String(datos.prestamo || '').trim();
+  // H-024: un texto que empieza con = + - @ se guarda con apóstrofo para que Sheets no lo tome como fórmula.
+  if (/^[=+\-@]/.test(nomMulti)) nomMulti = "'" + nomMulti;
+  if (/^[=+\-@]/.test(prestamo)) prestamo = "'" + prestamo;
   // 3-dic-2026 (pedido de la usuaria): Usuario_Wsp. Si el llamador no lo manda (undefined) se conserva el que ya tenga la fila; si lo manda vacío, se borra.
   var usuarioWspManda = datos.usuarioWsp !== undefined;
   var usuarioWsp      = _limpiarUsuarioWsp_(datos.usuarioWsp);
@@ -43059,7 +43112,8 @@ function _procesarVerificacionRiverRace(participantesPayload) {
       }
       // §PF477: sin ataques hoy no puede haber fame ni barcos de hoy; esa diferencia es de días anteriores que Guerra no tiene en ese clan.
       // Proponerla como corrección del día pondría la fame de la semana entera en el día equivocado: se deja aparte, con Estado «Revisar» (la aprobación solo aplica «Pendiente»).
-      var incompleta = (ataquesHoy === 0 && (puntajeHoy > 0 || barcosHoy > 0));
+      // H-065 (20-dic-2026): también «Revisar» si hay ataques hoy pero el puntaje de hoy no cabe en ellos (más de 250 por ataque, el máximo de un duelo): la diferencia sobrante es de un día anterior que Guerra no tiene.
+      var incompleta = (ataquesHoy === 0 && (puntajeHoy > 0 || barcosHoy > 0)) || (ataquesHoy > 0 && puntajeHoy > ataquesHoy * 250);
       if (incompleta) aRevisar++;
       mapa[clave] = {
         temporada: temporada, semana: semana, tag: tag, clanTag: cmp.clanTag,
@@ -43112,7 +43166,7 @@ function _procesarVerificacionRiverRace(participantesPayload) {
 
   Logger.log('[RiverRace] Verificación semana en curso — Temporada ' + temporada + ', Semana ' + semana +
     ': ' + procesados + ' procesado(s), ' + discrepancias + ' discrepancia(s) nueva(s) (' + discrepanciasPorClan + ' por clan), ' +
-    aRevisar + ' de ellas en «Revisar» (0 ataques y puntaje o barcos > 0: faltan días anteriores en Guerra), ' +
+    aRevisar + ' de ellas en «Revisar» (0 ataques y puntaje o barcos > 0, o puntaje de hoy mayor que 250 por ataque: faltan días anteriores en Guerra), ' +
     cerradasResueltas + ' cerrada(s) por ya no detectarse, ' + cerradasNoVigentes + ' cerrada(s) por ser de otra semana, ' + sinLeer + ' del día sin cerrar (clan o jugador no leído). ' +
     yaResueltas + ' con fila ya resuelta (no sobreescrita), ' + omitidos + ' omitido(s), ' + tagsEnVariosClanes + ' tag(s) en más de un clan; ' +
     tagsPorClan + ' tag(s) comparado(s) por clan y ' + tagsPorTotal + ' por el total (sin Tag de clan en el envío o en alguna fila de Guerra).');
@@ -43865,6 +43919,15 @@ function _guardarRegistrosHistorialGuerraIndividual(tag, nombre, clanActual, reg
   try {
     _olvidarMemoHistorialGuerraIndividual_(tag); // §PF675: el guardado lee siempre de Drive y deja la memoria sin este Tag
     var existente = _cargarHistorialGuerraIndividual(tag, true);
+    if (!existente) {
+      // H-068 (20-dic-2026): _cargarHistorialGuerraIndividual devuelve null tanto si el jugador no tiene archivo como si lo tiene y no se pudo leer (fallo de Drive, JSON roto o archivo vacío).
+      // En el segundo caso, seguir con un historial vacío sobrescribía el archivo con solo los registros nuevos y se perdía todo lo anterior del jugador. Si el archivo existe, no se escribe.
+      var archivoIlegible = _getHistorialGuerraDriveIndexPorTag(_carpetaPorId_(DRIVE_FOLDER_ID_ROYALEAPI_INDIVIDUAL))[String(tag).trim()];
+      if (archivoIlegible) {
+        Logger.log('[HistorialGuerra] ' + tag + ': el JSON existe pero no se pudo leer; NO se guarda ' + registrosNuevos.length + ' registro(s) para no pisar su historial. Se reintenta en la próxima corrida.');
+        return;
+      }
+    }
     var historial = existente || _crearHistorialGuerraVacio(tag);
     var registros = historial.registros || [];
     var antes = JSON.stringify(registros);
@@ -44089,6 +44152,7 @@ function _actualizarFilasHistorialGuerraGrupalLote(items) {
     return res;
   }
   var pendientesHg_ = [];
+  var itemsNuevosHg_ = items;
   try {
     // §PF657: lo que quedó pendiente de una corrida sin candado va ANTES de lo nuevo (es más antiguo; si dos filas chocan, gana la más reciente).
     pendientesHg_ = _hgGrupalLeerPendientes_();
@@ -44101,6 +44165,12 @@ function _actualizarFilasHistorialGuerraGrupalLote(items) {
     }
     var tHgLee_ = _medidorEmpieza_('[HistorialGuerra][Grupal] leer y parsear HistorialGuerra_Grupal.csv'); // §PF630
     var csvText = _loadHistorialGuerraGrupalCSV();
+    // H-069: null es «no existe»; un archivo que existe pero está vacío no se reescribe solo con este lote.
+    if (csvText !== null && !String(csvText).trim()) {
+      res.encolados = _hgGrupalEncolar_(itemsNuevosHg_) ? itemsNuevosHg_.length : 0;
+      Logger.log('[HistorialGuerra][Grupal] AVISO: HistorialGuerra_Grupal.csv existe pero está vacío; no se reescribe (' + res.encolados + ' actualización(es) quedan pendientes). Restaura una versión anterior en Drive.');
+      return res;
+    }
     var filas = csvText ? _parseCSV(csvText) : [HISTORIAL_GUERRA_GRUPAL_ENCABEZADOS.slice()];
     _medidorTermina_('[HistorialGuerra][Grupal] leer y parsear el CSV', tHgLee_, filas.length + ' fila(s)');
     if (!filas.length) filas = [HISTORIAL_GUERRA_GRUPAL_ENCABEZADOS.slice()];
@@ -44647,7 +44717,7 @@ function _entradaRevisionJsonGrupal_(c, ahora) {
  * Los conflictos van a Revision_Guerra.csv (Estado «Pendiente») cuando ya se soltó el lock. Devuelve { guardados, cambios, conflictos, ignorados, sinLock }.
  */
 function _actualizarJsonGrupalClanesLote(items) {
-  var res = { guardados: 0, cambios: 0, conflictos: 0, ignorados: 0, sinLock: false };
+  var res = { guardados: 0, cambios: 0, conflictos: 0, ignorados: 0, sinLock: false, error: '' }; // H-070: `error` = texto del fallo del lote (vacío si todo bien)
   var utiles = (items || []).filter(function (it) { return it && it.registro && String(it.registro.fuente || '').toLowerCase() === 'log' && it.registro.cerrada !== false; });
   if (!utiles.length) return res;
   var lock = LockService.getScriptLock();
@@ -44668,6 +44738,7 @@ function _actualizarJsonGrupalClanesLote(items) {
       try {
         var d = JSON.parse(f.getBlob().getDataAsString('UTF-8'));
         if (d && Array.isArray(d.semanas)) { docs[clave] = d; archivos[clave] = f; }
+        else { Logger.log('[HistorialGuerra][JSON grupal] AVISO: ' + f.getName() + ' es JSON pero no trae la lista «semanas»; no se toca (H-071: antes se creaba un segundo archivo con el mismo nombre).'); clanes[clave] = null; }
       } catch (eLeer) { Logger.log('[HistorialGuerra][JSON grupal] AVISO: no se pudo leer ' + f.getName() + ' (' + eLeer.message + '); no se toca.'); clanes[clave] = null; }
     });
     var aplicables = utiles.filter(function (it) { var c = _nombreClanJsonGrupal_(it.registro.clan); return c && clanes[_claveClanHistorialGuerra(c)]; });
@@ -44683,6 +44754,7 @@ function _actualizarJsonGrupalClanesLote(items) {
     });
   } catch (e) {
     Logger.log('[HistorialGuerra][JSON grupal] Error en el lote: ' + e.message);
+    res.error = String(e && e.message ? e.message : e); // H-070: antes se perdía aquí y quien llama creía que el lote había salido bien
   } finally {
     lock.releaseLock();
   }
@@ -44751,6 +44823,8 @@ function _hgReconstruirJsonGrupal_(esContinuacion) {
       if (!enLote) return true;
       var r = _actualizarJsonGrupalClanesLote(items);
       if (r.sinLock) { sinLock = true; return false; }
+      // H-070 (20-dic-2026): si el lote falló por dentro, NO se avanza el puntero (st.ultimo): esos JSON individuales no llegaron a los grupales y se darían por aplicados. Se corta con error; el avance queda hasta el último lote bueno.
+      if (r.error) throw new Error('falló la escritura de un lote de los JSON grupales (' + r.error + ')');
       st.cambios += r.cambios; st.conflictos += r.conflictos; st.ultimo = ultimoLote; st.leidos += enLote; estaTanda += enLote;
       guardar();
       items = []; enLote = 0;
@@ -45650,7 +45724,8 @@ function pronosticoGuerraHoy() {
 function _pronosticoRegistrarFotoDia_() {
   if (typeof _clanesBasicoDesdeApiEnEstaEjecucion !== 'undefined' && !_clanesBasicoDesdeApiEnEstaEjecucion) return;
   if (!CACHE_CLAN_DATA) return;
-  var foto = _pronosticoFotoLeer_();
+  var foto = _pronosticoFotoLeer_(true);
+  if (foto === null) return; // H-067: propiedades del script ilegibles; escribir ahora borraría las bases de los otros clanes
   var ahora = Date.now();
   var cambio = false;
   var vistos = {};
@@ -45702,16 +45777,21 @@ function _pronosticoRegistrarFotoDia_() {
 }
 
 /**
- * _pronosticoFotoLeer_(): lee la foto guardada. Devuelve {} si no existe o está corrupta (no rompe el pronóstico).
+ * _pronosticoFotoLeer_(estricto): lee la foto guardada. Devuelve {} si no existe o está corrupta (no rompe el pronóstico); con `estricto`, null si las propiedades no se pueden leer (H-067).
  */
-function _pronosticoFotoLeer_() {
+function _pronosticoFotoLeer_(estricto) {
+  // H-067 (20-dic-2026): con `estricto` verdadero, si las propiedades del script NO se pueden leer devuelve null (quien escribe no debe reescribir la foto con solo lo de esta captura
+  // y perder las bases de los demás clanes). Una foto corrupta (JSON roto) sí se trata como vacía, porque es desechable y reescribirla es la forma de repararla.
+  var crudo = null;
   try {
-    var crudo = PropertiesService.getScriptProperties().getProperty(PRONOSTICO_FOTO_PROP);
+    crudo = PropertiesService.getScriptProperties().getProperty(PRONOSTICO_FOTO_PROP);
+  } catch (e) { if (estricto) return null; /* propiedades no disponibles: sin estricto se trata como si no hubiera */ }
+  try {
     if (crudo) {
       var obj = JSON.parse(crudo);
       if (obj && typeof obj === 'object') return obj;
     }
-  } catch (e) { /* foto corrupta o propiedades no disponibles: se trata como si no hubiera */ }
+  } catch (e2) { /* foto corrupta: se trata como si no hubiera */ }
   return {};
 }
 
@@ -46776,13 +46856,6 @@ function updateControlSheet(ctxOverride) {
     }
   }
 
-  var tMedCl_ = _medidorEmpieza_('Control: vaciar el contenido de la hoja Control'); // §PF779: el registro del 17-dic 10:05 p. m. tuvo 60 s sin una línea entre «Actualizando…» y la lectura de la hoja Guerra
-  var lastRow = sh.getLastRow();
-  if (lastRow >= 4) {
-    sh.getRange(4, 1, lastRow - 3, sh.getLastColumn()).clearContent();
-  }
-  _medidorTermina_('Control: vaciar el contenido de la hoja Control', tMedCl_, Math.max(lastRow - 3, 0) + ' fila(s)');
-
   // Título en D1:P2 (combinado, ver _buildControlHeaders en 02_Setup_Hojas.gs).
   sh.getRange(1, 4).setFormula(CFG.CONTROL_TITULO_FORMULA);
 
@@ -46792,7 +46865,7 @@ function updateControlSheet(ctxOverride) {
   var shDir = ss.getSheetByName(CFG.SHEETS.DIRECTORIO);
   if (!shDir || shDir.getLastRow() < 2) {
     Logger.log('[Control] ABORT: Directorio no existe o todavía no tiene filas (getLastRow() < 2) — ' +
-      'Control queda con encabezados pero SIN datos hasta la próxima corrida.');
+      'Control conserva los datos que tenía (no se vació).');
     return false;
   }
 
@@ -46808,9 +46881,18 @@ function updateControlSheet(ctxOverride) {
 
   if (jugadores.length === 0) {
     Logger.log('[Control] ABORT: Directorio tiene ' + shDir.getLastRow() + ' fila(s), pero ninguna es ' +
-      'Activo + clan Terna — Control queda con encabezados pero SIN datos hasta la próxima corrida.');
+      'Activo + clan Terna — Control conserva los datos que tenía (no se vació).');
     return false;
   }
+
+  // H-066 (20-dic-2026): el vaciado va DESPUÉS de comprobar que el Directorio tiene filas y que hay jugadores «Activo» de clanes Terna. Antes se vaciaba primero y, si una de esas
+  // comprobaciones fallaba, la hoja quedaba sin datos hasta la próxima corrida mientras 00_Main.gs la leía. Ahora, si aborta, Control conserva lo que tenía.
+  var tMedCl_ = _medidorEmpieza_('Control: vaciar el contenido de la hoja Control'); // §PF779: el registro del 17-dic 10:05 p. m. tuvo 60 s sin una línea entre «Actualizando…» y la lectura de la hoja Guerra
+  var lastRow = sh.getLastRow();
+  if (lastRow >= 4) {
+    sh.getRange(4, 1, lastRow - 3, sh.getLastColumn()).clearContent();
+  }
+  _medidorTermina_('Control: vaciar el contenido de la hoja Control', tMedCl_, Math.max(lastRow - 3, 0) + ' fila(s)');
 
   var tMedGd_ = _medidorEmpieza_('Control: datos de guerra de la temporada'); // §PF779
   var guerraData  = _getDatosGuerraParaControl(ctx, ctxReal.temporada);
@@ -47228,16 +47310,17 @@ function GenerarCalendario(mes, anio) {
   var mesActualSheet = String(sh.getRange(4, 2).getValue() || '').toLowerCase();
   var conservarNotas = (mesActualSheet === '' || mesActualSheet.indexOf(mesNombre) !== -1);
 
+  // H-064 (20-dic-2026): las notas se leen por POSICIÓN, no filtrando por contenido. La fila de notas de la semana `s` (0-based) es la 5 + 4*s + 1, columnas D a J, la misma
+  // cuadrícula que escribe este bucle más abajo y que leen `resaltarDiaActual` y `updateCalendario2` (filasTarea 6, 10, 14, 18, 22). Antes se guardaban solo las filas con texto
+  // cuya primera celda no tuviera «Lunes» ni un guion: una semana sin notas no dejaba hueco (las notas de la semana 2 pasaban a la 1) y una nota con guion se descartaba.
+  // notasExtraidas[s] = las 7 celdas de esa semana, o null si no tiene ninguna nota (entonces entra el respaldo de Calendario_2, más abajo).
   var notasExtraidas = [];
   var lastR = sh.getLastRow();
   if (lastR >= 5 && conservarNotas) {
-    var allData = sh.getRange(5, 4, lastR - 4 + 1, 7).getDisplayValues();
-    for (var i = 0; i < allData.length; i++) {
-      var rowText = allData[i].join('');
-      var cell1 = String(allData[i][0] || '');
-      if (rowText.length > 0 && cell1.indexOf('Lunes') === -1 && cell1.indexOf('-') === -1) {
-        notasExtraidas.push(allData[i]);
-      }
+    var allData = sh.getRange(5, 4, lastR - 4, 7).getDisplayValues();
+    for (var sNota = 0; sNota * 4 + 1 < allData.length; sNota++) {
+      var filaNotas = allData[sNota * 4 + 1];
+      notasExtraidas[sNota] = (filaNotas.join('').length > 0) ? filaNotas : null;
     }
   }
 
@@ -48728,18 +48811,11 @@ function actualizarControl2() {
 
   // FIX (12-ago-2026): SE QUITA por completo el guardián de CACHE_CLAN_DATA [→ Contexto_Base_Web.md §23B007]
 
-  var lastRow = sh.getLastRow();
-  if (lastRow >= 4) {
-    var tMedC2a_ = _medidorEmpieza_('Control_2: borrar el contenido anterior de la hoja'); // §PF704: este paso quedó 76 s sin una línea de registro el 8-dic
-    sh.getRange(4, 1, lastRow - 3, sh.getLastColumn()).clearContent();
-    _medidorTermina_('Control_2: borrar el contenido anterior', tMedC2a_, (lastRow - 3) + ' fila(s)');
-  }
-
   var shDir = ss.getSheetByName(CFG.SHEETS.DIRECTORIO);
   if (!shDir || shDir.getLastRow() < 2) {
     Logger.log('[Control_2] ABORT: Directorio no existe o todavía no tiene filas (getLastRow() < 2) — ' +
-      'Control_2 queda con encabezados pero SIN datos hasta la próxima corrida (normal justo después de ' +
-      'un Demoler, si esta llamada corrió ANTES de updateDirectorioSheet() en la misma tanda de runAll()).');
+      'Control_2 conserva los datos que tenía (no se vació; pasa justo después de un Demoler, si esta llamada corrió ANTES de ' +
+      'updateDirectorioSheet() en la misma tanda de runAll()).');
     return;
   }
 
@@ -48752,8 +48828,16 @@ function actualizarControl2() {
   _medidorTermina_('Control_2: leer el Directorio', tMedC2b_, dirData.length + ' fila(s), ' + jugadores.length + ' jugador(es) activo(s) de clanes Terna');
   if (jugadores.length === 0) {
     Logger.log('[Control_2] ABORT: Directorio tiene ' + shDir.getLastRow() + ' fila(s), pero ninguna es ' +
-      'Activo + clan Terna — Control_2 queda con encabezados pero SIN datos hasta la próxima corrida.');
+      'Activo + clan Terna — Control_2 conserva los datos que tenía (no se vació).');
     return;
+  }
+
+  // H-066 (20-dic-2026): el borrado va DESPUÉS de las dos comprobaciones de arriba (ver el mismo cambio en updateControlSheet, 22_ControlCalendario.gs).
+  var lastRow = sh.getLastRow();
+  if (lastRow >= 4) {
+    var tMedC2a_ = _medidorEmpieza_('Control_2: borrar el contenido anterior de la hoja'); // §PF704: este paso quedó 76 s sin una línea de registro el 8-dic
+    sh.getRange(4, 1, lastRow - 3, sh.getLastColumn()).clearContent();
+    _medidorTermina_('Control_2: borrar el contenido anterior', tMedC2a_, (lastRow - 3) + ' fila(s)');
   }
 
   _C2_FILAS_GUERRA_ACTIVO_ = true; _C2_FILAS_GUERRA_ = null; // PF666: la hoja Guerra se lee una sola vez para las dos pasadas de más abajo
@@ -51932,7 +52016,7 @@ function _clanesSinGuerraEnTemporadaVigente_() {
  * Devuelve un arreglo { clan, secciones: { ascensos, ascensosClan, descensos, expulsiones, admin } } con TODOS los clanes de `ordenClanes` (aunque no tengan cambios) y, al final, los clanes que aparezcan en los datos y no estén en esa lista.
  * Cada elemento de una sección es { nombre, de, a }; se ordenan por nombre. Un cambio con un tipo que no es de ninguna sección se ignora.
  */
-function _agruparCambiosAplicadosPorClan_(aplicados, ordenClanes) {
+function _agruparCambiosAplicadosPorClan_(aplicados, ordenClanes, nombrePorTag) {
   var porClan = {};
   var orden = (ordenClanes || []).slice();
   function bloqueDe(clan) {
@@ -51949,7 +52033,9 @@ function _agruparCambiosAplicadosPorClan_(aplicados, ordenClanes) {
     var seccion = null;
     CR_SECCIONES_APLICADOS_.forEach(function (s) { if (s.tipo === r.tipo) seccion = s; });
     if (!seccion) return;
-    bloqueDe(r.clan || 'Sin clan').secciones[seccion.clave].push({ nombre: r.nombre, de: r.rango, a: r.rango2 });
+    // H-041: el bloque se elige por Clan_Tag; el nombre del registro queda de respaldo.
+    var tagClan = String(r.clanTag || '').replace(/#/g, '').trim().toUpperCase();
+    bloqueDe((nombrePorTag && nombrePorTag[tagClan]) || r.clan || 'Sin clan').secciones[seccion.clave].push({ nombre: r.nombre, de: r.rango, a: r.rango2 });
   });
 
   var porNombre = function (a, b) { return String(a.nombre).localeCompare(String(b.nombre), 'es', { sensitivity: 'base' }); };
@@ -61959,7 +62045,11 @@ function actualizarDocCambioRango(idAscenso, idDescenso) {
   var resumen = _resumenCorridaCambioRango_(corrida);
   var sinGuerra = _clanesSinGuerraEnTemporadaVigente_(); // PF633: sus filas no se escriben (los cambios que aun así tengan se listan al final)
   var ordenClanes = par.filaAscenso.porClan.map(function (b) { return b.clan; }).filter(function (c) { return sinGuerra.indexOf(c) === -1; });
-  var grupos = _agruparCambiosAplicadosPorClan_(corrida.aplicados, ordenClanes);
+  var nombrePorTag = {}; // H-041
+  par.filaAscenso.porClan.forEach(function (b) {
+    if (b.clanTag) nombrePorTag[String(b.clanTag).replace(/#/g, '').trim().toUpperCase()] = b.clan;
+  });
+  var grupos = _agruparCambiosAplicadosPorClan_(corrida.aplicados, ordenClanes, nombrePorTag);
 
   _ncEscribirDocumento(NOMBRE_DOC_CAMBIO_RANGO, 'Cambio de rango',
     requisitos, null, resumen, '', false, DOC_ID_CAMBIO_RANGO,
@@ -81607,6 +81697,16 @@ function _msgElegirCategoria(esAdmin, telefono) {
 }
 
 // _matchOpcion(texto, opciones): matching en 3 intentos: número, inicio de opción, substring. [→ Contexto_Base_Web.md §44B032]
+// _elegirIdTorneo_(texto, ids): número de orden (solo dígitos, dentro de la lista) o ID completo sin distinguir mayúsculas; si no, null.
+function _elegirIdTorneo_(texto, ids) {
+  var t = String(texto || '').trim();
+  if (/^\d+$/.test(t) && Number(t) >= 1 && Number(t) <= ids.length) return ids[Number(t) - 1];
+  for (var i = 0; i < ids.length; i++) {
+    if (String(ids[i]).toLowerCase() === t.toLowerCase()) return ids[i];
+  }
+  return null;
+}
+
 function _matchOpcion(texto, opciones) {
   var t = String(texto || '').trim();
 
@@ -82095,7 +82195,8 @@ function _procesarPasoTorneos(telefono, estado, texto) {
 
   if (estado.paso === 'TORNEOS_MOD_LISTA') {
     var idsHoy = estado.torneosHoy.map(function(t) { return String(t.id); });
-    var idElegidoTxt = _matchOpcion(texto, idsHoy);
+    // H-023: solo el número de orden o el ID completo; una coincidencia parcial podía elegir otro torneo.
+    var idElegidoTxt = _elegirIdTorneo_(texto, idsHoy);
     if (!idElegidoTxt) return _conOpciones(_msgTorneosListaHoy(estado.torneosHoy), _opcionesDesdeTorneosHoy(estado.torneosHoy));
     _avanzarEstado(telefono, { paso: 'TORNEOS_MOD_FECHA', esAdmin: estado.esAdmin, tag: estado.tag, idElegido: idElegidoTxt }, estado);
     return _msgTorneosPedirFecha();
@@ -83572,8 +83673,9 @@ function migrarControlColumnasExtra() {
   var sh = ss.getSheetByName(CFG.SHEETS.CONTROL);
   if (!sh) { Logger.log('[Migración Control] Hoja no encontrada'); return; }
 
-  if (sh.getMaxColumns() < 116) {
-    Logger.log('[Migración Control] ABORT: la hoja tiene menos de 116 columnas; ' +
+  // H-047: el layout viejo tiene exactamente 116 columnas con datos (16 fijas + 4 métricas x 25).
+  if (sh.getLastColumn() !== 116) {
+    Logger.log('[Migración Control] ABORT: la hoja no tiene exactamente 116 columnas; ' +
       'no parece tener el layout viejo esperado (4 métricas x 25 columnas). ' +
       'Si la hoja ya tiene el layout nuevo, no ejecutes esta función de nuevo.');
     return;
@@ -84751,7 +84853,10 @@ function aplazarReenumClanesExternos() {
     return;
   }
   var indicePaso = parseInt(paso, 10);
-  var indiceClanes = PASOS_REENUMERAR_TEMPORADAS.length - 2; // «Clanes_Externos» es el penúltimo paso de la lista
+  // H-055: el paso se ubica por su nombre, no contando desde el final de la lista.
+  var indiceClanes = -1;
+  NOMBRES_PASOS_REENUMERAR_TEMPORADAS.forEach(function (nombre, i) { if (nombre.indexOf('Clanes_Externos') === 0) indiceClanes = i; });
+  if (indiceClanes < 0) { Logger.log('[Reenumeración] No se aplazó nada: no se encontró el paso de Clanes_Externos en la lista.'); return; }
   if (!isFinite(indicePaso) || indicePaso > indiceClanes) { Logger.log('[Reenumeración] No se aplazó nada: la reenumeración ya pasó el paso de Clanes_Externos (REENUM_PASO = ' + paso + ').'); return; }
   var runId = props.getProperty('REENUM_RUN_ID') || (props.getProperty('REENUM_NUEVA_REF') + '|' + props.getProperty('REENUM_OFFSET_VIEJO') + '|' + delta);
   props.setProperty('REENUM_CLANESEXT_PENDIENTE', JSON.stringify({ runId: runId, delta: delta }));
@@ -91754,6 +91859,12 @@ function _adminDocAplicarClan_(body, equipo, tag, clanNombre) {
 }
 
 // _adminDocGrupo_(body, clave, nombres, despuesDe, titulo): deja el grupo con exactamente esos nombres. Si no existe y hay nombres, lo crea después del grupo «despuesDe» con el encabezado «titulo»; si existe y no hay nombres, lo quita. Devuelve true si cambió algo. [→ Contexto_Base_Web.md §PF186]
+// _adminDocQuitarHijo_(body, i): Docs no deja quitar el último párrafo del cuerpo; si es el último, antes se agrega uno vacío (H-025).
+function _adminDocQuitarHijo_(body, i) {
+  if (i === body.getNumChildren() - 1) body.appendParagraph('');
+  body.removeChild(body.getChild(i));
+}
+
 function _adminDocGrupo_(body, clave, nombres, despuesDe, titulo) {
   var g = _adminDocBuscarGrupo_(body, clave);
 
@@ -91796,8 +91907,8 @@ function _adminDocGrupo_(body, clave, nombres, despuesDe, titulo) {
 
   // Quitar el grupo si ya no hay nadie que mostrar (solo se da con «Veteranos», «Otros administradores» y «Otros colíderes»).
   if (nombres.length === 0) {
-    for (var q = g.nombres.length - 1; q >= 0; q--) body.removeChild(body.getChild(g.nombres[q].i));
-    body.removeChild(body.getChild(g.iEnc));
+    for (var q = g.nombres.length - 1; q >= 0; q--) _adminDocQuitarHijo_(body, g.nombres[q].i);
+    _adminDocQuitarHijo_(body, g.iEnc);
     return true;
   }
 
@@ -91817,7 +91928,7 @@ function _adminDocGrupo_(body, clave, nombres, despuesDe, titulo) {
   }
 
   // Se borran todas las líneas salvo la primera (de atrás hacia delante) y se reescribe.
-  for (var r = ultimoN.i; r > primero.i; r--) body.removeChild(body.getChild(r));
+  for (var r = ultimoN.i; r > primero.i; r--) _adminDocQuitarHijo_(body, r);
   _adminDocSetTexto_(primero.par, prefN + '▫️ ' + nombres[0]);
   var pos2 = primero.i + 1;
   for (var k = 1; k < nombres.length; k++) {
