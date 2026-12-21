@@ -13856,3 +13856,7 @@ Pedido: «sigue con los pendientes». Se aplicaron los que no borran código ni 
 3. **Cambio** (`37_Web_API.gs`, `_webManualRondaProgramada_`): antes de generar se programa una continuación de respaldo a los 8 min, que se quita al terminar; siempre queda como máximo una. Se registra el inicio y la duración de cada manual. Sigue el tope de 12 turnos.
 4. **Prueba.** `Consolidados de cambios/prueba_manual_respaldo.js`. **Sin probar en Apps Script real.**
 5. **Si se repite:** la última línea «[Manual] N de M (tag)» sin su «listo» dice en qué manual se queda.
+
+### PF787 — `generarManualesAdministradores()` también sigue sola (20-dic-2026, Lima; pregunta de la usuaria; `Backend`)
+
+Reemplaza, solo para la función manual, el corte a los 270 s sin continuación que describe `§PF607`. Ahora marca `MANUAL_FUERZA_HECHOS` y usa la misma ronda de `§PF786` (respaldo, registro por manual, tope de 12 turnos): rehace todos una vez y, al continuar, no repite los ya hechos. Mientras rehace todos no espera a `runUpdate` ni a `runAll`. Probado en `prueba_manual_respaldo.js`; **sin probar en Apps Script real**.
