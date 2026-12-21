@@ -1438,28 +1438,11 @@ function _webPermisosManual(token, datos) {
   }
 }
 
-// generarManualesAdministradores(): MANUAL (se corre desde el editor, proyecto Base, archivo 37_Web_API.gs); regenera A LA FUERZA el Doc y el PDF de TODOS los administradores en la carpeta de manuales, hayan cambiado o no. Para el día a día está el activador (generarManualesAdministradoresProgramado()), que solo regenera lo que cambió. Se corta a los 270 s y avisa cuántos quedaron sin hacer. [→ Contexto_Base_Web.md §PF607]
+// generarManualesAdministradores(): MANUAL (se corre desde el editor, proyecto Base, archivo 37_Web_API.gs); regenera A LA FUERZA el Doc y el PDF de TODOS los administradores y, si no alcanza el tiempo, sigue sola. [→ Contexto_Base_Web.md §PF787]
 function generarManualesAdministradores() {
-  var inicio = Date.now();
-  var lista = _webPermisosListadoCompleto('');
-  if (!lista.ok) { Logger.log('[Manual] ' + lista.error); return; }
-  var versionWeb = _webManualVersionWeb_();
-  var hechos = 0;
-  var fallos = 0;
-  for (var i = 0; i < lista.admins.length; i++) {
-    if (Date.now() - inicio > 270000) {
-      Logger.log('[Manual] Se agotó el tiempo: ' + hechos + ' de ' + lista.admins.length + ' listos. Vuelve a correr la función o usa los botones de permisos.html para el resto.');
-      return;
-    }
-    try {
-      _webManualGenerar(lista.admins[i], lista.funciones, versionWeb, true);
-      hechos++;
-    } catch (e) {
-      fallos++;
-      Logger.log('[Manual] Falló ' + lista.admins[i].id + ': ' + e.message);
-    }
-  }
-  Logger.log('[Manual] Terminado: ' + hechos + ' manual(es) generado(s)' + (fallos ? ', ' + fallos + ' con error' : '') + ' en ' + Math.round((Date.now() - inicio) / 1000) + ' s.');
+  // §PF787: rehace todos con las mismas continuaciones de la revisión programada; se anota quiénes ya quedaron para no repetirlos.
+  PropertiesService.getScriptProperties().setProperty('MANUAL_FUERZA_HECHOS', '[]');
+  generarManualesAdministradoresProgramado();
 }
 
 // generarManualesAdministradoresProgramado(): la corre el ACTIVADOR diario (08_Activadores.gs, 15:00-15:59 Lima, después de runUpdateProgramado de las 12, que sincroniza Administradores, y de runSincronizarContactos de las 13). Solo regenera los manuales cuya versión cambió (web, permisos, clanes, categorías, nombre o texto del manual). [→ Contexto_Base_Web.md §PF613]
@@ -1489,7 +1472,8 @@ function _webManualRondaProgramada_() {
   };
 
   // A mitad de los turnos se deja de esperar: una cadena cortada que dejó su marca no puede bloquear los manuales para siempre.
-  if ((props.getProperty('RUNUPDATE_PASO') !== null || props.getProperty('RUNALL_PASO') !== null) && turno <= WEB_MANUAL_TURNOS_MAX / 2) {
+  var fuerza = JSON.parse(props.getProperty('MANUAL_FUERZA_HECHOS') || 'null'); // §PF787: null = solo lo que cambió
+  if (!fuerza && ((props.getProperty('RUNUPDATE_PASO') !== null || props.getProperty('RUNALL_PASO') !== null)) && turno <= WEB_MANUAL_TURNOS_MAX / 2) {
     Logger.log('[Manual] Hay una actualización a medias: se vuelve a intentar en ' + (WEB_MANUAL_ESPERA_CADENA_MS / 60000) + ' min.');
     seguir(WEB_MANUAL_ESPERA_CADENA_MS);
     return;
@@ -1512,7 +1496,9 @@ function _webManualRondaProgramada_() {
     try {
       var tManual = Date.now();
       Logger.log('[Manual] ' + (i + 1) + ' de ' + lista.admins.length + ' (' + lista.admins[i].id + '), a los ' + Math.round((tManual - inicio) / 1000) + ' s.');
-      if (_webManualGenerar(lista.admins[i], lista.funciones, versionWeb, false).reutilizado) iguales++; else nuevos++;
+      var forzar = !!fuerza && fuerza.indexOf(lista.admins[i].id) === -1;
+      if (_webManualGenerar(lista.admins[i], lista.funciones, versionWeb, forzar).reutilizado) iguales++; else nuevos++;
+      if (forzar) { fuerza.push(lista.admins[i].id); props.setProperty('MANUAL_FUERZA_HECHOS', JSON.stringify(fuerza)); }
       Logger.log('[Manual] ' + lista.admins[i].id + ': listo en ' + Math.round((Date.now() - tManual) / 1000) + ' s.');
     } catch (e) {
       fallos++;
@@ -1520,6 +1506,7 @@ function _webManualRondaProgramada_() {
     }
   }
   props.deleteProperty(WEB_MANUAL_PROP_TURNOS);
+  props.deleteProperty('MANUAL_FUERZA_HECHOS');
   _borrarTriggersDeContinuacion('_continuarGenerarManualesProgramado'); // terminó: se quita el respaldo
   Logger.log('[Manual] Revisión terminada (web ' + (versionWeb || 'sin dato') + '): ' + nuevos + ' regenerado(s), ' + iguales + ' sin cambios' + (fallos ? ', ' + fallos + ' con error' : '') + '.');
 }

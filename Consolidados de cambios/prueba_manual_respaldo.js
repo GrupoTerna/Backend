@@ -24,5 +24,14 @@ if (triggers !== 1) { console.log('FALLA: tras el corte deberia quedar 1 continu
 cortar = false;
 c._webManualRondaProgramada_();
 if (triggers !== 0 || 't' in props) { console.log('FALLA: al terminar no debe quedar continuacion ni turno'); fallos++; }
+// §PF787: forzando, tras un corte no se repite el que ya quedó.
+props = { MANUAL_FUERZA_HECHOS: '[]' };
+let pedidos = [];
+c._webManualGenerar = (adm, f, v, forzar) => { if (cortar && adm.id === 'b') throw new Error('x'); pedidos.push(adm.id + ':' + forzar); return { reutilizado: !forzar }; };
+cortar = true;
+try { c._webManualRondaProgramada_(); } catch (e) { /* cortada en b */ }
+cortar = false; pedidos = [];
+c._webManualRondaProgramada_();
+if (pedidos.join() !== 'a:false,b:true' || 'MANUAL_FUERZA_HECHOS' in props) { console.log('FALLA al forzar: ' + pedidos.join()); fallos++; }
 console.log(fallos ? fallos + ' falla(s)' : 'OK: respaldo de la revision de manuales');
 process.exit(fallos ? 1 : 0);
