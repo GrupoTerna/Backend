@@ -1461,6 +1461,7 @@ function updatePendientesSheet() {
     return [idx + 1, p.tag, p.nombre, p.nomMulti, p.prestamo, p.clan, p.faltantes, p.cel, '', ''];
   });
 
+  sh.getRange(2, 3, rows.length, 3).setNumberFormat('@'); // H-073: un nombre que empiece con = o + no se toma como fórmula
   sh.getRange(2, 1, rows.length, 10).setValues(rows);
 
   // Aplicar links de WhatsApp (celda por celda, RichTextValue) — col I = 9 [→ Contexto_Base_Web.md §17B116]
