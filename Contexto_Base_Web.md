@@ -13878,3 +13878,9 @@ Reemplaza, solo para la función manual, el corte a los 270 s sin continuación 
 6. **H-053, descartado.** La ventana de fallo es de milisegundos y la reenumeración ya se hizo. **Si se vuelve a reenumerar,** revisar antes el orden entre guardar el archivo y guardar el avance.
 7. **Prueba.** Validador y batería de 57 pruebas en Node sin fallas. **Sin probar en Apps Script real.**
 
+### PF790 — Dos reparaciones desde el JSON de RoyaleAPI corrían sin la marca de ejecución (21-dic-2026, Lima; `Backend`)
+
+1. **H-077.** `completarDomingoDesdeJsonRoyaleApiAplicar()` y `repararSemanaDesdeJsonRoyaleApiAplicar()` (`18_CorreccionGuerra.gs`) reescriben Guerra y `Backup_Guerra.csv` solo con el candado del script, que `runGuerra` no mira (misma causa que H-074). Ahora pasan por `_ejecutarConLockManual_`.
+2. **Prueba.** `Consolidados de cambios/prueba_lock_reparaciones_json.js`; batería de 58 pruebas sin fallas. **Sin probar en Apps Script real.**
+3. **Alcance de la lectura.** En `17_GuerraSheet.gs` se revisó el flujo de lectura, copia, candado y escritura de las reparaciones que faltaban (sin hallazgos); las reglas de cada plan no se leyeron línea por línea. En `18` se revisó ese mismo flujo en las dos reparaciones de este punto. Los motores de `19`, `54`, `55` y `59` con `...Aplicar` llaman a la marca (comprobación por patrón). **Falta en B06:** `_aplicarCorreccionesGuerraImpl`, las reglas `_cgw…` y `generarGuerraDesglose`.
+
