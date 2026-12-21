@@ -13840,3 +13840,11 @@ Pedido: «sigue con los pendientes». Se aplicaron los que no borran código ni 
 2. **Corrección a `§PF783` punto 2 (H-024):** el apóstrofo protege la escritura del registro, pero `_escribirDirectorio()` reescribe la hoja con el valor sin apóstrofo y `Préstamo` no tenía formato de texto. Se agregó `Préstamo` a las columnas de texto forzado. **Falta probar en Apps Script** cómo se ve un valor que empieza con `=` después de registrarlo y de actualizar el Directorio.
 3. **H-073, anotado sin aplicar** (confianza baja, no reproducido): varias escrituras copian nombres del juego o `Nom_Multi` a otras hojas con `setValues` sin formato de texto (por ejemplo, `updatePendientesSheet`); un texto que empiece con `=` o `+` podría tomarse como fórmula.
 4. **Leído sin otros hallazgos:** `updateGuerraSheet` (hasta el final), `updateGuerraLogsSheet` y `updatePendientesSheet` (código, sin los comentarios). **Faltan** las funciones de reparación de `17` (desde la línea 2400 hasta la 6460).
+
+### PF785 — Guerra: las reparaciones `...Aplicar` de `17_GuerraSheet.gs` toman la marca de ejecución (H-074) (20-dic-2026, Lima; profundización de B05; `Backend`)
+
+1. **Falla.** Veinte funciones que reescriben la hoja `Guerra`, `Guerra_Logs` o sus CSV no tomaban `EJECUCION_EN_CURSO`; a lo más tenían el candado del script, que no excluye a `runGuerra()` (§PF762, punto 1). `§PF762` y `§PF764` habían cubierto otras herramientas, no estas.
+2. **Cambio.** Cada función `...Aplicar` pasa por `_ejecutarConLockManual_` (`18_CorreccionGuerra.gs`). Los nombres para el editor no cambian y los informes no se tocaron.
+3. **Efecto.** Con otra ejecución en curso o dentro de la ventana de guerra protegida, no hacen nada y lo dicen en el registro.
+4. **Prueba.** `Consolidados de cambios/prueba_lock_reparaciones_guerra.js`: sin la marca no corre ninguna; con ella corre cada una una vez. **Sin probar en Apps Script real.**
+5. **Alcance de la lectura.** De las líneas 2400 a 6460 se revisaron candados y marca, y se leyeron los motores de borrado `_borrarFilasFantasmaGuerra_`, `_filasEnCeroFueraDelClanEjecutar_` y `_borrarFilasA2ListaFijaGuerra_` (guardan copia antes de borrar). El resto del cuerpo de las reparaciones no se leyó línea por línea.
