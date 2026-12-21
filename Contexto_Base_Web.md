@@ -13816,3 +13816,20 @@ Se tomó cada falla corregida en `§PF730`, `§PF731` y `§PF732` y se buscó la
 4. **Lectura.** `20_HistorialGuerraJugador.gs` queda leído por completo (860-2217 en esta tanda). Sin hallazgos en las decisiones de `Revision_Guerra.csv` (escribe el dato final antes de tocar la fila de revisión y la devuelve a «Pendiente» si no pudo), en la comparación y el reemplazo de registros, las alertas, `_webHistorialGuerraJugador`, la limpieza de duplicados ni los Tags sin perfil (el CSV y el JSON se respaldan entre sí).
 5. **Falta subir.** `subirBaseDesdeGithub()` (proyecto **Generador**, archivo `01_Principal.gs`).
 
+### PF783 — Aplicados nueve hallazgos pendientes de la revisión: H-023, H-024, H-025, H-041, H-047, H-055, H-056, H-057 y H-069 (20-dic-2026, Lima; `Backend`)
+
+Pedido: «sigue con los pendientes». Se aplicaron los que no borran código ni cambian una decisión tomada.
+
+1. **H-023** (`44_BotWhatsApp.gs`, `_elegirIdTorneo_`): al modificar un torneo, el bot acepta solo el número de orden o el ID completo.
+2. **H-024** (`11_DirectorioSheet.gs`): `Nom_Multi` y `Préstamo` que empiezan con `= + - @` se guardan con apóstrofo.
+3. **H-025** (`58_Docs_Administracion.gs`, `_adminDocQuitarHijo_`): antes de quitar el último párrafo del documento se agrega uno vacío. No se había reproducido la falla.
+4. **H-041** (`25_Doc_AscensosDescensos.gs`, `29_Docs_NoCalificados.gs`): los cambios aplicados se agrupan por `Clan_Tag`; el nombre queda de respaldo.
+5. **H-047** (`47_Migraciones.gs`): `migrarControlColumnasExtra` solo corre si Control tiene exactamente 116 columnas con datos.
+6. **H-055** (`47_Migraciones.gs`): el paso de Clanes_Externos se ubica por su nombre.
+7. **H-056** (`Generador`, `11_Imagenes_API.gs`): el recorte compara el Adler-32 y no recorta un PNG dañado.
+8. **H-057** (`04_Formato_Comun.gs`): `setColumnWidths` y `setRowHeights` en una sola llamada.
+9. **H-069** (`20_HistorialGuerraJugador.gs`): si `HistorialGuerra_Grupal.csv` existe pero está vacío, no se reescribe; las actualizaciones quedan pendientes.
+
+**Probado en Node** con las funciones reales: H-023, H-041 y H-056 (PNG sano y PNG con el Adler-32 alterado). El resto solo con sintaxis, validador y CI. **Sin probar en Apps Script real.**
+
+**No se tocó:** H-030 (el candado haría responder «ocupado» a la verificación web), H-048, H-049, H-050 y H-054 (retirar código: falta que la usuaria lo apruebe) y H-053 (solo importa si se vuelve a reenumerar).
