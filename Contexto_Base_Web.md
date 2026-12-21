@@ -13868,3 +13868,13 @@ Reemplaza, solo para la función manual, el corte a los 270 s sin continuación 
 3. **Prueba.** `Consolidados de cambios/prueba_trofeos_lectura_fallida.js` (H-075). H-076 solo con el validador. **Sin probar en Apps Script real.**
 4. **Alcance.** Leídos en `17_GuerraSheet.gs`: trofeos de RoyaleAPI, `_completarFechaGuerraSinFecha_`, `_repararAtaquesHoyGuerra_` y partes de la limpieza de coliseo y de la corrección de fecha de Guerra_Logs. Sigue sin leerse línea por línea buena parte de las reparaciones entre `_repararClanConTagGuerra_` y `_repararDomingosDesdeCorrecciones_`.
 
+### PF789 — Decisión de los siete hallazgos menores pendientes (21-dic-2026, Lima; la usuaria: «decide tú»; `Backend`)
+
+1. **H-048, aplicado.** Las siete migraciones de una sola vez de `47_Migraciones.gs` conservan su nombre y ahora corren con `_ejecutarConLockManual_` (su cuerpo pasó a `_nombre_()`). No se retiraron.
+2. **H-049 y H-054, aplicados.** Se retiraron `tot_ejecutar_()`, `_crrDomingoParaTotales_()` y las ayudas `tot_*` que solo usaban ellas (`48` y `56`). Siguen las que usan `57` y `59`. Las tablas `CRUCE_CFG` y `ANO_CFG` no se tocaron.
+3. **H-050, aplicado.** Se retiró `Generador/src/03_RoyaleAPI_Torneos.gs` (dos funciones que usaban proxies de terceros y que nada llamaba). Está en el historial de git.
+4. **H-073, aplicado solo en `updatePendientesSheet`:** Nombre, Nom_Multi y Préstamo con formato de texto. Las otras escrituras de nombres no se tocaron (no se reprodujo el problema).
+5. **H-030, descartado.** Lo que se puede perder es una detección que vuelve a generarse; un candado haría responder «ocupado» a la verificación web.
+6. **H-053, descartado.** La ventana de fallo es de milisegundos y la reenumeración ya se hizo. **Si se vuelve a reenumerar,** revisar antes el orden entre guardar el archivo y guardar el avance.
+7. **Prueba.** Validador y batería de 57 pruebas en Node sin fallas. **Sin probar en Apps Script real.**
+
