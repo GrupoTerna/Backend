@@ -364,7 +364,9 @@ function sugerirFechaRefDesdeCorreccionesGuerra() {
 // Orden deducido del layout: Préstamo parte del Directorio de 60 columnas (Préstamo en la 59); luego se borran Cat_disp y Clanes_Admin (12/07/2026) y quedan 58.
 
 // migrarDirectorioColumnaPrestamo(): UNA vez; mueve Préstamo (col. 59) a la posición 6 en Directorio y Administradores con layout viejo y reescribe los encabezados. [→ Contexto_Base_Web.md §47B006]
-function migrarDirectorioColumnaPrestamo() {
+function migrarDirectorioColumnaPrestamo() { _ejecutarConLockManual_('migrarDirectorioColumnaPrestamo', _migrarDirectorioColumnaPrestamo_); } // H-048: con la marca de ejecución
+
+function _migrarDirectorioColumnaPrestamo_() {
   var ss = _getSs();
   var headers = [
     'N°','Tag','Nombre','Jugador','Nom_Multi','Préstamo','Multicuenta','Permiso',
@@ -399,7 +401,9 @@ function migrarAgregarUsuarioWsp() {
 }
 
 // migrarQuitarCatDispClanesAdminDeDirectorio(): UNA vez (12/07/2026); Cat_disp y Clanes_Admin dejan Directorio (queda en 58 columnas). [→ Contexto_Base_Web.md §47B004]
-function migrarQuitarCatDispClanesAdminDeDirectorio() {
+function migrarQuitarCatDispClanesAdminDeDirectorio() { _ejecutarConLockManual_('migrarQuitarCatDispClanesAdminDeDirectorio', _migrarQuitarCatDispClanesAdminDeDirectorio_); } // H-048: con la marca de ejecución
+
+function _migrarQuitarCatDispClanesAdminDeDirectorio_() {
   var ss = _getSs();
   var sh = ss.getSheetByName(CFG.SHEETS.DIRECTORIO);
   if (!sh) { Logger.log('[Migración Cat_disp/Clanes_Admin] Directorio no encontrado.'); return; }
@@ -424,7 +428,9 @@ function migrarQuitarCatDispClanesAdminDeDirectorio() {
 // 12/07/2026.
 
 // migrarLinksQuitarJugador(): UNA vez (12/07/2026); borra la columna "Jugador" de Links si tiene el layout viejo (15 columnas). [→ Contexto_Base_Web.md §47B005]
-function migrarLinksQuitarJugador() {
+function migrarLinksQuitarJugador() { _ejecutarConLockManual_('migrarLinksQuitarJugador', _migrarLinksQuitarJugador_); } // H-048: con la marca de ejecución
+
+function _migrarLinksQuitarJugador_() {
   var ss = _getSs();
   var sh = ss.getSheetByName(CFG.SHEETS.LINKS);
   if (!sh) { Logger.log('[Migración Links] Hoja no encontrada.'); return; }
@@ -476,7 +482,9 @@ function migrarControlColumnasExtra() {
 }
 
 // migrarControlColumnaAscenso(): UNA vez; inserta la columna "Ascenso" en la posición 17 de Control (layout de 16 columnas fijas) sin perder datos. [→ Contexto_Base_Web.md §47B012]
-function migrarControlColumnaAscenso() {
+function migrarControlColumnaAscenso() { _ejecutarConLockManual_('migrarControlColumnaAscenso', _migrarControlColumnaAscenso_); } // H-048: con la marca de ejecución
+
+function _migrarControlColumnaAscenso_() {
   var ss = _getSs();
   var sh = ss.getSheetByName(CFG.SHEETS.CONTROL);
   if (!sh) { Logger.log('[Migración Ascenso] Hoja Control no encontrada'); return; }
@@ -503,7 +511,9 @@ function migrarControlColumnaAscenso() {
 }
 
 // migrarControlQuitarJugador(): UNA vez (03-ago-2026); borra la columna "Jugador" de Control con layout viejo (17 fijas); mismo patrón que migrarLinksQuitarJugador(). [→ Contexto_Base_Web.md §47B013]
-function migrarControlQuitarJugador() {
+function migrarControlQuitarJugador() { _ejecutarConLockManual_('migrarControlQuitarJugador', _migrarControlQuitarJugador_); } // H-048: con la marca de ejecución
+
+function _migrarControlQuitarJugador_() {
   var ss = _getSs();
   var sh = ss.getSheetByName(CFG.SHEETS.CONTROL);
   if (!sh) { Logger.log('[Migración Control] Hoja Control no encontrada.'); return; }
@@ -609,7 +619,9 @@ function migrarAgregarCopasAGuerra() {
 
 // (Antes en 37_Web_API.gs)
 // migrarFuncionCorregirAutorATodosLosAdmins(): UNA vez, antes de abrir el panel de permisos; agrega la Función 'Corregir autor' a todos los admins que ya tienen alguna Función. [→ Contexto_Base_Web.md §47B018]
-function migrarFuncionCorregirAutorATodosLosAdmins() {
+function migrarFuncionCorregirAutorATodosLosAdmins() { _ejecutarConLockManual_('migrarFuncionCorregirAutorATodosLosAdmins', _migrarFuncionCorregirAutorATodosLosAdmins_); } // H-048: con la marca de ejecución
+
+function _migrarFuncionCorregirAutorATodosLosAdmins_() {
   var hoja = _webPermisosLeerHoja();
   if (!hoja) { Logger.log('[Permisos] ' + WEB_PERMISOS_MSG_HOJA_NO_DISPONIBLE); return; }
   // FIX (24-sep-2026): ver docblock de _webPermisosLeerHoja() -- si los datos
@@ -641,7 +653,9 @@ function migrarFuncionCorregirAutorATodosLosAdmins() {
 
 // (Antes en 41_Web_ActualizarRoster.gs)
 // migrarFuncionActualizarRosterATodosLosAdmins(): UNA vez; agrega 'Actualizar roster' a los admins con Función escrita; no toca '(ninguna)'; idempotente. [→ Contexto_Base_Web.md §47B019]
-function migrarFuncionActualizarRosterATodosLosAdmins() {
+function migrarFuncionActualizarRosterATodosLosAdmins() { _ejecutarConLockManual_('migrarFuncionActualizarRosterATodosLosAdmins', _migrarFuncionActualizarRosterATodosLosAdmins_); } // H-048: con la marca de ejecución
+
+function _migrarFuncionActualizarRosterATodosLosAdmins_() {
   var hoja = _webPermisosLeerHoja();
   if (!hoja) { Logger.log('[Permisos] ' + WEB_PERMISOS_MSG_HOJA_NO_DISPONIBLE); return; }
   if (hoja.origen !== 'sheet') {
