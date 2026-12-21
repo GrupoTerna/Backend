@@ -1482,7 +1482,11 @@ function _webManualRondaProgramada_() {
   var turno = Number(props.getProperty(WEB_MANUAL_PROP_TURNOS) || 0) + 1;
   props.setProperty(WEB_MANUAL_PROP_TURNOS, String(turno));
   var quedanTurnos = turno < WEB_MANUAL_TURNOS_MAX;
-  var seguir = function (ms) { ScriptApp.newTrigger('_continuarGenerarManualesProgramado').timeBased().after(ms).create(); };
+  // §PF786: queda una sola continuación programada. La de respaldo se crea antes de generar, para que un corte de Google por tiempo máximo no deje la revisión sin seguir.
+  var seguir = function (ms) {
+    _borrarTriggersDeContinuacion('_continuarGenerarManualesProgramado');
+    ScriptApp.newTrigger('_continuarGenerarManualesProgramado').timeBased().after(ms).create();
+  };
 
   // A mitad de los turnos se deja de esperar: una cadena cortada que dejó su marca no puede bloquear los manuales para siempre.
   if ((props.getProperty('RUNUPDATE_PASO') !== null || props.getProperty('RUNALL_PASO') !== null) && turno <= WEB_MANUAL_TURNOS_MAX / 2) {
@@ -1496,6 +1500,7 @@ function _webManualRondaProgramada_() {
     if (quedanTurnos) seguir(WEB_MANUAL_ESPERA_CADENA_MS);
     return;
   }
+  if (quedanTurnos) seguir(8 * 60 * 1000); // respaldo: pasa el máximo de 6 min, así que nunca se cruza con esta ejecución
   var versionWeb = _webManualVersionWeb_();
   var nuevos = 0, iguales = 0, fallos = 0;
   for (var i = 0; i < lista.admins.length; i++) {
@@ -1505,13 +1510,17 @@ function _webManualRondaProgramada_() {
       return;
     }
     try {
+      var tManual = Date.now();
+      Logger.log('[Manual] ' + (i + 1) + ' de ' + lista.admins.length + ' (' + lista.admins[i].id + '), a los ' + Math.round((tManual - inicio) / 1000) + ' s.');
       if (_webManualGenerar(lista.admins[i], lista.funciones, versionWeb, false).reutilizado) iguales++; else nuevos++;
+      Logger.log('[Manual] ' + lista.admins[i].id + ': listo en ' + Math.round((Date.now() - tManual) / 1000) + ' s.');
     } catch (e) {
       fallos++;
       Logger.log('[Manual] Falló ' + lista.admins[i].id + ': ' + e.message);
     }
   }
   props.deleteProperty(WEB_MANUAL_PROP_TURNOS);
+  _borrarTriggersDeContinuacion('_continuarGenerarManualesProgramado'); // terminó: se quita el respaldo
   Logger.log('[Manual] Revisión terminada (web ' + (versionWeb || 'sin dato') + '): ' + nuevos + ' regenerado(s), ' + iguales + ' sin cambios' + (fallos ? ', ' + fallos + ' con error' : '') + '.');
 }
 
