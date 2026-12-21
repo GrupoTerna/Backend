@@ -110,9 +110,7 @@ function aplicarFormatoGlobal() {
   if (shControl) {
     var COL_INICIO_GRID = 17; // FIX (03-ago-2026): 18 -> 17 (Jugador eliminada)
     var lastColCtrl = shControl.getLastColumn();
-    for (var c = COL_INICIO_GRID; c <= lastColCtrl; c++) {
-      shControl.setColumnWidth(c, 45);
-    }
+    if (lastColCtrl >= COL_INICIO_GRID) shControl.setColumnWidths(COL_INICIO_GRID, lastColCtrl - COL_INICIO_GRID + 1, 45); // H-057: una sola llamada
     restaurarAnchosColumnasFijos(CFG.SHEETS.CONTROL); // PF287 (30-oct-2026): vuelven los anchos guardados con guardarAnchosColumnasFijos(), que los 45 px de arriba pisaban (AP, AQ, DQ)
     shControl.setColumnWidth(1, 35);
   }
@@ -122,9 +120,7 @@ function aplicarFormatoGlobal() {
     var numDataRows = shMsg.getLastRow() - 1;
     shMsg.getRange(2, 1, numDataRows, shMsg.getLastColumn())
       .setWrapStrategy(SpreadsheetApp.WrapStrategy.CLIP);
-    for (var r = 2; r <= shMsg.getLastRow(); r++) {
-      shMsg.setRowHeight(r, 200);
-    }
+    shMsg.setRowHeights(2, numDataRows, 200); // H-057: una sola llamada
   }
 
   // Mensajes: columna Contenido con ancho fijo de 428px y ajuste de texto [→ Contexto_Base_Web.md §04B006]
