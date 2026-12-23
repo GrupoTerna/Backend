@@ -13884,3 +13884,10 @@ Reemplaza, solo para la función manual, el corte a los 270 s sin continuación 
 2. **Prueba.** `Consolidados de cambios/prueba_lock_reparaciones_json.js`; batería de 58 pruebas sin fallas. **Sin probar en Apps Script real.**
 3. **Alcance de la lectura.** En `17_GuerraSheet.gs` se revisó el flujo de lectura, copia, candado y escritura de las reparaciones que faltaban (sin hallazgos); las reglas de cada plan no se leyeron línea por línea. En `18` se revisó ese mismo flujo en las dos reparaciones de este punto. Los motores de `19`, `54`, `55` y `59` con `...Aplicar` llaman a la marca (comprobación por patrón). **Falta en B06:** `_aplicarCorreccionesGuerraImpl`, las reglas `_cgw…` y `generarGuerraDesglose`.
 
+### PF791 — `generarGuerraDesglose()` escribía «Comprobada» sin la marca de ejecución (23-dic-2026, Lima; `Backend`)
+
+1. **H-078.** `_gdsEscribirComprobadasEnHoja_` (`18_CorreccionGuerra.gs`) lee la hoja Guerra y escribe la columna por posición de fila solo con el candado del script, que `runGuerra` no mira (misma causa que H-074 y H-077); comparar el número de filas no detecta un reordenamiento. Ahora `generarGuerraDesglose()` la llama con `_ejecutarConLockManual_`. Si la marca está ocupada, `Guerra_Desglose.csv` queda escrito, la columna no se toca y el registro lo dice.
+2. **Reglas de reparto.** Contrastadas por fuerza bruta en Node: `_cgwSemanaEsPosible_` contra la suma de cuatro días (22 185 casos, sin diferencias), `_cgwSemanaPosibleClanTerminado_` contra `_cgwRepartoClanTerminado_` (22 185, sin diferencias) y contra `_cgwCombinacionesPorPuntuacion_` (muestra de 945, sin diferencias). Los dos últimos contrastes comprueban que las funciones coinciden entre sí, no contra datos reales.
+3. **Prueba.** `Consolidados de cambios/prueba_desglose_marca.js`. **Sin probar en Apps Script real.**
+4. **Alcance.** No se leyeron línea por línea `_gdsConstruirFilas_` ni sus ayudas, `_gdsActualizarCapturas_`, ni las ayudas `_cgw…` de formato del CSV y de presencia. Sin verificar: si otra ejecución puede escribir `Revision_Guerra.csv` a la vez que `_registrarRevisionGuerra_`.
+
