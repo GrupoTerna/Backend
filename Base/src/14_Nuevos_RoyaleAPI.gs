@@ -3040,18 +3040,17 @@ function _migrarNuevosPendientes_() {
     } finally {
       _liberarLockEjecucion();
     }
-  } else {
-    falla = true;
-  }
+  } // PF795: con el sistema ocupado no se gasta un reintento; se vuelve a programar hasta que se libere
   var quedan = _colaMigracionNuevos_(function (actual) { return actual.filter(function (x) { return !hechos[x.id]; }); }).length;
   Logger.log('[Nuevos-RoyaleAPI] Cola de migración: ' + Object.keys(hechos).length + ' envío(s) aplicado(s), ' + quedan + ' pendiente(s).');
-  var intentos = falla ? Number(props.getProperty('COLA_MIGRACION_NUEVOS_INTENTOS') || 0) + 1 : 0;
+  var previos = Number(props.getProperty('COLA_MIGRACION_NUEVOS_INTENTOS') || 0);
+  var intentos = falla ? previos + 1 : (Object.keys(hechos).length ? 0 : previos);
   if (quedan && intentos < COLA_MIGRACION_NUEVOS_MAX_INTENTOS) {
     props.setProperty('COLA_MIGRACION_NUEVOS_INTENTOS', String(intentos));
     _programarContinuacion('_migrarNuevosPendientes_');
   } else {
     props.deleteProperty('COLA_MIGRACION_NUEVOS_INTENTOS');
-    if (quedan) Logger.log('[Nuevos-RoyaleAPI] Cola de migración: se dejó de reintentar; el próximo envío que encuentre el sistema ocupado la reprograma.');
+    if (quedan) Logger.log('[Nuevos-RoyaleAPI] Cola de migración: se dejó de reintentar; tras ' + intentos + ' errores; el próximo envío que encuentre el sistema ocupado la reprograma.');
   }
 }
 
