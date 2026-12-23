@@ -13891,3 +13891,10 @@ Reemplaza, solo para la función manual, el corte a los 270 s sin continuación 
 3. **Prueba.** `Consolidados de cambios/prueba_desglose_marca.js`. **Sin probar en Apps Script real.**
 4. **Alcance.** No se leyeron línea por línea `_gdsConstruirFilas_` ni sus ayudas, `_gdsActualizarCapturas_`, ni las ayudas `_cgw…` de formato del CSV y de presencia. Sin verificar: si otra ejecución puede escribir `Revision_Guerra.csv` a la vez que `_registrarRevisionGuerra_`.
 
+### PF792 — `Revision_Guerra.csv` se reescribía sin candado en varias funciones (23-dic-2026, Lima; `Backend`)
+
+1. **H-079.** `_registrarRevisionGuerra_` lee el CSV entero y lo reescribe. El motor de correcciones, las decisiones y las reparaciones lo llaman con el candado del script; el desglose, las correcciones desde `Control_2`, la temporada elegida y la cadena de RoyaleAPI, los informes de Nuevos y de CRR, el JSON grupal y la reenumeración no lo tenían, así que una escritura simultánea podía perder filas. Ahora usan `_registrarRevisionGuerraConCandado_()`; `_vcrrLimpiarRevisionAntigua_` toma el candado. Resuelve lo que `§PF791` punto 4 dejó sin verificar.
+2. **Regla.** No poner el candado dentro de `_registrarRevisionGuerra_()`: varios de sus llamadores ya lo tienen y soltarlo ahí podría liberar el de afuera (no se probó en Apps Script).
+3. **Lectura sin hallazgos.** `_gdsConstruirFilas_`, `_gdsActualizarCapturas_`, lectura y escritura del CSV de correcciones (ida y vuelta en Node, 300 mapas al azar, sin diferencias) y presencia por día. Sin leer: `_gdsValoresHojaDeClan_` y las ayudas `_gdsDesglose…`.
+4. **Prueba.** `Consolidados de cambios/prueba_revision_con_candado.js`; batería de 60 pruebas sin fallas. **Sin probar en Apps Script real.**
+
