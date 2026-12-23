@@ -13917,3 +13917,9 @@ Reemplaza, solo para la función manual, el corte a los 270 s sin continuación 
 2. **Marca entre tandas.** `_ejecutarPorTandas()` la renueva tras cada paso y antes de programar la continuación; la cola espera a que termine toda la cadena `RUNGUERRA`, salvo que una continuación se atrase más de `LOCK_MAX_DURACION_MS` (6 min 30 s).
 3. **Otras entradas de `doPost`.** Una búsqueda estática no halló otra escritura de la hoja Guerra aparte de `importarNuevos` y `corregirGuerra`. Es heurística: no sigue llamadas dinámicas.
 
+### PF796 — La hoja «Nuevos» se escribe desde los envíos web sin marca ni candado (23-dic-2026, Lima; `Backend`)
+
+1. **Por decidir (no se cambió código).** `_aplicarImportacionNuevos()` elige la fila de cada candidato y la escribe en varios pasos sin marca. `_purgarNuevosEstablecidos()` borra filas con `deleteRow` y corre también en la cadena de `runGuerraRapido`. Si coinciden, un envío podría escribir en la fila de otro jugador; dos envíos a la vez podrían tomar la misma fila nueva. Sale de leer el código; no se reprodujo ni se vio en un registro.
+2. **Opciones.** (a) Encolar la importación completa cuando la marca esté tomada, como la migración de PF794: el envío no informa de inmediato cuántas filas agregó. (b) Responder «ocupado» a ese envío.
+3. **Guerra.** La revisión de los activadores definidos en `08_Activadores.gs` y de `doGet` no halló otra escritura sin marca. Es heurística.
+
