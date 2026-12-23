@@ -1354,7 +1354,7 @@ function _actualizarJsonGrupalClanesLote(items) {
     lock.releaseLock();
   }
   if (conflictos.length) {
-    try { _registrarRevisionGuerra_(conflictos.map(function (c) { return _entradaRevisionJsonGrupal_(c, ahora); })); }
+    try { _registrarRevisionGuerraConCandado_(conflictos.map(function (c) { return _entradaRevisionJsonGrupal_(c, ahora); })); }
     catch (eRev) { Logger.log('[HistorialGuerra][JSON grupal] AVISO: no se pudo escribir Revision_Guerra.csv (' + (eRev.message || eRev) + '); los conflictos quedan en el JSON (revision: pendiente).'); }
   }
   return res;

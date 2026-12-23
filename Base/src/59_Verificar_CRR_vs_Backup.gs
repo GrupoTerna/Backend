@@ -1398,7 +1398,7 @@ function _vcrrPaso2_(st, t0) {
   }
   if (hallazgos.length) _vcrrGuardarHallazgos_(st.marca, hallazgos);
   if (revision.length) {   // se anota en cada tanda (el estado guardado en las propiedades del script no tiene espacio para esta lista)
-    var rr = _registrarRevisionGuerra_(revision);
+    var rr = _registrarRevisionGuerraConCandado_(revision);
     _vcrrSumar_(st, 'revision', revision.length);
     Logger.log('[VCRR] Revision_Guerra.csv: ' + rr.nuevas + ' nuevas, ' + rr.actualizadas + ' actualizadas (tope ' + VCRR_MAX_REVISION + ' series por corrida).');
   }
@@ -1432,6 +1432,12 @@ function _vcrrListarSinResolver_(restr, claves) {
  * Una fila con Estado escrito, o con otro motivo, no se toca. Sin filas de ese motivo no hace nada, así que no daña si se repite. Devuelve cuántas quitó.
  */
 function _vcrrLimpiarRevisionAntigua_() {
+  var lock = LockService.getScriptLock(); // H-079 (§PF792): lee y reescribe Revision_Guerra.csv
+  if (!lock.tryLock(30000)) return 0;     // queda para otra corrida; no daña repetir
+  try { return _vcrrLimpiarRevisionAntiguaImpl_(); } finally { lock.releaseLock(); }
+}
+
+function _vcrrLimpiarRevisionAntiguaImpl_() {
   try {
     var texto = _loadCSVFromDrive(REVISION_GUERRA_CSV);
     if (!texto) return 0;

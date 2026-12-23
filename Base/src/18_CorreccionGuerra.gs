@@ -848,7 +848,7 @@ function generarGuerraDesglose() {
   try { _ejecutarConLockManual_('generarGuerraDesglose', function () { _gdsEscribirComprobadasEnHoja_(res.marcas, tagPorNombre); }); } catch (eCompr) { Logger.log(etiqueta + ' AVISO: no se pudo actualizar la columna Comprobada de la hoja Guerra (' + (eCompr.message || eCompr) + ').'); } // H-078: con la marca que respeta runGuerra
   // §PF480: los días donde el battlelog contradice la hoja van a Revision_Guerra.csv (Tipo «Contradicción», Estado «Pendiente»). Si falla, el desglose ya quedó escrito y solo se avisa.
   var revReg = { nuevas: 0, actualizadas: 0, sinCambio: 0 };
-  try { revReg = _registrarRevisionGuerra_(c.revisiones); } catch (eRev) { Logger.log(etiqueta + ' AVISO: no se pudo anotar en ' + REVISION_GUERRA_CSV + ' (' + eRev.message + ').'); }
+  try { revReg = _registrarRevisionGuerraConCandado_(c.revisiones); } catch (eRev) { Logger.log(etiqueta + ' AVISO: no se pudo anotar en ' + REVISION_GUERRA_CSV + ' (' + eRev.message + ').'); }
   Logger.log(etiqueta + ' ' + REVISION_GUERRA_CSV + ': ' + c.revisiones.length + ' día(s) donde el battlelog contradice la hoja Guerra (más mazos, o otra fame u otros barcos): ' + revReg.nuevas + ' nueva(s), ' + revReg.actualizadas + ' actualizada(s), ' + revReg.sinCambio + ' sin cambio. Nada se corrigió solo.');
 
   function resumenDe(mapa) { return Object.keys(mapa).sort().map(function (k) { return k + ' ' + mapa[k]; }).join(', '); }
@@ -1005,7 +1005,7 @@ function _corregirGuerraYControlDesdeControl2Impl_() {
   }
 
   _guardarFuenteGuerra(fuente);
-  try { _registrarRevisionGuerra_(revisionPorClan); } catch (eRevC2) {
+  try { _registrarRevisionGuerraConCandado_(revisionPorClan); } catch (eRevC2) {
     Logger.log('[Corregir Guerra<-Control_2] Corrección aplicada pero no se pudo escribir ' + REVISION_GUERRA_CSV + ': ' + eRevC2.message);
   }
 
@@ -1093,7 +1093,7 @@ function _aplicarCorreccionGuerraATemporadaSeleccionadaImpl_() {
   }
 
   _guardarFuenteGuerra(fuente);
-  try { _registrarRevisionGuerra_(revisionAcum); } catch (eRev) {
+  try { _registrarRevisionGuerraConCandado_(revisionAcum); } catch (eRev) {
     Logger.log('[Corregir Guerra<-RoyaleAPI] Corrección aplicada pero no se pudo escribir ' + REVISION_GUERRA_CSV + ': ' + eRev.message);
   }
 
@@ -1798,7 +1798,7 @@ function compararNuevosConGuerraInforme() {
     '. Comparadas: ' + st.comparadas + ' (iguales ' + st.iguales + ', distintas ' + st.diferentes + ').');
   if (st.diferentes > r.entradas.length) Logger.log('[Nuevos contra Guerra] Hay ' + st.diferentes + ' diferencias; esta corrida solo anota las primeras ' + r.entradas.length + '. Vuelve a correrla cuando se resuelvan.');
   if (!r.entradas.length) return;
-  var reg = _registrarRevisionGuerra_(r.entradas);
+  var reg = _registrarRevisionGuerraConCandado_(r.entradas);
   Logger.log('[Nuevos contra Guerra] Revision_Guerra.csv: ' + reg.nuevas + ' nueva(s), ' + reg.actualizadas + ' actualizada(s), ' + reg.sinCambio + ' sin cambio.');
 }
 
@@ -3890,6 +3890,14 @@ function _mapaNombresClanTerna_(ternaTags) {
   return nombres;
 }
 
+// H-079 (§PF792): para quien anota SIN tener ya el candado del script. El motor de correcciones, las decisiones y las reparaciones ya lo tienen y llaman directo a _registrarRevisionGuerra_().
+function _registrarRevisionGuerraConCandado_(entradas) {
+  if (!entradas || !entradas.length) return _registrarRevisionGuerra_(entradas);
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(30000)) throw new Error('no se obtuvo el candado para escribir ' + REVISION_GUERRA_CSV);
+  try { return _registrarRevisionGuerra_(entradas); } finally { lock.releaseLock(); }
+}
+
 /**
  * _registrarRevisionGuerra_(entradas) [→ Contexto_Base_Web.md §18B022]
  */
@@ -4131,7 +4139,7 @@ function _cgwPasoCorrGuerraAplicar_() {
     }
 
     _guardarFuenteGuerra(fuente);
-    try { _registrarRevisionGuerra_(revisionAcum); } catch (eRev) {
+    try { _registrarRevisionGuerraConCandado_(revisionAcum); } catch (eRev) {
       Logger.log(etq + ' Corrección aplicada pero no se pudo escribir ' + REVISION_GUERRA_CSV + ': ' + eRev.message);
     }
     stats.claves = idx - idxInicial;

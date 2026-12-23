@@ -1469,7 +1469,7 @@ function _reenumerarJsonGrupal_() {
     lock.releaseLock();
   }
   if (conflictos.length) {
-    try { _registrarRevisionGuerra_(conflictos.map(function (c) { return _entradaRevisionJsonGrupal_(c, ahora); })); }
+    try { _registrarRevisionGuerraConCandado_(conflictos.map(function (c) { return _entradaRevisionJsonGrupal_(c, ahora); })); }
     catch (eRev) { Logger.log('[Reenumeración] ' + nombrePaso + ': AVISO: no se pudo escribir Revision_Guerra.csv (' + (eRev.message || eRev) + '); los conflictos quedan en los JSON (revision: pendiente).'); }
   }
   _reenumProgreso_(nombrePaso, yaHechos, cambiados, archivos.length, 'archivos');
@@ -2906,7 +2906,7 @@ function _alinearNumeracionGrupal_(aplicar) {
       Logger.log(tag + ' Irían a Revision_Guerra.csv (Pendiente): ' + conflictos.length + ' valor(es) distinto(s).');
     } else {
       try {
-        var rr = _registrarRevisionGuerra_(conflictos);
+        var rr = _registrarRevisionGuerraConCandado_(conflictos);
         Logger.log(tag + ' Revision_Guerra.csv: ' + rr.nuevas + ' nueva(s), ' + rr.actualizadas + ' actualizada(s), ' + rr.sinCambio + ' sin cambio.');
       } catch (eRev) {
         errores++;
