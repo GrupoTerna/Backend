@@ -845,7 +845,7 @@ function generarGuerraDesglose() {
   for (i = 0; i < res.filas.length; i++) res.filas[i][0] = i + 1;
   _saveCSVToDrive(GDS_CSV_NOMBRE, _encodeCSV([GDS_HEADERS].concat(res.filas)));
   // §PF437 F3: la columna «Comprobada» de la hoja Guerra (solo esa columna). Si falla, el desglose ya está escrito.
-  try { _gdsEscribirComprobadasEnHoja_(res.marcas, tagPorNombre); } catch (eCompr) { Logger.log(etiqueta + ' AVISO: no se pudo actualizar la columna Comprobada de la hoja Guerra (' + (eCompr.message || eCompr) + ').'); }
+  try { _ejecutarConLockManual_('generarGuerraDesglose', function () { _gdsEscribirComprobadasEnHoja_(res.marcas, tagPorNombre); }); } catch (eCompr) { Logger.log(etiqueta + ' AVISO: no se pudo actualizar la columna Comprobada de la hoja Guerra (' + (eCompr.message || eCompr) + ').'); } // H-078: con la marca que respeta runGuerra
   // §PF480: los días donde el battlelog contradice la hoja van a Revision_Guerra.csv (Tipo «Contradicción», Estado «Pendiente»). Si falla, el desglose ya quedó escrito y solo se avisa.
   var revReg = { nuevas: 0, actualizadas: 0, sinCambio: 0 };
   try { revReg = _registrarRevisionGuerra_(c.revisiones); } catch (eRev) { Logger.log(etiqueta + ' AVISO: no se pudo anotar en ' + REVISION_GUERRA_CSV + ' (' + eRev.message + ').'); }
