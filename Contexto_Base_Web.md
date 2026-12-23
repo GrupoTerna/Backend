@@ -13904,3 +13904,10 @@ Reemplaza, solo para la función manual, el corte a los 270 s sin continuación 
 2. **Opciones.** (a) Que el envío web responda «ocupado» mientras la marca es de una cadena que escribe Guerra: simple, pero pausa los envíos varios minutos. (b) Que en ese caso guarde solo `Correcciones_Guerra.csv` y aplique a Guerra en la continuación: no pausa, pero es más código. Antes de programar (b), revisar la propagación (`_cgwPropagarCorreccionesPendientes_`).
 3. **Lectura sin hallazgos nuevos.** Ayudas `_gdsValoresHojaDeClan_` y `_gdsDesglose…`, cadena `_cgwPasoCorrGuerra…`, planes de borrado de filas y reglas de reparación de `17_GuerraSheet.gs` (AtaquesHoy, filas manuales, temporada mal etiquetada, clan vacío, desde JSON y desde correcciones).
 
+### PF794 — H-080, opción (b): la migración de «Nuevos» desde un envío web espera a que termine la otra ejecución (23-dic-2026, Lima; `Backend`)
+
+1. **Corrección a PF793 punto 1.** `corregirGuerra` no reescribe la hoja Guerra al aplicar el lote: guarda `Correcciones_Guerra.csv` y propaga al semanal y a Control_2. La escritura de Guerra sin marca estaba en `_migrarNuevosAHistorico()`, a la que llegan `importarNuevos` y `corregirGuerra` (al alimentar «Nuevos»). Sale de leer el código; no se reprodujo.
+2. **Hecho (`14_Nuevos_RoyaleAPI.gs`).** `_migrarNuevosDesdeEnvio_()` toma la marca; si no puede, guarda los candidatos en `Cola_Migracion_Nuevos.json` (subcarpeta CSV `Tampermonkey`) y `_migrarNuevosPendientes_()` los aplica después (hasta 30 reintentos seguidos; la cola se conserva). Las filas de la hoja «Nuevos» se siguen escribiendo en el momento.
+3. **Efecto a vigilar.** Mientras un envío migra con la marca, una corrida de `runGuerra` que coincida se cancela.
+4. **Verificación.** `prueba_cola_migracion_nuevos.js` (Node, con Drive y marca simulados). Falta probar en Apps Script real.
+
