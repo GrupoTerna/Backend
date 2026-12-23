@@ -36,7 +36,7 @@ AVISO PARA CUALQUIER IA O PERSONA QUE EDITE ESTE PROYECTO:
    y es más difícil de manejar en archivos largos.
 */
 
-/* CÓDIGO CONSOLIDADO GENERADO EL 21/12/2026 06:44:39 */
+/* CÓDIGO CONSOLIDADO GENERADO EL 23/12/2026 07:54:39 */
 
 
 
@@ -35083,10 +35083,10 @@ function generarGuerraDesglose() {
   for (i = 0; i < res.filas.length; i++) res.filas[i][0] = i + 1;
   _saveCSVToDrive(GDS_CSV_NOMBRE, _encodeCSV([GDS_HEADERS].concat(res.filas)));
   // §PF437 F3: la columna «Comprobada» de la hoja Guerra (solo esa columna). Si falla, el desglose ya está escrito.
-  try { _gdsEscribirComprobadasEnHoja_(res.marcas, tagPorNombre); } catch (eCompr) { Logger.log(etiqueta + ' AVISO: no se pudo actualizar la columna Comprobada de la hoja Guerra (' + (eCompr.message || eCompr) + ').'); }
+  try { _ejecutarConLockManual_('generarGuerraDesglose', function () { _gdsEscribirComprobadasEnHoja_(res.marcas, tagPorNombre); }); } catch (eCompr) { Logger.log(etiqueta + ' AVISO: no se pudo actualizar la columna Comprobada de la hoja Guerra (' + (eCompr.message || eCompr) + ').'); } // H-078: con la marca que respeta runGuerra
   // §PF480: los días donde el battlelog contradice la hoja van a Revision_Guerra.csv (Tipo «Contradicción», Estado «Pendiente»). Si falla, el desglose ya quedó escrito y solo se avisa.
   var revReg = { nuevas: 0, actualizadas: 0, sinCambio: 0 };
-  try { revReg = _registrarRevisionGuerra_(c.revisiones); } catch (eRev) { Logger.log(etiqueta + ' AVISO: no se pudo anotar en ' + REVISION_GUERRA_CSV + ' (' + eRev.message + ').'); }
+  try { revReg = _registrarRevisionGuerraConCandado_(c.revisiones); } catch (eRev) { Logger.log(etiqueta + ' AVISO: no se pudo anotar en ' + REVISION_GUERRA_CSV + ' (' + eRev.message + ').'); }
   Logger.log(etiqueta + ' ' + REVISION_GUERRA_CSV + ': ' + c.revisiones.length + ' día(s) donde el battlelog contradice la hoja Guerra (más mazos, o otra fame u otros barcos): ' + revReg.nuevas + ' nueva(s), ' + revReg.actualizadas + ' actualizada(s), ' + revReg.sinCambio + ' sin cambio. Nada se corrigió solo.');
 
   function resumenDe(mapa) { return Object.keys(mapa).sort().map(function (k) { return k + ' ' + mapa[k]; }).join(', '); }
@@ -35243,7 +35243,7 @@ function _corregirGuerraYControlDesdeControl2Impl_() {
   }
 
   _guardarFuenteGuerra(fuente);
-  try { _registrarRevisionGuerra_(revisionPorClan); } catch (eRevC2) {
+  try { _registrarRevisionGuerraConCandado_(revisionPorClan); } catch (eRevC2) {
     Logger.log('[Corregir Guerra<-Control_2] Corrección aplicada pero no se pudo escribir ' + REVISION_GUERRA_CSV + ': ' + eRevC2.message);
   }
 
@@ -35331,7 +35331,7 @@ function _aplicarCorreccionGuerraATemporadaSeleccionadaImpl_() {
   }
 
   _guardarFuenteGuerra(fuente);
-  try { _registrarRevisionGuerra_(revisionAcum); } catch (eRev) {
+  try { _registrarRevisionGuerraConCandado_(revisionAcum); } catch (eRev) {
     Logger.log('[Corregir Guerra<-RoyaleAPI] Corrección aplicada pero no se pudo escribir ' + REVISION_GUERRA_CSV + ': ' + eRev.message);
   }
 
@@ -36036,7 +36036,7 @@ function compararNuevosConGuerraInforme() {
     '. Comparadas: ' + st.comparadas + ' (iguales ' + st.iguales + ', distintas ' + st.diferentes + ').');
   if (st.diferentes > r.entradas.length) Logger.log('[Nuevos contra Guerra] Hay ' + st.diferentes + ' diferencias; esta corrida solo anota las primeras ' + r.entradas.length + '. Vuelve a correrla cuando se resuelvan.');
   if (!r.entradas.length) return;
-  var reg = _registrarRevisionGuerra_(r.entradas);
+  var reg = _registrarRevisionGuerraConCandado_(r.entradas);
   Logger.log('[Nuevos contra Guerra] Revision_Guerra.csv: ' + reg.nuevas + ' nueva(s), ' + reg.actualizadas + ' actualizada(s), ' + reg.sinCambio + ' sin cambio.');
 }
 
@@ -38128,6 +38128,14 @@ function _mapaNombresClanTerna_(ternaTags) {
   return nombres;
 }
 
+// H-079 (§PF792): para quien anota SIN tener ya el candado del script. El motor de correcciones, las decisiones y las reparaciones ya lo tienen y llaman directo a _registrarRevisionGuerra_().
+function _registrarRevisionGuerraConCandado_(entradas) {
+  if (!entradas || !entradas.length) return _registrarRevisionGuerra_(entradas);
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(30000)) throw new Error('no se obtuvo el candado para escribir ' + REVISION_GUERRA_CSV);
+  try { return _registrarRevisionGuerra_(entradas); } finally { lock.releaseLock(); }
+}
+
 /**
  * _registrarRevisionGuerra_(entradas) [→ Contexto_Base_Web.md §18B022]
  */
@@ -38369,7 +38377,7 @@ function _cgwPasoCorrGuerraAplicar_() {
     }
 
     _guardarFuenteGuerra(fuente);
-    try { _registrarRevisionGuerra_(revisionAcum); } catch (eRev) {
+    try { _registrarRevisionGuerraConCandado_(revisionAcum); } catch (eRev) {
       Logger.log(etq + ' Corrección aplicada pero no se pudo escribir ' + REVISION_GUERRA_CSV + ': ' + eRev.message);
     }
     stats.claves = idx - idxInicial;
@@ -44810,7 +44818,7 @@ function _actualizarJsonGrupalClanesLote(items) {
     lock.releaseLock();
   }
   if (conflictos.length) {
-    try { _registrarRevisionGuerra_(conflictos.map(function (c) { return _entradaRevisionJsonGrupal_(c, ahora); })); }
+    try { _registrarRevisionGuerraConCandado_(conflictos.map(function (c) { return _entradaRevisionJsonGrupal_(c, ahora); })); }
     catch (eRev) { Logger.log('[HistorialGuerra][JSON grupal] AVISO: no se pudo escribir Revision_Guerra.csv (' + (eRev.message || eRev) + '); los conflictos quedan en el JSON (revision: pendiente).'); }
   }
   return res;
@@ -84742,7 +84750,7 @@ function _reenumerarJsonGrupal_() {
     lock.releaseLock();
   }
   if (conflictos.length) {
-    try { _registrarRevisionGuerra_(conflictos.map(function (c) { return _entradaRevisionJsonGrupal_(c, ahora); })); }
+    try { _registrarRevisionGuerraConCandado_(conflictos.map(function (c) { return _entradaRevisionJsonGrupal_(c, ahora); })); }
     catch (eRev) { Logger.log('[Reenumeración] ' + nombrePaso + ': AVISO: no se pudo escribir Revision_Guerra.csv (' + (eRev.message || eRev) + '); los conflictos quedan en los JSON (revision: pendiente).'); }
   }
   _reenumProgreso_(nombrePaso, yaHechos, cambiados, archivos.length, 'archivos');
@@ -86179,7 +86187,7 @@ function _alinearNumeracionGrupal_(aplicar) {
       Logger.log(tag + ' Irían a Revision_Guerra.csv (Pendiente): ' + conflictos.length + ' valor(es) distinto(s).');
     } else {
       try {
-        var rr = _registrarRevisionGuerra_(conflictos);
+        var rr = _registrarRevisionGuerraConCandado_(conflictos);
         Logger.log(tag + ' Revision_Guerra.csv: ' + rr.nuevas + ' nueva(s), ' + rr.actualizadas + ' actualizada(s), ' + rr.sinCambio + ' sin cambio.');
       } catch (eRev) {
         errores++;
@@ -93320,7 +93328,7 @@ function _vcrrPaso2_(st, t0) {
   }
   if (hallazgos.length) _vcrrGuardarHallazgos_(st.marca, hallazgos);
   if (revision.length) {   // se anota en cada tanda (el estado guardado en las propiedades del script no tiene espacio para esta lista)
-    var rr = _registrarRevisionGuerra_(revision);
+    var rr = _registrarRevisionGuerraConCandado_(revision);
     _vcrrSumar_(st, 'revision', revision.length);
     Logger.log('[VCRR] Revision_Guerra.csv: ' + rr.nuevas + ' nuevas, ' + rr.actualizadas + ' actualizadas (tope ' + VCRR_MAX_REVISION + ' series por corrida).');
   }
@@ -93354,6 +93362,12 @@ function _vcrrListarSinResolver_(restr, claves) {
  * Una fila con Estado escrito, o con otro motivo, no se toca. Sin filas de ese motivo no hace nada, así que no daña si se repite. Devuelve cuántas quitó.
  */
 function _vcrrLimpiarRevisionAntigua_() {
+  var lock = LockService.getScriptLock(); // H-079 (§PF792): lee y reescribe Revision_Guerra.csv
+  if (!lock.tryLock(30000)) return 0;     // queda para otra corrida; no daña repetir
+  try { return _vcrrLimpiarRevisionAntiguaImpl_(); } finally { lock.releaseLock(); }
+}
+
+function _vcrrLimpiarRevisionAntiguaImpl_() {
   try {
     var texto = _loadCSVFromDrive(REVISION_GUERRA_CSV);
     if (!texto) return 0;
