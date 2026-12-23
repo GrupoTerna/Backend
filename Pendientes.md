@@ -30,7 +30,7 @@ Ninguno abierto: los decidió Claude el 21-nov-2026 con los archivos y el códig
 
 ### A2. Corrección de guerra: casos y decisiones abiertas
 
-Ninguno abierto: se decidieron el 21-nov-2026 (`§PF549`). Lo que queda de esos ítems es de prueba (B5) o de vigilancia (D).
+- [ ] `PF793` — **Decidir qué pasa si llega un envío de Tampermonkey mientras corre `runGuerra` (H-080, `§PF793`).** Opciones: (a) responder «ocupado»; (b) guardar la corrección y aplicarla a Guerra después.
 
 ### A3. Nuevos, reenumeración y migraciones
 

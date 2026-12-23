@@ -13898,3 +13898,9 @@ Reemplaza, solo para la función manual, el corte a los 270 s sin continuación 
 3. **Lectura sin hallazgos.** `_gdsConstruirFilas_`, `_gdsActualizarCapturas_`, lectura y escritura del CSV de correcciones (ida y vuelta en Node, 300 mapas al azar, sin diferencias) y presencia por día. Sin leer: `_gdsValoresHojaDeClan_` y las ayudas `_gdsDesglose…`.
 4. **Prueba.** `Consolidados de cambios/prueba_revision_con_candado.js`; batería de 60 pruebas sin fallas. **Sin probar en Apps Script real.**
 
+### PF793 — Las correcciones web y `runGuerra` no se excluyen entre sí; lectura de reglas de B05 y B06 (23-dic-2026, Lima; `Backend`)
+
+1. **H-080, por decidir (no se cambió código).** `_aplicarCorreccionesGuerra()` toma solo el candado del script y `runGuerra` solo la marca `EJECUCION_EN_CURSO` (`§PF762` punto 1). `_guardarFuenteGuerra()` reescribe de una vez las filas de Guerra que leyó al empezar: si `runGuerra` (o una cadena con marca) escribe entre la lectura y el guardado de un envío de Tampermonkey, esos cambios pueden quedar revertidos o pisados. Sale de leer el código; no se reprodujo ni se vio en un registro.
+2. **Opciones.** (a) Que el envío web responda «ocupado» mientras la marca es de una cadena que escribe Guerra: simple, pero pausa los envíos varios minutos. (b) Que en ese caso guarde solo `Correcciones_Guerra.csv` y aplique a Guerra en la continuación: no pausa, pero es más código. Antes de programar (b), revisar la propagación (`_cgwPropagarCorreccionesPendientes_`).
+3. **Lectura sin hallazgos nuevos.** Ayudas `_gdsValoresHojaDeClan_` y `_gdsDesglose…`, cadena `_cgwPasoCorrGuerra…`, planes de borrado de filas y reglas de reparación de `17_GuerraSheet.gs` (AtaquesHoy, filas manuales, temporada mal etiquetada, clan vacío, desde JSON y desde correcciones).
+
