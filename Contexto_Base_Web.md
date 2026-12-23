@@ -13911,3 +13911,9 @@ Reemplaza, solo para la función manual, el corte a los 270 s sin continuación 
 3. **Efecto a vigilar.** Mientras un envío migra con la marca, una corrida de `runGuerra` que coincida se cancela.
 4. **Verificación.** `prueba_cola_migracion_nuevos.js` (Node, con Drive y marca simulados). Falta probar en Apps Script real.
 
+### PF795 — Revisión de PF794: reintentos de la cola y alcance del candado (23-dic-2026, Lima; `Backend`)
+
+1. **Corregido (`14_Nuevos_RoyaleAPI.gs`).** `_migrarNuevosPendientes_()` ya no gasta un reintento cuando el sistema está ocupado; el tope de 30 cuenta solo errores o pausas por restauración. Reemplaza lo dicho en PF794 punto 2.
+2. **Marca entre tandas.** `_ejecutarPorTandas()` la renueva tras cada paso y antes de programar la continuación; la cola espera a que termine toda la cadena `RUNGUERRA`, salvo que una continuación se atrase más de `LOCK_MAX_DURACION_MS` (6 min 30 s).
+3. **Otras entradas de `doPost`.** Una búsqueda estática no halló otra escritura de la hoja Guerra aparte de `importarNuevos` y `corregirGuerra`. Es heurística: no sigue llamadas dinámicas.
+
