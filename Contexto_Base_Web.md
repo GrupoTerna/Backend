@@ -13957,3 +13957,8 @@ Reemplaza, solo para la función manual, el corte a los 270 s sin continuación 
 1. **Hecho (`20_HistorialGuerraJugador.gs`).** Si el lote falla antes de escribir `HistorialGuerra_Grupal.csv`, las actualizaciones van a la cola de pendientes de §PF657 y las aplica la siguiente escritura. Si tampoco se puede encolar, se pierden para el CSV grupal (el JSON individual no depende de esto).
 2. **Verificación.** `prueba_historial_grupal_error.js`. Falta probar en Apps Script real.
 
+### PF803 — H-084: la reconstrucción por días se detiene si no puede leer la hoja Guerra (23-dic-2026, Lima; `Backend`)
+
+1. **Hecho (`57_ReconstruirSemanaPorDias.gs`).** `_rsClavesHoja()` ya no atrapa el error de lectura: la corrida se detiene antes de planificar. Antes seguía sin las claves de la hoja.
+2. **Verificación.** `prueba_semana_por_dias_hoja_ilegible.js`. Falta probar en Apps Script real.
+
