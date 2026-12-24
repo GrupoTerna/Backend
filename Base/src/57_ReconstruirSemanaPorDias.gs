@@ -461,15 +461,14 @@ function _rsClaveSerie_(tag, temporada, semana, clanTag, clanNombre) {
 
 function _rsClavesHoja() {
   var set = {};
-  try {
-    var sh = _getSs().getSheetByName(CFG.SHEETS.GUERRA);
-    if (!sh || sh.getLastRow() < 2) return set;
-    var datos = sh.getRange(2, 1, sh.getLastRow() - 1, GUERRA_TOTAL_COLS).getValues();
-    datos.forEach(function (f) {
-      if (String(f[GC.ETAPA - 1] || '').trim() !== 'Guerra') return;
-      set[_rsClaveSerie_(f[GC.TAG - 1], f[GC.TEMPORADA - 1], f[GC.SEMANA - 1], f[GC.CLAN_TAG - 1], f[GC.CLAN - 1])] = true;
-    });
-  } catch (e) { Logger.log('[Semana por dias] No se pudo leer la hoja Guerra: ' + e.message); }
+  // PF803 (H-084): sin try/catch a propósito. Si la hoja no se puede leer, la corrida se detiene: seguir sin las claves dejaría reescribir series de la hoja.
+  var sh = _getSs().getSheetByName(CFG.SHEETS.GUERRA);
+  if (!sh || sh.getLastRow() < 2) return set;
+  var datos = sh.getRange(2, 1, sh.getLastRow() - 1, GUERRA_TOTAL_COLS).getValues();
+  datos.forEach(function (f) {
+    if (String(f[GC.ETAPA - 1] || '').trim() !== 'Guerra') return;
+    set[_rsClaveSerie_(f[GC.TAG - 1], f[GC.TEMPORADA - 1], f[GC.SEMANA - 1], f[GC.CLAN_TAG - 1], f[GC.CLAN - 1])] = true;
+  });
   return set;
 }
 
