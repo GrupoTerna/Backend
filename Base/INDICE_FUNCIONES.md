@@ -1027,7 +1027,7 @@ Ninguno.
 | `_fameTablaDia_` | función | 18_CorreccionGuerra.gs | 1911 | Contexto_Base_Web.md §18B005 |
 | `_FECHA_CANON_MEMO_` | global | 05_Backup_CSV.gs | 1575 | Contexto_Base_Web.md §05B087 |
 | `_FECHA_CANON_MEMO_N_` | global | 05_Backup_CSV.gs | 1576 |  |
-| `_fechaATemporadaSemana` | función | 14_Nuevos_RoyaleAPI.gs | 3256 | Contexto_Base_Web.md §14B121 |
+| `_fechaATemporadaSemana` | función | 14_Nuevos_RoyaleAPI.gs | 3260 | Contexto_Base_Web.md §14B121 |
 | `_fechaCorregidaGuerraLog_` | función | 17_GuerraSheet.gs | 4199 |  |
 | `_fechaInicioSemanasCR` | función | 26_Torneos_Core.gs | 4102 | Contexto_Base_Web.md §26B051 |
 | `_fechaLimaAAAAMMDD_` | función | 24_Historial_Ascensos.gs | 408 |  |
@@ -1536,7 +1536,7 @@ Ninguno.
 | `_mapaIdsGuerra` | función | 17_GuerraSheet.gs | 7125 | Contexto_Base_Web.md §17B179 |
 | `_mapaIdsGuerraLogs` | función | 17_GuerraSheet.gs | 4093 | Contexto_Base_Web.md §17B182 |
 | `_mapaNombreAIdxDesdeHoja` | función | 05_Backup_CSV.gs | 2220 | Contexto_Base_Web.md §05B084 |
-| `_mapaNombreClanATagTerna` | función | 14_Nuevos_RoyaleAPI.gs | 3216 | Contexto_Base_Web.md §14B123 |
+| `_mapaNombreClanATagTerna` | función | 14_Nuevos_RoyaleAPI.gs | 3220 | Contexto_Base_Web.md §14B123 |
 | `_mapaNombresClanTerna_` | función | 18_CorreccionGuerra.gs | 3865 | Contexto_Base_Web.md §18B025 |
 | `_mapaNombresLogrosCatalogo` | función | 34_Logros.gs | 163 |  |
 | `_mapearIndicesCSVPorEncabezado` | función | 05_Backup_CSV.gs | 2240 | Contexto_Base_Web.md §05B085 |
@@ -1570,7 +1570,7 @@ Ninguno.
 | `_migrarIdsEvento_` | función | 47_Migraciones.gs | 2304 | Contexto_Base_Web.md §PF286 |
 | `_migrarIdsEventoPaso_` | función | 47_Migraciones.gs | 2424 | Contexto_Base_Web.md §PF286 |
 | `_migrarLinksQuitarJugador_` | función | 47_Migraciones.gs | 433 |  |
-| `_migrarNuevosAHistorico` | función | 14_Nuevos_RoyaleAPI.gs | 3070 | Contexto_Base_Web.md §14B124 |
+| `_migrarNuevosAHistorico` | función | 14_Nuevos_RoyaleAPI.gs | 3074 | Contexto_Base_Web.md §14B124 |
 | `_migrarNuevosPendientes_` | función | 14_Nuevos_RoyaleAPI.gs | 3026 |  |
 | `_migrarOrdenColumnasIndiceSiHaceFalta` | función | 03_Indice_Sheet.gs | 221 | Contexto_Base_Web.md §03B013 |
 | `_migrarQuitarCatDispClanesAdminDeDirectorio_` | función | 47_Migraciones.gs | 406 |  |
@@ -1928,7 +1928,7 @@ Ninguno.
 | `_reglaCondFmtPuntajePct` | función | 22_ControlCalendario.gs | 2388 |  |
 | `_reglasCondFmtRango` | función | 22_ControlCalendario.gs | 2182 |  |
 | `_reingresoDeFilasGuerra_` | función | 37_Web_API.gs | 4091 |  |
-| `_reiniciarMapaNombreClanATagTerna_` | función | 14_Nuevos_RoyaleAPI.gs | 3248 | Contexto_Base_Web.md §PF403 |
+| `_reiniciarMapaNombreClanATagTerna_` | función | 14_Nuevos_RoyaleAPI.gs | 3252 | Contexto_Base_Web.md §PF403 |
 | `_reintentarDiarioSiCandadoOcupado_` | función | 00_Main.gs | 2398 | Contexto_Base_Web.md §PF281 |
 | `_reintentarRunSyncCSV` | función | 00_Main.gs | 2429 |  |
 | `_reintentarRunUpdateProgramado` | función | 00_Main.gs | 2423 |  |
