@@ -13930,3 +13930,8 @@ Reemplaza, solo para la función manual, el corte a los 270 s sin continuación 
 3. **Efecto a vigilar.** Mientras un envío importa, una corrida de `runGuerra` o de `runGuerraRapido` que coincida se cancela.
 4. **Verificación.** `prueba_cola_migracion_nuevos.js`. Falta probar en Apps Script real.
 
+### PF798 — La cola de envíos a «Nuevos» respeta el orden de llegada (23-dic-2026, Lima; `Backend`)
+
+1. **Corregido (`14_Nuevos_RoyaleAPI.gs`).** Con envíos en cola, `_importarNuevosDesdeEnvio_()` pone el nuevo detrás aunque la marca esté libre, para que uno antiguo no pise datos más recientes. Salió de revisar el código de PF797; no se vio en un registro.
+2. **Límite.** Un envío que falle y se quede en la cola hace que los siguientes pasen también por ella; `_migrarNuevosPendientes_()` sigue con los demás aunque uno falle. Si el que falló se importa más tarde, puede pisar datos de uno posterior.
+
