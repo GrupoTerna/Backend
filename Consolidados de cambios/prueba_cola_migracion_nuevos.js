@@ -1,8 +1,8 @@
-// PF794 (H-080): la migración de «Nuevos» desde un envío web no escribe Guerra con la marca tomada; se encola y se aplica después.
+// PF794 (H-080): la importación a «Nuevos» desde un envío web no escribe nada con la marca tomada; se encola y se aplica después.
 const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
 const src = fs.readFileSync(path.join(__dirname, '../Base/src/14_Nuevos_RoyaleAPI.gs'), 'utf8');
 const code = src.slice(src.indexOf('var COLA_MIGRACION_NUEVOS_ARCHIVO'), src.indexOf('function _migrarNuevosAHistorico('));
-let texto = null, ocupado = false, marca = false, programadas = 0, uuid = 0, falla = false;
+let texto = null, ocupado = false, marca = false, programadas = 0, uuid = 0, falla = false, pausada = false;
 const migrados = [], props = {};
 const file = { getBlob: () => ({ getDataAsString: () => texto }) };
 const ctx = {
@@ -14,16 +14,17 @@ const ctx = {
   _adquirirLockEjecucion: () => { if (ocupado) return false; marca = true; return true; },
   _liberarLockEjecucion: () => { marca = false; },
   _programarContinuacion: () => { programadas++; }, _borrarTriggersDeContinuacion() {},
-  _migrarNuevosAHistorico: c => { if (falla) throw new Error('x'); assert(marca, 'migra sin la marca'); migrados.push(c[0].tag); return { pausadasPorRestauracion: 0 }; },
+  _refrescarLockEjecucion() {},
+  _aplicarImportacionNuevos: c => { if (falla) throw new Error('x'); assert(marca, 'importa sin la marca'); migrados.push(c[0].tag); return { ok: true, migracionPendiente: pausada }; },
 };
 vm.createContext(ctx); vm.runInContext(code, ctx);
 const env = tag => [{ tag, registros: [{}] }];
 
-ctx._migrarNuevosDesdeEnvio_(env('#A'));
+ctx._importarNuevosDesdeEnvio_(env('#A'));
 assert.deepStrictEqual(migrados, ['#A']); assert(!marca);
 ocupado = true;
-assert.strictEqual(ctx._migrarNuevosDesdeEnvio_(env('#B')).enCola, 1);
-ctx._migrarNuevosDesdeEnvio_(env('#C'));
+assert.strictEqual(ctx._importarNuevosDesdeEnvio_(env('#B')).enCola, 1);
+ctx._importarNuevosDesdeEnvio_(env('#C'));
 programadas = 0;
 for (let i = 0; i < 100; i++) ctx._migrarNuevosPendientes_();
 assert.strictEqual(programadas, 100, 'dejó de reintentar estando ocupado');
@@ -31,7 +32,12 @@ assert.deepStrictEqual(migrados, ['#A']); assert.strictEqual(JSON.parse(texto).l
 ocupado = false; falla = true;
 ctx._migrarNuevosPendientes_();
 assert.strictEqual(JSON.parse(texto).length, 2); assert(!marca);
-falla = false; programadas = 0;
+falla = false; pausada = true;
+ctx._migrarNuevosPendientes_();
+assert.strictEqual(JSON.parse(texto).length, 2, 'descartó una migración pausada');
+migrados.splice(1); pausada = false; programadas = 0;
 ctx._migrarNuevosPendientes_();
 assert.deepStrictEqual(migrados, ['#A', '#B', '#C']); assert.strictEqual(texto, '[]'); assert.strictEqual(programadas, 0); assert(!marca);
+assert(src.includes('if (opciones && opciones.desdeEnvio) return _importarNuevosDesdeEnvio_(candidatosPayload);'));
+assert.strictEqual(src.split('{ desdeEnvio: true }').length - 1, 2);
 console.log('OK prueba_cola_migracion_nuevos');

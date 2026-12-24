@@ -2597,6 +2597,8 @@ function _alimentarNuevosDesdeCorrecciones_(correcciones) {
  * _aplicarImportacionNuevos(candidatosPayload) [→ Contexto_Base_Web.md §14B073]
  */
 function _aplicarImportacionNuevos(candidatosPayload, opciones) {
+  if (opciones && opciones.desdeEnvio) return _importarNuevosDesdeEnvio_(candidatosPayload); // PF797
+  var migracionPendiente = false;
   if (!candidatosPayload || !candidatosPayload.length) {
     return { ok: false, error: 'Sin candidatos en el payload.', procesados: 0 };
   }
@@ -2727,7 +2729,8 @@ function _aplicarImportacionNuevos(candidatosPayload, opciones) {
 
   // FASE 9 (Consolidado_Cambios_Pendientes_Guerra.md, punto 3): migra a [→ Contexto_Base_Web.md §14B052]
   try {
-    var statsMigracion = (opciones && opciones.desdeEnvio) ? _migrarNuevosDesdeEnvio_(candidatosPayload) : _migrarNuevosAHistorico(candidatosPayload); // PF794
+    var statsMigracion = _migrarNuevosAHistorico(candidatosPayload);
+    migracionPendiente = !!statsMigracion.pausadasPorRestauracion; // PF797: la cola la reintenta
     if (statsMigracion.clavesMigradas > 0 || statsMigracion.descartadosPorMembresia > 0) {
       Logger.log('[Nuevos-RoyaleAPI] Migración a histórico: ' + statsMigracion.clavesMigradas +
         ' semana(s) nueva(s) agregada(s) a Guerra/Backup_Guerra.csv en ' +
@@ -2740,6 +2743,7 @@ function _aplicarImportacionNuevos(candidatosPayload, opciones) {
         statsMigracion.sinHistorialParaVerificar + ' migrado(s) sin poder verificar por falta de Historial_I/S).');
     }
   } catch (errMigracion) {
+    migracionPendiente = true;
     Logger.log('[Nuevos-RoyaleAPI] AVISO: _migrarNuevosAHistorico() falló (' +
       (errMigracion.message || errMigracion) + '). La importación de "Nuevos" continúa igual.');
   }
@@ -2795,7 +2799,7 @@ function _aplicarImportacionNuevos(candidatosPayload, opciones) {
     ', celdas escritas: ' + celdasEscritas + ', registros omitidos (fecha inválida): ' + registrosOmitidos +
     ', errores individuales: ' + errores.length + '.');
 
-  return { ok: true, procesados: procesados, filasNuevas: filasNuevas, registrosOmitidos: registrosOmitidos, errores: errores };
+  return { ok: true, procesados: procesados, filasNuevas: filasNuevas, registrosOmitidos: registrosOmitidos, errores: errores, migracionPendiente: migracionPendiente };
 }
 
 /**
@@ -2975,23 +2979,22 @@ function _insertarNuevosCandidatosOrdenadosPorClan(sh, candidatosPayload, tagAFi
 
 // ----- Pase a histórico -----
 
-// PF794 (H-080): los envíos web no escriben la hoja Guerra mientras otra ejecución tiene la marca (runGuerra, cadenas). Se guardan en una cola de Drive y se
-// migran en una continuación. Repetir una migración no duplica filas: _migrarNuevosAHistorico() no pisa lo que ya existe. [→ Contexto_Base_Web.md §PF794]
+// PF794/PF797 (H-080): un envío web no escribe las hojas «Nuevos» ni Guerra mientras otra ejecución tiene la marca (runGuerra, cadenas). Se guarda en una cola
+// de Drive y se importa en una continuación. Repetir una importación actualiza la fila del tag y no duplica Guerra. [→ Contexto_Base_Web.md §PF797]
 var COLA_MIGRACION_NUEVOS_ARCHIVO = 'Cola_Migracion_Nuevos.json';
 var COLA_MIGRACION_NUEVOS_MAX_INTENTOS = 30;
 
-function _migrarNuevosDesdeEnvio_(candidatosPayload) {
-  var conRegistros = (candidatosPayload || []).filter(function (c) { return c && c.registros && c.registros.length; });
-  if (conRegistros.length && !_adquirirLockEjecucion('_migrarNuevosDesdeEnvio_')) {
-    _colaMigracionNuevos_(function (cola) { cola.push({ id: Utilities.getUuid(), candidatos: conRegistros }); return cola; });
+function _importarNuevosDesdeEnvio_(candidatosPayload) {
+  if (!candidatosPayload || !candidatosPayload.length) return _aplicarImportacionNuevos(candidatosPayload);
+  if (!_adquirirLockEjecucion('_importarNuevosDesdeEnvio_')) {
+    _colaMigracionNuevos_(function (cola) { cola.push({ id: Utilities.getUuid(), candidatos: candidatosPayload }); return cola; });
     PropertiesService.getScriptProperties().deleteProperty('COLA_MIGRACION_NUEVOS_INTENTOS');
     _programarContinuacion('_migrarNuevosPendientes_');
-    Logger.log('[Nuevos-RoyaleAPI] Hay otra ejecución en curso: la migración a Guerra de ' + conRegistros.length + ' candidato(s) quedó en cola y se aplica después.');
-    return { temporadasProcesadas: 0, clavesMigradas: 0, clavesYaExistian: 0, descartadosPorMembresia: 0, sinHistorialParaVerificar: 0, pausadasPorRestauracion: 0, enCola: conRegistros.length };
+    Logger.log('[Nuevos-RoyaleAPI] Hay otra ejecución en curso: ' + candidatosPayload.length + ' candidato(s) quedaron en cola y se importan después.');
+    return { ok: true, procesados: 0, filasNuevas: 0, registrosOmitidos: 0, errores: [], enCola: candidatosPayload.length };
   }
-  if (!conRegistros.length) return _migrarNuevosAHistorico(candidatosPayload);
   try {
-    return _migrarNuevosAHistorico(candidatosPayload);
+    return _aplicarImportacionNuevos(candidatosPayload);
   } finally {
     _liberarLockEjecucion();
   }
@@ -3029,20 +3032,25 @@ function _migrarNuevosPendientes_() {
     try {
       for (var i = 0; i < cola.length && Date.now() - t0 < 240000; i++) {
         try {
-          var st = _migrarNuevosAHistorico(cola[i].candidatos);
-          if (st.pausadasPorRestauracion) falla = true;
-          else hechos[cola[i].id] = true;
+          var r = _aplicarImportacionNuevos(cola[i].candidatos);
+          if (!r.ok || r.migracionPendiente) falla = true;
+          else {
+            hechos[cola[i].id] = true;
+            // Se quita de la cola al momento: si la ejecución se corta, no se repite lo ya importado.
+            _colaMigracionNuevos_(function (actual) { return actual.filter(function (x) { return !hechos[x.id]; }); });
+          }
         } catch (e) {
           falla = true;
-          Logger.log('[Nuevos-RoyaleAPI] Cola de migración: falló un envío (' + (e.message || e) + '); se conserva.');
+          Logger.log('[Nuevos-RoyaleAPI] Cola de importación: falló un envío (' + (e.message || e) + '); se conserva.');
         }
+        _refrescarLockEjecucion('_migrarNuevosPendientes_');
       }
     } finally {
       _liberarLockEjecucion();
     }
   } // PF795: con el sistema ocupado no se gasta un reintento; se vuelve a programar hasta que se libere
   var quedan = _colaMigracionNuevos_(function (actual) { return actual.filter(function (x) { return !hechos[x.id]; }); }).length;
-  Logger.log('[Nuevos-RoyaleAPI] Cola de migración: ' + Object.keys(hechos).length + ' envío(s) aplicado(s), ' + quedan + ' pendiente(s).');
+  Logger.log('[Nuevos-RoyaleAPI] Cola de importación: ' + Object.keys(hechos).length + ' envío(s) aplicado(s), ' + quedan + ' pendiente(s).');
   var previos = Number(props.getProperty('COLA_MIGRACION_NUEVOS_INTENTOS') || 0);
   var intentos = falla ? previos + 1 : (Object.keys(hechos).length ? 0 : previos);
   if (quedan && intentos < COLA_MIGRACION_NUEVOS_MAX_INTENTOS) {
@@ -3050,7 +3058,7 @@ function _migrarNuevosPendientes_() {
     _programarContinuacion('_migrarNuevosPendientes_');
   } else {
     props.deleteProperty('COLA_MIGRACION_NUEVOS_INTENTOS');
-    if (quedan) Logger.log('[Nuevos-RoyaleAPI] Cola de migración: se dejó de reintentar; tras ' + intentos + ' errores; el próximo envío que encuentre el sistema ocupado la reprograma.');
+    if (quedan) Logger.log('[Nuevos-RoyaleAPI] Cola de importación: se dejó de reintentar; tras ' + intentos + ' errores; el próximo envío que encuentre el sistema ocupado la reprograma.');
   }
 }
 
