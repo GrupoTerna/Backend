@@ -13940,3 +13940,9 @@ Reemplaza, solo para la función manual, el corte a los 270 s sin continuación 
 1. **Corregido (`14_Nuevos_RoyaleAPI.gs`).** Cierra el límite de PF798 punto 2: si un envío de la cola falla (incluidos errores de un candidato), los posteriores que comparten algún tag esperan; los demás se importan.
 2. **Efecto a vigilar.** Un candidato que falle siempre retiene su envío y los posteriores de esos tags; tras 30 errores se deja de reintentar hasta que otro envío la reprograme. La cola se conserva.
 
+### PF800 — H-081: los conflictos de battlelog tienen archivo propio, `Revision_Battlelogs.csv` (23-dic-2026, Lima; `Backend`)
+
+1. **Falla.** La siembra y la descarga de battlelogs anotaban en `Revision_Guerra.csv` con las columnas de `BLS_REVISION_HEADERS`, distintas de las de la revisión de guerra. El archivo del repositorio tiene las de guerra, así que `_blsLeerCsv_()` lo rechazaba y los conflictos no se anotaban. No se vio en un registro.
+2. **Hecho.** `BLS_REVISION_CSV_NOMBRE` pasa a `Revision_Battlelogs.csv` (carpeta `Informes`). Los conflictos ya omitidos no se recuperan con este cambio.
+3. **Verificación.** `prueba_revision_battlelogs.js`. Falta probar en Apps Script real.
+
