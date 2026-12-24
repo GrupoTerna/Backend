@@ -13935,3 +13935,8 @@ Reemplaza, solo para la función manual, el corte a los 270 s sin continuación 
 1. **Corregido (`14_Nuevos_RoyaleAPI.gs`).** Con envíos en cola, `_importarNuevosDesdeEnvio_()` pone el nuevo detrás aunque la marca esté libre, para que uno antiguo no pise datos más recientes. Salió de revisar el código de PF797; no se vio en un registro.
 2. **Límite.** Un envío que falle y se quede en la cola hace que los siguientes pasen también por ella; `_migrarNuevosPendientes_()` sigue con los demás aunque uno falle. Si el que falló se importa más tarde, puede pisar datos de uno posterior.
 
+### PF799 — Un envío en cola que falla retiene a los posteriores de los mismos tags (23-dic-2026, Lima; `Backend`)
+
+1. **Corregido (`14_Nuevos_RoyaleAPI.gs`).** Cierra el límite de PF798 punto 2: si un envío de la cola falla (incluidos errores de un candidato), los posteriores que comparten algún tag esperan; los demás se importan.
+2. **Efecto a vigilar.** Un candidato que falle siempre retiene su envío y los posteriores de esos tags; tras 30 errores se deja de reintentar hasta que otro envío la reprograme. La cola se conserva.
+
