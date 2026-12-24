@@ -16,7 +16,7 @@
 // Dentro de cada tema, en el orden en que se espera ejecutarlas. Al reordenar no se cambió el código de ninguna función.
 
 var BLS_CSV_NOMBRE = 'Backup_Battlelogs.csv';
-var BLS_REVISION_CSV_NOMBRE = 'Revision_Guerra.csv';
+var BLS_REVISION_CSV_NOMBRE = 'Revision_Battlelogs.csv'; // PF800 (H-081): archivo propio; Revision_Guerra.csv tiene otras columnas
 var BLS_PROGRESO_FILE = 'Cache_Battlelogs_Siembra_Progreso.json';
 var BLS_PRESUPUESTO_MS = 270000;                    // 4,5 min de trabajo por ejecucion
 var BLS_PROGRESO_MAX_EDAD_MS = 6 * 60 * 60 * 1000;  // el punto de control vence a las 6 h
@@ -92,7 +92,7 @@ function _blsSembrarConCandado_(soloContar, t0, etiqueta) {
   var rev = _blsLeerCsv_(BLS_REVISION_CSV_NOMBRE, BLS_REVISION_HEADERS);
   var revisionDisponible = rev.ok;
   if (!rev.ok) {
-    Logger.log(etiqueta + ' AVISO: ' + rev.error + ' Los conflictos se contaran pero NO se anotaran en Revision_Guerra.csv.');
+    Logger.log(etiqueta + ' AVISO: ' + rev.error + ' Los conflictos se contaran pero NO se anotaran en ' + BLS_REVISION_CSV_NOMBRE + '.');
   }
   var revFilas = rev.ok ? rev.rows : [];
   var revVistos = {};
