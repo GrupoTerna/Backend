@@ -485,6 +485,9 @@ function _rsClaveSem_(temporada, semana) { return Number(temporada) * 1000 + Num
  * Devuelve { casos: [{ grupo, clase, estimado, ops, finalAntes }], omitidos: [{ grupo, clase, motivo, alarma }], series: [...] } (mismo formato de ops que
  * _excDiasPlanificar(), para reutilizar _excDiasAplicarPlan() y _excDiasVerificar()).
  */
+// PF804 (H-085): motivo por el que la serie en curso tiene la evidencia incompleta ('' = completa).
+var _rsFalloEvidencia_ = '';
+
 function _rsPlanificar(filas, objetivos, opciones) {
   opciones = opciones || {};
   var grupos = _excDiasAgrupar(filas), porClave = {}, porSemana = {};
@@ -516,6 +519,7 @@ function _rsPlanificar(filas, objetivos, opciones) {
     var tot = { a: ob.jsonAtaques, b: ob.jsonBarcos, f: ob.jsonFame };
     var serie = { grupo: g, ob: ob, patron: patron, tot: tot, clase: '', nivel: '', soluciones: '', accion: '', nMod: 0, nCrear: 0, notas: '' };
     plan.series.push(serie);
+    _rsFalloEvidencia_ = '';
     var omitir = function (motivo, alarma) {
       serie.clase = 'omitida'; serie.accion = 'OMITIDA'; serie.notas = motivo;
       plan.omitidos.push({ grupo: g, clase: 'omitida', motivo: motivo, alarma: !!alarma });
@@ -535,6 +539,7 @@ function _rsPlanificar(filas, objetivos, opciones) {
     if (manda) niveles = [RS_NIVEL_CRR_MANDA].concat(niveles);
     var crr = opciones.usarCrr === false ? null : _rsCrrRestricciones(ob.temporada, ob.semana, ob.tag, tot, tagClan);
     var sinFame = opciones.usarCierre ? _rsSinFameDeSerie(ob.temporada, ob.semana, ob.clan) : null;   // §PF183: domingo sin fame en un clan que ya cruzó
+    if (_rsFalloEvidencia_) { omitir(_rsFalloEvidencia_, true); return; }   // PF804
     var res = _rsResolver(g.dias, tot, crr, sinFame, niveles);
     if (res.nSol === 0) {
       omitir('ningun reparto de ternas cumple los registros y el total de RoyaleAPI (' + tot.a + '/' + tot.b + '/' + tot.f + ')', true);
@@ -608,6 +613,7 @@ function _rsPlanificar(filas, objetivos, opciones) {
     // que salen en cero no se crean cuando hay registro de que estuvo en otro clan esos días: sin esto, quien entra el domingo quedaba con ceros de jueves a sábado, que la web
     // pinta como «no atacó» (0 = estuvo y no atacó; vacío = no estuvo, Contexto_Base_Web.md §PF563). Las ops de esos días se quitan del plan: no se crean ni se verifican.
     var previos = _rsDiasAnterioresAlIngreso_(g, ops, otros, ob);
+    if (_rsFalloEvidencia_) { omitir(_rsFalloEvidencia_, true); return; }   // PF804
     if (previos.dias.length) {
       ops = ops.filter(function (op) { return previos.dias.indexOf(op.dia) < 0; });
       notas.push('no se crean las filas de ' + previos.dias.map(function (d) { return EXC_DIAS_LETRAS.charAt(d); }).join('') + ': el jugador no estaba en este clan esos días (' + previos.motivo + ')');
@@ -688,11 +694,14 @@ function _rsAtaquesEnOtrosClanes_(g, ob) {
   var tag = String(g.tag || '').trim().toUpperCase();
   if (!tag) return 0;
   if (_rsJsonRegistrosCache_[tag] === undefined) {
-    var regs = [];
+    var regs = [], fallo = false;
     try {
       var hist = _cargarHistorialGuerraIndividual(tag);
       regs = (hist && hist.registros) ? hist.registros : [];
-    } catch (e) { regs = []; }
+      // null sirve para «no tiene JSON» y para «no se pudo leer»: el índice distingue los dos.
+      if (!hist) fallo = !!_getHistorialGuerraDriveIndexPorTag(_carpetaPorId_(DRIVE_FOLDER_ID_ROYALEAPI_INDIVIDUAL))[tag];
+    } catch (e) { fallo = true; }
+    if (fallo) { _rsFalloEvidencia_ = 'no se pudo leer el historial JSON del jugador'; return 0; }   // no se memoriza: otra serie lo reintenta
     _rsJsonRegistrosCache_[tag] = regs;
   }
   var tagSerie = String(g.clanTag || '').trim().toUpperCase().replace(/^#/, '');
@@ -725,6 +734,7 @@ function _rsCrrRestricciones(temporada, semana, tag, tot, clanTag) {
   if (typeof _crrDiasDeJugador_ !== 'function') return null;
   try {
     var r = _crrDiasDeJugador_(temporada, semana, tag, tot.a, tot.f, clanTag || null);
+    if (typeof _CRR_SEMANAS_INCOMPLETAS_ !== 'undefined' && _CRR_SEMANAS_INCOMPLETAS_[Number(temporada) + '|' + Number(semana)]) _rsFalloEvidencia_ = 'no se pudieron leer todas las capturas de CurrentRiverRace de esa semana';
     if (!r || !r.hayCapturas || (r.notas && r.notas.length)) return null;
     var fd = _crrFameDia_(r.fameAcum), out = [], hay = false;
     for (var d = 0; d < 4; d++) {
@@ -736,6 +746,7 @@ function _rsCrrRestricciones(temporada, semana, tag, tot, clanTag) {
     return hay ? out : null;
   } catch (e) {
     Logger.log('[Semana por dias] No se pudo leer CurrentRiverRace (' + tag + '): ' + e.message + '. Se sigue sin el.');
+    _rsFalloEvidencia_ = 'fallo la lectura de CurrentRiverRace';
     return null;
   }
 }

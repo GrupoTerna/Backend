@@ -138,6 +138,9 @@ function _crrLeerSemana_(temporada, semana) {
  * Lee de Drive los JSON de CurrentRiverRace de una semana en los clanes Terna y devuelve [{ nombre, datos }]. NO se guarda en memoria (ver _crrLeerSemana_). Solo lee.
  * (Separada de _crrCapturasDeSemana_ el 2-nov-2026 para que el cierre de carrera, §PF183, use los mismos archivos sin leerlos dos veces.)
  */
+// PF804 (H-085): semanas con alguna captura o carpeta que no se pudo leer («temporada|semana»); 57 no escribe series con esa evidencia incompleta.
+var _CRR_SEMANAS_INCOMPLETAS_ = {};
+
 function _crrArchivosDeSemana_(temporada, semana) {
   var archivos = [];
   var nT = 'T-' + _pad2_(temporada), nS = 'S-' + _pad2_(semana);
@@ -153,9 +156,10 @@ function _crrArchivosDeSemana_(temporada, semana) {
         var nombre = f.getName();
         if (!_crrParsearNombre_(nombre)) continue;
         try { archivos.push({ nombre: nombre, datos: JSON.parse(f.getBlob().getDataAsString()) }); }
-        catch (eJson) { Logger.log('[CRR] No se pudo leer ' + nombre + ': ' + eJson.message); }
+        catch (eJson) { _CRR_SEMANAS_INCOMPLETAS_[Number(temporada) + '|' + Number(semana)] = true; Logger.log('[CRR] No se pudo leer ' + nombre + ': ' + eJson.message); }
       }
     } catch (eClan) {
+      _CRR_SEMANAS_INCOMPLETAS_[Number(temporada) + '|' + Number(semana)] = true;
       Logger.log('[CRR] No se pudo leer la carpeta de ' + k + ' (' + nT + ' ' + nS + '): ' + eClan.message);
     }
   });
