@@ -800,6 +800,8 @@ function _actualizarFilasHistorialGuerraGrupalLote(items) {
     if (pendientesHg_.length) _hgGrupalBorrarPendientes_(pendientesHg_); // §PF657: solo llega aquí si el CSV quedó escrito (o no había cambios); un error antes deja los archivos para la próxima
   } catch (e) {
     Logger.log('[HistorialGuerra][Grupal] Error en el lote: ' + e.message);
+    // PF802 (H-083): si el CSV no quedó escrito, lo recibido va a la cola de pendientes (§PF657) en vez de perderse.
+    if (!res.guardado) res.encolados = _hgGrupalEncolar_(itemsNuevosHg_) ? itemsNuevosHg_.length : 0;
   } finally {
     lock.releaseLock();
   }
