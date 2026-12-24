@@ -433,11 +433,16 @@ function _aplicarHistorialGuerra(candidatosPayload) {
       }
       // JSON individual: una lectura y, si cambió algo, una escritura por jugador.
       var tHgJ_ = Date.now(); // §PF630
-      _guardarRegistrosHistorialGuerraIndividual(tag, nombre, clanDelJugador || clanExternoDelJugador, registrosDelJugador);
+      var guardadoHgJ_ = _guardarRegistrosHistorialGuerraIndividual(tag, nombre, clanDelJugador || clanExternoDelJugador, registrosDelJugador);
       var msHgJ_ = Date.now() - tHgJ_;
       hgMsIndividual_ += msHgJ_;
       if (msHgJ_ > hgLentoMax_) { hgLentoMax_ = msHgJ_; hgLentoTag_ = tag; }
-      procesados++;
+      if (guardadoHgJ_ === false) { // PF801 (H-082): se informa al envío en vez de contarlo como guardado
+        registrosGuardados -= registrosDelJugador.length;
+        errores.push({ tag: tag, error: 'no se pudo guardar su JSON individual; vuelve a enviarlo' });
+      } else {
+        procesados++;
+      }
     } catch (e) {
       errores.push({ tag: tag, error: e.message });
       Logger.log('[HistorialGuerra][Endpoint] Error procesando ' + tag + ': ' + e.message);
@@ -488,7 +493,9 @@ function _aplicarHistorialGuerra(candidatosPayload) {
  * _guardarRegistroHistorialGuerra(tag, nombre, clanActual, registroNuevo) [→ Contexto_Base_Web.md §20B034]
  */
 function _guardarRegistroHistorialGuerra(tag, nombre, clanActual, registroNuevo) {
-  _guardarRegistroHistorialGuerraIndividual(tag, nombre, clanActual, registroNuevo);
+  if (_guardarRegistroHistorialGuerraIndividual(tag, nombre, clanActual, registroNuevo) === false) {
+    throw new Error('no se pudo guardar el JSON individual'); // PF801: la alerta resuelta se conserva en la hoja
+  }
   _actualizarFilaHistorialGuerraGrupal(tag, nombre, registroNuevo);
 }
 
@@ -498,8 +505,8 @@ function _guardarRegistroHistorialGuerra(tag, nombre, clanActual, registroNuevo)
  * _guardarRegistroHistorialGuerraIndividual(tag, nombre, clanActual, registroNuevo) [→ Contexto_Base_Web.md §20B036]
  */
 function _guardarRegistroHistorialGuerraIndividual(tag, nombre, clanActual, registroNuevo) {
-  if (!tag || !registroNuevo) return;
-  _guardarRegistrosHistorialGuerraIndividual(tag, nombre, clanActual, [registroNuevo]);
+  if (!tag || !registroNuevo) return true;
+  return _guardarRegistrosHistorialGuerraIndividual(tag, nombre, clanActual, [registroNuevo]);
 }
 
 // ----- Historial individual (un JSON por jugador en Drive) -----
@@ -510,7 +517,7 @@ function _guardarRegistroHistorialGuerraIndividual(tag, nombre, clanActual, regi
  * y lo escribe UNA vez, y solo si algún registro cambió (o si el jugador aún no tiene archivo).
  */
 function _guardarRegistrosHistorialGuerraIndividual(tag, nombre, clanActual, registrosNuevos) {
-  if (!tag || !registrosNuevos || !registrosNuevos.length) return;
+  if (!tag || !registrosNuevos || !registrosNuevos.length) return true; // PF801 (H-082): false = no se pudo guardar
   try {
     _olvidarMemoHistorialGuerraIndividual_(tag); // §PF675: el guardado lee siempre de Drive y deja la memoria sin este Tag
     var existente = _cargarHistorialGuerraIndividual(tag, true);
@@ -520,7 +527,7 @@ function _guardarRegistrosHistorialGuerraIndividual(tag, nombre, clanActual, reg
       var archivoIlegible = _getHistorialGuerraDriveIndexPorTag(_carpetaPorId_(DRIVE_FOLDER_ID_ROYALEAPI_INDIVIDUAL))[String(tag).trim()];
       if (archivoIlegible) {
         Logger.log('[HistorialGuerra] ' + tag + ': el JSON existe pero no se pudo leer; NO se guarda ' + registrosNuevos.length + ' registro(s) para no pisar su historial. Se reintenta en la próxima corrida.');
-        return;
+        return false;
       }
     }
     var historial = existente || _crearHistorialGuerraVacio(tag);
@@ -532,7 +539,7 @@ function _guardarRegistrosHistorialGuerraIndividual(tag, nombre, clanActual, reg
     }
     historial.registros = registros;
 
-    if (existente && JSON.stringify(registros) === antes) return; // nada cambió: no se toca Drive
+    if (existente && JSON.stringify(registros) === antes) return true; // nada cambió: no se toca Drive
 
     historial.fechaUltimaConsulta = Utilities.formatDate(new Date(), 'America/Lima', 'dd/MM/yyyy');
 
@@ -561,8 +568,11 @@ function _guardarRegistrosHistorialGuerraIndividual(tag, nombre, clanActual, reg
     }
   } catch (e) {
     Logger.log('[HistorialGuerra] Error guardando ' + tag + ': ' + e.message);
+    _olvidarMemoHistorialGuerraIndividual_(tag);
+    return false;
   }
   _olvidarMemoHistorialGuerraIndividual_(tag); // §PF675: el archivo cambió (o se intentó): nada de lo guardado en memoria vale
+  return true;
 }
 
 // CARGA DEL JSON INDIVIDUAL [→ Contexto_Base_Web.md §20B022]
