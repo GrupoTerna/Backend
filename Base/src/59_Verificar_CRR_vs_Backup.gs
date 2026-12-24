@@ -484,7 +484,7 @@ function _vcrrEjecutar_(aplicar, esContinuacion) {
       }
     }
     var c = st.cont;
-    Logger.log('[VCRR] FIN (' + st.tandas + ' tanda(s)). Semanas: ' + (c.semanasOmitidas || 0) + ' ya verificadas y sin cambios (no se releyeron), ' + (c.semanasSinJson || 0) + ' sin JSON. Series nuevas o recalculadas: ' + (c.series || 0) + '; con JSON anómalo o incoherente: ' + (c.anomalas || 0) + '. Hallazgos: CSV menor ' + (c.csv_menor || 0) +
+    Logger.log('[VCRR] FIN (' + st.tandas + ' tanda(s)). Semanas: ' + (c.semanasOmitidas || 0) + ' ya verificadas y sin cambios (no se releyeron), ' + (c.semanasSinJson || 0) + ' sin JSON, ' + (c.semanasIncompletas || 0) + ' sin revisar porque no se pudo leer la carpeta de un clan. Series nuevas o recalculadas: ' + (c.series || 0) + '; con JSON anómalo o incoherente: ' + (c.anomalas || 0) + '. Hallazgos: CSV menor ' + (c.csv_menor || 0) +
       ', CSV mayor que el máximo ' + (c.csv_mayor_max || 0) + ', filas que faltan ' + (c.fila_faltante || 0) + ', acumulado que baja ' + (c.no_monotono || 0) + ', series con JSON anómalo ' + (c.json_anomalo || 0) +
       ' (estimadas con RoyaleAPI ' + (c.estimadas_rapi || 0) + ', sin resolver ' + (c.sin_resolver_rapi || 0) + ', confirmadas a mano ' + (c.confirmadas || 0) + '). JSON de RoyaleAPI leídos de nuevo: ' + (c.rapiLeidos || 0) + '. ' +
       (aplicar ? 'Filas creadas: ' + (c.creadas || 0) + ', modificadas: ' + (c.modificadas || 0) + '. ' : '(No se escribió nada en Backup_Guerra.csv.) ') +
@@ -699,6 +699,9 @@ function _vcrrPaso1_(st, t0) {
     vueltas++;
     var t = st.semanas[st.idx][0], s = st.semanas[st.idx][1], clave = t + '|' + s;
     var archivos = _vcrrArchivosSemana_(t, s);   // solo lista (nombre, fecha y tamaño); no lee el contenido
+    if (archivos.incompleta) { // PF805 (H-086): se conservan las restricciones anteriores de la semana y se vuelve a leer en otra corrida
+      _vcrrSumar_(st, 'semanasIncompletas', 1); st.idx++; continue;
+    }
     if (!archivos.length) { _vcrrSumar_(st, 'semanasSinJson', 1); st.idx++; continue; }
     var rapiSemana = rapiIdx[clave] || {}, firmaRapi = _vcrrFirmaRapi_(rapiSemana);
     if (_vcrrSemanaVerificada_(verificados[clave], archivos, !!conSeries[clave], firmaRapi)) {
@@ -760,7 +763,8 @@ function _vcrrArchivosSemana_(temporada, semana) {
         lista.push({ file: f, nombre: nombre, clanKey: _vcrrClaveNombreDeCarpeta_(k), letra: p.letra, modificado: f.getLastUpdated().getTime(), tamano: f.getSize() });
       }
     } catch (eClan) {
-      Logger.log('[VCRR] No se pudo listar la carpeta de ' + k + ' (' + nT + ' ' + nS + '): ' + eClan.message);
+      lista.incompleta = true; // PF805 (H-086): el paso 1 no da por verificada una semana con un clan sin leer
+      Logger.log('[VCRR] No se pudo leer la carpeta de ' + k + ' (' + nT + ' ' + nS + '): ' + eClan.message);
     }
   });
   return lista;
