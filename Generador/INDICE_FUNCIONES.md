@@ -1,13 +1,12 @@
 # Índice de funciones — Generador
 
 Generado automáticamente por el Generador. No editar a mano.
-Código real: `Generador/src/`. Total: 294 nombres en 12 archivos .gs.
+Código real: `Generador/src/`. Total: 292 nombres en 11 archivos .gs.
 
 ## Por archivo
 
 - **01_Principal.gs** (26 funciones): subirBaseDesdeGithub, subirBaseDesdeGithubForzado, subirBaseDesdeZip, subirBaseDesdeTxt, subirBaseDesdeGs, subirBaseDesdeMd, subirGeneradorDesdeGithub, subirGeneradorDesdeGithubForzado, subirGeneradorDesdeZip, subirGeneradorDesdeTxt, subirGeneradorDesdeGs, subirGeneradorDesdeMd, subirContactosDesdeGithub, subirContactosDesdeGithubForzado, subirContactosDesdeZip, subirContactosDesdeTxt, subirContactosDesdeGs, subirContactosDesdeMd, descargarBase, descargarBaseForzado, descargarGenerador, descargarGeneradorForzado, descargarContactos, descargarContactosForzado, probarConexionGithub, eliminarTodosLosArchivosDeBase
 - **02_Backstage.gs** (18 funciones): _subirArchivosAProyecto, consolidarCodigoDesdeZip, nombreBaseDesdeArchivo_, _extraerArchivosDeMarkdown_, _extraerArchivosDeTexto, actualizarScriptDeHoja, crearProyectoVinculado_, obtenerArchivosProyecto_, _descargarProyectoAArchivos, _generarMarkdownLegible_, _guardarIndiceArchivos_, _generarIndiceArchivos_, _huellaArchivo_, _eliminarTodosLosArchivosDeProyecto, _carpetaDeRespaldos_, obtenerSpreadsheetPorNombreEnCarpeta_, _conAviso_, _registrarLogGenerador
-- **03_RoyaleAPI_Torneos.gs** (2 funciones): obtenerJSON_viaProxy, tryAlternativeProxy
 - **04_Organizador_JSON.gs** (11 funciones): organizarArchivosJSON, _organizarJSON_procesarRaiz_, _organizarJSON_tiempoAgotado_, _carpetaDestinoJSON_, _carpetaViejaDeClan_, _organizarJSON_borrarTriggersPendientes_, _carpetaHijaOCrear_, _archivosDeCarpetaClan_, _archivosRecursivo_, _archivosDeClan_, _carpetaSemanaJSON_
 - **05_Migrador_Formato.gs** (22 funciones): migrarFormatoJSON, migrarFormatoJSON_reiniciarEstado, _mig_ejecutarMigracion_, _mig_etiquetarCarpetaClan, _mig_yaEstaEnCarpeta_, _mig_estaBajoCarpeta_, _migrarCarpetaPlayers, _mig_nombrePlayerPorCreacion_, _mig_renombrarSeguro, _mig_fechaHoraStr, _mig_soloHora, _mig_horaLima, _letraDiaGuerra_, _pad2_, _mig_tiempoAgotado_, _mig_estadoInicial_, _mig_guardarEstado_, _mig_borrarEstado_, _mig_pausarYContinuar_, _mig_programarContinuacion_, _mig_borrarTriggersPendientes_, _mig_finalizar_
 - **06_Limpieza_Duplicados_JSON.gs** (19 funciones): limpiarDuplicadosJSON, _limpiarCarpeta_, _analizarCarpetaJSON_, _quitarTagExistente_, _leerPeriodo_, _primeraMencionNumerica_, _estimarCorteDiario_, _horaLimaDecimal_, _anclaMasCercana_, _ajustarPeriodoPrestado_, _fmtHoraH_, _enVentanaCorte_, _diaJuegoAnclaEnVentana_, _diaJuegoNum_, _esInicioDeTemporada_, _diaJuegoFecha_, _textoCorteDiario_, _primerLunesDia_, _temporadaDeFecha_
@@ -273,7 +272,6 @@ Ninguno.
 | `NOMBRE_HOJA_BASE` | global | 02_Backstage.gs | 19 |  |
 | `nombreBaseDesdeArchivo_` | función | 02_Backstage.gs | 223 |  |
 | `obtenerArchivosProyecto_` | función | 02_Backstage.gs | 399 |  |
-| `obtenerJSON_viaProxy` | función | 03_RoyaleAPI_Torneos.gs | 17 |  |
 | `obtenerSpreadsheetPorNombreEnCarpeta_` | función | 02_Backstage.gs | 693 |  |
 | `ORGANIZAR_LIMITE_MS_` | global | 04_Organizador_JSON.gs | 89 |  |
 | `ORGANIZAR_PROP_ESTADO_` | global | 04_Organizador_JSON.gs | 92 |  |
@@ -311,7 +309,6 @@ Ninguno.
 | `subirGeneradorDesdeMd` | función | 01_Principal.gs | 124 |  |
 | `subirGeneradorDesdeTxt` | función | 01_Principal.gs | 110 |  |
 | `subirGeneradorDesdeZip` | función | 01_Principal.gs | 103 |  |
-| `tryAlternativeProxy` | función | 03_RoyaleAPI_Torneos.gs | 41 |  |
 | `VALLA_MD_` | global | 02_Backstage.gs | 22 |  |
 | `VERIF_CAMBIO_DESDE_H_` | global | 10_Verificar_PeriodIndex_JSON.gs | 47 |  |
 | `VERIF_CAMBIO_HASTA_H_` | global | 10_Verificar_PeriodIndex_JSON.gs | 50 |  |
