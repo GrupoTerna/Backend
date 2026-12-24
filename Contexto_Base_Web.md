@@ -13974,3 +13974,10 @@ Reemplaza, solo para la función manual, el corte a los 270 s sin continuación 
 2. **Sin cambio.** Las herramientas manuales que consultan la semana por `_vcrrCacheSemana_()` siguen usando lo que se haya podido leer.
 3. **Verificación.** `prueba_vcrr_carpeta_ilegible.js`. Falta probar en Apps Script real.
 
+
+### PF806 — runGuerra cortado a los 361 s el 22 y 23-dic (24-dic-2026, Lima; `Backend`)
+
+1. **Evidencia (registro subido por la usuaria).** 23-dic 1:02 a. m.: el paso 4 (Control) empezó con 164 s de tanda y tardó 175 s (89 s solo en leer el Directorio). 22-dic 10:02 a. m.: el paso 2 (Hoja Guerra) empezó con 118 s y tardó 202 s. En ambos la plataforma cortó antes de programar la continuación. La plataforma cuenta además 10 a 22 s antes de la primera línea del registro.
+2. **Cambio (`00_Main.gs`, `01_Config_Global.gs`).** Estimación mínima por paso de `RUNGUERRA` (`TANDA_PISOS_ESTIMACION_MS`: Hoja Guerra 120 s, Control 150 s); `_msRestantesDeEjecucion_()` cuenta desde la carga del script y resta 15 s; presupuesto de Control de 90 a 150 s.
+3. **Efecto esperado.** Más corridas pasarán a una segunda tanda en lugar de cortarse. La lentitud de Sheets y Drive sigue igual.
+4. **Verificación.** `prueba_tandas_pisos.js`. Falta ver en Apps Script real.
