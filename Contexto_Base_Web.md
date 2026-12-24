@@ -13968,3 +13968,9 @@ Reemplaza, solo para la función manual, el corte a los 270 s sin continuación 
 2. **Efecto a vigilar.** El avance por semanas sigue: la serie omitida se vuelve a intentar en la siguiente pasada completa. Un archivo dañado la deja omitida hasta corregirlo.
 3. **Verificación.** `prueba_semana_por_dias_evidencia.js`. Falta probar en Apps Script real.
 
+### PF805 — H-086: la verificación CRR no usa una semana con la carpeta de un clan sin leer (23-dic-2026, Lima; `Backend`)
+
+1. **Hecho (`59_Verificar_CRR_vs_Backup.gs`).** El paso 1 salta esa semana: conserva sus restricciones anteriores, no la marca como verificada y la cuenta en el resumen final.
+2. **Sin cambio.** Las herramientas manuales que consultan la semana por `_vcrrCacheSemana_()` siguen usando lo que se haya podido leer.
+3. **Verificación.** `prueba_vcrr_carpeta_ilegible.js`. Falta probar en Apps Script real.
+
