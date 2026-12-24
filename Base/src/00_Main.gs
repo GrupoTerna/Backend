@@ -147,7 +147,7 @@ var PRESUPUESTOS_PASOS_RUNGUERRA = [
   90000,  // 1 Clanes (captura)
   150000, // 2 Hoja Guerra (puede necesitar varias tandas)
   60000,  // 3 Guerra_Logs
-  90000,  // 4 Control
+  150000, // 4 Control (llegó a 175 s; PF806)
   60000,  // 5 Pendientes
   30000,  // 6 Nuevos: cerrar la semana
   60000,  // 7 Respaldo CSV de Guerra
@@ -2698,6 +2698,7 @@ function _ejecutarPorTandasMotor_(idEjecucion, pasos, presupuestoMs, nombreHandl
     var estPasoMs = _estimarDuracionPaso_(duracionesPasos, paso);
     var presPasoNuevoMs = _presupuestoDePaso_(presupuestosPasosMs, paso); // §PF679
     if (!estPasoMs && presPasoNuevoMs) estPasoMs = presPasoNuevoMs; // sin medida: se supone el presupuesto declarado
+    estPasoMs = Math.max(estPasoMs, _pisoEstimacionPaso_(idEjecucion, paso)); // PF806
     var restanteMs = _msRestantesDeEjecucion_();
     var usadoTandaMs = Date.now() - inicioTanda;
     var sobrePresupuestoTanda = estPasoMs > 0 && presupuestoMs > 0 && (usadoTandaMs + estPasoMs) > (presupuestoMs + CFG.TANDA_HOLGURA_PASO_MS); // §PF679
@@ -2796,7 +2797,7 @@ function _ejecutarPorTandasMotor_(idEjecucion, pasos, presupuestoMs, nombreHandl
     _guardarPasoDeCadena_(props, idEjecucion, paso, pasos, nombresPasos);
     _refrescarLockEjecucion(idEjecucion);
 
-    if (paso < pasos.length && _debeCortarTandaTrasPaso_(idEjecucion, Date.now() - inicioTanda, presupuestoMs, _estimarDuracionPaso_(duracionesPasos, paso) || _presupuestoDePaso_(presupuestosPasosMs, paso))) { // §PF739
+    if (paso < pasos.length && _debeCortarTandaTrasPaso_(idEjecucion, Date.now() - inicioTanda, presupuestoMs, Math.max(_estimarDuracionPaso_(duracionesPasos, paso) || _presupuestoDePaso_(presupuestosPasosMs, paso), _pisoEstimacionPaso_(idEjecucion, paso)))) { // §PF739, PF806
       Logger.log('[' + idEjecucion + '] Presupuesto de tiempo agotado tras completar el paso ' + paso + '/' + pasos.length + '. Queda: paso ' + (paso + 1) + '/' + pasos.length + ' POR EMPEZAR. Se programa continuación automática en 10s.');
       _revisarCsvAlSalir_(INICIO_TANDA_MS_); // PF291
       _programarContinuacion(nombreHandlerContinuacion);
@@ -2965,6 +2966,10 @@ function _presupuestoDePaso_(arr, paso) {
   var v = arr && Number(arr[paso]);
   return (v && v > 0) ? Math.round(v) : 0;
 }
+function _pisoEstimacionPaso_(idEjecucion, paso) { // PF806
+  var pisos = (CFG.TANDA_PISOS_ESTIMACION_MS || {})[idEjecucion];
+  return (pisos && Number(pisos[paso])) || 0;
+}
 function _msRestantesDePaso_() {
   if (!PRESUPUESTO_PASO_MS_ || !INICIO_PASO_MS_) return -1;
   return PRESUPUESTO_PASO_MS_ - (Date.now() - INICIO_PASO_MS_);
@@ -2980,7 +2985,9 @@ function _debeAplazarPaso_(estMs, restanteMs) {
  */
 function _msRestantesDeEjecucion_() {
   if (!INICIO_TANDA_MS_) return CFG.PLATAFORMA_LIMITE_EJECUCION_MS;
-  return CFG.PLATAFORMA_LIMITE_EJECUCION_MS - (Date.now() - INICIO_TANDA_MS_);
+  // PF806: se cuenta desde la carga del script (no desde la tanda), más el arranque que no se puede medir.
+  var desdeMs = Math.min(INICIO_TANDA_MS_, MEDIDOR_T0_MS_ || INICIO_TANDA_MS_);
+  return CFG.PLATAFORMA_LIMITE_EJECUCION_MS - (Date.now() - desdeMs) - (CFG.PLATAFORMA_ARRANQUE_NO_MEDIDO_MS || 0);
 }
 
 /**

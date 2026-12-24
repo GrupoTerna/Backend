@@ -271,6 +271,7 @@ var CFG = {
   // cortado a los 361 s). LOCK_MAX_DURACION_MS (6m30s) sigue siendo solo la vigencia del candado; los márgenes de tiempo de
   // runGuerra() y de su calentamiento se calculan contra ESTE valor. [→ Contexto_Base_Web.md §PF091]
   PLATAFORMA_LIMITE_EJECUCION_MS: 6 * 60 * 1000, // 6m00s
+  PLATAFORMA_ARRANQUE_NO_MEDIDO_MS: 15 * 1000, // PF806: la plataforma empieza a contar antes de que cargue el script (10 s el 23-dic)
 
   // 7-dic-2026 (§PF683): el bucle de JSON individuales de `_aplicarHistorialGuerra` (doPost «historialGuerra») no empieza un jugador nuevo cuando la ejecución ya lleva este tiempo,
   // para que quede margen (hasta 150 s) para el CSV grupal, el JSON grupal por clan y la respuesta. Con 150 jugadores y ~2,7 s por escritura de Drive el bucle pasaba de los 360 s
@@ -300,6 +301,8 @@ var CFG = {
   // PF292 (29-oct-2026): llamadas extra al MISMO paso dentro de una tanda cuando el paso quedó incompleto, avanzó y a la tanda le sobra tiempo (ver _decidirRellamadaPaso_(), 00_Main.gs).
   TANDA_HOLGURA_PASO_MS: 60 * 1000,        // §PF679: un paso nuevo (no el primero de la tanda) solo empieza si lo ya usado más su duración esperada no pasa del presupuesto de la tanda más esta holgura
   TANDA_SIN_CORTE_TEMPRANO_CADENAS: ['RUNGUERRA', 'RUNGUERRARAPIDO'], // §PF739: cadenas que, tras un paso, no cierran la tanda al pasar el presupuesto si el paso siguiente cabe dentro de presupuesto + holgura (ver _debeCortarTandaTrasPaso_(), 00_Main.gs)
+  // PF806: estimación mínima por paso (índice desde 0) para no empezar un paso lento con la tanda avanzada, aunque sus últimas corridas hayan sido rápidas. 1 = Hoja Guerra; 3 = Control.
+  TANDA_PISOS_ESTIMACION_MS: { RUNGUERRA: { 1: 120 * 1000, 3: 150 * 1000 } },
   TANDA_RELLAMADAS_MAX: 5,                // tope de llamadas extra de un paso por tanda
   TANDA_RELLAMADA_MIN_MS: 60 * 1000,      // duración que se supone a una llamada extra aunque la anterior fuera más corta
   TANDA_RELLAMADA_RESERVA_MS: 30 * 1000,  // margen para el cierre de la tanda (revisión posterior de los CSV, programar la continuación)
