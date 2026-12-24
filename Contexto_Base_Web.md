@@ -13923,3 +13923,10 @@ Reemplaza, solo para la función manual, el corte a los 270 s sin continuación 
 2. **Opciones.** (a) Encolar la importación completa cuando la marca esté tomada, como la migración de PF794: el envío no informa de inmediato cuántas filas agregó. (b) Responder «ocupado» a ese envío.
 3. **Guerra.** La revisión de los activadores definidos en `08_Activadores.gs` y de `doGet` no halló otra escritura sin marca. Es heurística.
 
+### PF797 — PF796, opción (a): la importación completa a «Nuevos» desde un envío web se encola (23-dic-2026, Lima; `Backend`)
+
+1. **Hecho (`14_Nuevos_RoyaleAPI.gs`).** La usuaria eligió la (a). `_importarNuevosDesdeEnvio_()` toma la marca para toda la importación (hoja «Nuevos» y Guerra); si no puede, encola los candidatos y `_migrarNuevosPendientes_()` los importa después. Reemplaza a `_migrarNuevosDesdeEnvio_()` de PF794; las filas de «Nuevos» ya no se escriben en el momento. Se conservan los nombres del archivo de la cola y del activador.
+2. **Respuesta.** El envío en cola devuelve `ok` con 0 jugadores procesados, 0 filas y `enCola`. Tampermonkey no se cambió y no muestra `enCola`. Las filas de perfil de `Correcciones_Guerra.csv` se guardan en el momento.
+3. **Efecto a vigilar.** Mientras un envío importa, una corrida de `runGuerra` o de `runGuerraRapido` que coincida se cancela.
+4. **Verificación.** `prueba_cola_migracion_nuevos.js`. Falta probar en Apps Script real.
+
