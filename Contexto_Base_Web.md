@@ -13946,3 +13946,9 @@ Reemplaza, solo para la función manual, el corte a los 270 s sin continuación 
 2. **Hecho.** `BLS_REVISION_CSV_NOMBRE` pasa a `Revision_Battlelogs.csv` (carpeta `Informes`). Los conflictos ya omitidos no se recuperan con este cambio.
 3. **Verificación.** `prueba_revision_battlelogs.js`. Falta probar en Apps Script real.
 
+### PF801 — H-082: un JSON individual que no se guarda ya no se cuenta como guardado (23-dic-2026, Lima; `Backend`)
+
+1. **Hecho (`20_HistorialGuerraJugador.gs`).** `_guardarRegistrosHistorialGuerraIndividual()` devuelve `false` si no pudo leer o escribir. El envío de historial lo lista en `errores` y no lo cuenta; `resolverAlertasHistorialGuerra()` conserva la alerta.
+2. **Límite.** Tampermonkey muestra el error, pero no reenvía solo a ese jugador: hay que volver a enviarlo.
+3. **Verificación.** `prueba_historial_guardado_fallido.js`. Falta probar en Apps Script real.
+
