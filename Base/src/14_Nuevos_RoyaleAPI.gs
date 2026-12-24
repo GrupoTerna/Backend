@@ -3031,18 +3031,22 @@ function _migrarNuevosPendientes_() {
   var falla = false, hechos = {};
   if (_adquirirLockEjecucion('_migrarNuevosPendientes_')) {
     var t0 = Date.now();
+    var tagsRetenidos = {}; // PF799: tags de envíos que fallaron; los posteriores con esos tags esperan para no adelantarse
+    var tagsDe = function (x) { return x.candidatos.map(function (c) { return String((c && c.tag) || '').trim().toUpperCase(); }); };
+    var retener = function (x) { falla = true; tagsDe(x).forEach(function (t) { tagsRetenidos[t] = true; }); };
     try {
       for (var i = 0; i < cola.length && Date.now() - t0 < 240000; i++) {
+        if (tagsDe(cola[i]).some(function (t) { return tagsRetenidos[t]; })) { retener(cola[i]); continue; }
         try {
           var r = _aplicarImportacionNuevos(cola[i].candidatos);
-          if (!r.ok || r.migracionPendiente) falla = true;
+          if (!r.ok || r.migracionPendiente || (r.errores && r.errores.length)) retener(cola[i]);
           else {
             hechos[cola[i].id] = true;
             // Se quita de la cola al momento: si la ejecución se corta, no se repite lo ya importado.
             _colaMigracionNuevos_(function (actual) { return actual.filter(function (x) { return !hechos[x.id]; }); });
           }
         } catch (e) {
-          falla = true;
+          retener(cola[i]);
           Logger.log('[Nuevos-RoyaleAPI] Cola de importación: falló un envío (' + (e.message || e) + '); se conserva.');
         }
         _refrescarLockEjecucion('_migrarNuevosPendientes_');
