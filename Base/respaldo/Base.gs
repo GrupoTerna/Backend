@@ -36,7 +36,7 @@ AVISO PARA CUALQUIER IA O PERSONA QUE EDITE ESTE PROYECTO:
    y es más difícil de manejar en archivos largos.
 */
 
-/* CÓDIGO CONSOLIDADO GENERADO EL 23/12/2026 21:21:43 */
+/* CÓDIGO CONSOLIDADO GENERADO EL 24/12/2026 18:34:28 */
 
 
 
@@ -44357,6 +44357,8 @@ function _actualizarFilasHistorialGuerraGrupalLote(items) {
     if (pendientesHg_.length) _hgGrupalBorrarPendientes_(pendientesHg_); // §PF657: solo llega aquí si el CSV quedó escrito (o no había cambios); un error antes deja los archivos para la próxima
   } catch (e) {
     Logger.log('[HistorialGuerra][Grupal] Error en el lote: ' + e.message);
+    // PF802 (H-083): si el CSV no quedó escrito, lo recibido va a la cola de pendientes (§PF657) en vez de perderse.
+    if (!res.guardado) res.encolados = _hgGrupalEncolar_(itemsNuevosHg_) ? itemsNuevosHg_.length : 0;
   } finally {
     lock.releaseLock();
   }
@@ -90040,6 +90042,9 @@ function _crrLeerSemana_(temporada, semana) {
  * Lee de Drive los JSON de CurrentRiverRace de una semana en los clanes Terna y devuelve [{ nombre, datos }]. NO se guarda en memoria (ver _crrLeerSemana_). Solo lee.
  * (Separada de _crrCapturasDeSemana_ el 2-nov-2026 para que el cierre de carrera, §PF183, use los mismos archivos sin leerlos dos veces.)
  */
+// PF804 (H-085): semanas con alguna captura o carpeta que no se pudo leer («temporada|semana»); 57 no escribe series con esa evidencia incompleta.
+var _CRR_SEMANAS_INCOMPLETAS_ = {};
+
 function _crrArchivosDeSemana_(temporada, semana) {
   var archivos = [];
   var nT = 'T-' + _pad2_(temporada), nS = 'S-' + _pad2_(semana);
@@ -90055,9 +90060,10 @@ function _crrArchivosDeSemana_(temporada, semana) {
         var nombre = f.getName();
         if (!_crrParsearNombre_(nombre)) continue;
         try { archivos.push({ nombre: nombre, datos: JSON.parse(f.getBlob().getDataAsString()) }); }
-        catch (eJson) { Logger.log('[CRR] No se pudo leer ' + nombre + ': ' + eJson.message); }
+        catch (eJson) { _CRR_SEMANAS_INCOMPLETAS_[Number(temporada) + '|' + Number(semana)] = true; Logger.log('[CRR] No se pudo leer ' + nombre + ': ' + eJson.message); }
       }
     } catch (eClan) {
+      _CRR_SEMANAS_INCOMPLETAS_[Number(temporada) + '|' + Number(semana)] = true;
       Logger.log('[CRR] No se pudo leer la carpeta de ' + k + ' (' + nT + ' ' + nS + '): ' + eClan.message);
     }
   });
@@ -90892,15 +90898,14 @@ function _rsClaveSerie_(tag, temporada, semana, clanTag, clanNombre) {
 
 function _rsClavesHoja() {
   var set = {};
-  try {
-    var sh = _getSs().getSheetByName(CFG.SHEETS.GUERRA);
-    if (!sh || sh.getLastRow() < 2) return set;
-    var datos = sh.getRange(2, 1, sh.getLastRow() - 1, GUERRA_TOTAL_COLS).getValues();
-    datos.forEach(function (f) {
-      if (String(f[GC.ETAPA - 1] || '').trim() !== 'Guerra') return;
-      set[_rsClaveSerie_(f[GC.TAG - 1], f[GC.TEMPORADA - 1], f[GC.SEMANA - 1], f[GC.CLAN_TAG - 1], f[GC.CLAN - 1])] = true;
-    });
-  } catch (e) { Logger.log('[Semana por dias] No se pudo leer la hoja Guerra: ' + e.message); }
+  // PF803 (H-084): sin try/catch a propósito. Si la hoja no se puede leer, la corrida se detiene: seguir sin las claves dejaría reescribir series de la hoja.
+  var sh = _getSs().getSheetByName(CFG.SHEETS.GUERRA);
+  if (!sh || sh.getLastRow() < 2) return set;
+  var datos = sh.getRange(2, 1, sh.getLastRow() - 1, GUERRA_TOTAL_COLS).getValues();
+  datos.forEach(function (f) {
+    if (String(f[GC.ETAPA - 1] || '').trim() !== 'Guerra') return;
+    set[_rsClaveSerie_(f[GC.TAG - 1], f[GC.TEMPORADA - 1], f[GC.SEMANA - 1], f[GC.CLAN_TAG - 1], f[GC.CLAN - 1])] = true;
+  });
   return set;
 }
 
@@ -90917,6 +90922,9 @@ function _rsClaveSem_(temporada, semana) { return Number(temporada) * 1000 + Num
  * Devuelve { casos: [{ grupo, clase, estimado, ops, finalAntes }], omitidos: [{ grupo, clase, motivo, alarma }], series: [...] } (mismo formato de ops que
  * _excDiasPlanificar(), para reutilizar _excDiasAplicarPlan() y _excDiasVerificar()).
  */
+// PF804 (H-085): motivo por el que la serie en curso tiene la evidencia incompleta ('' = completa).
+var _rsFalloEvidencia_ = '';
+
 function _rsPlanificar(filas, objetivos, opciones) {
   opciones = opciones || {};
   var grupos = _excDiasAgrupar(filas), porClave = {}, porSemana = {};
@@ -90948,6 +90956,7 @@ function _rsPlanificar(filas, objetivos, opciones) {
     var tot = { a: ob.jsonAtaques, b: ob.jsonBarcos, f: ob.jsonFame };
     var serie = { grupo: g, ob: ob, patron: patron, tot: tot, clase: '', nivel: '', soluciones: '', accion: '', nMod: 0, nCrear: 0, notas: '' };
     plan.series.push(serie);
+    _rsFalloEvidencia_ = '';
     var omitir = function (motivo, alarma) {
       serie.clase = 'omitida'; serie.accion = 'OMITIDA'; serie.notas = motivo;
       plan.omitidos.push({ grupo: g, clase: 'omitida', motivo: motivo, alarma: !!alarma });
@@ -90967,6 +90976,7 @@ function _rsPlanificar(filas, objetivos, opciones) {
     if (manda) niveles = [RS_NIVEL_CRR_MANDA].concat(niveles);
     var crr = opciones.usarCrr === false ? null : _rsCrrRestricciones(ob.temporada, ob.semana, ob.tag, tot, tagClan);
     var sinFame = opciones.usarCierre ? _rsSinFameDeSerie(ob.temporada, ob.semana, ob.clan) : null;   // §PF183: domingo sin fame en un clan que ya cruzó
+    if (_rsFalloEvidencia_) { omitir(_rsFalloEvidencia_, true); return; }   // PF804
     var res = _rsResolver(g.dias, tot, crr, sinFame, niveles);
     if (res.nSol === 0) {
       omitir('ningun reparto de ternas cumple los registros y el total de RoyaleAPI (' + tot.a + '/' + tot.b + '/' + tot.f + ')', true);
@@ -91040,6 +91050,7 @@ function _rsPlanificar(filas, objetivos, opciones) {
     // que salen en cero no se crean cuando hay registro de que estuvo en otro clan esos días: sin esto, quien entra el domingo quedaba con ceros de jueves a sábado, que la web
     // pinta como «no atacó» (0 = estuvo y no atacó; vacío = no estuvo, Contexto_Base_Web.md §PF563). Las ops de esos días se quitan del plan: no se crean ni se verifican.
     var previos = _rsDiasAnterioresAlIngreso_(g, ops, otros, ob);
+    if (_rsFalloEvidencia_) { omitir(_rsFalloEvidencia_, true); return; }   // PF804
     if (previos.dias.length) {
       ops = ops.filter(function (op) { return previos.dias.indexOf(op.dia) < 0; });
       notas.push('no se crean las filas de ' + previos.dias.map(function (d) { return EXC_DIAS_LETRAS.charAt(d); }).join('') + ': el jugador no estaba en este clan esos días (' + previos.motivo + ')');
@@ -91120,11 +91131,14 @@ function _rsAtaquesEnOtrosClanes_(g, ob) {
   var tag = String(g.tag || '').trim().toUpperCase();
   if (!tag) return 0;
   if (_rsJsonRegistrosCache_[tag] === undefined) {
-    var regs = [];
+    var regs = [], fallo = false;
     try {
       var hist = _cargarHistorialGuerraIndividual(tag);
       regs = (hist && hist.registros) ? hist.registros : [];
-    } catch (e) { regs = []; }
+      // null sirve para «no tiene JSON» y para «no se pudo leer»: el índice distingue los dos.
+      if (!hist) fallo = !!_getHistorialGuerraDriveIndexPorTag(_carpetaPorId_(DRIVE_FOLDER_ID_ROYALEAPI_INDIVIDUAL))[tag];
+    } catch (e) { fallo = true; }
+    if (fallo) { _rsFalloEvidencia_ = 'no se pudo leer el historial JSON del jugador'; return 0; }   // no se memoriza: otra serie lo reintenta
     _rsJsonRegistrosCache_[tag] = regs;
   }
   var tagSerie = String(g.clanTag || '').trim().toUpperCase().replace(/^#/, '');
@@ -91157,6 +91171,7 @@ function _rsCrrRestricciones(temporada, semana, tag, tot, clanTag) {
   if (typeof _crrDiasDeJugador_ !== 'function') return null;
   try {
     var r = _crrDiasDeJugador_(temporada, semana, tag, tot.a, tot.f, clanTag || null);
+    if (typeof _CRR_SEMANAS_INCOMPLETAS_ !== 'undefined' && _CRR_SEMANAS_INCOMPLETAS_[Number(temporada) + '|' + Number(semana)]) _rsFalloEvidencia_ = 'no se pudieron leer todas las capturas de CurrentRiverRace de esa semana';
     if (!r || !r.hayCapturas || (r.notas && r.notas.length)) return null;
     var fd = _crrFameDia_(r.fameAcum), out = [], hay = false;
     for (var d = 0; d < 4; d++) {
@@ -91168,6 +91183,7 @@ function _rsCrrRestricciones(temporada, semana, tag, tot, clanTag) {
     return hay ? out : null;
   } catch (e) {
     Logger.log('[Semana por dias] No se pudo leer CurrentRiverRace (' + tag + '): ' + e.message + '. Se sigue sin el.');
+    _rsFalloEvidencia_ = 'fallo la lectura de CurrentRiverRace';
     return null;
   }
 }
@@ -92517,7 +92533,7 @@ function _vcrrEjecutar_(aplicar, esContinuacion) {
       }
     }
     var c = st.cont;
-    Logger.log('[VCRR] FIN (' + st.tandas + ' tanda(s)). Semanas: ' + (c.semanasOmitidas || 0) + ' ya verificadas y sin cambios (no se releyeron), ' + (c.semanasSinJson || 0) + ' sin JSON. Series nuevas o recalculadas: ' + (c.series || 0) + '; con JSON anómalo o incoherente: ' + (c.anomalas || 0) + '. Hallazgos: CSV menor ' + (c.csv_menor || 0) +
+    Logger.log('[VCRR] FIN (' + st.tandas + ' tanda(s)). Semanas: ' + (c.semanasOmitidas || 0) + ' ya verificadas y sin cambios (no se releyeron), ' + (c.semanasSinJson || 0) + ' sin JSON, ' + (c.semanasIncompletas || 0) + ' sin revisar porque no se pudo leer la carpeta de un clan. Series nuevas o recalculadas: ' + (c.series || 0) + '; con JSON anómalo o incoherente: ' + (c.anomalas || 0) + '. Hallazgos: CSV menor ' + (c.csv_menor || 0) +
       ', CSV mayor que el máximo ' + (c.csv_mayor_max || 0) + ', filas que faltan ' + (c.fila_faltante || 0) + ', acumulado que baja ' + (c.no_monotono || 0) + ', series con JSON anómalo ' + (c.json_anomalo || 0) +
       ' (estimadas con RoyaleAPI ' + (c.estimadas_rapi || 0) + ', sin resolver ' + (c.sin_resolver_rapi || 0) + ', confirmadas a mano ' + (c.confirmadas || 0) + '). JSON de RoyaleAPI leídos de nuevo: ' + (c.rapiLeidos || 0) + '. ' +
       (aplicar ? 'Filas creadas: ' + (c.creadas || 0) + ', modificadas: ' + (c.modificadas || 0) + '. ' : '(No se escribió nada en Backup_Guerra.csv.) ') +
@@ -92732,6 +92748,9 @@ function _vcrrPaso1_(st, t0) {
     vueltas++;
     var t = st.semanas[st.idx][0], s = st.semanas[st.idx][1], clave = t + '|' + s;
     var archivos = _vcrrArchivosSemana_(t, s);   // solo lista (nombre, fecha y tamaño); no lee el contenido
+    if (archivos.incompleta) { // PF805 (H-086): se conservan las restricciones anteriores de la semana y se vuelve a leer en otra corrida
+      _vcrrSumar_(st, 'semanasIncompletas', 1); st.idx++; continue;
+    }
     if (!archivos.length) { _vcrrSumar_(st, 'semanasSinJson', 1); st.idx++; continue; }
     var rapiSemana = rapiIdx[clave] || {}, firmaRapi = _vcrrFirmaRapi_(rapiSemana);
     if (_vcrrSemanaVerificada_(verificados[clave], archivos, !!conSeries[clave], firmaRapi)) {
@@ -92793,7 +92812,8 @@ function _vcrrArchivosSemana_(temporada, semana) {
         lista.push({ file: f, nombre: nombre, clanKey: _vcrrClaveNombreDeCarpeta_(k), letra: p.letra, modificado: f.getLastUpdated().getTime(), tamano: f.getSize() });
       }
     } catch (eClan) {
-      Logger.log('[VCRR] No se pudo listar la carpeta de ' + k + ' (' + nT + ' ' + nS + '): ' + eClan.message);
+      lista.incompleta = true; // PF805 (H-086): el paso 1 no da por verificada una semana con un clan sin leer
+      Logger.log('[VCRR] No se pudo leer la carpeta de ' + k + ' (' + nT + ' ' + nS + '): ' + eClan.message);
     }
   });
   return lista;
