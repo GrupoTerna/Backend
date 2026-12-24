@@ -40,4 +40,10 @@ ctx._migrarNuevosPendientes_();
 assert.deepStrictEqual(migrados, ['#A', '#B', '#C']); assert.strictEqual(texto, '[]'); assert.strictEqual(programadas, 0); assert(!marca);
 assert(src.includes('if (opciones && opciones.desdeEnvio) return _importarNuevosDesdeEnvio_(candidatosPayload);'));
 assert.strictEqual(src.split('{ desdeEnvio: true }').length - 1, 2);
+// PF798: con cola pendiente y el sistema libre, el envío nuevo va detrás del antiguo.
+migrados.length = 0; ocupado = true; ctx._importarNuevosDesdeEnvio_(env('#D')); ocupado = false;
+assert.strictEqual(ctx._importarNuevosDesdeEnvio_(env('#E')).enCola, 1);
+assert.deepStrictEqual(migrados, []); assert(!marca);
+ctx._migrarNuevosPendientes_();
+assert.deepStrictEqual(migrados, ['#D', '#E']);
 console.log('OK prueba_cola_migracion_nuevos');

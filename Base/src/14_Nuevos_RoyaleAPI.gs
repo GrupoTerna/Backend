@@ -2986,11 +2986,13 @@ var COLA_MIGRACION_NUEVOS_MAX_INTENTOS = 30;
 
 function _importarNuevosDesdeEnvio_(candidatosPayload) {
   if (!candidatosPayload || !candidatosPayload.length) return _aplicarImportacionNuevos(candidatosPayload);
-  if (!_adquirirLockEjecucion('_importarNuevosDesdeEnvio_')) {
+  // PF798: con envíos en cola, el nuevo va detrás; si entrara antes, el más antiguo pisaría sus datos al importarse.
+  var hayCola = _colaMigracionNuevos_().length > 0;
+  if (hayCola || !_adquirirLockEjecucion('_importarNuevosDesdeEnvio_')) {
     _colaMigracionNuevos_(function (cola) { cola.push({ id: Utilities.getUuid(), candidatos: candidatosPayload }); return cola; });
     PropertiesService.getScriptProperties().deleteProperty('COLA_MIGRACION_NUEVOS_INTENTOS');
     _programarContinuacion('_migrarNuevosPendientes_');
-    Logger.log('[Nuevos-RoyaleAPI] Hay otra ejecución en curso: ' + candidatosPayload.length + ' candidato(s) quedaron en cola y se importan después.');
+    Logger.log('[Nuevos-RoyaleAPI] Hay otra ejecución en curso o envíos en cola: ' + candidatosPayload.length + ' candidato(s) quedaron en cola y se importan después.');
     return { ok: true, procesados: 0, filasNuevas: 0, registrosOmitidos: 0, errores: [], enCola: candidatosPayload.length };
   }
   try {
