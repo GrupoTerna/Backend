@@ -36,7 +36,7 @@ AVISO PARA CUALQUIER IA O PERSONA QUE EDITE ESTE PROYECTO:
    y es más difícil de manejar en archivos largos.
 */
 
-/* CÓDIGO CONSOLIDADO GENERADO EL 24/12/2026 19:28:02 */
+/* CÓDIGO CONSOLIDADO GENERADO EL 25/12/2026 02:13:46 */
 
 
 
@@ -2747,7 +2747,7 @@ function _ejecutarPorTandasMotor_(idEjecucion, pasos, presupuestoMs, nombreHandl
     var sobrePresupuestoTanda = estPasoMs > 0 && presupuestoMs > 0 && (usadoTandaMs + estPasoMs) > (presupuestoMs + CFG.TANDA_HOLGURA_PASO_MS); // §PF679
     if (_debeAplazarPaso_(estPasoMs, restanteMs) || sobrePresupuestoTanda) {
       if (sobrePresupuestoTanda) Logger.log('[' + idEjecucion + '] §PF679: la tanda lleva ' + Math.round(usadoTandaMs / 1000) + ' s de ' + Math.round(presupuestoMs / 1000) + ' s de presupuesto y el paso ' + (paso + 1) + '/' + pasos.length + ' esperaría unos ' + Math.round(estPasoMs / 1000) + ' s (holgura ' + Math.round(CFG.TANDA_HOLGURA_PASO_MS / 1000) + ' s).');
-      Logger.log('[' + idEjecucion + '] Paso ' + (paso + 1) + '/' + pasos.length + ' NO empieza en esta tanda: sus últimas corridas tardaron hasta ' + Math.round(estPasoMs / 1000) + ' s y a la ejecución le quedan ' + Math.round(restanteMs / 1000) + ' s. Queda POR EMPEZAR; se programa continuación automática en 10s.');
+      Logger.log('[' + idEjecucion + '] Paso ' + (paso + 1) + '/' + pasos.length + ' NO empieza en esta tanda: se le reservan ' + Math.round(estPasoMs / 1000) + ' s (' + (estPasoMs === _pisoEstimacionPaso_(idEjecucion, paso) ? 'mínimo fijado para este paso' : 'según sus últimas corridas o su presupuesto') + ') y a la ejecución le quedan ' + Math.round(restanteMs / 1000) + ' s. Queda POR EMPEZAR; se programa continuación automática en 10s.');
       _revisarCsvAlSalir_(INICIO_TANDA_MS_); // PF291
       _programarContinuacion(nombreHandlerContinuacion);
       return false;
@@ -3542,8 +3542,8 @@ var CFG = {
   // PF292 (29-oct-2026): llamadas extra al MISMO paso dentro de una tanda cuando el paso quedó incompleto, avanzó y a la tanda le sobra tiempo (ver _decidirRellamadaPaso_(), 00_Main.gs).
   TANDA_HOLGURA_PASO_MS: 60 * 1000,        // §PF679: un paso nuevo (no el primero de la tanda) solo empieza si lo ya usado más su duración esperada no pasa del presupuesto de la tanda más esta holgura
   TANDA_SIN_CORTE_TEMPRANO_CADENAS: ['RUNGUERRA', 'RUNGUERRARAPIDO'], // §PF739: cadenas que, tras un paso, no cierran la tanda al pasar el presupuesto si el paso siguiente cabe dentro de presupuesto + holgura (ver _debeCortarTandaTrasPaso_(), 00_Main.gs)
-  // PF806: estimación mínima por paso (índice desde 0) para no empezar un paso lento con la tanda avanzada, aunque sus últimas corridas hayan sido rápidas. 1 = Hoja Guerra; 3 = Control.
-  TANDA_PISOS_ESTIMACION_MS: { RUNGUERRA: { 1: 120 * 1000, 3: 150 * 1000 } },
+  // PF806: estimación mínima por paso (índice desde 0) para no empezar un paso lento con la tanda avanzada, aunque sus últimas corridas hayan sido rápidas. 1 = Hoja Guerra; 3 = Control (con 150 s abría una tanda de más: 24-dic).
+  TANDA_PISOS_ESTIMACION_MS: { RUNGUERRA: { 1: 120 * 1000, 3: 120 * 1000 } },
   TANDA_RELLAMADAS_MAX: 5,                // tope de llamadas extra de un paso por tanda
   TANDA_RELLAMADA_MIN_MS: 60 * 1000,      // duración que se supone a una llamada extra aunque la anterior fuera más corta
   TANDA_RELLAMADA_RESERVA_MS: 30 * 1000,  // margen para el cierre de la tanda (revisión posterior de los CSV, programar la continuación)
