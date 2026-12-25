@@ -14023,3 +14023,9 @@ El aviso decía «sus últimas corridas tardaron hasta N s» también cuando N e
 2. **Cambio** (`12_Datos_Drive_GitHub.gs`): cada corrida forzada sube `DATOS_GH_GENERACION`, que forma parte de la huella; lo que no llegue a copiarse queda distinto y lo retoma la continuación. Se quitó la lista `olvidar`.
 3. **Verificación.** `prueba_datos_drive_respaldo.js`; 69 de 69 pruebas. Falta verlo en Apps Script real.
 4. **Decisiones.** No se toca más el corte del 20-dic sin un registro que lo repita, ni se reescriben en bloque las filas antiguas de `Pendientes.md` (cada una se limpia al tocarla).
+
+### PF813 — La memoria de lo copiado puede llegar al tope de 500 KB (25-dic-2026, Lima; `Generador` `b08c62bb`)
+
+1. **Riesgo.** La copia de Drive a GitHub guarda una propiedad por archivo (3909 vistos el 24-dic) y no borra las de archivos que ya no existen. Apps Script admite 500 KB por proyecto. Con unos 108 bytes por archivo (estimado desde los nombres del repositorio) serían unos 400 KB o más. **No está medido** ni se ha visto el error.
+2. **Cambio** (`12_Datos_Drive_GitHub.gs`): cada corrida escribe cuántos KB ocupan las propiedades (con «AVISO» desde 400); la generación de `§PF812` se suma a la fecha para no alargar la huella.
+3. **Falta decidir** con la cifra real cómo compactar la memoria.
