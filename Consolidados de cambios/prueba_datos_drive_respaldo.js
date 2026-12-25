@@ -37,4 +37,18 @@ assert.strictEqual(triggers.length, 0);
 props = {}; ctx._datosGhListarCandidatos_ = () => ({ candidatos: [], problemas: [] });
 ctx.revisarDatosDriveAGithubSinSubir();
 assert.strictEqual(triggers.length, 0);
+// PF812: una corrida forzada que no llega a subir nada se completa con la continuación, que no es forzada.
+props = {}; let subidas = [], falla = false;
+const archivo = n => ({ getName: () => n, getId: () => n, getSize: () => 1, getLastUpdated: () => new Date(0), getBlob: () => ({ getDataAsString: () => 'x' }) });
+ctx._datosGhListarCandidatos_ = () => ({ candidatos: ['a.csv', 'b.csv'].map(n => ({ archivo: archivo(n), destino: 'd/', maxBytes: 10 })), problemas: [] });
+ctx._githubRevisarSecretos_ = () => ({ bloqueos: [] });
+ctx._datosGhBuscarTelefonos_ = () => [];
+ctx._githubCommitArchivos_ = l => { if (falla) throw new Error('corte'); subidas.push(...l.map(x => x.path)); return { commit: 'abc1234' }; };
+ctx.subirDatosDriveAGithub();
+assert.strictEqual(subidas.length, 2);
+subidas = []; ctx.subirDatosDriveAGithub();
+assert.strictEqual(subidas.length, 0, 'sin cambios no sube');
+falla = true; try { ctx.subirDatosDriveAGithubForzado(); } catch (e) {}
+falla = false; subidas = []; ctx.subirDatosDriveAGithubContinuar();
+assert.deepStrictEqual(subidas, ['d/a.csv', 'd/b.csv']);
 console.log('OK');

@@ -130,6 +130,7 @@ var DATOS_GH_LOTE_BYTES_       = 8 * 1024 * 1024;   // tamaño máximo de conten
 var DATOS_GH_TIEMPO_MAX_MS_    = 4 * 60 * 1000;     // a los 4 min deja lo que falte para la corrida siguiente
 var DATOS_GH_PROP_FALLOS_      = 'DATOS_GH_FALLOS_SEGUIDOS';   // §PF705: continuaciones seguidas programadas por un fallo pasajero de GitHub
 var DATOS_GH_PROP_CORTES_      = 'DATOS_GH_CORTES_SEGUIDOS';   // PF809: corridas seguidas que no llegaron a terminar
+var DATOS_GH_PROP_GENERACION_  = 'DATOS_GH_GENERACION';       // PF812: sube con cada corrida forzada
 var DATOS_GH_MAX_CORTES_       = 3;                           // pasado este número no se programa más respaldo
 var DATOS_GH_RESPALDO_MS_      = 8 * 60 * 1000;               // después del límite de 6 min de Apps Script
 var DATOS_GH_MAX_FALLOS_       = 3;                           // pasado este número, la corrida termina con error y no se reprograma
@@ -220,6 +221,9 @@ function _datosDriveAGithub_(op) {
     var props = PropertiesService.getScriptProperties();
     // PF809: si la plataforma corta esta ejecución no corre nada más, así que la continuación se programa antes de empezar y se quita al terminar.
     if (!op.soloRevisar) respaldo = _datosGhProgramarRespaldo_(props);
+    // PF812: una corrida forzada abre una generación nueva, así ninguna huella anterior coincide. Lo que falte (por tiempo o por un corte) lo retoma la continuación, que no es forzada.
+    if (op.forzar && !op.soloRevisar) props.setProperty(DATOS_GH_PROP_GENERACION_, String(Number(props.getProperty(DATOS_GH_PROP_GENERACION_) || 0) + 1));
+    var generacion = props.getProperty(DATOS_GH_PROP_GENERACION_);
     var estado = _datosGhMedir_(t0, 'leer la memoria de lo ya copiado', function() { return props.getProperties(); });   // DATOS_GH_<idArchivo>@<carpeta de destino> = '<modificado ms>_<tamaño>' (§PF324)
 
     var lista = _datosGhListarCandidatos_(t0);
@@ -228,21 +232,18 @@ function _datosDriveAGithub_(op) {
     var porSubir = [];            // { entrada, clave, huella, bytes }
     var pendientes = 0;
     var revisados = [];
-    var olvidar = [];             // claves de huella que se borran para que la continuación retome esos archivos
 
     for (var i = 0; i < lista.candidatos.length; i++) {
       var c = lista.candidatos[i];
       if (i % 100 === 0) console.log('[Medidor] revisando el archivo ' + (i + 1) + ' de ' + lista.candidatos.length + ' | la ejecución lleva ' + Math.round((Date.now() - t0) / 1000) + ' s de 360');
       var f = c.archivo;
       var nombre = f.getName();
-      var huella = f.getLastUpdated().getTime() + '_' + f.getSize();
+      var huella = f.getLastUpdated().getTime() + '_' + f.getSize() + (generacion ? '_g' + generacion : '');
       var clave = DATOS_GH_PREFIJO_ESTADO_ + f.getId() + '@' + c.destino; // §PF324: con el destino, un archivo que cambia de carpeta (mismo ID y misma fecha) se vuelve a copiar a la nueva ruta
 
       if (!op.forzar && estado[clave] === huella) { sinCambios++; continue; }
       if (Date.now() - t0 > DATOS_GH_TIEMPO_MAX_MS_) {
         pendientes++;
-        // En una corrida forzada la huella guardada ya coincide, y la continuación (no forzada) lo saltaría: se olvida para que lo retome.
-        if (op.forzar && estado[clave] === huella) olvidar.push(clave);
         continue;
       }
 
@@ -344,7 +345,6 @@ function _datosDriveAGithub_(op) {
 
     // Si falta algo por falta de tiempo, se programa sola la continuación (también en corridas a mano o forzadas; no en la revisión).
     if (pendientes && !op.soloRevisar) {
-      olvidar.forEach(function(k) { props.deleteProperty(k); });
       _datosGhQuitarActivadores_(DATOS_GH_HANDLER_SEGUIR_);
       var esperaMin = (frenoGithub || falloPasajero) ? 10 : 1;
       ScriptApp.newTrigger(DATOS_GH_HANDLER_SEGUIR_).timeBased().after(esperaMin * 60 * 1000).create();
