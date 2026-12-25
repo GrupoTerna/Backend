@@ -14005,3 +14005,10 @@ Reemplaza, solo para la función manual, el corte a los 270 s sin continuación 
 2. **Cambio** (`12_Datos_Drive_GitHub.gs`): con el candado tomado se programa un respaldo a los 8 min y se quita al terminar (bien o con error). Tope de 3 corridas seguidas sin terminar; el activador diario reinicia la cuenta. La revisión sin subir no programa nada.
 3. **Límites.** El respaldo repite desde el último commit: si siempre se corta en el mismo tramo, no avanza y para al tope (los medidores de `§PF808` dicen cuál es). En una corrida forzada que se corte, el respaldo no es forzado y salta los archivos con la misma huella.
 4. **Verificación.** `prueba_datos_drive_respaldo.js` (simulación). Falta verlo en Apps Script real.
+
+### PF810 — Primera corrida real con `§PF806` y `§PF807`; el mínimo de Control baja a 120 s (24-dic-2026, Lima; `Backend` `9be96bb8`)
+
+1. **Evidencia (`runGuerra` de las 8:02 p. m.).** Terminó sin cortes, en dos tandas (75 s y 95 s). «Control: leer el Directorio» tardó 1,3 s y el paso 4 completo, 25 s (una sola corrida; no prueba que los 89 s del 23-dic fueran la hoja Links).
+2. **Fallo del mínimo de 150 s.** Con 65 s de tanda, 65 + 150 pasaba de 210 y Control se aplazó, con 276 s libres: unos 105 s de espera sin necesidad.
+3. **Cambio.** Mínimo de Control 120 s: empieza si la tanda lleva hasta 90 s; el caso del 23-dic (164 s) se sigue aplazando. Hoja Guerra queda en 120 s.
+4. **Verificación.** `prueba_tandas_pisos.js` con los tres casos. Falta ver en Apps Script real.
