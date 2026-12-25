@@ -13981,3 +13981,9 @@ Reemplaza, solo para la función manual, el corte a los 270 s sin continuación 
 2. **Cambio (`00_Main.gs`, `01_Config_Global.gs`).** Estimación mínima por paso de `RUNGUERRA` (`TANDA_PISOS_ESTIMACION_MS`: Hoja Guerra 120 s, Control 150 s); `_msRestantesDeEjecucion_()` cuenta desde la carga del script y resta 15 s; presupuesto de Control de 90 a 150 s.
 3. **Efecto esperado.** Más corridas pasarán a una segunda tanda en lugar de cortarse. La lentitud de Sheets y Drive sigue igual.
 4. **Verificación.** `prueba_tandas_pisos.js`. Falta ver en Apps Script real.
+
+### PF807 — Revisión de los demás cortes; Control deja de leer Links (24-dic-2026, Lima; `Backend` `63dc14b7`)
+
+1. **17-dic (listado de Drive en Control).** Ya atendido en `§PF779`. En el registro del 23-dic los índices de `GQQPPJGR` y `GG99LCJY` salen de la caché y no aparece «re-listado» (una sola corrida).
+2. **20-dic (manuales).** Ya atendido en `§PF786` y `§PF787`; sigue sin verse en Apps Script real (`Pendientes.md`, `PF786`).
+3. **23-dic («Control: leer el Directorio», 89 s).** `updateControlSheet` no usa las columnas de enlaces y leía la hoja Links: ahora pasa `sinLinks: true`. **No está medido cuánto de los 89 s era Links**; se ve en el medidor de las próximas corridas.
