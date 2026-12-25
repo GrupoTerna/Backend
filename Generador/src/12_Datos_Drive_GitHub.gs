@@ -223,9 +223,10 @@ function _datosDriveAGithub_(op) {
     if (!op.soloRevisar) respaldo = _datosGhProgramarRespaldo_(props);
     // PF812: una corrida forzada abre una generación nueva, así ninguna huella anterior coincide. Lo que falte (por tiempo o por un corte) lo retoma la continuación, que no es forzada.
     if (op.forzar && !op.soloRevisar) props.setProperty(DATOS_GH_PROP_GENERACION_, String(Number(props.getProperty(DATOS_GH_PROP_GENERACION_) || 0) + 1));
-    var generacion = props.getProperty(DATOS_GH_PROP_GENERACION_);
+    var generacion = Number(props.getProperty(DATOS_GH_PROP_GENERACION_) || 0);
     var estado = _datosGhMedir_(t0, 'leer la memoria de lo ya copiado', function() { return props.getProperties(); });   // DATOS_GH_<idArchivo>@<carpeta de destino> = '<modificado ms>_<tamaño>' (§PF324)
 
+    console.log(_datosGhResumenMemoria_(estado)); // PF813
     var lista = _datosGhListarCandidatos_(t0);
     var omitidos = lista.problemas.slice();
     var sinCambios = 0;
@@ -238,7 +239,7 @@ function _datosDriveAGithub_(op) {
       if (i % 100 === 0) console.log('[Medidor] revisando el archivo ' + (i + 1) + ' de ' + lista.candidatos.length + ' | la ejecución lleva ' + Math.round((Date.now() - t0) / 1000) + ' s de 360');
       var f = c.archivo;
       var nombre = f.getName();
-      var huella = f.getLastUpdated().getTime() + '_' + f.getSize() + (generacion ? '_g' + generacion : '');
+      var huella = (f.getLastUpdated().getTime() + generacion) + '_' + f.getSize(); // PF812/PF813: la generación va sumada a la fecha para no alargar la memoria
       var clave = DATOS_GH_PREFIJO_ESTADO_ + f.getId() + '@' + c.destino; // §PF324: con el destino, un archivo que cambia de carpeta (mismo ID y misma fecha) se vuelve a copiar a la nueva ruta
 
       if (!op.forzar && estado[clave] === huella) { sinCambios++; continue; }
@@ -361,6 +362,17 @@ function _datosDriveAGithub_(op) {
     }
     lock.releaseLock();
   }
+}
+
+// PF813: Apps Script admite 500 KB de propiedades por proyecto; al llenarse, guardar la memoria de lo copiado falla.
+function _datosGhResumenMemoria_(props) {
+  var claves = Object.keys(props), bytes = 0, huellas = 0;
+  claves.forEach(function(k) {
+    bytes += _datosGhBytesUtf8_(k) + _datosGhBytesUtf8_(String(props[k]));
+    if (k.indexOf(DATOS_GH_PREFIJO_ESTADO_) === 0 && k.indexOf('@') !== -1) huellas++;
+  });
+  var kb = Math.round(bytes / 1024);
+  return '[DatosDriveGitHub] ' + (kb >= 400 ? 'AVISO: ' : '') + 'propiedades del proyecto: ' + kb + ' KB de 500 (' + claves.length + ' claves, ' + huellas + ' de archivos copiados).';
 }
 
 // PF809: deja programada la continuación por si la ejecución se corta. Devuelve true si la dejó.

@@ -51,4 +51,7 @@ assert.strictEqual(subidas.length, 0, 'sin cambios no sube');
 falla = true; try { ctx.subirDatosDriveAGithubForzado(); } catch (e) {}
 falla = false; subidas = []; ctx.subirDatosDriveAGithubContinuar();
 assert.deepStrictEqual(subidas, ['d/a.csv', 'd/b.csv']);
+// PF813: la corrida forzada no agranda la memoria y el resumen avisa cerca del tope.
+assert.strictEqual(props['DATOS_GH_a.csv@d/'], '1_1');
+assert.ok(/AVISO: .* 439 KB de 500/.test(ctx._datosGhResumenMemoria_({ 'DATOS_GH_x@d/': 'y'.repeat(450000) })));
 console.log('OK');
