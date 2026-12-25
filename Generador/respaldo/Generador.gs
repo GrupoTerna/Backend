@@ -36,7 +36,7 @@ AVISO PARA CUALQUIER IA O PERSONA QUE EDITE ESTE PROYECTO:
    y es más difícil de manejar en archivos largos.
 */
 
-/* CÓDIGO CONSOLIDADO GENERADO EL 25/12/2026 02:17:51 */
+/* CÓDIGO CONSOLIDADO GENERADO EL 25/12/2026 06:16:54 */
 
 
 
@@ -5733,6 +5733,8 @@ var DATOS_GH_TIEMPO_MAX_MS_    = 4 * 60 * 1000;     // a los 4 min deja lo que f
 var DATOS_GH_PROP_FALLOS_      = 'DATOS_GH_FALLOS_SEGUIDOS';   // §PF705: continuaciones seguidas programadas por un fallo pasajero de GitHub
 var DATOS_GH_PROP_CORTES_      = 'DATOS_GH_CORTES_SEGUIDOS';   // PF809: corridas seguidas que no llegaron a terminar
 var DATOS_GH_PROP_GENERACION_  = 'DATOS_GH_GENERACION';       // PF812: sube con cada corrida forzada
+var DATOS_GH_MEMORIA_NOMBRE_    = 'Memoria_Copia_GitHub.json'; // PF814: en la carpeta CSV de Drive (su raíz no se copia a GitHub)
+var DATOS_GH_MIGRAR_MAX_MS_     = 90 * 1000;                   // tiempo por corrida para borrar las propiedades viejas
 var DATOS_GH_MAX_CORTES_       = 3;                           // pasado este número no se programa más respaldo
 var DATOS_GH_RESPALDO_MS_      = 8 * 60 * 1000;               // después del límite de 6 min de Apps Script
 var DATOS_GH_MAX_FALLOS_       = 3;                           // pasado este número, la corrida termina con error y no se reprograma
@@ -5826,9 +5828,10 @@ function _datosDriveAGithub_(op) {
     // PF812: una corrida forzada abre una generación nueva, así ninguna huella anterior coincide. Lo que falte (por tiempo o por un corte) lo retoma la continuación, que no es forzada.
     if (op.forzar && !op.soloRevisar) props.setProperty(DATOS_GH_PROP_GENERACION_, String(Number(props.getProperty(DATOS_GH_PROP_GENERACION_) || 0) + 1));
     var generacion = Number(props.getProperty(DATOS_GH_PROP_GENERACION_) || 0);
-    var estado = _datosGhMedir_(t0, 'leer la memoria de lo ya copiado', function() { return props.getProperties(); });   // DATOS_GH_<idArchivo>@<carpeta de destino> = '<modificado ms>_<tamaño>' (§PF324)
-
-    console.log(_datosGhResumenMemoria_(estado)); // PF813
+    console.log(_datosGhResumenMemoria_(props.getProperties())); // PF813
+    // PF814: la memoria (DATOS_GH_<idArchivo>@<carpeta de destino> = '<modificado ms>_<tamaño>', §PF324) vive en un archivo de Drive.
+    var memoria = _datosGhMedir_(t0, 'leer la memoria de lo ya copiado', function() { return _datosGhLeerMemoria_(props, !op.soloRevisar); });
+    var estado = memoria.mapa;
     var lista = _datosGhListarCandidatos_(t0);
     var omitidos = lista.problemas.slice();
     var sinCambios = 0;
@@ -5904,9 +5907,8 @@ function _datosDriveAGithub_(op) {
       if (res.sinCambios) sinCambioGit += lote.length;
       else { subidos += lote.length; commits.push(res.commit.substring(0, 7)); lote.forEach(function(x) { rutasSubidas.push(x.entrada.path); }); }
       // Recién ahora, con el commit hecho (o GitHub ya igual), se recuerda la huella.
-      var nuevas = {};
-      lote.forEach(function(x) { nuevas[x.clave] = x.huella; });
-      _datosGhMedir_(t0, 'guardar la memoria de ' + lote.length + ' archivos', function() { props.setProperties(nuevas); });
+      lote.forEach(function(x) { memoria.mapa[x.clave] = x.huella; });
+      _datosGhMedir_(t0, 'guardar la memoria de ' + lote.length + ' archivos', function() { _datosGhGuardarMemoria_(memoria); });
       lote = []; bytesLote = 0;
     };
     // §PF278: si GitHub frena por exceso de escrituras (HTTP 403 «rate limit» o 429), no se termina con error:
@@ -5966,6 +5968,39 @@ function _datosDriveAGithub_(op) {
   }
 }
 
+// PF814: lee la memoria del archivo de Drive y, si quedan propiedades de antes, las pasa al archivo y las borra (por tandas).
+// Primero se guarda el archivo y recién después se borra: un corte en medio no pierde nada.
+function _datosGhLeerMemoria_(props, limpiar) {
+  var carpeta = DriveApp.getFolderById(DATOS_GH_CARPETA_CSV_);
+  var it = carpeta.getFilesByName(DATOS_GH_MEMORIA_NOMBRE_), archivo = null;
+  while (it.hasNext() && !archivo) { var f = it.next(); if (!f.isTrashed()) archivo = f; }
+  var memoria = { carpeta: carpeta, archivo: archivo, mapa: archivo ? JSON.parse(archivo.getBlob().getDataAsString('UTF-8')) : {} };
+
+  var viejas = props.getProperties(), borrar = [];
+  Object.keys(viejas).forEach(function(k) {
+    if (k.indexOf(DATOS_GH_PREFIJO_ESTADO_) !== 0) return;
+    if (k.indexOf('@') !== -1) {
+      if (!memoria.mapa[k]) memoria.mapa[k] = viejas[k];
+      borrar.push(k);
+    } else if (/^DATOS_GH_[A-Za-z0-9_-]{25,}$/.test(k)) {
+      borrar.push(k); // formato anterior a §PF324 (sin la carpeta de destino): ya nadie lo lee
+    }
+  });
+  if (!limpiar || !borrar.length) return memoria;
+
+  _datosGhGuardarMemoria_(memoria);
+  var ini = Date.now(), n = 0;
+  while (n < borrar.length && Date.now() - ini < DATOS_GH_MIGRAR_MAX_MS_) props.deleteProperty(borrar[n++]);
+  console.log('[DatosDriveGitHub] Propiedades viejas borradas: ' + n + ' de ' + borrar.length + (n < borrar.length ? ' (el resto, en la próxima corrida).' : '.'));
+  return memoria;
+}
+
+function _datosGhGuardarMemoria_(memoria) {
+  var texto = JSON.stringify(memoria.mapa);
+  if (memoria.archivo) memoria.archivo.setContent(texto);
+  else memoria.archivo = memoria.carpeta.createFile(DATOS_GH_MEMORIA_NOMBRE_, texto, 'application/json');
+}
+
 // PF813: Apps Script admite 500 KB de propiedades por proyecto; al llenarse, guardar la memoria de lo copiado falla.
 function _datosGhResumenMemoria_(props) {
   var claves = Object.keys(props), bytes = 0, huellas = 0;
@@ -5985,7 +6020,12 @@ function _datosGhProgramarRespaldo_(props) {
     console.log('[DatosDriveGitHub] ' + DATOS_GH_MAX_CORTES_ + ' corridas seguidas sin terminar: no se programa otro respaldo.');
     return false;
   }
-  props.setProperty(DATOS_GH_PROP_CORTES_, String(cortes));
+  try {
+    props.setProperty(DATOS_GH_PROP_CORTES_, String(cortes));
+  } catch (e) { // PF814: con las propiedades llenas no se puede contar; se sigue sin respaldo para que la corrida llegue a liberar espacio.
+    console.log('[DatosDriveGitHub] No se pudo programar el respaldo: ' + e.message);
+    return false;
+  }
   ScriptApp.newTrigger(DATOS_GH_HANDLER_SEGUIR_).timeBased().after(DATOS_GH_RESPALDO_MS_).create();
   return true;
 }
