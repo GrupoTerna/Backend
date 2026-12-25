@@ -1,0 +1,40 @@
+// PF809: la copia de Drive a GitHub deja un respaldo si la cortan, con tope. Uso: node "Consolidados de cambios/prueba_datos_drive_respaldo.js"
+const fs = require('fs'), assert = require('assert'), vm = require('vm');
+let triggers = [], props = {};
+const P = { getProperty: k => k in props ? props[k] : null, setProperty: (k, v) => { props[k] = v; }, deleteProperty: k => { delete props[k]; }, getProperties: () => ({ ...props }), setProperties: o => Object.assign(props, o) };
+const ctx = {
+  console: { log() {}, error() {} },
+  PropertiesService: { getScriptProperties: () => P },
+  LockService: { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }) },
+  Utilities: { formatDate: () => 'x' },
+  ScriptApp: {
+    getProjectTriggers: () => triggers.slice(),
+    deleteTrigger: t => { triggers = triggers.filter(x => x !== t); },
+    newTrigger: h => ({ timeBased: () => ({ after: () => ({ create: () => triggers.push({ getHandlerFunction: () => h }) }) }) })
+  }
+};
+vm.createContext(ctx);
+vm.runInContext(fs.readFileSync('Generador/src/12_Datos_Drive_GitHub.gs', 'utf8'), ctx);
+ctx._githubToken_ = () => 'x';
+ctx._datosGhListarCandidatos_ = () => ({ candidatos: [], problemas: [] });
+
+// Termina bien: no queda activador ni contador.
+ctx.subirDatosDriveAGithub();
+assert.strictEqual(triggers.length, 0);
+assert.ok(!('DATOS_GH_CORTES_SEGUIDOS' in props));
+
+// Termina con error: tampoco queda.
+ctx._datosGhListarCandidatos_ = () => { throw new Error('x'); };
+assert.throws(() => ctx.subirDatosDriveAGithub());
+assert.strictEqual(triggers.length, 0);
+
+// Cortes seguidos (se arma el respaldo y nunca se llega al final): 3 respaldos y para.
+const armar = () => ctx._datosGhProgramarRespaldo_(P);
+assert.deepStrictEqual([armar(), armar(), armar(), armar()], [true, true, true, false]);
+assert.strictEqual(triggers.length, 0);
+
+// Revisar sin subir no programa nada.
+props = {}; ctx._datosGhListarCandidatos_ = () => ({ candidatos: [], problemas: [] });
+ctx.revisarDatosDriveAGithubSinSubir();
+assert.strictEqual(triggers.length, 0);
+console.log('OK');

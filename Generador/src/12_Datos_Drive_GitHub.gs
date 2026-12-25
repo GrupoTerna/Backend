@@ -129,6 +129,9 @@ var DATOS_GH_HANDLER_SEGUIR_   = 'subirDatosDriveAGithubContinuar';
 var DATOS_GH_LOTE_BYTES_       = 8 * 1024 * 1024;   // tamaño máximo de contenido por commit; un archivo más grande que el lote (Correcciones_Guerra.csv, §PF554) va solo en su propio commit
 var DATOS_GH_TIEMPO_MAX_MS_    = 4 * 60 * 1000;     // a los 4 min deja lo que falte para la corrida siguiente
 var DATOS_GH_PROP_FALLOS_      = 'DATOS_GH_FALLOS_SEGUIDOS';   // §PF705: continuaciones seguidas programadas por un fallo pasajero de GitHub
+var DATOS_GH_PROP_CORTES_      = 'DATOS_GH_CORTES_SEGUIDOS';   // PF809: corridas seguidas que no llegaron a terminar
+var DATOS_GH_MAX_CORTES_       = 3;                           // pasado este número no se programa más respaldo
+var DATOS_GH_RESPALDO_MS_      = 8 * 60 * 1000;               // después del límite de 6 min de Apps Script
 var DATOS_GH_MAX_FALLOS_       = 3;                           // pasado este número, la corrida termina con error y no se reprograma
 
 // =============================================================================
@@ -155,6 +158,7 @@ function revisarDatosDriveAGithubSinSubir() {
 /** Lo que ejecuta el activador diario. Nunca lanza error. */
 function subirDatosDriveAGithubAuto() {
   try {
+    PropertiesService.getScriptProperties().deleteProperty(DATOS_GH_PROP_CORTES_); // PF809: cada día vuelve a tener sus reintentos
     return _datosDriveAGithub_({ forzar: false, soloRevisar: false, auto: true });
   } catch (e) {
     console.error('[DatosDriveGitHub] ' + (e && e.message ? e.message : e));
@@ -211,8 +215,11 @@ function _datosDriveAGithub_(op) {
     console.log('[DatosDriveGitHub] Otra corrida está en curso; no se hace nada.');
     return 'Otra corrida en curso.';
   }
+  var respaldo = false, continuacionProgramada = false;
   try {
     var props = PropertiesService.getScriptProperties();
+    // PF809: si la plataforma corta esta ejecución no corre nada más, así que la continuación se programa antes de empezar y se quita al terminar.
+    if (!op.soloRevisar) respaldo = _datosGhProgramarRespaldo_(props);
     var estado = _datosGhMedir_(t0, 'leer la memoria de lo ya copiado', function() { return props.getProperties(); });   // DATOS_GH_<idArchivo>@<carpeta de destino> = '<modificado ms>_<tamaño>' (§PF324)
 
     var lista = _datosGhListarCandidatos_(t0);
@@ -341,13 +348,32 @@ function _datosDriveAGithub_(op) {
       _datosGhQuitarActivadores_(DATOS_GH_HANDLER_SEGUIR_);
       var esperaMin = (frenoGithub || falloPasajero) ? 10 : 1;
       ScriptApp.newTrigger(DATOS_GH_HANDLER_SEGUIR_).timeBased().after(esperaMin * 60 * 1000).create();
+      continuacionProgramada = true;
       console.log('Quedaron ' + pendientes + ' archivos ' + (frenoGithub ? 'porque GitHub frenó las escrituras' : (falloPasajero ? 'por un fallo pasajero de GitHub' : 'por falta de tiempo')) +
                   '; se continúa sola en ' + esperaMin + (esperaMin === 1 ? ' minuto' : ' minutos') + ' (no hace falta volver a correrla).');
     }
     return texto;
   } finally {
+    // PF809: se llegó al final (bien o con error), así que no hubo corte.
+    if (respaldo) {
+      props.deleteProperty(DATOS_GH_PROP_CORTES_);
+      if (!continuacionProgramada) _datosGhQuitarActivadores_(DATOS_GH_HANDLER_SEGUIR_);
+    }
     lock.releaseLock();
   }
+}
+
+// PF809: deja programada la continuación por si la ejecución se corta. Devuelve true si la dejó.
+function _datosGhProgramarRespaldo_(props) {
+  var cortes = Number(props.getProperty(DATOS_GH_PROP_CORTES_) || 0) + 1;
+  _datosGhQuitarActivadores_(DATOS_GH_HANDLER_SEGUIR_);
+  if (cortes > DATOS_GH_MAX_CORTES_) {
+    console.log('[DatosDriveGitHub] ' + DATOS_GH_MAX_CORTES_ + ' corridas seguidas sin terminar: no se programa otro respaldo.');
+    return false;
+  }
+  props.setProperty(DATOS_GH_PROP_CORTES_, String(cortes));
+  ScriptApp.newTrigger(DATOS_GH_HANDLER_SEGUIR_).timeBased().after(DATOS_GH_RESPALDO_MS_).create();
+  return true;
 }
 
 /** Lista los archivos candidatos: { archivo, destino, maxBytes } o { problema }. */
