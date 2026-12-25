@@ -136,6 +136,7 @@ function resolverAlertasHistorialGuerra() {
   _ejecutarConLockManual_('resolverAlertasHistorialGuerra', _resolverAlertasHistorialGuerraImpl_);
 }
 
+var AHG_PRESUPUESTO_MS = 240000; // PF817
 function _resolverAlertasHistorialGuerraImpl_() {
   if (_bloquearSiReenumerando_('resolverAlertasHistorialGuerra')) return; // PF260
   var ss = _getSs();
@@ -156,6 +157,8 @@ function _resolverAlertasHistorialGuerraImpl_() {
   var filasAEliminar = []; // números de fila REAL en la hoja (1-based), para borrar después
   var resueltas = 0;
   var errores = 0;
+  var pendientes = 0;
+  var inicio = Date.now(); // PF817: cada guardado reescribe archivos en Drive
 
   for (var i = 0; i < filas.length; i++) {
     var f = filas[i];
@@ -164,6 +167,8 @@ function _resolverAlertasHistorialGuerraImpl_() {
 
     var tag = String(f[AHG.TAG - 1] || '').trim();
     if (!tag) continue;
+    // PF817: si la plataforma cortara a los 6 min no se borraría ninguna fila y la corrida siguiente repetiría las mismas.
+    if (Date.now() - inicio > AHG_PRESUPUESTO_MS) { pendientes++; continue; }
 
     try {
       var registroCorregido = {
@@ -201,6 +206,7 @@ function _resolverAlertasHistorialGuerraImpl_() {
 
   Logger.log('[HistorialGuerra][Alertas] Resolución terminada: ' + resueltas +
              ' fila(s) aplicada(s) y removida(s) de la hoja' +
+             (pendientes > 0 ? ', ' + pendientes + ' quedan para la próxima corrida (se acabó el tiempo)' : '') +
              (errores > 0 ? ', ' + errores + ' error(es) (ver log arriba, filas no borradas).' : '.'));
 }
 
