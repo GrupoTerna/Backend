@@ -2704,7 +2704,7 @@ function _ejecutarPorTandasMotor_(idEjecucion, pasos, presupuestoMs, nombreHandl
     var sobrePresupuestoTanda = estPasoMs > 0 && presupuestoMs > 0 && (usadoTandaMs + estPasoMs) > (presupuestoMs + CFG.TANDA_HOLGURA_PASO_MS); // §PF679
     if (_debeAplazarPaso_(estPasoMs, restanteMs) || sobrePresupuestoTanda) {
       if (sobrePresupuestoTanda) Logger.log('[' + idEjecucion + '] §PF679: la tanda lleva ' + Math.round(usadoTandaMs / 1000) + ' s de ' + Math.round(presupuestoMs / 1000) + ' s de presupuesto y el paso ' + (paso + 1) + '/' + pasos.length + ' esperaría unos ' + Math.round(estPasoMs / 1000) + ' s (holgura ' + Math.round(CFG.TANDA_HOLGURA_PASO_MS / 1000) + ' s).');
-      Logger.log('[' + idEjecucion + '] Paso ' + (paso + 1) + '/' + pasos.length + ' NO empieza en esta tanda: sus últimas corridas tardaron hasta ' + Math.round(estPasoMs / 1000) + ' s y a la ejecución le quedan ' + Math.round(restanteMs / 1000) + ' s. Queda POR EMPEZAR; se programa continuación automática en 10s.');
+      Logger.log('[' + idEjecucion + '] Paso ' + (paso + 1) + '/' + pasos.length + ' NO empieza en esta tanda: se le reservan ' + Math.round(estPasoMs / 1000) + ' s (' + (estPasoMs === _pisoEstimacionPaso_(idEjecucion, paso) ? 'mínimo fijado para este paso' : 'según sus últimas corridas o su presupuesto') + ') y a la ejecución le quedan ' + Math.round(restanteMs / 1000) + ' s. Queda POR EMPEZAR; se programa continuación automática en 10s.');
       _revisarCsvAlSalir_(INICIO_TANDA_MS_); // PF291
       _programarContinuacion(nombreHandlerContinuacion);
       return false;
