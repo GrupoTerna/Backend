@@ -36,6 +36,7 @@ Ninguno abierto: los decidió Claude el 21-nov-2026 con los archivos y el códig
 Ninguno abierto: se decidieron el 21-nov-2026 (`§PF550`). Lo que queda es de prueba (B7) o de vigilancia (D).
 
 ### A4. Programar lo que pediste
+- [ ] `PF817` — **Revisión por partes de todo el sistema** (pedida el 25-dic-2026). Buscar errores, cortes por tiempo, topes y datos que se pierdan. **Avanzado, solo en parte** (`§PF806` a `§PF816`): `Base` (tiempos de `runGuerra`, Control, propiedades); `Generador` (copia de Drive a GitHub, topes, propiedades); `Contactos_Secundario` (solo claves que se acumulen). **Falta:** `Web`; el resto de `Base` (primero, funciones que puedan pasar los 6 min sin continuación); el resto de `Generador` y `Contactos_Secundario`; `Script` (Render); Tampermonkey.
 
 Ninguno abierto: lo pedido el 11-dic-2026 está hecho (`§PF736` y `§PF737`); lo que queda es de prueba (B1 y C, `admin.html`).
 
