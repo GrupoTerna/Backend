@@ -1,7 +1,7 @@
 # Índice de funciones — Generador
 
 Generado automáticamente por el Generador. No editar a mano.
-Código real: `Generador/src/`. Total: 297 nombres en 11 archivos .gs.
+Código real: `Generador/src/`. Total: 299 nombres en 11 archivos .gs.
 
 ## Por archivo
 
@@ -15,7 +15,7 @@ Código real: `Generador/src/`. Total: 297 nombres en 11 archivos .gs.
 - **09_ReadmeGenerador.gs** (4 funciones): _actualizarReadmeGenerador_, _readmeAplicarBloque_, _readmeFuncionesManuales_, _readmeGrupo_
 - **10_Verificar_PeriodIndex_JSON.gs** (7 funciones): verificarPeriodIndexJSON, _verif_periodoDeArchivo_, _verif_comparar_, _verif_indiceDiaLima_, _verif_enVentanaCambio_, _verif_esExcepcionFecha_, _verif_imprimirResumen_
 - **11_Imagenes_API.gs** (39 funciones): imagenesApiReiniciarEscaneoJson, imagenesApiEscanearJsonPlayers, imagenesApiProbar, imagenesApiCartasAGithub, imagenesApiInsigniasAGithub, imagenesApiAGithub, carpetasApiJuntoAFankit, imagenesApiReintentarNoDisponibles, _imgApiEjecutar_, _imgApiRecolectarUrls_, _imgApiTiposInsignias_, _imgApiArchivoMasReciente_, _imgApiNormalizarCabecera_, _imgApiDestinoInsignia_, _imgApiLeerNoDisponibles_, _imgApiGuardarNoDisponibles_, _imgApiRecortarPng_, _imgApiAU8_, _imgApiLeeU32_, _imgApiInflate_, _imgApiHuffman_, _imgApiQuitarFiltros_, _imgApiRectanguloVisible_, _imgApiFiltrarRecorte_, _imgApiFiltrarFila_, _imgApiZlib_, _imgApiDeflateAlmacenado_, _imgApiAdler32_, _imgApiTrozoPng_, _imgApiCrc32_, _imgApiAConSigno_, _imgApiContexto_, _imgApiCarpetasApiFaltantes_, _imgApiCommit_, _imgApiToken_, _imgApiReq_, _imgApiJson_, _imgApiArchivoUrls_, _imgApiArchivoTipos_
-- **12_Datos_Drive_GitHub.gs** (17 funciones): subirDatosDriveAGithub, subirDatosDriveAGithubForzado, revisarDatosDriveAGithubSinSubir, subirDatosDriveAGithubAuto, subirDatosDriveAGithubContinuar, instalarActivadorDatosDriveGithub, quitarActivadorDatosDriveGithub, _datosGhMedir_, _datosDriveAGithub_, _datosGhProgramarRespaldo_, _datosGhListarCandidatos_, _datosGhBytesUtf8_, _datosGhQuitarNombresPermitidos_, _datosGhBuscarTelefonos_, _datosGhTextoParaTelefonos_, _datosGhLineasPorCarpeta_, _datosGhQuitarActivadores_
+- **12_Datos_Drive_GitHub.gs** (18 funciones): subirDatosDriveAGithub, subirDatosDriveAGithubForzado, revisarDatosDriveAGithubSinSubir, subirDatosDriveAGithubAuto, subirDatosDriveAGithubContinuar, instalarActivadorDatosDriveGithub, quitarActivadorDatosDriveGithub, _datosGhMedir_, _datosDriveAGithub_, _datosGhResumenMemoria_, _datosGhProgramarRespaldo_, _datosGhListarCandidatos_, _datosGhBytesUtf8_, _datosGhQuitarNombresPermitidos_, _datosGhBuscarTelefonos_, _datosGhTextoParaTelefonos_, _datosGhLineasPorCarpeta_, _datosGhQuitarActivadores_
 
 ## Nombres repetidos (en Apps Script el último que carga pisa a los demás)
 
@@ -42,16 +42,17 @@ Ninguno.
 | `_carpetaSemanaJSON_` | función | 04_Organizador_JSON.gs | 387 |  |
 | `_carpetaViejaDeClan_` | función | 04_Organizador_JSON.gs | 255 |  |
 | `_conAviso_` | función | 02_Backstage.gs | 703 |  |
-| `_datosDriveAGithub_` | función | 12_Datos_Drive_GitHub.gs | 209 |  |
-| `_datosGhBuscarTelefonos_` | función | 12_Datos_Drive_GitHub.gs | 461 |  |
-| `_datosGhBytesUtf8_` | función | 12_Datos_Drive_GitHub.gs | 425 |  |
-| `_datosGhLineasPorCarpeta_` | función | 12_Datos_Drive_GitHub.gs | 516 |  |
-| `_datosGhListarCandidatos_` | función | 12_Datos_Drive_GitHub.gs | 380 |  |
-| `_datosGhMedir_` | función | 12_Datos_Drive_GitHub.gs | 201 |  |
-| `_datosGhProgramarRespaldo_` | función | 12_Datos_Drive_GitHub.gs | 367 |  |
-| `_datosGhQuitarActivadores_` | función | 12_Datos_Drive_GitHub.gs | 535 |  |
-| `_datosGhQuitarNombresPermitidos_` | función | 12_Datos_Drive_GitHub.gs | 444 |  |
-| `_datosGhTextoParaTelefonos_` | función | 12_Datos_Drive_GitHub.gs | 489 |  |
+| `_datosDriveAGithub_` | función | 12_Datos_Drive_GitHub.gs | 210 |  |
+| `_datosGhBuscarTelefonos_` | función | 12_Datos_Drive_GitHub.gs | 473 |  |
+| `_datosGhBytesUtf8_` | función | 12_Datos_Drive_GitHub.gs | 437 |  |
+| `_datosGhLineasPorCarpeta_` | función | 12_Datos_Drive_GitHub.gs | 528 |  |
+| `_datosGhListarCandidatos_` | función | 12_Datos_Drive_GitHub.gs | 392 |  |
+| `_datosGhMedir_` | función | 12_Datos_Drive_GitHub.gs | 202 |  |
+| `_datosGhProgramarRespaldo_` | función | 12_Datos_Drive_GitHub.gs | 379 |  |
+| `_datosGhQuitarActivadores_` | función | 12_Datos_Drive_GitHub.gs | 547 |  |
+| `_datosGhQuitarNombresPermitidos_` | función | 12_Datos_Drive_GitHub.gs | 456 |  |
+| `_datosGhResumenMemoria_` | función | 12_Datos_Drive_GitHub.gs | 368 |  |
+| `_datosGhTextoParaTelefonos_` | función | 12_Datos_Drive_GitHub.gs | 501 |  |
 | `_descargarProyectoAArchivos` | función | 02_Backstage.gs | 416 |  |
 | `_diaJuegoAnclaEnVentana_` | función | 06_Limpieza_Duplicados_JSON.gs | 714 |  |
 | `_diaJuegoFecha_` | función | 06_Limpieza_Duplicados_JSON.gs | 746 |  |
@@ -204,13 +205,14 @@ Ninguno.
 | `DATOS_GH_HANDLER_SEGUIR_` | global | 12_Datos_Drive_GitHub.gs | 128 |  |
 | `DATOS_GH_LOTE_BYTES_` | global | 12_Datos_Drive_GitHub.gs | 129 |  |
 | `DATOS_GH_MAX_CORRECCIONES_GUERRA_` | global | 12_Datos_Drive_GitHub.gs | 73 |  |
-| `DATOS_GH_MAX_CORTES_` | global | 12_Datos_Drive_GitHub.gs | 133 |  |
-| `DATOS_GH_MAX_FALLOS_` | global | 12_Datos_Drive_GitHub.gs | 135 |  |
+| `DATOS_GH_MAX_CORTES_` | global | 12_Datos_Drive_GitHub.gs | 134 |  |
+| `DATOS_GH_MAX_FALLOS_` | global | 12_Datos_Drive_GitHub.gs | 136 |  |
 | `DATOS_GH_NOMBRES_PERMITIDOS_` | global | 12_Datos_Drive_GitHub.gs | 124 |  |
 | `DATOS_GH_PREFIJO_ESTADO_` | global | 12_Datos_Drive_GitHub.gs | 126 |  |
 | `DATOS_GH_PROP_CORTES_` | global | 12_Datos_Drive_GitHub.gs | 132 |  |
 | `DATOS_GH_PROP_FALLOS_` | global | 12_Datos_Drive_GitHub.gs | 131 |  |
-| `DATOS_GH_RESPALDO_MS_` | global | 12_Datos_Drive_GitHub.gs | 134 |  |
+| `DATOS_GH_PROP_GENERACION_` | global | 12_Datos_Drive_GitHub.gs | 133 |  |
+| `DATOS_GH_RESPALDO_MS_` | global | 12_Datos_Drive_GitHub.gs | 135 |  |
 | `DATOS_GH_TIEMPO_MAX_MS_` | global | 12_Datos_Drive_GitHub.gs | 130 |  |
 | `descargarBase` | función | 01_Principal.gs | 192 |  |
 | `descargarBaseForzado` | función | 01_Principal.gs | 202 |  |
@@ -263,7 +265,7 @@ Ninguno.
 | `IMGAPI_REGEX_URL_` | global | 11_Imagenes_API.gs | 92 |  |
 | `IMGAPI_REPO_` | global | 11_Imagenes_API.gs | 87 |  |
 | `INDICE_ARCHIVOS_RE_HUELLAS_` | global | 02_Backstage.gs | 110 |  |
-| `instalarActivadorDatosDriveGithub` | función | 12_Datos_Drive_GitHub.gs | 181 |  |
+| `instalarActivadorDatosDriveGithub` | función | 12_Datos_Drive_GitHub.gs | 182 |  |
 | `LETRAS_DIA_GUERRA_` | global | 05_Migrador_Formato.gs | 83 |  |
 | `limpiarDuplicadosJSON` | función | 06_Limpieza_Duplicados_JSON.gs | 104 |  |
 | `LIMPIEZA_DRY_RUN_` | global | 06_Limpieza_Duplicados_JSON.gs | 76 |  |
@@ -284,13 +286,13 @@ Ninguno.
 | `organizarArchivosJSON` | función | 04_Organizador_JSON.gs | 119 |  |
 | `PAREO_TOLERANCIA_MS_` | global | 06_Limpieza_Duplicados_JSON.gs | 82 |  |
 | `probarConexionGithub` | función | 01_Principal.gs | 249 |  |
-| `quitarActivadorDatosDriveGithub` | función | 12_Datos_Drive_GitHub.gs | 189 |  |
+| `quitarActivadorDatosDriveGithub` | función | 12_Datos_Drive_GitHub.gs | 190 |  |
 | `README_GENERADOR_NOMBRE_` | global | 09_ReadmeGenerador.gs | 25 |  |
 | `README_LINEA_INICIO_` | global | 09_ReadmeGenerador.gs | 28 |  |
 | `README_MARCA_FIN_` | global | 09_ReadmeGenerador.gs | 27 |  |
 | `README_MARCA_INICIO_` | global | 09_ReadmeGenerador.gs | 26 |  |
 | `reiniciarCachePeriodosJSON` | función | 07_Cache_Periodos_JSON.gs | 45 |  |
-| `revisarDatosDriveAGithubSinSubir` | función | 12_Datos_Drive_GitHub.gs | 154 |  |
+| `revisarDatosDriveAGithubSinSubir` | función | 12_Datos_Drive_GitHub.gs | 155 |  |
 | `subirBaseDesdeGithub` | función | 01_Principal.gs | 42 |  |
 | `subirBaseDesdeGithubForzado` | función | 01_Principal.gs | 47 |  |
 | `subirBaseDesdeGs` | función | 01_Principal.gs | 66 |  |
@@ -303,10 +305,10 @@ Ninguno.
 | `subirContactosDesdeMd` | función | 01_Principal.gs | 175 |  |
 | `subirContactosDesdeTxt` | función | 01_Principal.gs | 161 |  |
 | `subirContactosDesdeZip` | función | 01_Principal.gs | 154 |  |
-| `subirDatosDriveAGithub` | función | 12_Datos_Drive_GitHub.gs | 144 |  |
-| `subirDatosDriveAGithubAuto` | función | 12_Datos_Drive_GitHub.gs | 159 |  |
-| `subirDatosDriveAGithubContinuar` | función | 12_Datos_Drive_GitHub.gs | 169 |  |
-| `subirDatosDriveAGithubForzado` | función | 12_Datos_Drive_GitHub.gs | 149 |  |
+| `subirDatosDriveAGithub` | función | 12_Datos_Drive_GitHub.gs | 145 |  |
+| `subirDatosDriveAGithubAuto` | función | 12_Datos_Drive_GitHub.gs | 160 |  |
+| `subirDatosDriveAGithubContinuar` | función | 12_Datos_Drive_GitHub.gs | 170 |  |
+| `subirDatosDriveAGithubForzado` | función | 12_Datos_Drive_GitHub.gs | 150 |  |
 | `subirEvidenciaT05AGithub` | función | 08_GitHub.gs | 109 |  |
 | `subirGeneradorDesdeGithub` | función | 01_Principal.gs | 93 | Contexto_Base_Web.md: pendiente de registrar el comportamiento real al autoreemplazarse |
 | `subirGeneradorDesdeGithubForzado` | función | 01_Principal.gs | 98 |  |
