@@ -193,20 +193,29 @@ function quitarActivadorDatosDriveGithub() {
 
 // ----- Copia de Drive a GitHub: lógica y ayudas -----
 
+// PF808: medidores. Cada tramo deja EMPIEZA y TERMINÓ; en una ejecución cortada, el último EMPIEZA sin TERMINÓ es el tramo lento.
+function _datosGhMedir_(t0, etiqueta, tramo) {
+  var ini = Date.now();
+  console.log('[Medidor] EMPIEZA ' + etiqueta + ' | la ejecución lleva ' + Math.round((ini - t0) / 1000) + ' s de 360');
+  var res = tramo();
+  console.log('[Medidor] TERMINÓ ' + etiqueta + ' en ' + (Math.round((Date.now() - ini) / 100) / 10) + ' s | la ejecución lleva ' + Math.round((Date.now() - t0) / 1000) + ' s de 360');
+  return res;
+}
+
 function _datosDriveAGithub_(op) {
   var t0 = Date.now();
   if (!_githubToken_()) throw 'Falta GITHUB_TOKEN: Configuración del proyecto → Propiedades del script.';
 
   var lock = LockService.getScriptLock();
-  if (!lock.tryLock(10000)) {
+  if (!_datosGhMedir_(t0, 'esperar el candado', function() { return lock.tryLock(10000); })) {
     console.log('[DatosDriveGitHub] Otra corrida está en curso; no se hace nada.');
     return 'Otra corrida en curso.';
   }
   try {
     var props = PropertiesService.getScriptProperties();
-    var estado = props.getProperties();   // DATOS_GH_<idArchivo>@<carpeta de destino> = '<modificado ms>_<tamaño>' (§PF324)
+    var estado = _datosGhMedir_(t0, 'leer la memoria de lo ya copiado', function() { return props.getProperties(); });   // DATOS_GH_<idArchivo>@<carpeta de destino> = '<modificado ms>_<tamaño>' (§PF324)
 
-    var lista = _datosGhListarCandidatos_();
+    var lista = _datosGhListarCandidatos_(t0);
     var omitidos = lista.problemas.slice();
     var sinCambios = 0;
     var porSubir = [];            // { entrada, clave, huella, bytes }
@@ -216,6 +225,7 @@ function _datosDriveAGithub_(op) {
 
     for (var i = 0; i < lista.candidatos.length; i++) {
       var c = lista.candidatos[i];
+      if (i % 100 === 0) console.log('[Medidor] revisando el archivo ' + (i + 1) + ' de ' + lista.candidatos.length + ' | la ejecución lleva ' + Math.round((Date.now() - t0) / 1000) + ' s de 360');
       var f = c.archivo;
       var nombre = f.getName();
       var huella = f.getLastUpdated().getTime() + '_' + f.getSize();
@@ -234,18 +244,18 @@ function _datosDriveAGithub_(op) {
         omitidos.push(nombre + ' → pesa ' + bytesDrive + ' bytes y el máximo es ' + c.maxBytes);
         continue;
       }
-      var contenido = f.getBlob().getDataAsString('UTF-8');
+      var contenido = _datosGhMedir_(t0, 'leer de Drive ' + nombre + ' (' + bytesDrive + ' bytes)', function() { return f.getBlob().getDataAsString('UTF-8'); });
       var bytesTexto = _datosGhBytesUtf8_(contenido);   // §PF554: sin getBytes() (un arreglo de millones de números en los CSV grandes)
       if (bytesTexto !== bytesDrive) {
         omitidos.push(nombre + ' → Drive dice ' + bytesDrive + ' bytes y el texto leído da ' + bytesTexto + ' (no es UTF-8 limpio); no se copia para no alterarlo');
         continue;
       }
-      var rev = _githubRevisarSecretos_([{ name: nombre, source: contenido }]);
+      var rev = _datosGhMedir_(t0, 'buscar secretos en ' + nombre, function() { return _githubRevisarSecretos_([{ name: nombre, source: contenido }]); });
       if (rev.bloqueos.length) {
         omitidos.push(nombre + ' → posible secreto: ' + rev.bloqueos.join(', '));
         continue;
       }
-      var tel = _datosGhBuscarTelefonos_(_datosGhTextoParaTelefonos_(nombre, contenido));
+      var tel = _datosGhMedir_(t0, 'buscar teléfonos en ' + nombre, function() { return _datosGhBuscarTelefonos_(_datosGhTextoParaTelefonos_(nombre, contenido)); });
       if (tel.length) {
         omitidos.push(nombre + ' → posible teléfono: ' + tel.join(', ') + '. Revisa el archivo; no se copió a un repo público');
         continue;
@@ -277,13 +287,15 @@ function _datosDriveAGithub_(op) {
     var vaciar = function() {
       if (!lote.length) return;
       var mensaje = 'Datos descargados: copia automática desde Drive - ' + marca + ' (Lima) - ' + lote.length + ' archivos';
-      var res = _githubCommitArchivos_(lote.map(function(x) { return x.entrada; }), '(sin borrar)/', [], mensaje);
+      var res = _datosGhMedir_(t0, 'commit en GitHub de ' + lote.length + ' archivos (' + bytesLote + ' bytes)', function() {
+        return _githubCommitArchivos_(lote.map(function(x) { return x.entrada; }), '(sin borrar)/', [], mensaje);
+      });
       if (res.sinCambios) sinCambioGit += lote.length;
       else { subidos += lote.length; commits.push(res.commit.substring(0, 7)); lote.forEach(function(x) { rutasSubidas.push(x.entrada.path); }); }
       // Recién ahora, con el commit hecho (o GitHub ya igual), se recuerda la huella.
       var nuevas = {};
       lote.forEach(function(x) { nuevas[x.clave] = x.huella; });
-      props.setProperties(nuevas);
+      _datosGhMedir_(t0, 'guardar la memoria de ' + lote.length + ' archivos', function() { props.setProperties(nuevas); });
       lote = []; bytesLote = 0;
     };
     // §PF278: si GitHub frena por exceso de escrituras (HTTP 403 «rate limit» o 429), no se termina con error:
@@ -339,10 +351,12 @@ function _datosDriveAGithub_(op) {
 }
 
 /** Lista los archivos candidatos: { archivo, destino, maxBytes } o { problema }. */
-function _datosGhListarCandidatos_() {
+function _datosGhListarCandidatos_(t0) {
+  t0 = t0 || Date.now();
   var candidatos = [];
   var problemas = [];
-  DATOS_GH_FUENTES_.forEach(function(fuente) {
+  DATOS_GH_FUENTES_.forEach(function(fuente, n) {
+    _datosGhMedir_(t0, 'listar fuente ' + (n + 1) + '/' + DATOS_GH_FUENTES_.length + ' → ' + fuente.destino, function() {
     var carpeta;
     try { carpeta = DriveApp.getFolderById(fuente.carpetaId); }
     catch (e) { problemas.push('carpeta ' + fuente.destino + ' → no se pudo abrir en Drive'); return; }
@@ -372,6 +386,7 @@ function _datosGhListarCandidatos_() {
         candidatos.push({ archivo: f, destino: fuente.destino, maxBytes: fuente.maxBytes });
       }
     }
+    });
   });
   return { candidatos: candidatos, problemas: problemas };
 }
