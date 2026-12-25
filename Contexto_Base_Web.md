@@ -13994,3 +13994,10 @@ Reemplaza, solo para la función manual, el corte a los 270 s sin continuación 
 2. **Cambio** (`12_Datos_Drive_GitHub.gs`, `_datosGhMedir_`): EMPIEZA y TERMINÓ en el candado, la memoria de copiados, el listado de cada fuente, la lectura y revisión de cada archivo que cambió y cada commit; avance cada 100 archivos. No cambia el comportamiento.
 3. **Cómo leerlo.** En una ejecución cortada, el último EMPIEZA sin TERMINÓ es el tramo lento.
 4. **Pendiente de diseño.** El tope propio de 4 min solo se mira entre archivos, y la continuación solo se programa al final: un corte no deja continuación.
+
+### PF809 — La copia de Drive a GitHub sigue sola si la cortan (24-dic-2026, Lima; `Generador` `03a9ced7`)
+
+1. **Qué faltaba** (`§PF808` punto 4). La continuación solo se programaba al final, así que un corte no dejaba ninguna.
+2. **Cambio** (`12_Datos_Drive_GitHub.gs`): con el candado tomado se programa un respaldo a los 8 min y se quita al terminar (bien o con error). Tope de 3 corridas seguidas sin terminar; el activador diario reinicia la cuenta. La revisión sin subir no programa nada.
+3. **Límites.** El respaldo repite desde el último commit: si siempre se corta en el mismo tramo, no avanza y para al tope (los medidores de `§PF808` dicen cuál es). En una corrida forzada que se corte, el respaldo no es forzado y salta los archivos con la misma huella.
+4. **Verificación.** `prueba_datos_drive_respaldo.js` (simulación). Falta verlo en Apps Script real.
