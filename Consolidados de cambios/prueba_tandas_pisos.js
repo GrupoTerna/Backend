@@ -11,5 +11,6 @@ const aplaza = (usado, paso, medida) => usado + Math.max(medida, _pisoEstimacion
 assert(aplaza(164000, 3, 46000), '23-dic: Control');
 assert(aplaza(118000, 1, 75000), '22-dic: Hoja Guerra');
 assert(!aplaza(65000, 1, 75000), 'Hoja Guerra normal sigue en la tanda');
+assert(!aplaza(65000, 3, 25000), '24-dic 8:04 p. m.: Control sigue en la primera tanda');
 assert(Math.abs(_msRestantesDeEjecucion_() - 235000) < 1000);
 console.log('OK');
