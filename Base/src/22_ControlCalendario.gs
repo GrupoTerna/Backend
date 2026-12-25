@@ -560,7 +560,7 @@ function updateControlSheet(ctxOverride) {
 
   // Fase C2 (16/07/2026): Nivel/Copas/V_Guerra ahora viven en Players, así [→ Contexto_Base_Web.md §22B013]
   var tMedDir_ = _medidorEmpieza_('Control: leer el Directorio'); // §PF779
-  var dirData = _leerDirectorioFisicoComoDC(ss);
+  var dirData = _leerDirectorioFisicoComoDC(ss, { sinLinks: true }); // PF807: Control no usa columnas de enlaces
   _medidorTermina_('Control: leer el Directorio', tMedDir_, dirData.length + ' fila(s)');
   // Fase 10 (17/07/2026): se quita el chequeo de Vetado. Ya exigimos [→ Contexto_Base_Web.md §22B014]
   var jugadores = dirData.filter(function(r) {
