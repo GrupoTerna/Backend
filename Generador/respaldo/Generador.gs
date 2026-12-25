@@ -36,7 +36,7 @@ AVISO PARA CUALQUIER IA O PERSONA QUE EDITE ESTE PROYECTO:
    y es más difícil de manejar en archivos largos.
 */
 
-/* CÓDIGO CONSOLIDADO GENERADO EL 24/12/2026 18:39:11 */
+/* CÓDIGO CONSOLIDADO GENERADO EL 24/12/2026 20:06:42 */
 
 
 
@@ -5731,6 +5731,9 @@ var DATOS_GH_HANDLER_SEGUIR_   = 'subirDatosDriveAGithubContinuar';
 var DATOS_GH_LOTE_BYTES_       = 8 * 1024 * 1024;   // tamaño máximo de contenido por commit; un archivo más grande que el lote (Correcciones_Guerra.csv, §PF554) va solo en su propio commit
 var DATOS_GH_TIEMPO_MAX_MS_    = 4 * 60 * 1000;     // a los 4 min deja lo que falte para la corrida siguiente
 var DATOS_GH_PROP_FALLOS_      = 'DATOS_GH_FALLOS_SEGUIDOS';   // §PF705: continuaciones seguidas programadas por un fallo pasajero de GitHub
+var DATOS_GH_PROP_CORTES_      = 'DATOS_GH_CORTES_SEGUIDOS';   // PF809: corridas seguidas que no llegaron a terminar
+var DATOS_GH_MAX_CORTES_       = 3;                           // pasado este número no se programa más respaldo
+var DATOS_GH_RESPALDO_MS_      = 8 * 60 * 1000;               // después del límite de 6 min de Apps Script
 var DATOS_GH_MAX_FALLOS_       = 3;                           // pasado este número, la corrida termina con error y no se reprograma
 
 // =============================================================================
@@ -5757,6 +5760,7 @@ function revisarDatosDriveAGithubSinSubir() {
 /** Lo que ejecuta el activador diario. Nunca lanza error. */
 function subirDatosDriveAGithubAuto() {
   try {
+    PropertiesService.getScriptProperties().deleteProperty(DATOS_GH_PROP_CORTES_); // PF809: cada día vuelve a tener sus reintentos
     return _datosDriveAGithub_({ forzar: false, soloRevisar: false, auto: true });
   } catch (e) {
     console.error('[DatosDriveGitHub] ' + (e && e.message ? e.message : e));
@@ -5795,20 +5799,32 @@ function quitarActivadorDatosDriveGithub() {
 
 // ----- Copia de Drive a GitHub: lógica y ayudas -----
 
+// PF808: medidores. Cada tramo deja EMPIEZA y TERMINÓ; en una ejecución cortada, el último EMPIEZA sin TERMINÓ es el tramo lento.
+function _datosGhMedir_(t0, etiqueta, tramo) {
+  var ini = Date.now();
+  console.log('[Medidor] EMPIEZA ' + etiqueta + ' | la ejecución lleva ' + Math.round((ini - t0) / 1000) + ' s de 360');
+  var res = tramo();
+  console.log('[Medidor] TERMINÓ ' + etiqueta + ' en ' + (Math.round((Date.now() - ini) / 100) / 10) + ' s | la ejecución lleva ' + Math.round((Date.now() - t0) / 1000) + ' s de 360');
+  return res;
+}
+
 function _datosDriveAGithub_(op) {
   var t0 = Date.now();
   if (!_githubToken_()) throw 'Falta GITHUB_TOKEN: Configuración del proyecto → Propiedades del script.';
 
   var lock = LockService.getScriptLock();
-  if (!lock.tryLock(10000)) {
+  if (!_datosGhMedir_(t0, 'esperar el candado', function() { return lock.tryLock(10000); })) {
     console.log('[DatosDriveGitHub] Otra corrida está en curso; no se hace nada.');
     return 'Otra corrida en curso.';
   }
+  var respaldo = false, continuacionProgramada = false;
   try {
     var props = PropertiesService.getScriptProperties();
-    var estado = props.getProperties();   // DATOS_GH_<idArchivo>@<carpeta de destino> = '<modificado ms>_<tamaño>' (§PF324)
+    // PF809: si la plataforma corta esta ejecución no corre nada más, así que la continuación se programa antes de empezar y se quita al terminar.
+    if (!op.soloRevisar) respaldo = _datosGhProgramarRespaldo_(props);
+    var estado = _datosGhMedir_(t0, 'leer la memoria de lo ya copiado', function() { return props.getProperties(); });   // DATOS_GH_<idArchivo>@<carpeta de destino> = '<modificado ms>_<tamaño>' (§PF324)
 
-    var lista = _datosGhListarCandidatos_();
+    var lista = _datosGhListarCandidatos_(t0);
     var omitidos = lista.problemas.slice();
     var sinCambios = 0;
     var porSubir = [];            // { entrada, clave, huella, bytes }
@@ -5818,6 +5834,7 @@ function _datosDriveAGithub_(op) {
 
     for (var i = 0; i < lista.candidatos.length; i++) {
       var c = lista.candidatos[i];
+      if (i % 100 === 0) console.log('[Medidor] revisando el archivo ' + (i + 1) + ' de ' + lista.candidatos.length + ' | la ejecución lleva ' + Math.round((Date.now() - t0) / 1000) + ' s de 360');
       var f = c.archivo;
       var nombre = f.getName();
       var huella = f.getLastUpdated().getTime() + '_' + f.getSize();
@@ -5836,18 +5853,18 @@ function _datosDriveAGithub_(op) {
         omitidos.push(nombre + ' → pesa ' + bytesDrive + ' bytes y el máximo es ' + c.maxBytes);
         continue;
       }
-      var contenido = f.getBlob().getDataAsString('UTF-8');
+      var contenido = _datosGhMedir_(t0, 'leer de Drive ' + nombre + ' (' + bytesDrive + ' bytes)', function() { return f.getBlob().getDataAsString('UTF-8'); });
       var bytesTexto = _datosGhBytesUtf8_(contenido);   // §PF554: sin getBytes() (un arreglo de millones de números en los CSV grandes)
       if (bytesTexto !== bytesDrive) {
         omitidos.push(nombre + ' → Drive dice ' + bytesDrive + ' bytes y el texto leído da ' + bytesTexto + ' (no es UTF-8 limpio); no se copia para no alterarlo');
         continue;
       }
-      var rev = _githubRevisarSecretos_([{ name: nombre, source: contenido }]);
+      var rev = _datosGhMedir_(t0, 'buscar secretos en ' + nombre, function() { return _githubRevisarSecretos_([{ name: nombre, source: contenido }]); });
       if (rev.bloqueos.length) {
         omitidos.push(nombre + ' → posible secreto: ' + rev.bloqueos.join(', '));
         continue;
       }
-      var tel = _datosGhBuscarTelefonos_(_datosGhTextoParaTelefonos_(nombre, contenido));
+      var tel = _datosGhMedir_(t0, 'buscar teléfonos en ' + nombre, function() { return _datosGhBuscarTelefonos_(_datosGhTextoParaTelefonos_(nombre, contenido)); });
       if (tel.length) {
         omitidos.push(nombre + ' → posible teléfono: ' + tel.join(', ') + '. Revisa el archivo; no se copió a un repo público');
         continue;
@@ -5879,13 +5896,15 @@ function _datosDriveAGithub_(op) {
     var vaciar = function() {
       if (!lote.length) return;
       var mensaje = 'Datos descargados: copia automática desde Drive - ' + marca + ' (Lima) - ' + lote.length + ' archivos';
-      var res = _githubCommitArchivos_(lote.map(function(x) { return x.entrada; }), '(sin borrar)/', [], mensaje);
+      var res = _datosGhMedir_(t0, 'commit en GitHub de ' + lote.length + ' archivos (' + bytesLote + ' bytes)', function() {
+        return _githubCommitArchivos_(lote.map(function(x) { return x.entrada; }), '(sin borrar)/', [], mensaje);
+      });
       if (res.sinCambios) sinCambioGit += lote.length;
       else { subidos += lote.length; commits.push(res.commit.substring(0, 7)); lote.forEach(function(x) { rutasSubidas.push(x.entrada.path); }); }
       // Recién ahora, con el commit hecho (o GitHub ya igual), se recuerda la huella.
       var nuevas = {};
       lote.forEach(function(x) { nuevas[x.clave] = x.huella; });
-      props.setProperties(nuevas);
+      _datosGhMedir_(t0, 'guardar la memoria de ' + lote.length + ' archivos', function() { props.setProperties(nuevas); });
       lote = []; bytesLote = 0;
     };
     // §PF278: si GitHub frena por exceso de escrituras (HTTP 403 «rate limit» o 429), no se termina con error:
@@ -5931,20 +5950,41 @@ function _datosDriveAGithub_(op) {
       _datosGhQuitarActivadores_(DATOS_GH_HANDLER_SEGUIR_);
       var esperaMin = (frenoGithub || falloPasajero) ? 10 : 1;
       ScriptApp.newTrigger(DATOS_GH_HANDLER_SEGUIR_).timeBased().after(esperaMin * 60 * 1000).create();
+      continuacionProgramada = true;
       console.log('Quedaron ' + pendientes + ' archivos ' + (frenoGithub ? 'porque GitHub frenó las escrituras' : (falloPasajero ? 'por un fallo pasajero de GitHub' : 'por falta de tiempo')) +
                   '; se continúa sola en ' + esperaMin + (esperaMin === 1 ? ' minuto' : ' minutos') + ' (no hace falta volver a correrla).');
     }
     return texto;
   } finally {
+    // PF809: se llegó al final (bien o con error), así que no hubo corte.
+    if (respaldo) {
+      props.deleteProperty(DATOS_GH_PROP_CORTES_);
+      if (!continuacionProgramada) _datosGhQuitarActivadores_(DATOS_GH_HANDLER_SEGUIR_);
+    }
     lock.releaseLock();
   }
 }
 
+// PF809: deja programada la continuación por si la ejecución se corta. Devuelve true si la dejó.
+function _datosGhProgramarRespaldo_(props) {
+  var cortes = Number(props.getProperty(DATOS_GH_PROP_CORTES_) || 0) + 1;
+  _datosGhQuitarActivadores_(DATOS_GH_HANDLER_SEGUIR_);
+  if (cortes > DATOS_GH_MAX_CORTES_) {
+    console.log('[DatosDriveGitHub] ' + DATOS_GH_MAX_CORTES_ + ' corridas seguidas sin terminar: no se programa otro respaldo.');
+    return false;
+  }
+  props.setProperty(DATOS_GH_PROP_CORTES_, String(cortes));
+  ScriptApp.newTrigger(DATOS_GH_HANDLER_SEGUIR_).timeBased().after(DATOS_GH_RESPALDO_MS_).create();
+  return true;
+}
+
 /** Lista los archivos candidatos: { archivo, destino, maxBytes } o { problema }. */
-function _datosGhListarCandidatos_() {
+function _datosGhListarCandidatos_(t0) {
+  t0 = t0 || Date.now();
   var candidatos = [];
   var problemas = [];
-  DATOS_GH_FUENTES_.forEach(function(fuente) {
+  DATOS_GH_FUENTES_.forEach(function(fuente, n) {
+    _datosGhMedir_(t0, 'listar fuente ' + (n + 1) + '/' + DATOS_GH_FUENTES_.length + ' → ' + fuente.destino, function() {
     var carpeta;
     try { carpeta = DriveApp.getFolderById(fuente.carpetaId); }
     catch (e) { problemas.push('carpeta ' + fuente.destino + ' → no se pudo abrir en Drive'); return; }
@@ -5974,6 +6014,7 @@ function _datosGhListarCandidatos_() {
         candidatos.push({ archivo: f, destino: fuente.destino, maxBytes: fuente.maxBytes });
       }
     }
+    });
   });
   return { candidatos: candidatos, problemas: problemas };
 }
