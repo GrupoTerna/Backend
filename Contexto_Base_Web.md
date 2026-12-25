@@ -14038,3 +14038,7 @@ El aviso decía «sus últimas corridas tardaron hasta N s» también cuando N e
 4. **No borrar ese archivo:** sin él la copia vuelve a leer y comparar todo.
 5. **Verificación.** `prueba_datos_drive_respaldo.js`; 69 de 69. Falta verlo en Apps Script real.
 6. **En Apps Script real (25-dic-2026, 6:18 a 6:30 a. m.).** Propiedades: de 502 KB (5089 claves) a **1 KB (10 claves)**. La primera corrida pasó la memoria a Drive, reconoció 3908 archivos sin cambios y subió solo `Backup_Guerra.csv`. Pendiente `PF813`/`PF814` cerrado.
+
+### PF815 — Medir las propiedades de Base (25-dic-2026, Lima; `Backend` `49dfc424`)
+
+Tras `§PF814` (Generador lleno), no había forma de saber cuánto ocupan las de Base, que tiene claves que crecen por persona o por archivo. Se agrega `revisarPropiedadesDelProyecto()` (`64_Diagnostico_Propiedades.gs`): solo lectura, sin valores ni celulares. **No está medido**; no se cambia nada más hasta ver la cifra. Prueba `prueba_resumen_propiedades.js`.
