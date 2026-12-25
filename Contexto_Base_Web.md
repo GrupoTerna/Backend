@@ -14050,3 +14050,10 @@ Tras `§PF814` (Generador lleno), no había forma de saber cuánto ocupan las de
 1. **Medido en el repositorio.** 5 850 843 bytes el 1-dic y 6 098 386 el 25-dic (unos 10 KB por día); el tope de su carpeta era 8 MB y la copia omite lo que lo pasa. A ese ritmo, en unos 7 meses.
 2. **Cambio** (`12_Datos_Drive_GitHub.gs`): tope de `CSV/Hojas` de 8 a 30 MB, y línea «AVISO» en el registro cuando un archivo cambiado pasa el 80 % de su tope.
 3. **Aparte.** El repositorio pesa unos 250 MB en GitHub tras dos meses y medio; no se cambia nada.
+
+### PF817 — Revisión por partes de todo el sistema, avance (25-dic-2026, Lima; `Backend` `2abe2fc1`)
+
+1. **Fallo por código, sin registro que lo muestre** (`20_HistorialGuerraJugador.gs`, `_resolverAlertasHistorialGuerraImpl_`). Las filas «Resuelto» se borraban al terminar todo el recorrido y cada guardado reescribe archivos en Drive: un corte a los 6 min no borraba ninguna y la corrida siguiente repetía las mismas.
+2. **Cambio.** Pasados 240 s (`AHG_PRESUPUESTO_MS`) no empieza otra fila; borra las aplicadas y deja el resto para la próxima corrida. Prueba `prueba_alertas_historial_tiempo.js`. Falta verlo en Apps Script real.
+3. **Visto y sin cambiar.** `aplicarFormatoGlobal()` (`04_Formato_Comun.gs`) no controla el tiempo; no está medido cuánto tarda. `sorteo.html` (`Web`) llama a `fetch` sin tiempo máximo, también al guardar la resolución y al actualizar el documento de ganadores.
+4. **Alcance.** Es una revisión dirigida (activadores diarios y semanales, búsqueda rápida en `Web`), no función por función.
