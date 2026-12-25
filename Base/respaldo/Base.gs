@@ -36,7 +36,7 @@ AVISO PARA CUALQUIER IA O PERSONA QUE EDITE ESTE PROYECTO:
    y es más difícil de manejar en archivos largos.
 */
 
-/* CÓDIGO CONSOLIDADO GENERADO EL 24/12/2026 18:34:28 */
+/* CÓDIGO CONSOLIDADO GENERADO EL 24/12/2026 19:28:02 */
 
 
 
@@ -190,7 +190,7 @@ var PRESUPUESTOS_PASOS_RUNGUERRA = [
   90000,  // 1 Clanes (captura)
   150000, // 2 Hoja Guerra (puede necesitar varias tandas)
   60000,  // 3 Guerra_Logs
-  90000,  // 4 Control
+  150000, // 4 Control (llegó a 175 s; PF806)
   60000,  // 5 Pendientes
   30000,  // 6 Nuevos: cerrar la semana
   60000,  // 7 Respaldo CSV de Guerra
@@ -2741,6 +2741,7 @@ function _ejecutarPorTandasMotor_(idEjecucion, pasos, presupuestoMs, nombreHandl
     var estPasoMs = _estimarDuracionPaso_(duracionesPasos, paso);
     var presPasoNuevoMs = _presupuestoDePaso_(presupuestosPasosMs, paso); // §PF679
     if (!estPasoMs && presPasoNuevoMs) estPasoMs = presPasoNuevoMs; // sin medida: se supone el presupuesto declarado
+    estPasoMs = Math.max(estPasoMs, _pisoEstimacionPaso_(idEjecucion, paso)); // PF806
     var restanteMs = _msRestantesDeEjecucion_();
     var usadoTandaMs = Date.now() - inicioTanda;
     var sobrePresupuestoTanda = estPasoMs > 0 && presupuestoMs > 0 && (usadoTandaMs + estPasoMs) > (presupuestoMs + CFG.TANDA_HOLGURA_PASO_MS); // §PF679
@@ -2839,7 +2840,7 @@ function _ejecutarPorTandasMotor_(idEjecucion, pasos, presupuestoMs, nombreHandl
     _guardarPasoDeCadena_(props, idEjecucion, paso, pasos, nombresPasos);
     _refrescarLockEjecucion(idEjecucion);
 
-    if (paso < pasos.length && _debeCortarTandaTrasPaso_(idEjecucion, Date.now() - inicioTanda, presupuestoMs, _estimarDuracionPaso_(duracionesPasos, paso) || _presupuestoDePaso_(presupuestosPasosMs, paso))) { // §PF739
+    if (paso < pasos.length && _debeCortarTandaTrasPaso_(idEjecucion, Date.now() - inicioTanda, presupuestoMs, Math.max(_estimarDuracionPaso_(duracionesPasos, paso) || _presupuestoDePaso_(presupuestosPasosMs, paso), _pisoEstimacionPaso_(idEjecucion, paso)))) { // §PF739, PF806
       Logger.log('[' + idEjecucion + '] Presupuesto de tiempo agotado tras completar el paso ' + paso + '/' + pasos.length + '. Queda: paso ' + (paso + 1) + '/' + pasos.length + ' POR EMPEZAR. Se programa continuación automática en 10s.');
       _revisarCsvAlSalir_(INICIO_TANDA_MS_); // PF291
       _programarContinuacion(nombreHandlerContinuacion);
@@ -3008,6 +3009,10 @@ function _presupuestoDePaso_(arr, paso) {
   var v = arr && Number(arr[paso]);
   return (v && v > 0) ? Math.round(v) : 0;
 }
+function _pisoEstimacionPaso_(idEjecucion, paso) { // PF806
+  var pisos = (CFG.TANDA_PISOS_ESTIMACION_MS || {})[idEjecucion];
+  return (pisos && Number(pisos[paso])) || 0;
+}
 function _msRestantesDePaso_() {
   if (!PRESUPUESTO_PASO_MS_ || !INICIO_PASO_MS_) return -1;
   return PRESUPUESTO_PASO_MS_ - (Date.now() - INICIO_PASO_MS_);
@@ -3023,7 +3028,9 @@ function _debeAplazarPaso_(estMs, restanteMs) {
  */
 function _msRestantesDeEjecucion_() {
   if (!INICIO_TANDA_MS_) return CFG.PLATAFORMA_LIMITE_EJECUCION_MS;
-  return CFG.PLATAFORMA_LIMITE_EJECUCION_MS - (Date.now() - INICIO_TANDA_MS_);
+  // PF806: se cuenta desde la carga del script (no desde la tanda), más el arranque que no se puede medir.
+  var desdeMs = Math.min(INICIO_TANDA_MS_, MEDIDOR_T0_MS_ || INICIO_TANDA_MS_);
+  return CFG.PLATAFORMA_LIMITE_EJECUCION_MS - (Date.now() - desdeMs) - (CFG.PLATAFORMA_ARRANQUE_NO_MEDIDO_MS || 0);
 }
 
 /**
@@ -3505,6 +3512,7 @@ var CFG = {
   // cortado a los 361 s). LOCK_MAX_DURACION_MS (6m30s) sigue siendo solo la vigencia del candado; los márgenes de tiempo de
   // runGuerra() y de su calentamiento se calculan contra ESTE valor. [→ Contexto_Base_Web.md §PF091]
   PLATAFORMA_LIMITE_EJECUCION_MS: 6 * 60 * 1000, // 6m00s
+  PLATAFORMA_ARRANQUE_NO_MEDIDO_MS: 15 * 1000, // PF806: la plataforma empieza a contar antes de que cargue el script (10 s el 23-dic)
 
   // 7-dic-2026 (§PF683): el bucle de JSON individuales de `_aplicarHistorialGuerra` (doPost «historialGuerra») no empieza un jugador nuevo cuando la ejecución ya lleva este tiempo,
   // para que quede margen (hasta 150 s) para el CSV grupal, el JSON grupal por clan y la respuesta. Con 150 jugadores y ~2,7 s por escritura de Drive el bucle pasaba de los 360 s
@@ -3534,6 +3542,8 @@ var CFG = {
   // PF292 (29-oct-2026): llamadas extra al MISMO paso dentro de una tanda cuando el paso quedó incompleto, avanzó y a la tanda le sobra tiempo (ver _decidirRellamadaPaso_(), 00_Main.gs).
   TANDA_HOLGURA_PASO_MS: 60 * 1000,        // §PF679: un paso nuevo (no el primero de la tanda) solo empieza si lo ya usado más su duración esperada no pasa del presupuesto de la tanda más esta holgura
   TANDA_SIN_CORTE_TEMPRANO_CADENAS: ['RUNGUERRA', 'RUNGUERRARAPIDO'], // §PF739: cadenas que, tras un paso, no cierran la tanda al pasar el presupuesto si el paso siguiente cabe dentro de presupuesto + holgura (ver _debeCortarTandaTrasPaso_(), 00_Main.gs)
+  // PF806: estimación mínima por paso (índice desde 0) para no empezar un paso lento con la tanda avanzada, aunque sus últimas corridas hayan sido rápidas. 1 = Hoja Guerra; 3 = Control.
+  TANDA_PISOS_ESTIMACION_MS: { RUNGUERRA: { 1: 120 * 1000, 3: 150 * 1000 } },
   TANDA_RELLAMADAS_MAX: 5,                // tope de llamadas extra de un paso por tanda
   TANDA_RELLAMADA_MIN_MS: 60 * 1000,      // duración que se supone a una llamada extra aunque la anterior fuera más corta
   TANDA_RELLAMADA_RESERVA_MS: 30 * 1000,  // margen para el cierre de la tanda (revisión posterior de los CSV, programar la continuación)
@@ -47035,7 +47045,7 @@ function updateControlSheet(ctxOverride) {
 
   // Fase C2 (16/07/2026): Nivel/Copas/V_Guerra ahora viven en Players, así [→ Contexto_Base_Web.md §22B013]
   var tMedDir_ = _medidorEmpieza_('Control: leer el Directorio'); // §PF779
-  var dirData = _leerDirectorioFisicoComoDC(ss);
+  var dirData = _leerDirectorioFisicoComoDC(ss, { sinLinks: true }); // PF807: Control no usa columnas de enlaces
   _medidorTermina_('Control: leer el Directorio', tMedDir_, dirData.length + ' fila(s)');
   // Fase 10 (17/07/2026): se quita el chequeo de Vetado. Ya exigimos [→ Contexto_Base_Web.md §22B014]
   var jugadores = dirData.filter(function(r) {
