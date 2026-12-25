@@ -13987,3 +13987,10 @@ Reemplaza, solo para la función manual, el corte a los 270 s sin continuación 
 1. **17-dic (listado de Drive en Control).** Ya atendido en `§PF779`. En el registro del 23-dic los índices de `GQQPPJGR` y `GG99LCJY` salen de la caché y no aparece «re-listado» (una sola corrida).
 2. **20-dic (manuales).** Ya atendido en `§PF786` y `§PF787`; sigue sin verse en Apps Script real (`Pendientes.md`, `PF786`).
 3. **23-dic («Control: leer el Directorio», 89 s).** `updateControlSheet` no usa las columnas de enlaces y leía la hoja Links: ahora pasa `sinLinks: true`. **No está medido cuánto de los 89 s era Links**; se ve en el medidor de las próximas corridas.
+
+### PF808 — Medidores en la copia de Drive a GitHub (24-dic-2026, Lima; `Generador` `84fc1dbd`)
+
+1. **Evidencia.** `subirDatosDriveAGithubAuto` empezó el 20-dic a las 5:25 a. m. y la plataforma la cortó a los 361 s; el registro solo trae el error. **No se sabe qué tramo se demoró.**
+2. **Cambio** (`12_Datos_Drive_GitHub.gs`, `_datosGhMedir_`): EMPIEZA y TERMINÓ en el candado, la memoria de copiados, el listado de cada fuente, la lectura y revisión de cada archivo que cambió y cada commit; avance cada 100 archivos. No cambia el comportamiento.
+3. **Cómo leerlo.** En una ejecución cortada, el último EMPIEZA sin TERMINÓ es el tramo lento.
+4. **Pendiente de diseño.** El tope propio de 4 min solo se mira entre archivos, y la continuación solo se programa al final: un corte no deja continuación.
