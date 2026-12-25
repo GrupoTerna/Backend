@@ -36,7 +36,7 @@ AVISO PARA CUALQUIER IA O PERSONA QUE EDITE ESTE PROYECTO:
    y es más difícil de manejar en archivos largos.
 */
 
-/* CÓDIGO CONSOLIDADO GENERADO EL 25/12/2026 06:16:54 */
+/* CÓDIGO CONSOLIDADO GENERADO EL 25/12/2026 07:56:41 */
 
 
 
@@ -5687,7 +5687,7 @@ var DATOS_GH_FUENTES_ = [
     destino: 'Datos descargados/JSON/Endpoints/Seasons/', maxBytes: 1 * 1024 * 1024 },
   { carpetaId: DATOS_GH_CARPETA_HOJAS_,
     nombres: ['Backup_Guerra.csv', 'Backup_Guerra_Logs.csv', 'Guerra_Desglose.csv', 'Backup_Historial_I-S.csv', 'Backup_Historial_A-D.csv'],   // §PF443: Guerra_Desglose.csv (unos 3 MB) lo escribe generarGuerraDesglose() de Base en esta misma carpeta; §PF518 (19-nov-2026, pedido de la usuaria): los dos Historial (Backup_Comentarios.csv, Backup_Directorio.csv y Backup_Inactivos.csv siguen fuera)
-    destino: 'Datos descargados/CSV/Hojas/', maxBytes: 8 * 1024 * 1024 },
+    destino: 'Datos descargados/CSV/Hojas/', maxBytes: DATOS_GH_MAX_CORRECCIONES_GUERRA_ }, // PF816: Backup_Guerra.csv crece y con 8 MB se habría dejado de copiar
   { carpetaId: DATOS_GH_CARPETA_CSV_,   // §PF443: Battlelog_Capturas.csv (qué cubre cada captura de battlelog; unos 126 filas) está en la subcarpeta Jugador, que se busca por nombre
     subcarpeta: 'Jugador',
     nombres: ['Battlelog_Capturas.csv'],
@@ -5858,6 +5858,7 @@ function _datosDriveAGithub_(op) {
         omitidos.push(nombre + ' → pesa ' + bytesDrive + ' bytes y el máximo es ' + c.maxBytes);
         continue;
       }
+      if (bytesDrive > c.maxBytes * 0.8) console.log('[DatosDriveGitHub] AVISO: ' + nombre + ' pesa ' + bytesDrive + ' bytes, más del 80 % de su tope (' + c.maxBytes + '); al pasarlo deja de copiarse.'); // PF816
       var contenido = _datosGhMedir_(t0, 'leer de Drive ' + nombre + ' (' + bytesDrive + ' bytes)', function() { return f.getBlob().getDataAsString('UTF-8'); });
       var bytesTexto = _datosGhBytesUtf8_(contenido);   // §PF554: sin getBytes() (un arreglo de millones de números en los CSV grandes)
       if (bytesTexto !== bytesDrive) {
