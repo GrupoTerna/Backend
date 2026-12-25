@@ -14029,3 +14029,11 @@ El aviso decía «sus últimas corridas tardaron hasta N s» también cuando N e
 1. **Riesgo.** La copia de Drive a GitHub guarda una propiedad por archivo (3909 vistos el 24-dic) y no borra las de archivos que ya no existen. Apps Script admite 500 KB por proyecto. Con unos 108 bytes por archivo (estimado desde los nombres del repositorio) serían unos 400 KB o más. **No está medido** ni se ha visto el error.
 2. **Cambio** (`12_Datos_Drive_GitHub.gs`): cada corrida escribe cuántos KB ocupan las propiedades (con «AVISO» desde 400); la generación de `§PF812` se suma a la fecha para no alargar la huella.
 3. **Falta decidir** con la cifra real cómo compactar la memoria.
+
+### PF814 — Propiedades del Generador llenas: la memoria de la copia pasa a Drive (25-dic-2026, Lima; `Generador` `1f52cb67`)
+
+1. **Medido** (2:18 a. m.): **502 KB de 500**; 5089 claves, 3912 con carpeta de destino. Las demás se suponen, por el código, casi todas del formato anterior a `§PF324` (sin carpeta), que ya nadie lee.
+2. **Efecto.** Con el almacén lleno puede fallar cualquier escritura de propiedades del proyecto Generador, no solo la de la copia.
+3. **Cambio** (`12_Datos_Drive_GitHub.gs`): la memoria vive en `Memoria_Copia_GitHub.json` (carpeta CSV de Drive). La primera corrida pasa las claves al archivo y borra las viejas durante 90 s como máximo; lo que falte, en las corridas siguientes. Las claves con `@` no se vuelven a subir.
+4. **No borrar ese archivo:** sin él la copia vuelve a leer y comparar todo.
+5. **Verificación.** `prueba_datos_drive_respaldo.js`; 69 de 69. Falta verlo en Apps Script real.
