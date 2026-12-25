@@ -14012,3 +14012,7 @@ Reemplaza, solo para la función manual, el corte a los 270 s sin continuación 
 2. **Fallo del mínimo de 150 s.** Con 65 s de tanda, 65 + 150 pasaba de 210 y Control se aplazó, con 276 s libres: unos 105 s de espera sin necesidad.
 3. **Cambio.** Mínimo de Control 120 s: empieza si la tanda lleva hasta 90 s; el caso del 23-dic (164 s) se sigue aplazando. Hoja Guerra queda en 120 s.
 4. **Verificación.** `prueba_tandas_pisos.js` con los tres casos. Falta ver en Apps Script real.
+
+### PF811 — Aviso de paso aplazado más exacto (24-dic-2026, Lima; `Backend` `4eaad22e`)
+
+El aviso decía «sus últimas corridas tardaron hasta N s» también cuando N era el mínimo de `§PF806`. Ahora dice cuántos segundos se reservan y de dónde salen (`00_Main.gs`). Pruebas: 69 de 69, con `jsdom` instalado.
