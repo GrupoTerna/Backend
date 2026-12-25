@@ -14042,3 +14042,5 @@ El aviso decía «sus últimas corridas tardaron hasta N s» también cuando N e
 ### PF815 — Medir las propiedades de Base (25-dic-2026, Lima; `Backend` `49dfc424`)
 
 Tras `§PF814` (Generador lleno), no había forma de saber cuánto ocupan las de Base, que tiene claves que crecen por persona o por archivo. Se agrega `revisarPropiedadesDelProyecto()` (`64_Diagnostico_Propiedades.gs`): solo lectura, sin valores ni celulares. **No está medido**; no se cambia nada más hasta ver la cifra. Prueba `prueba_resumen_propiedades.js`.
+
+**Medido (25-dic-2026, 7:43 a. m.).** Base usa **90,4 KB de 500** (131 claves); pesan más `CSV_DIR_MAP` (41,5 KB) y `JSON_BKP_MAP` (22,4 KB). No hace falta cambiar nada. Pendiente `PF815` cerrado.
