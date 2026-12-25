@@ -13862,6 +13862,8 @@ Pedido: «sigue con los pendientes». Se aplicaron los que no borran código ni 
 
 Reemplaza, solo para la función manual, el corte a los 270 s sin continuación que describe `§PF607`. Ahora marca `MANUAL_FUERZA_HECHOS` y usa la misma ronda de `§PF786` (respaldo, registro por manual, tope de 12 turnos): rehace todos una vez y, al continuar, no repite los ya hechos. Mientras rehace todos no espera a `runUpdate` ni a `runAll`. Probado en `prueba_manual_respaldo.js`; **sin probar en Apps Script real**.
 
+**En Apps Script real (24-dic-2026, 8:12 p. m.).** `generarManualesAdministradores()` regeneró los 8 manuales (web v438) en unos 95 s, de 8 a 14 s cada uno, sin cortes. Pendiente `PF786` cerrado. El respaldo ante un corte no se ejercitó.
+
 ### PF788 — Trofeos de RoyaleAPI y Fecha sin hora: dos escrituras que podían perder datos (21-dic-2026, Lima; `Backend`)
 
 1. **H-075.** `_leerTrofeosRoyaleApi_()` devolvía `[]` tanto si `Trofeos_Guerra_RoyaleAPI.csv` no existía como si fallaba su lectura, y `_aplicarTrofeosLogRoyaleApi` reescribía el CSV con lo leído más lo recibido: un fallo de Drive habría dejado solo las semanas recién enviadas. Ahora la ruta que escribe llama con `estricto = true` y el envío responde error sin guardar. La lectura para la web sigue tolerante.
@@ -13995,6 +13997,7 @@ Reemplaza, solo para la función manual, el corte a los 270 s sin continuación 
 2. **Cambio** (`12_Datos_Drive_GitHub.gs`, `_datosGhMedir_`): EMPIEZA y TERMINÓ en el candado, la memoria de copiados, el listado de cada fuente, la lectura y revisión de cada archivo que cambió y cada commit; avance cada 100 archivos. No cambia el comportamiento.
 3. **Cómo leerlo.** En una ejecución cortada, el último EMPIEZA sin TERMINÓ es el tramo lento.
 4. **Pendiente de diseño.** El tope propio de 4 min solo se mira entre archivos, y la continuación solo se programa al final: un corte no deja continuación.
+5. **Primera corrida real (24-dic-2026, 8:10 p. m.).** Terminó en 42 s: 3909 archivos vistos y 1 subido (`Backup_Guerra.csv`, 6 MB; commit en 5,2 s). Lo más lento fue listar `JSON/RoyaleAPI/Individual/` (14,7 s) y `Capturas_Continuas/` (7,1 s). **No reproduce el corte del 20-dic**, así que su causa sigue sin saberse.
 
 ### PF809 — La copia de Drive a GitHub sigue sola si la cortan (24-dic-2026, Lima; `Generador` `03a9ced7`)
 
