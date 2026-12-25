@@ -14016,3 +14016,10 @@ Reemplaza, solo para la función manual, el corte a los 270 s sin continuación 
 ### PF811 — Aviso de paso aplazado más exacto (24-dic-2026, Lima; `Backend` `4eaad22e`)
 
 El aviso decía «sus últimas corridas tardaron hasta N s» también cuando N era el mínimo de `§PF806`. Ahora dice cuántos segundos se reservan y de dónde salen (`00_Main.gs`). Pruebas: 69 de 69, con `jsdom` instalado.
+
+### PF812 — Copia forzada de Drive a GitHub: la continuación ya no se salta archivos (24-dic-2026, Lima; `Generador` `afc476bc`)
+
+1. **Qué pasaba** (`§PF809` punto 3). Si una corrida forzada se cortaba, la continuación (no forzada) daba por copiados los archivos con la misma huella.
+2. **Cambio** (`12_Datos_Drive_GitHub.gs`): cada corrida forzada sube `DATOS_GH_GENERACION`, que forma parte de la huella; lo que no llegue a copiarse queda distinto y lo retoma la continuación. Se quitó la lista `olvidar`.
+3. **Verificación.** `prueba_datos_drive_respaldo.js`; 69 de 69 pruebas. Falta verlo en Apps Script real.
+4. **Decisiones.** No se toca más el corte del 20-dic sin un registro que lo repita, ni se reescriben en bloque las filas antiguas de `Pendientes.md` (cada una se limpia al tocarla).
