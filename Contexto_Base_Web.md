@@ -14044,3 +14044,9 @@ El aviso decía «sus últimas corridas tardaron hasta N s» también cuando N e
 Tras `§PF814` (Generador lleno), no había forma de saber cuánto ocupan las de Base, que tiene claves que crecen por persona o por archivo. Se agrega `revisarPropiedadesDelProyecto()` (`64_Diagnostico_Propiedades.gs`): solo lectura, sin valores ni celulares. **No está medido**; no se cambia nada más hasta ver la cifra. Prueba `prueba_resumen_propiedades.js`.
 
 **Medido (25-dic-2026, 7:43 a. m.).** Base usa **90,4 KB de 500** (131 claves); pesan más `CSV_DIR_MAP` (41,5 KB) y `JSON_BKP_MAP` (22,4 KB). No hace falta cambiar nada. Pendiente `PF815` cerrado.
+
+### PF816 — `Backup_Guerra.csv` iba a dejar de copiarse a GitHub (25-dic-2026, Lima; `Generador` `5d089899`)
+
+1. **Medido en el repositorio.** 5 850 843 bytes el 1-dic y 6 098 386 el 25-dic (unos 10 KB por día); el tope de su carpeta era 8 MB y la copia omite lo que lo pasa. A ese ritmo, en unos 7 meses.
+2. **Cambio** (`12_Datos_Drive_GitHub.gs`): tope de `CSV/Hojas` de 8 a 30 MB, y línea «AVISO» en el registro cuando un archivo cambiado pasa el 80 % de su tope.
+3. **Aparte.** El repositorio pesa unos 250 MB en GitHub tras dos meses y medio; no se cambia nada.
