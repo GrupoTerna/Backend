@@ -1,7 +1,7 @@
 # Índice de funciones — Base
 
 Generado automáticamente por el Generador. No editar a mano.
-Código real: `Base/src/`. Total: 3689 nombres en 64 archivos .gs.
+Código real: `Base/src/`. Total: 3691 nombres en 65 archivos .gs.
 
 ## Por archivo
 
@@ -69,6 +69,7 @@ Código real: `Base/src/`. Total: 3689 nombres en 64 archivos .gs.
 - **61_Registro_Accesos.gs** (10 funciones): _accesosLeer_, _accesosActualizar_, _accesosRegistrarIngreso_, _accesosRegistrarFallo_, _accesosRegistrarCierre_, _accesosRegistrarActividad_, _accesosTexto_, _accesosEstado_, _webAccesosListar, _webAdminPing
 - **62_Justificaciones.gs** (27 funciones): actualizarJustificaciones, _setupJustificaciones, _juMigrarColumnaNumero_, _juAsegurarFiltro_, respaldarJustificacionesCSV, importarJustificacionesDesdeCSV, _juLeerCsv_, _juLeerFilas_, _juEscribirFilas_, _juComparar_, _juClave_, _juEstaDecidida_, _juActivosTerna_, _juInfoPorTagYDia_, _juDetectarFaltas_, _juAtaquesDeSemana_, _juFechaDelDia_, _juDecisiones_, _juIndexarDecisiones_, _juAplicarJustificados_, _juEsJustificado_, _juNoPedirCelular_, _juAlEditarHoja_, _juNombreClan_, _juAdminAutorizado_, _webAdminFaltas, _webAdminFaltasDecidir
 - **63_Jugadores_Vigilados.gs** (18 funciones): vigilarJugadoresSembrar, vigilarJugadoresRevisar, vigilarJugadoresProgramado, _vjugComparar_, _vjugAhoraTxt_, _vjugLeer_, _vjugGuardar_, _vjugLeerHist_, _vjugGuardarHist_, _vjugConsultarPerfil_, _vjugAgregar_, _vjugRevisarTodos_, _vjugAplicarVeto_, _vjugAdminSesion_, _vjugFilaAObjeto_, _webAdminVigilados, _webAdminVigiladoAgregar, _webAdminVigiladoActualizar
+- **64_Diagnostico_Propiedades.gs** (2 funciones): revisarPropiedadesDelProyecto, _resumenPropiedades_
 
 ## Nombres repetidos (en Apps Script el último que carga pisa a los demás)
 
@@ -2005,6 +2006,7 @@ Ninguno.
 | `_resumenHojaParaReparto_` | función | 18_CorreccionGuerra.gs | 5491 | Contexto_Base_Web.md §18B018 |
 | `_resumenIdsCRLista_` | función | 29_Docs_NoCalificados.gs | 491 |  |
 | `_resumenMiembrosClan_` | función | 15_DeteccionInfiltrados.gs | 169 | Contexto_Base_Web.md §PF391 |
+| `_resumenPropiedades_` | función | 64_Diagnostico_Propiedades.gs | 8 |  |
 | `_resumirRequisitosBloque` | función | 27_Torneos_Sorteos_Requisitos.gs | 182 | Contexto_Base_Web.md §27B011 |
 | `_retirarActivadoresAdministrados_` | función | 08_Activadores.gs | 105 |  |
 | `_retirarDeInactivosPorReactivacion` | función | 13_Inactivos_Vetados.gs | 527 | Contexto_Base_Web.md §13B020 |
@@ -3469,6 +3471,7 @@ Ninguno.
 | `respaldarJustificacionesCSV` | función | 62_Justificaciones.gs | 197 |  |
 | `restaurarAnchosColumnasFijos` | función | 04_Formato_Comun.gs | 479 | Contexto_Base_Web.md §04B055 |
 | `RESUMEN_CLANES_JSON` | global | 15_DeteccionInfiltrados.gs | 34 |  |
+| `revisarPropiedadesDelProyecto` | función | 64_Diagnostico_Propiedades.gs | 3 |  |
 | `REVISION_GUERRA_CSV` | global | 18_CorreccionGuerra.gs | 70 |  |
 | `REVISION_GUERRA_ENCABEZADO` | global | 18_CorreccionGuerra.gs | 72 |  |
 | `RIVALES_CHECKPOINT_MAX_EDAD_MS` | global | 15_DeteccionInfiltrados.gs | 876 | Contexto_Base_Web.md §PF370 |
