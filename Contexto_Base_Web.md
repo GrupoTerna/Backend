@@ -14055,5 +14055,7 @@ Tras `§PF814` (Generador lleno), no había forma de saber cuánto ocupan las de
 
 1. **Fallo por código, sin registro que lo muestre** (`20_HistorialGuerraJugador.gs`, `_resolverAlertasHistorialGuerraImpl_`). Las filas «Resuelto» se borraban al terminar todo el recorrido y cada guardado reescribe archivos en Drive: un corte a los 6 min no borraba ninguna y la corrida siguiente repetía las mismas.
 2. **Cambio.** Pasados 240 s (`AHG_PRESUPUESTO_MS`) no empieza otra fila; borra las aplicadas y deja el resto para la próxima corrida. Prueba `prueba_alertas_historial_tiempo.js`. Falta verlo en Apps Script real.
-3. **Visto y sin cambiar.** `aplicarFormatoGlobal()` (`04_Formato_Comun.gs`) no controla el tiempo; no está medido cuánto tarda. `sorteo.html` (`Web`) llama a `fetch` sin tiempo máximo, también al guardar la resolución y al actualizar el documento de ganadores.
+3. **Visto y sin cambiar.** `aplicarFormatoGlobal()` (`04_Formato_Comun.gs`) no controla el tiempo; no está medido cuánto tarda.
 4. **Alcance.** Es una revisión dirigida (activadores diarios y semanales, búsqueda rápida en `Web`), no función por función.
+5. **`sorteo.html` (26-dic-2026, `Web` `9f069d4`, `sw.js` v439).** Sus llamadas a `fetch` no tenían tiempo máximo; ahora `fetchConTope()` las corta a los 90 s. Si vence al guardar la resolución o al actualizar el documento, el aviso dice que puede haberse hecho igual. Pruebas en Node; no se probó en navegador.
+6. **Tampermonkey (26-dic-2026).** Las cinco llamadas `GM_xmlhttpRequest` tienen `timeout`. No se revisó nada más del script.
