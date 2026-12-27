@@ -36,6 +36,7 @@ var COL_FIN_ANCHOS_CALENDARIO    = 10; // J
 function aplicarFormatoGlobal() {
   var ss = _getSs();
   Logger.log('[Formato] Iniciando aplicarFormatoGlobal...');
+  var inicioFormato = Date.now(); // PF817: medir cuánto tarda
 
   // FIX (07-ago-2026): antes solo se recorrían las hojas registradas en [→ Contexto_Base_Web.md §04B003]
   var HOJAS_SIN_BORDE_GENERICO = [];
@@ -139,6 +140,7 @@ function aplicarFormatoGlobal() {
   _aplicarClipColumnaJugador();
 
   Logger.log('[Formato] aplicarFormatoGlobal completado exitosamente.');
+  Logger.log('[Formato] aplicarFormatoGlobal tardó ' + Math.round((Date.now() - inicioFormato) / 1000) + ' s.');
 }
 
 /**
