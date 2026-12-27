@@ -36,7 +36,7 @@ AVISO PARA CUALQUIER IA O PERSONA QUE EDITE ESTE PROYECTO:
    y es más difícil de manejar en archivos largos.
 */
 
-/* CÓDIGO CONSOLIDADO GENERADO EL 18/12/2026 03:45:00 */
+/* CÓDIGO CONSOLIDADO GENERADO EL 26/12/2026 23:02:15 */
 
 
 
@@ -246,6 +246,9 @@ function SincronizarDesdeWebAPI() {
     } while (pageToken);
   } catch(e) {
     Logger.log('[SecundarioSync] Error leyendo conexiones existentes: ' + e.message);
+    // PF817: con la lista incompleta se crearían duplicados de los contactos que no se llegaron a leer.
+    Logger.log('[SecundarioSync] No se crea ni se modifica nada en esta corrida.');
+    return;
   }
 
   Logger.log('[SecundarioSync] Contactos CR previos en cuenta secundaria: ' + Object.keys(existingContacts).length);
@@ -255,13 +258,14 @@ function SincronizarDesdeWebAPI() {
   // 5. Crear o Actualizar en la cuenta secundaria
   var creados = 0;
   var actualizados = 0;
+  var sinCambios = 0; // PF817
   // Acumuladores para el resumen por clan del final (mismo esquema que Base).
   var resumen = { creados: [], actualizados: [], eliminados: [], fallidos: [], noEliminados: [] };
 
   for (var clave in grupos) {
     if (Date.now() - startTime > MAX_TIME) {
       Logger.log('[SecundarioSync] Tiempo límite alcanzado. Guardando lo avanzado. No se elimina ningún contacto en esta ejecución.');
-      Logger.log('[SecundarioSync] Procesados -> Creados: ' + creados + ', Actualizados: ' + actualizados);
+      Logger.log('[SecundarioSync] Procesados -> Creados: ' + creados + ', Actualizados: ' + actualizados + ', Sin cambios: ' + sinCambios);
       _logResumenSecundario_(resumen);
       Logger.log('[SecundarioSync] Sincronización incompleta (por tiempo) tras ' + (Date.now() - startTime) + ' ms.');
       return;
@@ -296,6 +300,8 @@ function SincronizarDesdeWebAPI() {
     if (clanGroupRes) {
       personObj.memberships = [{ contactGroupMembership: { contactGroupResourceName: clanGroupRes } }];
     }
+
+    if (existente && _contactoSinCambiosSec_(existente, personObj, clanGroupRes)) { sinCambios++; continue; } // PF817
 
     try {
       if (existente) {
@@ -362,7 +368,7 @@ function SincronizarDesdeWebAPI() {
     }
   }
 
-  Logger.log('[SecundarioSync] Procesados -> Creados: ' + creados + ', Actualizados: ' + actualizados);
+  Logger.log('[SecundarioSync] Procesados -> Creados: ' + creados + ', Actualizados: ' + actualizados + ', Sin cambios: ' + sinCambios);
 
   // 6. Limpieza: cualquier contacto obsoleto o eliminado en la principal se purga aquí
   //
@@ -564,6 +570,19 @@ function _emparejarContactosSec_(grupos, existentes) {
     }
   }
   return asignados;
+}
+
+// PF817: true si la nube ya tiene exactamente lo que se le mandaría; así no se gasta tiempo ni cuota en reescribirlo.
+function _contactoSinCambiosSec_(existente, nuevo, grupoRes) {
+  var digitos = function (lista) { return (lista || []).map(function (p) { return String(p.value || p.canonicalForm || '').replace(/[^\d+]/g, ''); }).join(','); };
+  var n = (existente.names || [])[0] || {};
+  var bio = (existente.biographies || [])[0] || {};
+  var grupos = (existente.memberships || []).map(function (m) { return (m.contactGroupMembership || {}).contactGroupResourceName; })
+    .filter(function (r) { return r && r !== 'contactGroups/myContacts' && r !== 'contactGroups/starred'; });
+  return n.givenName === nuevo.names[0].givenName && !n.familyName &&
+    bio.value === nuevo.biographies[0].value &&
+    digitos(existente.phoneNumbers) === digitos(nuevo.phoneNumbers) &&
+    grupos.join(',') === (grupoRes || '');
 }
 
 
