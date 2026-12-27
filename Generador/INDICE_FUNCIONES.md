@@ -26,9 +26,9 @@ Ninguno.
 | Nombre | Tipo | Archivo | Línea | Ref. contexto |
 |---|---|---|---|---|
 | `_actualizarReadmeGenerador_` | función | 09_ReadmeGenerador.gs | 40 |  |
-| `_ajustarPeriodoPrestado_` | función | 06_Limpieza_Duplicados_JSON.gs | 620 |  |
-| `_analizarCarpetaJSON_` | función | 06_Limpieza_Duplicados_JSON.gs | 284 |  |
-| `_anclaMasCercana_` | función | 06_Limpieza_Duplicados_JSON.gs | 592 |  |
+| `_ajustarPeriodoPrestado_` | función | 06_Limpieza_Duplicados_JSON.gs | 621 |  |
+| `_analizarCarpetaJSON_` | función | 06_Limpieza_Duplicados_JSON.gs | 285 |  |
+| `_anclaMasCercana_` | función | 06_Limpieza_Duplicados_JSON.gs | 593 |  |
 | `_archivosDeCarpetaClan_` | función | 04_Organizador_JSON.gs | 305 |  |
 | `_archivosDeClan_` | función | 04_Organizador_JSON.gs | 355 |  |
 | `_archivosDelProyecto_` | función | 08_GitHub.gs | 996 |  |
@@ -56,17 +56,17 @@ Ninguno.
 | `_datosGhResumenMemoria_` | función | 12_Datos_Drive_GitHub.gs | 404 |  |
 | `_datosGhTextoParaTelefonos_` | función | 12_Datos_Drive_GitHub.gs | 542 |  |
 | `_descargarProyectoAArchivos` | función | 02_Backstage.gs | 416 |  |
-| `_diaJuegoAnclaEnVentana_` | función | 06_Limpieza_Duplicados_JSON.gs | 714 |  |
-| `_diaJuegoFecha_` | función | 06_Limpieza_Duplicados_JSON.gs | 746 |  |
-| `_diaJuegoNum_` | función | 06_Limpieza_Duplicados_JSON.gs | 730 |  |
+| `_diaJuegoAnclaEnVentana_` | función | 06_Limpieza_Duplicados_JSON.gs | 715 |  |
+| `_diaJuegoFecha_` | función | 06_Limpieza_Duplicados_JSON.gs | 747 |  |
+| `_diaJuegoNum_` | función | 06_Limpieza_Duplicados_JSON.gs | 731 |  |
 | `_eliminarTodosLosArchivosDeProyecto` | función | 02_Backstage.gs | 629 |  |
-| `_enVentanaCorte_` | función | 06_Limpieza_Duplicados_JSON.gs | 699 |  |
-| `_esInicioDeTemporada_` | función | 06_Limpieza_Duplicados_JSON.gs | 736 |  |
-| `_estimarCorteDiario_` | función | 06_Limpieza_Duplicados_JSON.gs | 525 |  |
+| `_enVentanaCorte_` | función | 06_Limpieza_Duplicados_JSON.gs | 700 |  |
+| `_esInicioDeTemporada_` | función | 06_Limpieza_Duplicados_JSON.gs | 737 |  |
+| `_estimarCorteDiario_` | función | 06_Limpieza_Duplicados_JSON.gs | 526 |  |
 | `_extDeTipo_` | función | 08_GitHub.gs | 1022 |  |
 | `_extraerArchivosDeMarkdown_` | función | 02_Backstage.gs | 236 |  |
 | `_extraerArchivosDeTexto` | función | 02_Backstage.gs | 265 |  |
-| `_fmtHoraH_` | función | 06_Limpieza_Duplicados_JSON.gs | 685 |  |
+| `_fmtHoraH_` | función | 06_Limpieza_Duplicados_JSON.gs | 686 |  |
 | `_generarIndiceArchivos_` | función | 02_Backstage.gs | 560 |  |
 | `_generarMarkdownLegible_` | función | 02_Backstage.gs | 527 |  |
 | `_ghEsFalloPasajero_` | función | 08_GitHub.gs | 965 |  |
@@ -95,7 +95,7 @@ Ninguno.
 | `_githubTraerAProyectoApps_` | función | 08_GitHub.gs | 132 | Contexto_Base_Web.md §PF273 |
 | `_githubTraerAProyectoAppsUnaVez_` | función | 08_GitHub.gs | 170 | Contexto_Base_Web.md: pendiente de registrar el comportamiento real al autoreemplazarse |
 | `_guardarIndiceArchivos_` | función | 02_Backstage.gs | 545 |  |
-| `_horaLimaDecimal_` | función | 06_Limpieza_Duplicados_JSON.gs | 580 |  |
+| `_horaLimaDecimal_` | función | 06_Limpieza_Duplicados_JSON.gs | 581 |  |
 | `_huellaArchivo_` | función | 02_Backstage.gs | 611 |  |
 | `_IMGAPI_DIST_BASE_` | global | 11_Imagenes_API.gs | 157 |  |
 | `_IMGAPI_DIST_EXTRA_` | global | 11_Imagenes_API.gs | 158 |  |
@@ -134,9 +134,9 @@ Ninguno.
 | `_imgApiToken_` | función | 11_Imagenes_API.gs | 1065 |  |
 | `_imgApiTrozoPng_` | función | 11_Imagenes_API.gs | 951 |  |
 | `_imgApiZlib_` | función | 11_Imagenes_API.gs | 899 |  |
-| `_leerPeriodo_` | función | 06_Limpieza_Duplicados_JSON.gs | 476 |  |
+| `_leerPeriodo_` | función | 06_Limpieza_Duplicados_JSON.gs | 477 |  |
 | `_letraDiaGuerra_` | función | 05_Migrador_Formato.gs | 488 |  |
-| `_limpiarCarpeta_` | función | 06_Limpieza_Duplicados_JSON.gs | 146 |  |
+| `_limpiarCarpeta_` | función | 06_Limpieza_Duplicados_JSON.gs | 147 |  |
 | `_mig_borrarEstado_` | función | 05_Migrador_Formato.gs | 522 |  |
 | `_mig_borrarTriggersPendientes_` | función | 05_Migrador_Formato.gs | 548 |  |
 | `_mig_ejecutarMigracion_` | función | 05_Migrador_Formato.gs | 144 |  |
@@ -159,9 +159,9 @@ Ninguno.
 | `_organizarJSON_procesarRaiz_` | función | 04_Organizador_JSON.gs | 182 |  |
 | `_organizarJSON_tiempoAgotado_` | función | 04_Organizador_JSON.gs | 231 |  |
 | `_pad2_` | función | 05_Migrador_Formato.gs | 494 |  |
-| `_primeraMencionNumerica_` | función | 06_Limpieza_Duplicados_JSON.gs | 499 |  |
-| `_primerLunesDia_` | función | 06_Limpieza_Duplicados_JSON.gs | 770 |  |
-| `_quitarTagExistente_` | función | 06_Limpieza_Duplicados_JSON.gs | 460 | Contexto_Base_Web.md §PF074 |
+| `_primeraMencionNumerica_` | función | 06_Limpieza_Duplicados_JSON.gs | 500 |  |
+| `_primerLunesDia_` | función | 06_Limpieza_Duplicados_JSON.gs | 771 |  |
+| `_quitarTagExistente_` | función | 06_Limpieza_Duplicados_JSON.gs | 461 | Contexto_Base_Web.md §PF074 |
 | `_readmeAplicarBloque_` | función | 09_ReadmeGenerador.gs | 76 |  |
 | `_readmeFuncionesManuales_` | función | 09_ReadmeGenerador.gs | 138 |  |
 | `_readmeGrupo_` | función | 09_ReadmeGenerador.gs | 165 |  |
@@ -169,8 +169,8 @@ Ninguno.
 | `_scriptIdDeProyecto_` | función | 08_GitHub.gs | 1002 |  |
 | `_SEMANA_MEM_` | global | 04_Organizador_JSON.gs | 101 |  |
 | `_subirArchivosAProyecto` | función | 02_Backstage.gs | 118 |  |
-| `_temporadaDeFecha_` | función | 06_Limpieza_Duplicados_JSON.gs | 802 |  |
-| `_textoCorteDiario_` | función | 06_Limpieza_Duplicados_JSON.gs | 752 |  |
+| `_temporadaDeFecha_` | función | 06_Limpieza_Duplicados_JSON.gs | 803 |  |
+| `_textoCorteDiario_` | función | 06_Limpieza_Duplicados_JSON.gs | 753 |  |
 | `_verif_comparar_` | función | 10_Verificar_PeriodIndex_JSON.gs | 182 |  |
 | `_verif_enVentanaCambio_` | función | 10_Verificar_PeriodIndex_JSON.gs | 273 |  |
 | `_verif_esExcepcionFecha_` | función | 10_Verificar_PeriodIndex_JSON.gs | 279 |  |

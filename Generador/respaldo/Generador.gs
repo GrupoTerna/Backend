@@ -36,7 +36,7 @@ AVISO PARA CUALQUIER IA O PERSONA QUE EDITE ESTE PROYECTO:
    y es más difícil de manejar en archivos largos.
 */
 
-/* CÓDIGO CONSOLIDADO GENERADO EL 25/12/2026 07:56:41 */
+/* CÓDIGO CONSOLIDADO GENERADO EL 26/12/2026 23:01:09 */
 
 
 
@@ -2150,12 +2150,13 @@ function limpiarDuplicadosJSON() {
 
   _limpiarCarpeta_(DriveApp.getFolderById(CARPETA_JSON_RAIZ_ID_), '[RAÍZ / sin organizar]', cache);
 
+  _cache_guardar_(cache); // PF817: si la plataforma corta a los 6 min, lo ya leído no se vuelve a leer
+
   Object.keys(CARPETAS_CLAN_).forEach(function(clave) {
     // PF074: se pasa la CLAVE del clan (no una carpeta) para ver juntas las carpetas del esquema actual y la vieja.
     _limpiarCarpeta_(clave, clave, cache);
+    _cache_guardar_(cache); // PF817
   });
-
-  _cache_guardar_(cache);
 
   console.log('════════════════════════════════════════════');
   console.log(LIMPIEZA_DRY_RUN_
