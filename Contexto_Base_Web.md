@@ -14059,3 +14059,7 @@ Tras `§PF814` (Generador lleno), no había forma de saber cuánto ocupan las de
 4. **Alcance.** Es una revisión dirigida (activadores diarios y semanales, búsqueda rápida en `Web`), no función por función.
 5. **`sorteo.html` (26-dic-2026, `Web` `9f069d4`, `sw.js` v439).** Sus llamadas a `fetch` no tenían tiempo máximo; ahora `fetchConTope()` las corta a los 90 s. Si vence al guardar la resolución o al actualizar el documento, el aviso dice que puede haberse hecho igual. Pruebas en Node; no se probó en navegador.
 6. **Tampermonkey (26-dic-2026).** Las cinco llamadas `GM_xmlhttpRequest` tienen `timeout`. No se revisó nada más del script.
+7. **Limpieza de duplicados JSON (26-dic-2026, `Generador` `8776d8c8`).** `limpiarDuplicadosJSON()` guardaba la memoria de periodos leídos solo al final; con un corte a los 6 min se perdía. Ahora la guarda después de cada carpeta. Una carpeta que sola pase los 6 min seguiría sin guardarse. No hay registro de que haya pasado.
+8. **Medidor (`Base` `8776d8c8`).** `aplicarFormatoGlobal()` escribe en el registro cuántos segundos tardó.
+9. **`Web` (26-dic-2026).** Las llamadas a Apps Script de `assets/js/core/api.js` ya tenían tiempo máximo; la única sin él en `assets` es la lectura de un índice estático de imágenes.
+10. **`Script`.** El token de esta tanda no tiene acceso al repo; sigue sin revisar.
