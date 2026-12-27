@@ -289,6 +289,9 @@ function SincronizarContactosNube() {
     } while (pageToken);
   } catch(e) {
     Logger.log('[ContactsSync] Error leyendo conexiones: ' + e.message);
+    // PF817: con la lista incompleta se crearían duplicados de los contactos que no se llegaron a leer.
+    Logger.log('[ContactsSync] No se crea ni se modifica nada en esta corrida.');
+    return;
   }
 
   Logger.log('[ContactsSync] Contactos existentes identificados en la nube: ' + Object.keys(existingContacts).length);
@@ -298,6 +301,7 @@ function SincronizarContactosNube() {
   // 6. Crear o Actualizar Contactos
   var creados = 0;
   var actualizados = 0;
+  var sinCambios = 0; // PF817
 
   // Acumuladores para el resumen amigable del final. NOTA: "resumen.creados" [→ Contexto_Base_Web.md §16B006]
   var resumen = { creados: [], actualizados: [], fallidos: [] };
@@ -341,6 +345,8 @@ function SincronizarContactosNube() {
     if (clanGroupRes) {
       personObj.memberships = [{ contactGroupMembership: { contactGroupResourceName: clanGroupRes } }];
     }
+
+    if (existente && _contactoSinCambiosNube_(existente, personObj, clanGroupRes)) { sinCambios++; continue; } // PF817
 
     try {
       if (existente) {
@@ -405,7 +411,7 @@ function SincronizarContactosNube() {
     Utilities.sleep(350);
   }
 
-  Logger.log('[ContactsSync] Procesados -> Creados: ' + creados + ', Actualizados: ' + actualizados);
+  Logger.log('[ContactsSync] Procesados -> Creados: ' + creados + ', Actualizados: ' + actualizados + ', Sin cambios: ' + sinCambios);
 
   // 7. Eliminar contactos de jugadores obsoletos [→ Contexto_Base_Web.md §16B013]
   var usados = {};
@@ -567,4 +573,17 @@ function _emparejarContactosNube_(grupos, existentes) {
     }
   }
   return asignados;
+}
+
+// PF817: true si la nube ya tiene exactamente lo que se le mandaría; así no se gasta tiempo ni cuota en reescribirlo.
+function _contactoSinCambiosNube_(existente, nuevo, grupoRes) {
+  var digitos = function (lista) { return (lista || []).map(function (p) { return String(p.value || p.canonicalForm || '').replace(/[^\d+]/g, ''); }).join(','); };
+  var n = (existente.names || [])[0] || {};
+  var bio = (existente.biographies || [])[0] || {};
+  var grupos = (existente.memberships || []).map(function (m) { return (m.contactGroupMembership || {}).contactGroupResourceName; })
+    .filter(function (r) { return r && r !== 'contactGroups/myContacts' && r !== 'contactGroups/starred'; });
+  return n.givenName === nuevo.names[0].givenName && !n.familyName &&
+    bio.value === nuevo.biographies[0].value &&
+    digitos(existente.phoneNumbers) === digitos(nuevo.phoneNumbers) &&
+    grupos.join(',') === (grupoRes || '');
 }
